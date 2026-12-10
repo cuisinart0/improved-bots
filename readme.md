@@ -83,7 +83,7 @@ The .\Scripts\setup.ps1 script will check for and install all required tools usi
 ### Prerequisites
 
 - Windows 10/11 (Build `>= 19041`, required for `BaroWindowHelper` WinRT OCR)
-- Barotrauma on Steam with **LuaCsForBarotrauma** installed
+- Barotrauma on Steam
 - WinGet, Git, [`mise`](https://mise.jdx.dev/), PowerShell 7+ (`pwsh`), and .NET SDK/Runtime `>= 8.0`
 
 ### 1. Bootstrap Dev Tools
@@ -117,9 +117,8 @@ Optional VS Code templates are available in [.vscode/settings-example.json](.vsc
 
 ### 3. In-Game Prerequisites
 In Barotrauma:
-1. Enable **LuaCsForBarotrauma** and turn on **Enable CSharp** in settings.
-2. Enable **ImprovedBots** in **Settings -> Mods**.
-3. Uncheck **Pause on Focus Lost** so background/automated tests continue ticking when the game window is unfocused.
+1. Enable **ImprovedBots** in **Settings -> Mods**.
+2. Uncheck **Pause on Focus Lost** so background/automated tests continue ticking when the game window is unfocused.
 
 ## Development Workflow
 

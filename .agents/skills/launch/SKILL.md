@@ -1,11 +1,11 @@
 ---
 name: launch
-description: Launch Barotrauma visibly into the user's desktop session via Steam, advance past the "Press any key to continue" and C# mod approval prompts if needed, and wait until DebugBridge is ready.
+description: Launch Barotrauma visibly into the user's desktop session via Steam, advance past the "Press any key to continue" and mod approval prompts if needed, and wait until DebugBridge is ready.
 ---
 
 # Launch Barotrauma
 
-Starts or restarts Barotrauma visibly via Steam, advances past startup and C# mod approval prompts, and waits until `DebugBridge` (`http://127.0.0.1:17777`) is ready. Requires Steam (`steam.exe`) to be running.
+Starts or restarts Barotrauma visibly via Steam, advances past startup and mod approval prompts, and waits until `DebugBridge` (`http://127.0.0.1:17777`) is ready. Requires Steam (`steam.exe`) to be running.
 
 > Do not read `scripts/launch.ps1` unless there is a problem, to save context.
 

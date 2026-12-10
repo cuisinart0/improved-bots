@@ -5,7 +5,7 @@
 ## Repository & Reference Paths
 - **Solution:** `WindowsSolution.sln` (`SharedProject`, `ClientProject`, `ServerProject`, `ContentPackageBuilder`, `PluginToolbox`)
 - **Build Config:** `BuildData.props` (`ModName`, `UsePublicizedAssemblies`) and `UserBuildData.props` (`ModDeployDir`)
-- **Reference Codebases:** `..\Barotrauma` (Barotrauma source), `..\LuaCsForBarotraumaPlugin` (LuaCs plugin reference)
+- **Reference Codebases:** `..\Barotrauma` (Barotrauma source)
 
 ## Build & Workflow
 - **Dev Setup:** `pwsh -NoProfile -ExecutionPolicy Bypass -File Scripts/setup.ps1` (also works with `powershell` 5.1) or `mise run setup` (checks WinGet, Git, `mise`, PowerShell 7+, .NET SDK/Runtime >= 8.0, Windows Build >= 19041, and `UserBuildData.props`; supports `--check` / `-CheckOnly` and `--yes` / `-Yes` to install missing tools via `winget`).
@@ -13,7 +13,7 @@
 - **Build:** `pwsh -NoProfile -ExecutionPolicy Bypass -File build.ps1 [-StopGame] [-NoDeploy]` (`-StopGame` closes `Barotrauma.exe` before deploying to `LocalMods`; `-NoDeploy` compile-checks to `bin\TempDeploy` while the game is running).
 - **Localization:** All user-facing text must be localized via Barotrauma `<infotexts>` XML files under `ContentPackageBuilder\Content\Texts\` for all 13 official Barotrauma languages (`English`, `BrazilianPortuguese`, `CastilianSpanish`, `French`, `German`, `Japanese`, `Korean`, `LatinamericanSpanish`, `Polish`, `Russian`, `SimplifiedChinese`, `TraditionalChinese`, `Turkish`), registered in `ContentPackageBuilder\filelist.xml` and retrieved through `Localization` / `TextManager`.
 - **Performance (Hot Paths):** Never allocate, clone presets, run LINQ, or scan `Item.ItemList` / full inventories inside per-frame update loops or Harmony patches on frequently queried AI/inventory getters (`KeepDivingGearOn`, `AllowAutomaticItemUnequipping`, `IsValidTarget`, etc.). Schedule periodic work through `UpdateScheduler` (with per-character staggering), query `ItemIndex`, and use O(1) per-bot caches invalidated on state/inventory changes.
-- **In-Game Prerequisites:** `LuaCsForBarotrauma` enabled with **Enable CSharp** on, **ImprovedBots** enabled in **Settings -> Mods**, and **Pause on Focus Lost** unchecked.
+- **In-Game Prerequisites:** **ImprovedBots** enabled in **Settings -> Mods**, and **Pause on Focus Lost** unchecked.
 
 ## Lifecycle & Edge Cases
 All features must explicitly handle these runtime transitions:

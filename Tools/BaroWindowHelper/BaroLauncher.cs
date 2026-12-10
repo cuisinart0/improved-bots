@@ -301,8 +301,7 @@ namespace BaroWindowHelper
             match = null;
             kind = null;
 
-            OcrLineInfo? vanillaBest = null;
-            OcrLineInfo? luaCsBest = null;
+            OcrLineInfo? best = null;
 
             foreach (OcrLineInfo line in ocr.Lines)
             {
@@ -311,37 +310,17 @@ namespace BaroWindowHelper
                 if ((upper.Contains("UNDERSTAND") && upper.Contains("RISK")) ||
                     (upper.Contains("ENABLE") && upper.Contains("THE") && upper.Contains("MOD")))
                 {
-                    if (vanillaBest == null || line.Bounds.Top > vanillaBest.Bounds.Top)
+                    if (best == null || line.Bounds.Top > best.Bounds.Top)
                     {
-                        vanillaBest = line;
-                    }
-                }
-
-                if (upper.Contains("ENABLE") &&
-                    upper.Contains("THIS") &&
-                    upper.Contains("SESSION") &&
-                    !upper.Contains("SELECT") &&
-                    !upper.Contains("TRUST") &&
-                    !upper.Contains("OTHERWISE"))
-                {
-                    if (luaCsBest == null || line.Bounds.Top > luaCsBest.Bounds.Top)
-                    {
-                        luaCsBest = line;
+                        best = line;
                     }
                 }
             }
 
-            if (vanillaBest != null)
+            if (best != null)
             {
-                match = vanillaBest;
+                match = best;
                 kind = "VanillaModApproval";
-                return true;
-            }
-
-            if (luaCsBest != null)
-            {
-                match = luaCsBest;
-                kind = "LuaCsModApproval";
                 return true;
             }
 
