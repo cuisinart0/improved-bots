@@ -136,23 +136,31 @@ internal sealed class GameTestContext
             }
         });
 
-        OnCleanup(() =>
-        {
-            if (GameMain.GameSession?.CrewManager is { } cm)
-            {
-                cm.RemoveCharacterInfo(info);
-            }
-            if (spawned != null && !spawned.Removed)
-            {
-                Entity.Spawner?.AddEntityToRemoveQueue(spawned);
-            }
-        });
+        OnCleanup(() => RemoveTempCrewBot(spawned, info));
 
         return () => spawned != null && !spawned.Removed &&
                      spawned.Submarine != null && spawned.CurrentHull != null &&
                      idCard.IsSpawned
             ? spawned
             : null;
+    }
+
+    /// <summary>
+    /// Removes a temporary crew bot from CrewManager (including the crew list UI) and queues
+    /// the character entity for immediate despawn. Safe if the bot was never spawned or already removed.
+    /// </summary>
+    private static void RemoveTempCrewBot(Character? spawned, CharacterInfo info)
+    {
+        if (spawned != null && !spawned.Removed)
+        {
+            // removeInfo: true drops characterInfos and the crew-list entry immediately
+            // (RemoveCharacterInfo alone leaves the world entity and UI row until next round / kill anim).
+            GameMain.GameSession?.CrewManager?.RemoveCharacter(spawned, removeInfo: true);
+            Entity.Spawner?.AddEntityToRemoveQueue(spawned);
+            return;
+        }
+
+        GameMain.GameSession?.CrewManager?.RemoveCharacterInfo(info);
     }
 
     private static void RemoveIfSpawned(SpawnHandle<Item> handle)
@@ -178,6 +186,18 @@ internal sealed class GameTestContext
             }
         }
         _cleanups.Clear();
+
+        // Flush spawn/remove queues so temp bots and items are gone before the next scenario starts.
+        // Without this, Entity.Spawner only processes on the next GameSession update, leaving bots around.
+        try
+        {
+            Entity.Spawner?.Update();
+        }
+        catch (Exception ex)
+        {
+            errors.Add($"Cleanup flush failed: {ex.Message}");
+        }
+
         return errors;
     }
 }

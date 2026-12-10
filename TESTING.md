@@ -18,5 +18,6 @@ Detailed guidance for writing and running in-game tests (`POST /test` via `Debug
 
 ## Cleanup & diagnostics
 
-- Always register `ctx.OnCleanup(...)` for temp bots, items, presets, and assignments.
+- Prefer `ctx.SpawnCrewBot(...)` / `ctx.SpawnItem(...)` so removal is registered automatically; otherwise always register `ctx.OnCleanup(...)` for temp bots, items, presets, and assignments.
+- Temp crew bots are removed from `CrewManager` (including the crew list) and despawned via `Entity.Spawner` at scenario end; the runner flushes the spawn/remove queue so they are gone before the next scenario.
 - Inspect `ModData\ImprovedBots\test_run.log` for live failure traces.
