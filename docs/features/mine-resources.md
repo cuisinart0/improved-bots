@@ -18,3 +18,21 @@ Order a crew bot to gear up, swim outside the submarine, harvest nearby mineral 
 - `SharedProject/SharedSource/MineResources/` — `MineResourcesSettings`, `MineResourcesNetworking`, `MineResourcesHelpers`, `MineResourcesCoordinator`, `MineResourcesObjective`, `MineResourcesVanillaPatches`.
 - `ClientProject/ClientSource/MineResources/MineResourcesMenu.cs` — extended radial command menu registration and dynamic tooltip.
 - Reuses `LootCorpsesHelpers`, `LootItemSelector`, and `SubClearanceNavigator` for sub bounds, stack-preferring inventory placement, diving suit stowing, dry-hull selection, and hull clearance navigation.
+
+## In-Game Scenarios
+Registered as `mineresources.*` via `MineResourcesScenarios` (`RequiredSub = Dugong`). Run with `mise run game:tests --prefix mineresources.`.
+
+| Scenario | Coverage |
+| --- | --- |
+| `mineresources.no_resources_in_range` | Pre-flight refuse when no ores/plants are in range |
+| `mineresources.inventory_full_preflight` | Full pockets with no partial-stack match refuse without leaving |
+| `mineresources.settings_range_filter` | Range override excludes/includes a far ore |
+| `mineresources.include_plants_filter` | Harvest Plants toggle gates plant-only targets |
+| `mineresources.too_hurt_preflight` | Health below 40% refuses outside mining |
+| `mineresources.loose_ore_harvest_and_return` | Detached ore happy path: suit up, collect, return, stow, drop |
+| `mineresources.standing_order_override_and_cancel` | Priority override + cancel on new vanilla order |
+| `mineresources.scooter_borrow_and_return` | Grab Diving Scooter (Mining) borrow/return to origin cabinet |
+| `mineresources.no_cutter_preflight` | Attached ore + stock cutters reserved away → refuse |
+| `mineresources.cutter_borrow_and_return` | Borrow fueled plasma cutter, cut attached ore, return cutter to cabinet |
+
+Unit coverage for pure selection/reservation/config lives under `Tests/MineResources/`.

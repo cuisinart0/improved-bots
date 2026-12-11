@@ -18,7 +18,7 @@ Invoke-RestMethod -Method Post -Uri http://127.0.0.1:17777/quickstart -ContentTy
 # Inspect crew & AI objectives
 Invoke-RestMethod http://127.0.0.1:17777/characters
 
-# Run in-game scenario tests (`smoke.*`, `scheduler.*`, `loadout.*`, `autobuild.*`)
+# Run in-game scenario tests (`smoke.*`, `loadout.*`, `lootcorpses.*`, `mineresources.*`, …)
 pwsh -NoProfile -ExecutionPolicy Bypass -File Scripts/run_game_tests.ps1 -Prefix smoke.
 ```
 
