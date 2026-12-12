@@ -178,31 +178,34 @@ jobs:
                   changenote = conv.stdout.strip()
 
           def escape_vdf(val: str) -> str:
-              # KeyValues quoted strings cannot contain raw newlines. A newline
-              # ends the value, and the remainder is parsed as a key until '}'.
+              # steamcmd's workshop KeyValues reader does not honor \" or \n
+              # escapes: a raw " ends the value (then BBCode like [bot] is parsed
+              # as a conditional and the rest of the file becomes a giant key).
+              # Keep real newlines inside the quoted value; replace " instead.
               return (
                   val.replace("\r\n", "\n")
                   .replace("\r", "\n")
                   .replace("\\", "\\\\")
-                  .replace('"', '\\"')
-                  .replace("\n", "\\n")
-                  .replace("\t", "\\t")
+                  .replace('"', "'")
               )
+
+          def format_vdf_string(val: str) -> str:
+              return f'"{escape_vdf(val)}"'
 
           lines = [
               '"workshopitem"',
               '{',
               '    "appid"            "602960"',
-              f'    "publishedfileid"  "{escape_vdf(workshop_id)}"',
-              f'    "contentfolder"    "{escape_vdf(mod_dir)}"',
-              f'    "changenote"       "{escape_vdf(changenote)}"',
+              f'    "publishedfileid"  {format_vdf_string(workshop_id)}',
+              f'    "contentfolder"    {format_vdf_string(mod_dir)}',
+              f'    "changenote"       {format_vdf_string(changenote)}',
           ]
           if description:
-              lines.append(f'    "description"      "{escape_vdf(description)}"')
+              lines.append(f'    "description"      {format_vdf_string(description)}')
           if preview_file:
-              lines.append(f'    "previewfile"      "{escape_vdf(preview_file)}"')
+              lines.append(f'    "previewfile"      {format_vdf_string(preview_file)}')
           if visibility:
-              lines.append(f'    "visibility"       "{escape_vdf(visibility)}"')
+              lines.append(f'    "visibility"       {format_vdf_string(visibility)}')
           lines.append('}')
 
           with open(vdf_path, "w", encoding="utf-8", newline="\n") as f:
