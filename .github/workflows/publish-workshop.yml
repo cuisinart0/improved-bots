@@ -178,7 +178,16 @@ jobs:
                   changenote = conv.stdout.strip()
 
           def escape_vdf(val: str) -> str:
-              return val.replace("\r\n", "\n").replace("\r", "\n").replace("\\", "\\\\").replace('"', '\\"')
+              # KeyValues quoted strings cannot contain raw newlines. A newline
+              # ends the value, and the remainder is parsed as a key until '}'.
+              return (
+                  val.replace("\r\n", "\n")
+                  .replace("\r", "\n")
+                  .replace("\\", "\\\\")
+                  .replace('"', '\\"')
+                  .replace("\n", "\\n")
+                  .replace("\t", "\\t")
+              )
 
           lines = [
               '"workshopitem"',
