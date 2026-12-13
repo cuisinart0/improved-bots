@@ -82,6 +82,30 @@ flag "-r --restart" help="Stop any running Barotrauma process before launching"
 '''
 run = 'if ($env:usage_restart -eq "true") { ./.agents/skills/launch/scripts/launch.ps1 -Restart } else { ./.agents/skills/launch/scripts/launch.ps1 }'
 
+[tasks."server:start"]
+description = "Start the Steam install's Barotrauma dedicated server (DedicatedServer.exe)"
+shell = "pwsh -NoProfile -ExecutionPolicy Bypass -Command"
+usage = '''
+flag "-r --restart" help="Stop a running DedicatedServer before starting"
+'''
+run = '''
+$candidates = @(
+  "${env:ProgramFiles(x86)}\Steam\steamapps\common\Barotrauma\DedicatedServer.exe",
+  "$env:ProgramFiles\Steam\steamapps\common\Barotrauma\DedicatedServer.exe"
+)
+$exe = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+if (-not $exe) { throw "DedicatedServer.exe was not found in the Steam Barotrauma install." }
+$game = Split-Path $exe
+$existing = Get-Process -Name DedicatedServer -ErrorAction SilentlyContinue
+if ($existing -and $env:usage_restart -ne "true") {
+  Write-Host "DedicatedServer is already running (pid $($existing.Id -join ', ')). Pass --restart to stop it and start again."
+  exit 0
+}
+if ($existing) { $existing | Stop-Process -Force }
+Start-Process -FilePath $exe -WorkingDirectory $game
+Write-Host "Started DedicatedServer from $game"
+'''
+
 [tasks.screenshot]
 description = "Capture a PNG screenshot of the visible Barotrauma window"
 shell = "pwsh -NoProfile -ExecutionPolicy Bypass -Command"
