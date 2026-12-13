@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **Auto-Build per-item Bot column**: Each list entry can use **Auto** (best builder) or pin a specific crew bot for that item's Build / quality-upgrade jobs.
 
+### Fixed
+- **Auto-Build UI**: Fixed misaligned column headers, uneven column spacing, oversized checkbox bounds, and vertically stretched inline buttons in the Auto-Build editor window.
+
 ## [0.3.2] - 2026-12-12
 
 ### Added

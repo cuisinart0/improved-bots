@@ -24,6 +24,7 @@ internal static class AutoBuildEditor
     private static GUIDropDown? _presetDropdown;
     private static GUIButton? _loadPresetButton;
     private static GUIButton? _deletePresetButton;
+    private static GUIFrame? _headerHost;
     private static GUILayoutGroup? _headerRow;
     private static GUIListBox? _entriesList;
 
@@ -47,8 +48,8 @@ internal static class AutoBuildEditor
             Localization.Get("improvedbots.autobuild.editor.title", "Auto-Build"),
             string.Empty,
             Array.Empty<LocalizedString>(),
-            relativeSize: new Vector2(0.84f, 0.80f),
-            minSize: new Point(920, 560));
+            relativeSize: new Vector2(0.72f, 0.78f),
+            minSize: new Point(980, 560));
 
         _window.Content.RelativeSpacing = 0.012f;
 
@@ -56,9 +57,15 @@ internal static class AutoBuildEditor
         BuildPresetsBar(_window.Content);
         BuildColumnHeaders(_window.Content);
 
-        _entriesList = new GUIListBox(new RectTransform(new Vector2(1.0f, 0.68f), _window.Content.RectTransform));
+        _entriesList = new GUIListBox(new RectTransform(new Vector2(1.0f, 0.68f), _window.Content.RectTransform))
+        {
+            KeepSpaceForScrollBar = true
+        };
 
         BuildFooter(_window.Content);
+
+        _window.Content.Recalculate();
+        _entriesList.UpdateDimensions();
 
         AutoBuildRegistry.ConfigChanged += OnConfigChanged;
         AutoBuildRegistry.PresetsChanged += OnPresetsChanged;
@@ -110,6 +117,7 @@ internal static class AutoBuildEditor
         _presetDropdown = null;
         _loadPresetButton = null;
         _deletePresetButton = null;
+        _headerHost = null;
         _headerRow = null;
         _entriesList = null;
     }
@@ -281,33 +289,36 @@ internal static class AutoBuildEditor
         };
     }
 
-    private const int ColumnGapPx = 6;
-    private const int ActionBtnWidthPx = 26;
-    private const int ActionBtnHeightPx = 24;
-    private const int ActionGroupGapPx = 3;
-    private const int ActionsColumnWidthPx = (ActionBtnWidthPx * 3) + (ActionGroupGapPx * 2); // 84px
+    private const int RowHorizontalPadPx = 12;
+    private const int ActionBtnWidthPx = 28;
+    private const int ActionBtnHeightPx = 28;
+    private const int ActionGroupGapPx = 4;
+    private const int ActionsColumnWidthPx = (ActionBtnWidthPx * 3) + (ActionGroupGapPx * 2); // 92px
 
-    private const int StepperBtnWidthPx = 24;
-    private const int StepperBtnHeightPx = 24;
-    private const int StepperGapPx = 3;
+    private const int StepperBtnWidthPx = 26;
+    private const int StepperBtnHeightPx = 28;
+    private const int StepperGapPx = 4;
     private const int StepperValueWidthPx = 36;
-    private const int StepperColumnWidthPx = (StepperBtnWidthPx * 2) + StepperValueWidthPx + (StepperGapPx * 2); // 90px
+    private const int StepperColumnWidthPx = (StepperBtnWidthPx * 2) + StepperValueWidthPx + (StepperGapPx * 2); // 96px
+    private const int MinMaxColumnPaddingPx = 8;
 
     private const int JobIconSizePx = 20;
     private const int JobIconPadPx = 6;
     private static readonly object JobIconUserData = new();
 
     private readonly record struct ColumnLayout(
-        float TotalRowPx,
-        float Actions,
-        float Item,
-        float Counts,
-        float Min,
-        float Max,
-        float Eq,
-        float Quality,
-        float BestBot,
-        float Status);
+        int TotalRowPx,
+        int HeaderLeftOffsetPx,
+        int ColumnGapPx,
+        int Actions,
+        int Item,
+        int Counts,
+        int Min,
+        int Max,
+        int Eq,
+        int Quality,
+        int BestBot,
+        int Status);
 
     private readonly record struct CrewBotOption(
         string Name,
@@ -337,32 +348,41 @@ internal static class AutoBuildEditor
 
     private static void BuildColumnHeaders(GUILayoutGroup parent)
     {
-        _headerRow = new GUILayoutGroup(
-            new RectTransform(new Vector2(0.98f, 0.045f), parent.RectTransform),
-            isHorizontal: true,
-            childAnchor: Anchor.CenterLeft)
+        _headerHost = new GUIFrame(
+            new RectTransform(new Vector2(1.0f, 0.045f), parent.RectTransform),
+            style: null)
         {
-            Stretch = false,
-            AbsoluteSpacing = ColumnGapPx
+            CanBeFocused = false
         };
-
-        RebuildColumnHeaders(ComputeColumnLayout(Array.Empty<RowDisplayData>()));
     }
 
     private static void RebuildColumnHeaders(ColumnLayout layout)
     {
-        if (_headerRow == null) { return; }
-        _headerRow.ClearChildren();
+        if (_headerHost == null) { return; }
+        _headerHost.ClearChildren();
 
-        AddHeader(_headerRow, layout.Actions / layout.TotalRowPx, string.Empty, Alignment.Center);
-        AddHeader(_headerRow, layout.Item / layout.TotalRowPx, Localization.Get("improvedbots.autobuild.col.item", "Item"), Alignment.CenterLeft);
-        AddHeader(_headerRow, layout.Counts / layout.TotalRowPx, Localization.Get("improvedbots.autobuild.col.counts", "Sub / Eq"), Alignment.Center);
-        AddHeader(_headerRow, layout.Min / layout.TotalRowPx, Localization.Get("improvedbots.autobuild.col.min", "Min"), Alignment.Center);
-        AddHeader(_headerRow, layout.Max / layout.TotalRowPx, Localization.Get("improvedbots.autobuild.col.max", "Max"), Alignment.Center);
-        AddHeader(_headerRow, layout.Eq / layout.TotalRowPx, Localization.Get("improvedbots.autobuild.col.equipped", "Eq"), Alignment.Center);
-        AddHeader(_headerRow, layout.Quality / layout.TotalRowPx, Localization.Get("improvedbots.autobuild.col.quality", "Q+"), Alignment.Center);
-        AddHeader(_headerRow, layout.BestBot / layout.TotalRowPx, Localization.Get("improvedbots.autobuild.col.bot", "Bot"), Alignment.CenterLeft);
-        AddHeader(_headerRow, layout.Status / layout.TotalRowPx, Localization.Get("improvedbots.autobuild.col.status", "Status"), Alignment.CenterLeft);
+        int headerHeightPx = Math.Max(22, _headerHost.Rect.Height);
+        _headerRow = new GUILayoutGroup(
+            new RectTransform(new Point(layout.TotalRowPx, headerHeightPx), _headerHost.RectTransform, Anchor.CenterLeft, isFixedSize: true)
+            {
+                AbsoluteOffset = new Point(layout.HeaderLeftOffsetPx, 0)
+            },
+            isHorizontal: true,
+            childAnchor: Anchor.CenterLeft)
+        {
+            Stretch = false,
+            AbsoluteSpacing = layout.ColumnGapPx
+        };
+
+        AddHeader(_headerRow, layout.Actions, headerHeightPx, string.Empty, Alignment.Center);
+        AddHeader(_headerRow, layout.Item, headerHeightPx, Localization.Get("improvedbots.autobuild.col.item", "Item"), Alignment.CenterLeft);
+        AddHeader(_headerRow, layout.Counts, headerHeightPx, Localization.Get("improvedbots.autobuild.col.counts", "Sub / Eq"), Alignment.Center);
+        AddHeader(_headerRow, layout.Min, headerHeightPx, Localization.Get("improvedbots.autobuild.col.min", "Min"), Alignment.Center);
+        AddHeader(_headerRow, layout.Max, headerHeightPx, Localization.Get("improvedbots.autobuild.col.max", "Max"), Alignment.Center);
+        AddHeader(_headerRow, layout.Eq, headerHeightPx, Localization.Get("improvedbots.autobuild.col.equipped", "Eq"), Alignment.Center);
+        AddHeader(_headerRow, layout.Quality, headerHeightPx, Localization.Get("improvedbots.autobuild.col.quality", "Q+"), Alignment.Center);
+        AddHeader(_headerRow, layout.BestBot, headerHeightPx, Localization.Get("improvedbots.autobuild.col.bot", "Bot"), Alignment.CenterLeft);
+        AddHeader(_headerRow, layout.Status, headerHeightPx, Localization.Get("improvedbots.autobuild.col.status", "Status"), Alignment.CenterLeft);
     }
 
     private static ColumnLayout ComputeColumnLayout(IReadOnlyList<RowDisplayData> rows)
@@ -373,76 +393,83 @@ internal static class AutoBuildEditor
             measuredContainerWidth = Math.Max(820, (_window?.Content.Rect.Width ?? 940) - 32);
         }
 
-        float totalRowPx = Math.Max(780f, (measuredContainerWidth - 20) * 0.98f);
-        const float totalGapsPx = ColumnGapPx * 8f;
+        int totalRowPx = Math.Max(760, measuredContainerWidth - (RowHorizontalPadPx * 2));
+        int listLeftOffset = (_entriesList != null && _headerHost != null)
+            ? Math.Max(0, _entriesList.Content.Rect.X - _headerHost.Rect.X)
+            : 0;
+        int headerLeftOffsetPx = listLeftOffset + RowHorizontalPadPx;
 
-        float eqHeaderW = MeasureSmallTextWidth(Localization.Get("improvedbots.autobuild.col.equipped", "Eq"));
-        float qHeaderW = MeasureSmallTextWidth(Localization.Get("improvedbots.autobuild.col.quality", "Q+"));
-        float eqW = Math.Max(38f, eqHeaderW + 12f);
-        float qW = Math.Max(38f, qHeaderW + 12f);
+        int columnGapPx = Math.Clamp(((totalRowPx - 900) / 40) + 12, 12, 20);
+        int totalGapsPx = columnGapPx * 8;
 
-        float countsW = Math.Max(64f, MeasureSmallTextWidth(Localization.Get("improvedbots.autobuild.col.counts", "Sub / Eq")) + 12f);
-        float itemDesired = Math.Max(140f, MeasureSmallTextWidth(Localization.Get("improvedbots.autobuild.col.item", "Item")) + 16f);
-        float botDesired = Math.Max(95f, MeasureSmallTextWidth(Localization.Get("improvedbots.autobuild.col.bot", "Bot")) + 16f);
-        float statusDesired = Math.Max(110f, MeasureSmallTextWidth(Localization.Get("improvedbots.autobuild.col.status", "Status")) + 16f);
+        int minHeaderW = (int)Math.Ceiling(MeasureSmallTextWidth(Localization.Get("improvedbots.autobuild.col.min", "Min")));
+        int maxHeaderW = (int)Math.Ceiling(MeasureSmallTextWidth(Localization.Get("improvedbots.autobuild.col.max", "Max")));
+        int eqHeaderW = (int)Math.Ceiling(MeasureSmallTextWidth(Localization.Get("improvedbots.autobuild.col.equipped", "Eq")));
+        int qHeaderW = (int)Math.Ceiling(MeasureSmallTextWidth(Localization.Get("improvedbots.autobuild.col.quality", "Q+")));
+
+        int minW = Math.Max(StepperColumnWidthPx + MinMaxColumnPaddingPx, minHeaderW + 12);
+        int maxW = Math.Max(StepperColumnWidthPx + MinMaxColumnPaddingPx, maxHeaderW + 12);
+        int eqW = Math.Max(52, eqHeaderW + 16);
+        int qW = Math.Max(52, qHeaderW + 16);
+
+        int countsW = Math.Max(76, (int)Math.Ceiling(MeasureSmallTextWidth(Localization.Get("improvedbots.autobuild.col.counts", "Sub / Eq"))) + 16);
+        int itemDesired = Math.Max(160, (int)Math.Ceiling(MeasureSmallTextWidth(Localization.Get("improvedbots.autobuild.col.item", "Item"))) + 20);
+        int botDesired = Math.Max(130, (int)Math.Ceiling(MeasureSmallTextWidth(Localization.Get("improvedbots.autobuild.col.bot", "Bot"))) + 24);
+        int statusDesired = Math.Max(120, (int)Math.Ceiling(MeasureSmallTextWidth(Localization.Get("improvedbots.autobuild.col.status", "Status"))) + 20);
 
         for (int i = 0; i < rows.Count; i++)
         {
             var r = rows[i];
-            countsW = Math.Max(countsW, MeasureSmallTextWidth(r.CountsText) + 14f);
-            itemDesired = Math.Max(itemDesired, MeasureSmallTextWidth(r.ItemName) + 40f);
-            botDesired = Math.Max(botDesired, MeasureSmallTextWidth(r.BotText) + 16f);
-            statusDesired = Math.Max(statusDesired, MeasureSmallTextWidth(r.StatusText) + 16f);
+            countsW = Math.Max(countsW, (int)Math.Ceiling(MeasureSmallTextWidth(r.CountsText)) + 18);
+            itemDesired = Math.Max(itemDesired, (int)Math.Ceiling(MeasureSmallTextWidth(r.ItemName)) + 48);
+            botDesired = Math.Max(botDesired, (int)Math.Ceiling(MeasureSmallTextWidth(r.BotText)) + JobIconSizePx + 42);
+            statusDesired = Math.Max(statusDesired, (int)Math.Ceiling(MeasureSmallTextWidth(r.StatusText)) + 20);
         }
 
-        countsW = Math.Clamp(countsW, 64f, 96f);
+        countsW = Math.Clamp(countsW, 76, 108);
+        botDesired = Math.Clamp(botDesired, 130, 240);
 
-        float fixedAndCounts = ActionsColumnWidthPx + countsW + StepperColumnWidthPx + StepperColumnWidthPx + eqW + qW + totalGapsPx;
-        float flexAvailable = Math.Max(340f, totalRowPx - fixedAndCounts);
+        int fixedAndCounts = ActionsColumnWidthPx + countsW + minW + maxW + eqW + qW + totalGapsPx;
+        int flexAvailable = Math.Max(360, totalRowPx - fixedAndCounts);
 
-        const float minItem = 140f;
-        const float minBot = 90f;
-        const float minStatus = 110f;
-        float minSum = minItem + minBot + minStatus;
+        const int minItem = 150;
+        const int minBot = 115;
+        const int minStatus = 115;
+        int minSum = minItem + minBot + minStatus;
 
-        float itemW, botW, statusW;
+        int itemW, botW, statusW;
         if (flexAvailable <= minSum)
         {
-            float scale = flexAvailable / minSum;
-            itemW = minItem * scale;
-            botW = minBot * scale;
-            statusW = minStatus * scale;
+            float scale = (float)flexAvailable / minSum;
+            itemW = (int)Math.Floor(minItem * scale);
+            botW = (int)Math.Floor(minBot * scale);
+            statusW = Math.Max(60, flexAvailable - itemW - botW);
         }
         else
         {
-            float desiredSum = itemDesired + botDesired + statusDesired;
-            if (desiredSum <= flexAvailable)
-            {
-                float extra = flexAvailable - desiredSum;
-                itemW = itemDesired + extra * 0.45f;
-                botW = botDesired + extra * 0.25f;
-                statusW = statusDesired + extra * 0.30f;
-            }
-            else
-            {
-                float extra = flexAvailable - minSum;
-                float overItem = Math.Max(0f, itemDesired - minItem);
-                float overBot = Math.Max(0f, botDesired - minBot);
-                float overStatus = Math.Max(0f, statusDesired - minStatus);
-                float overSum = Math.Max(1f, overItem + overBot + overStatus);
-                itemW = minItem + extra * (overItem / overSum);
-                botW = minBot + extra * (overBot / overSum);
-                statusW = minStatus + extra * (overStatus / overSum);
-            }
+            // Keep Bot dropdown compact and comfortable; split the rest cleanly between Item and Status.
+            int botTarget = Math.Clamp(Math.Max(botDesired, (int)Math.Round(flexAvailable * 0.22f)), minBot, Math.Max(botDesired, 220));
+            botW = Math.Min(botTarget, flexAvailable - minItem - minStatus);
+
+            int remaining = flexAvailable - botW;
+            int itemAndStatusDesired = itemDesired + statusDesired;
+            float itemShare = itemAndStatusDesired > 0
+                ? Math.Clamp(0.54f * 0.65f + ((float)itemDesired / itemAndStatusDesired) * 0.35f, 0.42f, 0.62f)
+                : 0.54f;
+
+            itemW = Math.Clamp((int)Math.Round(remaining * itemShare), minItem, remaining - minStatus);
+            statusW = remaining - itemW;
         }
 
         return new ColumnLayout(
             TotalRowPx: totalRowPx,
+            HeaderLeftOffsetPx: headerLeftOffsetPx,
+            ColumnGapPx: columnGapPx,
             Actions: ActionsColumnWidthPx,
             Item: itemW,
             Counts: countsW,
-            Min: StepperColumnWidthPx,
-            Max: StepperColumnWidthPx,
+            Min: minW,
+            Max: maxW,
             Eq: eqW,
             Quality: qW,
             BestBot: botW,
@@ -455,10 +482,10 @@ internal static class AutoBuildEditor
         return GUIStyle.SmallFont.MeasureString(text).X;
     }
 
-    private static void AddHeader(GUILayoutGroup parent, float width, string text, Alignment align)
+    private static void AddHeader(GUILayoutGroup parent, int widthPx, int heightPx, string text, Alignment align)
     {
         new GUITextBlock(
-            new RectTransform(new Vector2(width, 1.0f), parent.RectTransform),
+            new RectTransform(new Point(widthPx, heightPx), parent.RectTransform, isFixedSize: true),
             text,
             font: GUIStyle.SmallFont,
             textColor: Color.LightGray,
@@ -612,6 +639,11 @@ internal static class AutoBuildEditor
         var layout = ComputeColumnLayout(rows);
         RebuildColumnHeaders(layout);
 
+        int rowHeightPx = Math.Max(38, (int)Math.Round(_entriesList.Content.Rect.Height * 0.11f));
+        int rowInnerHeightPx = Math.Max(28, (int)Math.Round(rowHeightPx * 0.86f));
+        int itemIconSizePx = Math.Clamp(rowInnerHeightPx - 4, 22, 34);
+        const int itemIconGapPx = 8;
+
         for (int i = 0; i < rows.Count; i++)
         {
             var rowData = rows[i];
@@ -622,24 +654,27 @@ internal static class AutoBuildEditor
             var status = rowData.Status;
 
             var rowFrame = new GUIFrame(
-                new RectTransform(new Vector2(1.0f, 0.11f), _entriesList.Content.RectTransform),
+                new RectTransform(new Point(_entriesList.Content.Rect.Width, rowHeightPx), _entriesList.Content.RectTransform),
                 style: "ListBoxElement")
             {
                 CanBeFocused = false
             };
 
             var row = new GUILayoutGroup(
-                new RectTransform(new Vector2(0.98f, 0.88f), rowFrame.RectTransform, Anchor.Center),
+                new RectTransform(new Point(layout.TotalRowPx, rowInnerHeightPx), rowFrame.RectTransform, Anchor.CenterLeft, isFixedSize: true)
+                {
+                    AbsoluteOffset = new Point(RowHorizontalPadPx, 0)
+                },
                 isHorizontal: true,
                 childAnchor: Anchor.CenterLeft)
             {
                 Stretch = false,
-                AbsoluteSpacing = ColumnGapPx
+                AbsoluteSpacing = layout.ColumnGapPx
             };
 
             // Priority up/down/remove
             var prioGroup = new GUILayoutGroup(
-                new RectTransform(new Vector2(layout.Actions / layout.TotalRowPx, 1.0f), row.RectTransform),
+                new RectTransform(new Point(layout.Actions, rowInnerHeightPx), row.RectTransform, isFixedSize: true),
                 isHorizontal: true,
                 childAnchor: Anchor.CenterLeft)
             {
@@ -669,31 +704,44 @@ internal static class AutoBuildEditor
 
             // Item icon + name (+ batch badge)
             var itemGroup = new GUILayoutGroup(
-                new RectTransform(new Vector2(layout.Item / layout.TotalRowPx, 1.0f), row.RectTransform),
+                new RectTransform(new Point(layout.Item, rowInnerHeightPx), row.RectTransform, isFixedSize: true),
                 isHorizontal: true,
                 childAnchor: Anchor.CenterLeft)
             {
-                Stretch = true,
-                RelativeSpacing = 0.03f
+                Stretch = false,
+                AbsoluteSpacing = itemIconGapPx
             };
 
             Sprite? icon = prefab?.InventoryIcon ?? prefab?.Sprite;
             if (icon != null)
             {
                 new GUIImage(
-                    new RectTransform(new Vector2(0.85f, 0.85f), itemGroup.RectTransform, scaleBasis: ScaleBasis.BothHeight),
+                    new RectTransform(new Point(itemIconSizePx, itemIconSizePx), itemGroup.RectTransform, isFixedSize: true),
                     icon,
                     scaleToFit: true)
                 {
                     Color = prefab!.InventoryIconColor
                 };
             }
+            else
+            {
+                new GUIFrame(
+                    new RectTransform(new Point(itemIconSizePx, itemIconSizePx), itemGroup.RectTransform, isFixedSize: true),
+                    style: null)
+                {
+                    CanBeFocused = false
+                };
+            }
 
+            int itemNameWidthPx = Math.Max(40, layout.Item - itemIconSizePx - itemIconGapPx);
             var nameBlock = new GUITextBlock(
-                new RectTransform(new Vector2(0.76f, 1.0f), itemGroup.RectTransform),
+                new RectTransform(new Point(itemNameWidthPx, rowInnerHeightPx), itemGroup.RectTransform, isFixedSize: true),
                 rowData.ItemName,
                 font: GUIStyle.SmallFont,
-                textAlignment: Alignment.CenterLeft);
+                textAlignment: Alignment.CenterLeft)
+            {
+                ToolTip = rowData.ItemName
+            };
 
             if (rowData.HasBatchWarning)
             {
@@ -705,7 +753,7 @@ internal static class AutoBuildEditor
 
             // Live counts (Storage / Equipped)
             new GUITextBlock(
-                new RectTransform(new Vector2(layout.Counts / layout.TotalRowPx, 1.0f), row.RectTransform),
+                new RectTransform(new Point(layout.Counts, rowInnerHeightPx), row.RectTransform, isFixedSize: true),
                 rowData.CountsText,
                 font: GUIStyle.SmallFont,
                 textAlignment: Alignment.Center);
@@ -713,7 +761,8 @@ internal static class AutoBuildEditor
             // Min stepper
             BuildStepper(
                 row,
-                width: layout.Min / layout.TotalRowPx,
+                widthPx: layout.Min,
+                heightPx: rowInnerHeightPx,
                 valueText: entry.MinCount.ToString(CultureInfo.InvariantCulture),
                 enabled: caps.IsCraftable,
                 tooltip: caps.IsCraftable ? null : Localization.Get("improvedbots.autobuild.tooltip.notcraftable", "This item cannot be crafted (deconstruct-only)."),
@@ -738,7 +787,8 @@ internal static class AutoBuildEditor
                 : Localization.Get("improvedbots.autobuild.editor.unlimited", "∞");
             BuildStepper(
                 row,
-                width: layout.Max / layout.TotalRowPx,
+                widthPx: layout.Max,
+                heightPx: rowInnerHeightPx,
                 valueText: maxLabel,
                 enabled: caps.CanNormalDeconstruct,
                 tooltip: caps.CanNormalDeconstruct ? null : Localization.Get("improvedbots.autobuild.tooltip.nodeconstruct", "This item cannot be deconstructed."),
@@ -767,51 +817,41 @@ internal static class AutoBuildEditor
                 });
 
             // Include Equipped tickbox (centered inside fixed-width holder)
-            var eqHolder = new GUIFrame(new RectTransform(new Vector2(layout.Eq / layout.TotalRowPx, 1.0f), row.RectTransform), style: null)
-            {
-                CanBeFocused = false
-            };
-            new GUITickBox(
-                new RectTransform(new Point(22, 22), eqHolder.RectTransform, Anchor.Center),
-                string.Empty)
-            {
-                Selected = entry.IncludeEquipped,
-                ToolTip = Localization.Get("improvedbots.autobuild.tooltip.includeequipped", "Count items carried by living crew anywhere in the level toward Min."),
-                OnSelected = tb =>
+            BuildCenteredTickBox(
+                row,
+                widthPx: layout.Eq,
+                heightPx: rowInnerHeightPx,
+                selected: entry.IncludeEquipped,
+                enabled: true,
+                tooltip: Localization.Get("improvedbots.autobuild.tooltip.includeequipped", "Count items carried by living crew anywhere in the level toward Min."),
+                onSelected: selected =>
                 {
-                    entry.IncludeEquipped = tb.Selected;
+                    entry.IncludeEquipped = selected;
                     CommitConfig();
-                    return true;
-                }
-            };
+                });
 
             // Replace Lower Quality tickbox
             bool canQualityReplace = caps.IsCraftable && caps.SupportsQuality && caps.CanNormalDeconstruct;
-            var qHolder = new GUIFrame(new RectTransform(new Vector2(layout.Quality / layout.TotalRowPx, 1.0f), row.RectTransform), style: null)
-            {
-                CanBeFocused = false
-            };
-            new GUITickBox(
-                new RectTransform(new Point(22, 22), qHolder.RectTransform, Anchor.Center),
-                string.Empty)
-            {
-                Selected = canQualityReplace && entry.ReplaceLowerQuality,
-                Enabled = canQualityReplace,
-                ToolTip = canQualityReplace
+            BuildCenteredTickBox(
+                row,
+                widthPx: layout.Quality,
+                heightPx: rowInnerHeightPx,
+                selected: canQualityReplace && entry.ReplaceLowerQuality,
+                enabled: canQualityReplace,
+                tooltip: canQualityReplace
                     ? Localization.Get("improvedbots.autobuild.tooltip.replacequality", "Recraft lower-quality items in storage when the best bot has a high enough chance of beating their quality.")
                     : Localization.Get("improvedbots.autobuild.tooltip.noquality", "Quality replacement requires a craftable, deconstructible item with quality tiers."),
-                OnSelected = tb =>
+                onSelected: selected =>
                 {
-                    entry.ReplaceLowerQuality = tb.Selected;
+                    entry.ReplaceLowerQuality = selected;
                     CommitConfig();
-                    return true;
-                }
-            };
+                });
 
             // Per-item builder: Auto or a pinned crew bot (Build / Q+ only).
             BuildPreferredBotDropdown(
                 row,
-                layout.BestBot / layout.TotalRowPx,
+                widthPx: layout.BestBot,
+                heightPx: rowInnerHeightPx,
                 entry,
                 caps.IsCraftable,
                 status,
@@ -819,7 +859,7 @@ internal static class AutoBuildEditor
 
             // Live status badge
             new GUITextBlock(
-                new RectTransform(new Vector2(layout.Status / layout.TotalRowPx, 1.0f), row.RectTransform),
+                new RectTransform(new Point(layout.Status, rowInnerHeightPx), row.RectTransform, isFixedSize: true),
                 rowData.StatusText,
                 font: GUIStyle.SmallFont,
                 textColor: rowData.StatusColor,
@@ -830,17 +870,61 @@ internal static class AutoBuildEditor
         }
     }
 
+    private static void BuildCenteredTickBox(
+        GUILayoutGroup parent,
+        int widthPx,
+        int heightPx,
+        bool selected,
+        bool enabled,
+        string tooltip,
+        Action<bool> onSelected)
+    {
+        var holder = new GUIFrame(
+            new RectTransform(new Point(widthPx, heightPx), parent.RectTransform, isFixedSize: true),
+            style: null)
+        {
+            CanBeFocused = false
+        };
+
+        var tickBox = new GUITickBox(
+            new RectTransform(new Point(24, 24), holder.RectTransform, Anchor.Center, isFixedSize: true),
+            string.Empty)
+        {
+            Selected = selected,
+            Enabled = enabled,
+            ToolTip = tooltip,
+            OnSelected = tb =>
+            {
+                onSelected(tb.Selected);
+                return true;
+            }
+        };
+
+        int boxSize = Math.Clamp(tickBox.Box.RectTransform.MinSize.Y, 20, Math.Max(20, heightPx - 4));
+        tickBox.RectTransform.MinSize = new Point(boxSize, boxSize);
+        tickBox.RectTransform.MaxSize = new Point(boxSize, boxSize);
+        tickBox.RectTransform.Resize(new Point(boxSize, boxSize), resizeChildren: true);
+    }
+
     private static void BuildStepper(
         GUILayoutGroup parent,
-        float width,
+        int widthPx,
+        int heightPx,
         string valueText,
         bool enabled,
         string? tooltip,
         Action onMinus,
         Action onPlus)
     {
+        var holder = new GUIFrame(
+            new RectTransform(new Point(widthPx, heightPx), parent.RectTransform, isFixedSize: true),
+            style: null)
+        {
+            CanBeFocused = false
+        };
+
         var group = new GUILayoutGroup(
-            new RectTransform(new Vector2(width, 1.0f), parent.RectTransform),
+            new RectTransform(new Point(StepperColumnWidthPx, StepperBtnHeightPx), holder.RectTransform, Anchor.Center, isFixedSize: true),
             isHorizontal: true,
             childAnchor: Anchor.CenterLeft)
         {
@@ -851,7 +935,7 @@ internal static class AutoBuildEditor
         CreateInlineButton(group.RectTransform, "-", StepperBtnWidthPx, StepperBtnHeightPx, enabled, tooltip, onMinus);
 
         new GUITextBlock(
-            new RectTransform(new Point(StepperValueWidthPx, StepperBtnHeightPx), group.RectTransform),
+            new RectTransform(new Point(StepperValueWidthPx, StepperBtnHeightPx), group.RectTransform, isFixedSize: true),
             valueText,
             font: GUIStyle.SmallFont,
             textColor: enabled ? Color.White : Color.Gray,
@@ -872,7 +956,7 @@ internal static class AutoBuildEditor
         string? tooltip,
         Action onClick)
     {
-        var btn = new GUIButton(new RectTransform(new Point(widthPx, heightPx), parent), text)
+        var btn = new GUIButton(new RectTransform(new Point(widthPx, heightPx), parent, isFixedSize: true), text)
         {
             Enabled = enabled,
             ToolTip = tooltip ?? string.Empty,
@@ -880,18 +964,28 @@ internal static class AutoBuildEditor
         };
         btn.RectTransform.MinSize = Point.Zero;
         btn.Frame.RectTransform.MinSize = Point.Zero;
+        btn.RectTransform.Resize(new Point(widthPx, heightPx), resizeChildren: true);
     }
 
     private static void BuildPreferredBotDropdown(
         GUILayoutGroup row,
-        float width,
+        int widthPx,
+        int heightPx,
         AutoBuildEntry entry,
         bool enabled,
         AutoBuildEntryStatusSnapshot? status,
         List<CrewBotOption> crewOptions)
     {
+        var holder = new GUIFrame(
+            new RectTransform(new Point(widthPx, heightPx), row.RectTransform, isFixedSize: true),
+            style: null)
+        {
+            CanBeFocused = false
+        };
+
+        int dropdownHeightPx = Math.Clamp(heightPx - 6, ActionBtnHeightPx, 34);
         var dropdown = new GUIDropDown(
-            new RectTransform(new Vector2(width, 1.0f), row.RectTransform))
+            new RectTransform(new Point(widthPx, dropdownHeightPx), holder.RectTransform, Anchor.Center, isFixedSize: true))
         {
             Enabled = enabled,
             AllowNonText = true,

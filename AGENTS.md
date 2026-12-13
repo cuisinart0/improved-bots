@@ -13,6 +13,7 @@
 - **Build:** `pwsh -NoProfile -ExecutionPolicy Bypass -File build.ps1 [-StopGame] [-NoDeploy]` (`-StopGame` closes `Barotrauma.exe` before deploying to `LocalMods`; `-NoDeploy` compile-checks to `bin\TempDeploy` while the game is running).
 - **Localization:** All user-facing text must be localized via Barotrauma `<infotexts>` XML files under `ContentPackageBuilder\Content\Texts\` for all 13 official Barotrauma languages (`English`, `BrazilianPortuguese`, `CastilianSpanish`, `French`, `German`, `Japanese`, `Korean`, `LatinamericanSpanish`, `Polish`, `Russian`, `SimplifiedChinese`, `TraditionalChinese`, `Turkish`), registered in `ContentPackageBuilder\filelist.xml` and retrieved through `Localization` / `TextManager`.
 - **Performance (Hot Paths):** Never allocate, clone presets, run LINQ, or scan `Item.ItemList` / full inventories inside per-frame update loops or Harmony patches on frequently queried AI/inventory getters (`KeepDivingGearOn`, `AllowAutomaticItemUnequipping`, `IsValidTarget`, etc.). Schedule periodic work through `UpdateScheduler` (with per-character staggering), query `ItemIndex`, and use O(1) per-bot caches invalidated on state/inventory changes.
+- **Changelog:** Always update `CHANGELOG.md` (under `## [Unreleased]`) for any bugfix, feature change, or new feature. Not needed for cleanups or nits.
 - **In-Game Prerequisites:** **ImprovedBots** enabled in **Settings -> Mods**, and **Pause on Focus Lost** unchecked.
 
 ## Lifecycle & Edge Cases
