@@ -112,14 +112,24 @@ jobs:
           ART_DIR="${{ github.workspace }}/release-artifacts"
           mkdir -p "$ART_DIR"
 
-          python3 - "$MOD_DIR/filelist.xml" "$SEMVER" <<'PY'
-          import sys, xml.etree.ElementTree as ET
-          path, version = sys.argv[1], sys.argv[2]
-          tree = ET.parse(path)
-          root = tree.getroot()
-          root.set("modversion", version)
-          tree.write(path, encoding="utf-8", xml_declaration=True)
+          # Barotrauma.ReferenceAssemblies.Vanilla package versions match GameMain.Version.
+          GAME_VERSION="$(
+            python3 - <<'PY'
+          from pathlib import Path
+          nuget = Path.home() / ".nuget" / "packages" / "barotrauma.referenceassemblies.vanilla"
+          versions = sorted(
+              (p.name for p in nuget.glob("*") if p.is_dir() and (p / "assemblies" / "Windows" / "Barotrauma.dll").is_file()),
+              key=lambda v: [int(x) if x.isdigit() else x for x in v.split(".")],
+          )
+          print(versions[-1] if versions else "1.15.38.1")
           PY
+          )"
+
+          # Use real System.Xml.Linq XDocument.Save (same API Barotrauma clients use on install).
+          dotnet run --project Tools/ContentPackageStamp/ContentPackageStamp.csproj -c Release -- \
+            "$MOD_DIR" \
+            --mod-version "$SEMVER" \
+            --game-version "$GAME_VERSION"
 
           for req in \
             "$MOD_DIR/filelist.xml" \

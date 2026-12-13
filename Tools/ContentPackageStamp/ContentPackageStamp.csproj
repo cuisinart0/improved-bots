@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>ContentPackageStamp</RootNamespace>
+    <AssemblyName>ContentPackageStamp</AssemblyName>
+    <!-- Tooling only; MD5 matches Barotrauma ContentPackage hashing. -->
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <NoWarn>$(NoWarn);CA5351;MA0015</NoWarn>
+    <RollForward>LatestMajor</RollForward>
+  </PropertyGroup>
+
+</Project>

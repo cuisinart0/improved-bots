@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.4] - 2026-12-13
+
+### Fixed
+- **Dedicated server mod hash mismatch**: Release/Workshop packaging now normalizes `filelist.xml` / `PluginInfo.xml` with the same .NET `XDocument.Save` path Barotrauma clients use on install (via `Tools/ContentPackageStamp`, including `gameversion` + `expectedhash`). Fixes SteamCMD servers disagreeing with clients over case-sensitive XML declaration differences (`UTF-8` vs `utf-8`).
+
 ## [0.3.3] - 2026-12-13
 
 ### Added
@@ -92,7 +97,9 @@ Thanks [lucasmitrak](https://steamcommunity.com/id/lucasmitrak) for the reports!
 - **Localization**: Full `<infotexts>` translations across all 13 official Barotrauma languages.
 - **Build & Release Tooling**: `mise` task runner, automated GitHub Releases, and Steam Workshop publishing pipeline.
 
-[Unreleased]: https://github.com/cuisinart0/improved-bots/compare/0.3.2...HEAD
+[Unreleased]: https://github.com/cuisinart0/improved-bots/compare/0.3.4...HEAD
+[0.3.4]: https://github.com/cuisinart0/improved-bots/compare/0.3.3...0.3.4
+[0.3.3]: https://github.com/cuisinart0/improved-bots/compare/0.3.2...0.3.3
 [0.3.2]: https://github.com/cuisinart0/improved-bots/compare/0.3.0...0.3.2
 [0.3.0]: https://github.com/cuisinart0/improved-bots/compare/0.2.5...0.3.0
 [0.2.5]: https://github.com/cuisinart0/improved-bots/compare/0.2.4...0.2.5

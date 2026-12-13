@@ -104,7 +104,13 @@ jobs:
             docs/steam-workshop-description.bbcode
             docs/images/workshop-preview.png
             Scripts/changelog.ps1
+            Tools/ContentPackageStamp
           sparse-checkout-cone-mode: false
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
 
       - name: Stamp Steam Workshop metadata and generate workshop.vdf
         env:
@@ -119,15 +125,28 @@ jobs:
           PREVIEW_PATH: ${{ github.workspace }}/docs/images/workshop-preview.png
           CHANGELOG_SCRIPT: ${{ github.workspace }}/Scripts/changelog.ps1
         run: |
+          # Normalize XMLs with real XDocument.Save + stamp filelist like CreatePublishStagingCopy.
+          GAME_VERSION="$(
+            python3 - <<'PY'
+          import xml.etree.ElementTree as ET, os
+          path = os.path.join(os.environ["RUNNER_TEMP"], "staging", "ImprovedBots", "filelist.xml")
+          root = ET.parse(path).getroot()
+          print(root.get("gameversion") or "1.15.38.1")
+          PY
+          )"
+          dotnet run --project Tools/ContentPackageStamp/ContentPackageStamp.csproj -c Release -- \
+            "$RUNNER_TEMP/staging/ImprovedBots" \
+            --mod-version "$SEMVER" \
+            --game-version "$GAME_VERSION" \
+            --steam-workshop-id "$WORKSHOP_ID"
+
           python3 - "$RUNNER_TEMP/staging/ImprovedBots" "$RUNNER_TEMP/workshop.vdf" <<'PY'
           import os
           import subprocess
           import sys
-          import xml.etree.ElementTree as ET
 
           mod_dir = os.path.abspath(sys.argv[1])
           vdf_path = sys.argv[2]
-          filelist_path = os.path.join(mod_dir, "filelist.xml")
 
           semver = os.environ["SEMVER"]
           workshop_id = os.environ["WORKSHOP_ID"]
@@ -146,13 +165,6 @@ jobs:
               if os.path.getsize(preview_path) >= 1024 * 1024:
                   raise SystemExit(f"Steam Workshop previewfile exceeds 1 MB ({os.path.getsize(preview_path)} bytes).")
               preview_file = os.path.abspath(preview_path)
-
-          tree = ET.parse(filelist_path)
-          root = tree.getroot()
-          root.set("corepackage", "False")
-          root.set("steamworkshopid", workshop_id)
-          root.set("modversion", semver)
-          tree.write(filelist_path, encoding="utf-8", xml_declaration=True)
 
           if not changenote:
               res = subprocess.run(
