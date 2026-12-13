@@ -113,10 +113,10 @@
   <improvedbots.lootcorpses.chat.recalled>正在返回潛艇。</improvedbots.lootcorpses.chat.recalled>
   <improvedbots.permission.managebots.required>需要「管理天賦」權限。</improvedbots.permission.managebots.required>
   <improvedbots.lootcorpses.settings.usescooter>攜帶水下助推器</improvedbots.lootcorpses.settings.usescooter>
-  <improvedbots.lootcorpses.settings.usescooter.tooltip>啟用後，機器人在游出潛艇搜刮屍體前會先拿取一個可用的有電水下助推器（若身上尚無助推器），並在完成後將其放回原處。</improvedbots.lootcorpses.settings.usescooter.tooltip>
-  <improvedbots.scooter.settings.restrictnearsub>限制機器人在潛艇附近使用助推器</improvedbots.scooter.settings.restrictnearsub>
+  <improvedbots.lootcorpses.settings.usescooter.tooltip>啟用後，機器人在游出潛艇搜刮屍體前會先拿取一個可用的有電水下助推器（若身上尚無水下助推器），並在完成後將其放回原處。</improvedbots.lootcorpses.settings.usescooter.tooltip>
+  <improvedbots.scooter.settings.restrictnearsub>限制機器人在潛艇附近使用水下助推器</improvedbots.scooter.settings.restrictnearsub>
   <improvedbots.scooter.settings.restrictnearsub.tooltip>防止機器人在距離潛艇設定範圍內使用水下助推器，以免卡在船體上。</improvedbots.scooter.settings.restrictnearsub.tooltip>
-  <improvedbots.scooter.settings.mindistance>機器人助推器最小距離</improvedbots.scooter.settings.mindistance>
+  <improvedbots.scooter.settings.mindistance>機器人水下助推器最小距離</improvedbots.scooter.settings.mindistance>
   <improvedbots.scooter.settings.mindistance.tooltip>允許機器人使用水下助推器前距離潛艇的最小距離（公尺）。</improvedbots.scooter.settings.mindistance.tooltip>
   <improvedbots.autodeconstruct.settings.emptyammoboxes>自動分解空彈藥箱</improvedbots.autodeconstruct.settings.emptyammoboxes>
   <improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>啟用後，空的砲塔彈藥箱會自動標記為待分解，以便擁有「分解物品」指令的機器人前去分解。</improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>

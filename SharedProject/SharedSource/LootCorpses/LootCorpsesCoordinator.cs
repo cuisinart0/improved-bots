@@ -216,7 +216,7 @@ public static class LootCorpsesCoordinator
 
         bool grabbingScooter = LootCorpsesHelpers.FindScooterToGrab(bot, homeSub, allowedSubs, bounds, now) != null;
         string startMessage = grabbingScooter
-            ? Localization.Get("improvedbots.lootcorpses.chat.startingscooter", "Grabbing a scooter and heading out to loot nearby corpses.")
+            ? Localization.Get("improvedbots.lootcorpses.chat.startingscooter", "Grabbing an underwater scooter and heading out to loot nearby corpses.")
             : Localization.Get("improvedbots.lootcorpses.chat.starting", "Heading out to loot nearby corpses.");
         bot.Speak(
             startMessage,

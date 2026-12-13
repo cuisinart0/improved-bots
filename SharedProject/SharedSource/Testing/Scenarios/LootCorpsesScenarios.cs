@@ -85,7 +85,7 @@ internal static class LootCorpsesScenarios
         GameTestRegistry.Register(new GameTest
         {
             Name = "lootcorpses.scooter_borrow_and_return",
-            Description = "When Grab Diving Scooter is enabled, bot borrows a charged scooter from a cabinet, loots outside, and returns the scooter to the same cabinet.",
+            Description = "When Grab Underwater Scooter is enabled, bot borrows a charged scooter from a cabinet, loots outside, and returns the scooter to the same cabinet.",
             TimeoutSeconds = 150f,
             RequiredSub = SandboxSub,
             Run = ScooterBorrowAndReturn

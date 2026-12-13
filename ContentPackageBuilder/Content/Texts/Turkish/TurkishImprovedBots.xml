@@ -114,9 +114,9 @@
   <improvedbots.permission.managebots.required>"Yetenekleri yönet" izni gerektirir.</improvedbots.permission.managebots.required>
   <improvedbots.lootcorpses.settings.usescooter>Sualtı Scooterı Al</improvedbots.lootcorpses.settings.usescooter>
   <improvedbots.lootcorpses.settings.usescooter.tooltip>Etkinleştirilirse botlar cesetleri yağmalamak için dışarı yüzmeden önce mevcut şarjlı bir sualtı scooterı alır (zaten bir tane taşımıyorsa) ve işleri bittiğinde onu eski yerine geri koyar.</improvedbots.lootcorpses.settings.usescooter.tooltip>
-  <improvedbots.scooter.settings.restrictnearsub>Denizaltı Yakınında Bot Scooterlarını Kısıtla</improvedbots.scooter.settings.restrictnearsub>
+  <improvedbots.scooter.settings.restrictnearsub>Denizaltı Yakınında Bot Sualtı Scooterlarını Kısıtla</improvedbots.scooter.settings.restrictnearsub>
   <improvedbots.scooter.settings.restrictnearsub.tooltip>Botların gövdeye takılmaması için denizaltının ayarlanan mesafesi içindeyken sualtı scooterı kullanmasını engeller.</improvedbots.scooter.settings.restrictnearsub.tooltip>
-  <improvedbots.scooter.settings.mindistance>Bot Scooterı Min. Mesafe</improvedbots.scooter.settings.mindistance>
+  <improvedbots.scooter.settings.mindistance>Bot Sualtı Scooterı Min. Mesafe</improvedbots.scooter.settings.mindistance>
   <improvedbots.scooter.settings.mindistance.tooltip>Botların sualtı scooterı kullanmasına izin verilmeden önce denizaltından olması gereken minimum mesafe (metre).</improvedbots.scooter.settings.mindistance.tooltip>
   <improvedbots.autodeconstruct.settings.emptyammoboxes>Boş Mühimmat Kutularını Otomatik Parçala</improvedbots.autodeconstruct.settings.emptyammoboxes>
   <improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>Etkinleştirildiğinde, boş taret mühimmat kutuları otomatik olarak parçalanmak üzere işaretlenir; böylece "Eşyaları parçalarına ayır" emri olan botlar onları parçalar.</improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>

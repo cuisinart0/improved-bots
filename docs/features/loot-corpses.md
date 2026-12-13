@@ -206,9 +206,9 @@ stateDiagram-v2
   - **Label:** `Corpse Loot Range` (`improvedbots.lootcorpses.settings.range`)
   - **Tooltip:** `Maximum distance from the submarine (in meters) that bots will swim to loot corpses.` (`improvedbots.lootcorpses.settings.range.tooltip`)
   - **Control:** `FloatSetting` slider, `10 m` – `300 m`, step `5 m`, default `100 m`, `ServerAuthority` (requires `ManageBotTalents` permission or server owner in MP).
-- **Grab Diving Scooter (`improvedbots.lootcorpses.usescooter`):**
-  - **Label:** `Grab Diving Scooter` (`improvedbots.lootcorpses.settings.usescooter`)
-  - **Tooltip:** `If enabled, bots will grab an available charged diving scooter before swimming out to loot corpses (if they do not already carry one) and return it to its original location when done.` (`improvedbots.lootcorpses.settings.usescooter.tooltip`)
+- **Grab Underwater Scooter (`improvedbots.lootcorpses.usescooter`):**
+  - **Label:** `Grab Underwater Scooter` (`improvedbots.lootcorpses.settings.usescooter`)
+  - **Tooltip:** `If enabled, bots will grab an available charged underwater scooter before swimming out to loot corpses (if they do not already carry one) and return it to its original location when done.` (`improvedbots.lootcorpses.settings.usescooter.tooltip`)
   - **Control:** `BooleanSetting` checkbox, default `true`, `ServerAuthority` (requires `ManageBotTalents` permission or server owner in MP).
 
 ### Localization Keys (All 13 Official Barotrauma Languages)
@@ -220,13 +220,13 @@ stateDiagram-v2
 | `improvedbots.command.lootcorpses.active.description` | `Currently looting corpses. Click to recall this bot back to the sub.` |
 | `improvedbots.lootcorpses.settings.range` | `Corpse Loot Range` |
 | `improvedbots.lootcorpses.settings.range.tooltip` | `Maximum distance from the submarine (in meters) that bots will swim to loot corpses.` |
-| `improvedbots.lootcorpses.settings.usescooter` | `Grab Diving Scooter` |
-| `improvedbots.lootcorpses.settings.usescooter.tooltip` | `If enabled, bots will grab an available charged diving scooter before swimming out to loot corpses (if they do not already carry one) and return it to its original location when done.` |
+| `improvedbots.lootcorpses.settings.usescooter` | `Grab Underwater Scooter` |
+| `improvedbots.lootcorpses.settings.usescooter.tooltip` | `If enabled, bots will grab an available charged underwater scooter before swimming out to loot corpses (if they do not already carry one) and return it to its original location when done.` |
 | `improvedbots.lootcorpses.chat.order` | `[bot], go loot those corpses!` |
 | `improvedbots.lootcorpses.chat.starting` | `Heading out to loot nearby corpses.` |
-| `improvedbots.lootcorpses.chat.startingscooter` | `Heading out to loot nearby corpses, grabbing a scooter.` |
+| `improvedbots.lootcorpses.chat.startingscooter` | `Grabbing an underwater scooter and heading out to loot nearby corpses.` |
 | `improvedbots.lootcorpses.chat.nocorpses` | `No corpses to loot within [range] m of the sub.` |
-| `improvedbots.lootcorpses.chat.inventoryfullstart` | `My inventory is full, can't go loot.` |
+| `improvedbots.lootcorpses.chat.inventoryfullstart` | `My inventory is full—can't go loot.` |
 | `improvedbots.lootcorpses.chat.inventoryfull` | `Inventory full, returning to the sub.` |
 | `improvedbots.lootcorpses.chat.done` | `Dropped off loot from outside.` |
 | `improvedbots.lootcorpses.chat.nodivinggear` | `Cannot go outside to loot without a diving suit and oxygen.` |
@@ -238,7 +238,7 @@ stateDiagram-v2
    - If none exist: bot stays aboard and speaks `improvedbots.lootcorpses.chat.nocorpses` with `[range]`.
    - If the bot has 0 empty slots in carried storage containers and `InvSlotType.Any`, check if any eligible corpse in range carries items matching the bot's existing partial stacks; if none fit, stay aboard and speak `improvedbots.lootcorpses.chat.inventoryfullstart`.
    - Otherwise: bot speaks `improvedbots.lootcorpses.chat.starting`, creates/adds `LootCorpsesObjective` (`Priority = 71f`), and enters `GrabbingScooter`.
-2. **`GrabbingScooter`:** If `Grab Diving Scooter` is enabled, the bot is inside an allowed sub, and does not already carry a `Tags.Scooter` item, queries `ItemIndex` for accessible charged scooters (`BatteryConditionPercentage > 0`, preferring `>= 20%`, then nearest; skipping non-cargo scooters if `< 2` empty loot slots). Reserves the chosen scooter in `LoadoutCoordinator.Reservations`, records its origin container/hull/position, grabs it via `AIObjectiveGetItem`, then transitions to `SelectingCorpse`.
+2. **`GrabbingScooter`:** If `Grab Underwater Scooter` is enabled, the bot is inside an allowed sub, and does not already carry a `Tags.Scooter` item, queries `ItemIndex` for accessible charged scooters (`BatteryConditionPercentage > 0`, preferring `>= 20%`, then nearest; skipping non-cargo scooters if `< 2` empty loot slots). Reserves the chosen scooter in `LoadoutCoordinator.Reservations`, records its origin container/hull/position, grabs it via `AIObjectiveGetItem`, then transitions to `SelectingCorpse`.
 3. **`SelectingCorpse`:** Evaluates all eligible unreserved corpses within `rangeMeters` of `homeSub`'s current world AABB, picks the nearest to `bot.WorldPosition`, reserves it in `CorpseReservationManager`, and transitions to `GoingToCorpse`. If none remain, transitions to `ReturningToSub` (or `MovingToDryHull` if already inside a dry hull with loot, a removable suit, or a borrowed scooter).
 4. **`GoingToCorpse`:** Adds `AIObjectiveGoTo` with `AllowGoingOutside = true`, `IgnoreIfTargetDead = false`, and limb-aware `reach` (`>= Character.MaxCharacterInteractionDistance`, `200f`). When outside, targets the best open-water/visible limb (`FindBestApproachEntity`) so large corpses resting on top of the submarine remain approachable, and triggers an open-water direct-swim retry if exterior pathing gets stuck against the hull. Arrival checks `IsWithinCorpseLootReach` (matching side of hull + center or any non-severed limb within interaction range and line of sight). Vanilla `AIObjectiveGoTo` handles acquiring diving gear + oxygen, exiting the airlock, using a scooter if available, and swimming to the corpse.
    - Monitors oxygen/health safety thresholds, target removal/emptying, and dynamic range + hysteresis.
@@ -277,6 +277,6 @@ stateDiagram-v2
 - [ ] **Multi-bot splitting:** Two bots ordered simultaneously claim separate corpses outside.
 - [ ] **Recall & custom range:** Re-clicking `Loot corpses` recalls the bot to the sub; lowering `improvedbots.lootcorpses.range` via `ISettingsService` excludes corpses beyond the new radius.
 - [ ] **Lifecycle cleanup:** Killing, firing, or ending the round mid-mission clears reservations and tracked loot cleanly.
-- [ ] **Scooter borrow & return (`lootcorpses.scooter_borrow_and_return`):** When `Grab Diving Scooter` is enabled, bot borrows a charged scooter from a cabinet, loots an outside corpse, drops loot on return, and returns the scooter to the same cabinet; when disabled, bot leaves without grabbing it.
+- [ ] **Scooter borrow & return (`lootcorpses.scooter_borrow_and_return`):** When `Grab Underwater Scooter` is enabled, bot borrows a charged scooter from a cabinet, loots an outside corpse, drops loot on return, and returns the scooter to the same cabinet; when disabled, bot leaves without grabbing it.
 - [ ] **Large corpse on sub (`lootcorpses.large_corpse_on_sub`):** Dead `hammerhead` resting on top of the submarine's exterior hull is approached via open-water limbs, looted, and its loot is dropped inside on the sub floor.
 - [ ] **Localization:** All keys present and valid across all 13 official Barotrauma languages.

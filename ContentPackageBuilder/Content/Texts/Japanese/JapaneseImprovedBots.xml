@@ -114,9 +114,9 @@
   <improvedbots.permission.managebots.required>「才能管理」権限が必要です。</improvedbots.permission.managebots.required>
   <improvedbots.lootcorpses.settings.usescooter>水中スクーターを持参</improvedbots.lootcorpses.settings.usescooter>
   <improvedbots.lootcorpses.settings.usescooter.tooltip>有効にすると、ボットは死体を漁りに外へ泳ぐ前に充電済みの水中スクーター（まだ持っていない場合）を取り、完了後に元の場所へ戻します。</improvedbots.lootcorpses.settings.usescooter.tooltip>
-  <improvedbots.scooter.settings.restrictnearsub>潜水艦付近でのボットのスクーター制限</improvedbots.scooter.settings.restrictnearsub>
+  <improvedbots.scooter.settings.restrictnearsub>潜水艦付近でのボットの水中スクーター制限</improvedbots.scooter.settings.restrictnearsub>
   <improvedbots.scooter.settings.restrictnearsub.tooltip>船体に引っかかるのを防ぐため、設定された距離以内にいる間はボットが水中スクーターを使用しないようにします。</improvedbots.scooter.settings.restrictnearsub.tooltip>
-  <improvedbots.scooter.settings.mindistance>ボットのスクーター最小距離</improvedbots.scooter.settings.mindistance>
+  <improvedbots.scooter.settings.mindistance>ボットの水中スクーター最小距離</improvedbots.scooter.settings.mindistance>
   <improvedbots.scooter.settings.mindistance.tooltip>ボットが水中スクーターの使用を許可されるまでの潜水艦からの最小距離（メートル単位）。</improvedbots.scooter.settings.mindistance.tooltip>
   <improvedbots.autodeconstruct.settings.emptyammoboxes>空の弾薬箱を自動分解</improvedbots.autodeconstruct.settings.emptyammoboxes>
   <improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>有効にすると、空のタレット弾薬箱が自動的に分解対象としてマークされ、「アイテム分解」指示を持つボットが分解するようになります。</improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>

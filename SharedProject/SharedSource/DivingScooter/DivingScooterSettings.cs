@@ -8,7 +8,7 @@ using Microsoft.Xna.Framework;
 namespace ImprovedBots.DivingScooter;
 
 /// <summary>
-/// Independent mod settings controlling whether bots are restricted from using diving scooters
+/// Independent mod settings controlling whether bots are restricted from using underwater scooters
 /// near the submarine and at what clearance distance (1-100 m, default 10 m).
 /// </summary>
 public static class DivingScooterSettings

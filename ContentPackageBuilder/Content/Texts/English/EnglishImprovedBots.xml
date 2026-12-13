@@ -104,7 +104,7 @@
   <improvedbots.lootcorpses.settings.range.tooltip>Maximum distance from the submarine (in meters) that bots will swim to loot corpses.</improvedbots.lootcorpses.settings.range.tooltip>
   <improvedbots.lootcorpses.chat.order>[bot], go loot those corpses!</improvedbots.lootcorpses.chat.order>
   <improvedbots.lootcorpses.chat.starting>Heading out to loot nearby corpses.</improvedbots.lootcorpses.chat.starting>
-  <improvedbots.lootcorpses.chat.startingscooter>Grabbing a scooter and heading out to loot nearby corpses.</improvedbots.lootcorpses.chat.startingscooter>
+  <improvedbots.lootcorpses.chat.startingscooter>Grabbing an underwater scooter and heading out to loot nearby corpses.</improvedbots.lootcorpses.chat.startingscooter>
   <improvedbots.lootcorpses.chat.nocorpses>No corpses to loot within [range] m of the sub.</improvedbots.lootcorpses.chat.nocorpses>
   <improvedbots.lootcorpses.chat.inventoryfullstart>My inventory is full—can't go loot.</improvedbots.lootcorpses.chat.inventoryfullstart>
   <improvedbots.lootcorpses.chat.inventoryfull>Inventory full, returning to the sub.</improvedbots.lootcorpses.chat.inventoryfull>
@@ -114,9 +114,9 @@
   <improvedbots.permission.managebots.required>Requires the "Manage talents" permission.</improvedbots.permission.managebots.required>
   <improvedbots.lootcorpses.settings.usescooter>Grab Underwater Scooter</improvedbots.lootcorpses.settings.usescooter>
   <improvedbots.lootcorpses.settings.usescooter.tooltip>If enabled, bots will grab an available charged underwater scooter before swimming out to loot corpses (if they do not already carry one) and return it to its original location when done.</improvedbots.lootcorpses.settings.usescooter.tooltip>
-  <improvedbots.scooter.settings.restrictnearsub>Restrict Bot Scooters Near Sub</improvedbots.scooter.settings.restrictnearsub>
+  <improvedbots.scooter.settings.restrictnearsub>Restrict Bot Underwater Scooters Near Sub</improvedbots.scooter.settings.restrictnearsub>
   <improvedbots.scooter.settings.restrictnearsub.tooltip>Prevents bots from using underwater scooters while within the configured distance of the submarine so they don't get stuck against the hull.</improvedbots.scooter.settings.restrictnearsub.tooltip>
-  <improvedbots.scooter.settings.mindistance>Bot Scooter Min Distance</improvedbots.scooter.settings.mindistance>
+  <improvedbots.scooter.settings.mindistance>Bot Underwater Scooter Min Distance</improvedbots.scooter.settings.mindistance>
   <improvedbots.scooter.settings.mindistance.tooltip>Minimum distance from the submarine (in meters) before bots are allowed to use underwater scooters.</improvedbots.scooter.settings.mindistance.tooltip>
   <improvedbots.autodeconstruct.settings.emptyammoboxes>Auto-Deconstruct Empty Ammo Boxes</improvedbots.autodeconstruct.settings.emptyammoboxes>
   <improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>When enabled, empty turret ammo boxes are automatically marked for deconstruction so bots with the "Deconstruct items" order will deconstruct them.</improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>

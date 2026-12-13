@@ -114,9 +114,9 @@
   <improvedbots.permission.managebots.required>Requer a permissão "Gerenciar talentos".</improvedbots.permission.managebots.required>
   <improvedbots.lootcorpses.settings.usescooter>Pegar Scooter Subaquática</improvedbots.lootcorpses.settings.usescooter>
   <improvedbots.lootcorpses.settings.usescooter.tooltip>Se ativado, os bots pegarão uma scooter subaquática carregada disponível antes de nadar para fora para saquear corpos (caso ainda não carreguem uma) e a devolverão ao local original ao terminar.</improvedbots.lootcorpses.settings.usescooter.tooltip>
-  <improvedbots.scooter.settings.restrictnearsub>Restringir Scooters dos Bots Perto do Submarino</improvedbots.scooter.settings.restrictnearsub>
+  <improvedbots.scooter.settings.restrictnearsub>Restringir Scooters Subaquáticas dos Bots Perto do Submarino</improvedbots.scooter.settings.restrictnearsub>
   <improvedbots.scooter.settings.restrictnearsub.tooltip>Impede que os bots usem scooters subaquáticas dentro da distância configurada do submarino para evitar que fiquem presos no casco.</improvedbots.scooter.settings.restrictnearsub.tooltip>
-  <improvedbots.scooter.settings.mindistance>Distância Mínima da Scooter dos Bots</improvedbots.scooter.settings.mindistance>
+  <improvedbots.scooter.settings.mindistance>Distância Mínima da Scooter Subaquática dos Bots</improvedbots.scooter.settings.mindistance>
   <improvedbots.scooter.settings.mindistance.tooltip>Distância mínima do submarino (em metros) antes que os bots possam usar scooters subaquáticas.</improvedbots.scooter.settings.mindistance.tooltip>
   <improvedbots.autodeconstruct.settings.emptyammoboxes>Desconstruir Automaticamente Caixas de Munição Vazias</improvedbots.autodeconstruct.settings.emptyammoboxes>
   <improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>Quando ativado, caixas de munição de torre vazias são marcadas automaticamente para desconstrução para que bots com a ordem "Desconstruir itens" as desconstruam.</improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>

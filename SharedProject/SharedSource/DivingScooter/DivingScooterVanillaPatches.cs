@@ -7,7 +7,7 @@ using Microsoft.Xna.Framework;
 namespace ImprovedBots.DivingScooter;
 
 /// <summary>
-/// Prevents bots from equipping or running diving scooters while within 25 m of the submarine
+/// Prevents bots from equipping or running underwater scooters while within the configured clearance of the submarine
 /// so vanilla AIObjectiveGoTo obstacle-free scooter steering does not drive them into the hull.
 /// </summary>
 internal static class DivingScooterVanillaPatches

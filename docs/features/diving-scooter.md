@@ -1,6 +1,6 @@
-# Diving Scooter Safety (`Restrict Bot Scooters Near Sub`)
+# Underwater Scooter Safety (`Restrict Bot Underwater Scooters Near Sub`)
 
-Prevents AI bots from equipping or running diving scooters while inside or within the configured distance (default **10 m**, `1000` display units) of the submarine's world-space AABB, so vanilla Barotrauma's obstacle-free scooter steering does not drive bots straight into the hull, ballast, or turrets.
+Prevents AI bots from equipping or running underwater scooters while inside or within the configured distance (default **10 m**, `1000` display units) of the submarine's world-space AABB, so vanilla Barotrauma's obstacle-free scooter steering does not drive bots straight into the hull, ballast, or turrets.
 
 ## Decisions
 
@@ -26,10 +26,10 @@ Prevents AI bots from equipping or running diving scooters while inside or withi
 
 | Key | English Text |
 | --- | --- |
-| `improvedbots.scooter.settings.restrictnearsub` | `Restrict Bot Scooters Near Sub` |
-| `improvedbots.scooter.settings.restrictnearsub.tooltip` | `Prevents bots from using diving scooters while within the configured distance of the submarine so they don't get stuck against the hull.` |
-| `improvedbots.scooter.settings.mindistance` | `Bot Scooter Min Distance` |
-| `improvedbots.scooter.settings.mindistance.tooltip` | `Minimum distance from the submarine (in meters) before bots are allowed to use diving scooters.` |
+| `improvedbots.scooter.settings.restrictnearsub` | `Restrict Bot Underwater Scooters Near Sub` |
+| `improvedbots.scooter.settings.restrictnearsub.tooltip` | `Prevents bots from using underwater scooters while within the configured distance of the submarine so they don't get stuck against the hull.` |
+| `improvedbots.scooter.settings.mindistance` | `Bot Underwater Scooter Min Distance` |
+| `improvedbots.scooter.settings.mindistance.tooltip` | `Minimum distance from the submarine (in meters) before bots are allowed to use underwater scooters.` |
 
 ## Test Cases
 

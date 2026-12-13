@@ -8,7 +8,7 @@ using Microsoft.Xna.Framework;
 namespace ImprovedBots.Testing.Scenarios;
 
 /// <summary>
-/// Live in-game scenarios for the independent Diving Scooter safety feature.
+/// Live in-game scenarios for the independent Underwater Scooter safety feature.
 /// </summary>
 internal static class DivingScooterScenarios
 {
@@ -19,7 +19,7 @@ internal static class DivingScooterScenarios
         GameTestRegistry.Register(new GameTest
         {
             Name = "divingscooter.restrict_near_sub",
-            Description = "When Restrict Bot Scooters Near Sub is enabled, a bot swimming outside within the configured distance does not equip its diving scooter.",
+            Description = "When Restrict Bot Underwater Scooters Near Sub is enabled, a bot swimming outside within the configured distance does not equip its underwater scooter.",
             TimeoutSeconds = 30f,
             RequiredSub = SandboxSub,
             Run = RestrictNearSub
@@ -88,7 +88,7 @@ internal static class DivingScooterScenarios
         for (int i = 0; i < 6; i++)
         {
             yield return GameTestWait.Seconds(0.25f);
-            ctx.Assert(!bot.HasEquippedItem(Tags.Scooter), "Bot must not equip diving scooter while within configured sub clearance.");
+            ctx.Assert(!bot.HasEquippedItem(Tags.Scooter), "Bot must not equip underwater scooter while within configured sub clearance.");
         }
     }
 }

@@ -3,7 +3,7 @@ using System;
 namespace ImprovedBots.Core.DivingScooter;
 
 /// <summary>
-/// Pure configuration constants and AABB clearance math for the independent Diving Scooter safety feature.
+/// Pure configuration constants and AABB clearance math for the independent Underwater Scooter safety feature.
 /// </summary>
 public static class DivingScooterConfig
 {
