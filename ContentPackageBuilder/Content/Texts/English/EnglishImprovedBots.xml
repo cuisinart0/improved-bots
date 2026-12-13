@@ -140,5 +140,8 @@
   <improvedbots.settings.header.loot>Loot</improvedbots.settings.header.loot>
   <improvedbots.settings.header.lootcorpses>Loot Corpses</improvedbots.settings.header.lootcorpses>
   <improvedbots.settings.header.divingscooter>Diving Scooter Safety</improvedbots.settings.header.divingscooter>
+  <improvedbots.autobuild.settings.bestbotgrace>Auto-Build Best Bot Ineligibility Grace Period</improvedbots.autobuild.settings.bestbotgrace>
+  <improvedbots.autobuild.settings.bestbotgrace.tooltip>When the best builder bot becomes temporarily ineligible (stunned, left the sub, etc.), wait this many seconds before assigning a weaker bot. Set to 0 to fall back immediately.</improvedbots.autobuild.settings.bestbotgrace.tooltip>
+  <improvedbots.settings.header.autobuild>Auto-Build</improvedbots.settings.header.autobuild>
   <improvedbots.settings.header.autodeconstruct>Auto-Deconstruct</improvedbots.settings.header.autodeconstruct>
 </infotexts>

@@ -35,6 +35,7 @@ public partial class Plugin : IBarotraumaPlugin
         LoadoutCoordinator.Init();
         AutoBuildRegistry.Init();
         AutoBuildNetworking.Init();
+        AutoBuildSettings.Init();
         AutoBuildCoordinator.Init();
         LootSettings.Init();
         LootNetworking.Init();
@@ -75,6 +76,7 @@ public partial class Plugin : IBarotraumaPlugin
         LootCorpsesNetworking.Dispose();
         LootCorpsesSettings.Dispose();
         AutoBuildCoordinator.Dispose();
+        AutoBuildSettings.Dispose();
         AutoBuildNetworking.Dispose();
         AutoBuildRegistry.Dispose();
         LoadoutCoordinator.Dispose();

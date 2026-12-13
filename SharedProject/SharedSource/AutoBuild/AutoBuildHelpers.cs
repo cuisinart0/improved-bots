@@ -181,6 +181,25 @@ public static class AutoBuildHelpers
             Skills: skills));
     }
 
+    /// <summary>
+    /// Minimum character skill across the recipe's required skills (100 if the recipe lists none).
+    /// </summary>
+    public static float ComputeRecipeSkillScore(FabricationRecipe recipe, Character bot)
+    {
+        if (recipe == null || bot == null || recipe.RequiredSkills.Length == 0)
+        {
+            return 100f;
+        }
+
+        float min = float.MaxValue;
+        foreach (var skill in recipe.RequiredSkills)
+        {
+            float level = bot.GetSkillLevel(skill.Identifier);
+            if (level < min) { min = level; }
+        }
+        return min;
+    }
+
     public static int EstimateFabricationOutputAmount(FabricationRecipe recipe, Character bot)
     {
         if (recipe == null || bot == null) { return 1; }
@@ -523,14 +542,27 @@ public static class AutoBuildHelpers
 
     public static bool IsSubmarineBotEligible(Character? bot, HashSet<Submarine> allowedSubs)
     {
+        if (!IsCrewBotCandidate(bot)) { return false; }
+        if (bot!.IsUnconscious || bot.Stun > 0f || bot.IsRagdolled || bot.IsHandcuffed) { return false; }
+        return bot.Submarine != null && allowedSubs.Contains(bot.Submarine);
+    }
+
+    /// <summary>
+    /// Living human crew bot that can be ranked as a builder even when temporarily off-sub / stunned.
+    /// Excludes permanently unavailable bots (dead, removed, player-controlled).
+    /// </summary>
+    public static bool IsCrewBotCandidate(Character? bot)
+    {
         if (bot == null || bot.Removed || !bot.IsBot || bot.IsDead || bot.IsPlayer) { return false; }
-        if (bot.IsUnconscious || bot.Stun > 0f || bot.IsRagdolled || bot.IsHandcuffed) { return false; }
         if (bot.AIController is not HumanAIController) { return false; }
 #if CLIENT
         if (Character.Controlled == bot) { return false; }
 #endif
-        return bot.Submarine != null && allowedSubs.Contains(bot.Submarine);
+        return bot.TeamID == CharacterTeamType.Team1;
     }
+
+    public static bool IsPermanentlyUnavailable(Character? bot) =>
+        bot == null || bot.Removed || bot.IsDead || bot.IsPlayer || !bot.IsBot;
 
     /// <summary>
     /// Refreshes the cached per-turret threat state every 0.5 s so <see cref="IsTurretIdleAndSafe"/>

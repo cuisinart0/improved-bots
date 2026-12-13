@@ -7,8 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Auto-Build Best Bot Ineligibility Grace Period**: Configurable Mod Setting (default **60 s**, `0–300 s`) to wait before falling back when the best builder is temporarily ineligible (stunned, left the sub, etc.).
+
 ### Fixed
-- **Auto-Build**: Recycles spent (`0%`) storage items when Max is set (fuel rods, O₂ / welding-fuel tanks, batteries, etc.), allowing fuel rods with internal payloads like `nucleargunbolt` to deconstruct, and preferring Max culling over Q+ so empties and excess are not blocked by quality upgrades. Thanks [lucasmitrak](https://steamcommunity.com/id/lucasmitrak) for the report.
+- **Auto-Build**: Recycles spent (`0%`) storage items when Max is set (fuel rods, O₂ / welding-fuel tanks, batteries, etc.), allowing fuel rods with internal payloads like `nucleargunbolt` to deconstruct, and preferring Max culling over Q+ so empties and excess are not blocked by quality upgrades.
+- **Auto-Build**: Ranks builders by recipe skill so a low-skill gunner does not craft items like fuel rods ahead of a better engineer; waits while the best bot is busy or temporarily ineligible (configurable grace).
+
+Thanks [lucasmitrak](https://steamcommunity.com/id/lucasmitrak) for the reports!
 
 ## [0.3.0] - 2026-12-09
 

@@ -16,7 +16,7 @@ public sealed class AutoBuildPlannerTests
             FixedRecipeQuality: null,
             StatQualityBonus: 0f,
             Skills: [new QualitySkillRequirement("mechanical", 20f, skill)]));
-        return new BuilderBotSnapshot(id, name, dist, 1, 10f, busy, (int)skill);
+        return new BuilderBotSnapshot(id, name, dist, 1, 10f, busy, (int)skill, skill);
     }
 
     [Fact]
@@ -97,6 +97,40 @@ public sealed class AutoBuildPlannerTests
         result.Actions.Should().BeEmpty();
         result.Statuses[0].Status.Should().Be(AutoBuildStatusCode.WaitingForBot);
         result.Statuses[0].BestBuilderName.Should().Be("Arthur");
+    }
+
+    [Fact]
+    public void PreferWaitForPreferredBest_BlocksWeakerBotAssignment()
+    {
+        var config = new AutoBuildConfig();
+        config.Entries.Add(new AutoBuildEntry("fuelrod", minCount: 1));
+
+        var weakerFree = MakeBot(2, "Gunner", 20f, busy: false);
+
+        var result = AutoBuildPlanner.Evaluate(new AutoBuildPlanInput
+        {
+            Config = config,
+            NowSeconds = 100.0,
+            Machines = [new MachineSnapshot(200, IsFree: true, IsDeconstructor: false)],
+            Entries =
+            [
+                new EntryEvaluationInput
+                {
+                    Entry = config.Entries[0],
+                    IsCraftable = true,
+                    PreferWaitForPreferredBest = true,
+                    PreferredBestBuilderName = "Engineer",
+                    Requirements = [new RecipeRequirementSnapshot(["uranium"], 1, 0f, 1f, false, "Uranium")],
+                    CandidateFabricatorIds = [200],
+                    BuilderBots = [weakerFree],
+                    IngredientPool = [new IngredientCandidateSnapshot(101, "uranium", 0, 100f, false, true, 5f, true)]
+                }
+            ]
+        });
+
+        result.Actions.Should().BeEmpty();
+        result.Statuses[0].Status.Should().Be(AutoBuildStatusCode.WaitingForBot);
+        result.Statuses[0].StatusArg.Should().Be("Engineer");
     }
 
     [Fact]

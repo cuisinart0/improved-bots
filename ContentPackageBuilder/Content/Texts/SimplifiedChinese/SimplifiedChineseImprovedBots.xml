@@ -140,5 +140,8 @@
   <improvedbots.settings.header.loot>搜刮</improvedbots.settings.header.loot>
   <improvedbots.settings.header.lootcorpses>搜刮尸体</improvedbots.settings.header.lootcorpses>
   <improvedbots.settings.header.divingscooter>推进器安全</improvedbots.settings.header.divingscooter>
+  <improvedbots.autobuild.settings.bestbotgrace>自动制造最佳机器人暂时不合格宽限期</improvedbots.autobuild.settings.bestbotgrace>
+  <improvedbots.autobuild.settings.bestbotgrace.tooltip>当最佳制造机器人暂时不合格（眩晕、离开潜艇等）时，在改派较弱机器人前等待的秒数。0 表示立即改派。</improvedbots.autobuild.settings.bestbotgrace.tooltip>
+  <improvedbots.settings.header.autobuild>自动制造</improvedbots.settings.header.autobuild>
   <improvedbots.settings.header.autodeconstruct>自动拆解</improvedbots.settings.header.autodeconstruct>
 </infotexts>

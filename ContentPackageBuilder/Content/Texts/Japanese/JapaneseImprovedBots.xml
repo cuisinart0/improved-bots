@@ -140,5 +140,8 @@
   <improvedbots.settings.header.loot>回収</improvedbots.settings.header.loot>
   <improvedbots.settings.header.lootcorpses>死体の漁り</improvedbots.settings.header.lootcorpses>
   <improvedbots.settings.header.divingscooter>スクーター安全制限</improvedbots.settings.header.divingscooter>
+  <improvedbots.autobuild.settings.bestbotgrace>自動製造・最適ボット一時除外の待機期間</improvedbots.autobuild.settings.bestbotgrace>
+  <improvedbots.autobuild.settings.bestbotgrace.tooltip>最適な製造ボットが一時的に対象外になった場合（気絶・潜水艦外など）、弱いボットに切り替える前に待つ秒数。0で即フォールバック。</improvedbots.autobuild.settings.bestbotgrace.tooltip>
+  <improvedbots.settings.header.autobuild>自動製造</improvedbots.settings.header.autobuild>
   <improvedbots.settings.header.autodeconstruct>自動分解</improvedbots.settings.header.autodeconstruct>
 </infotexts>

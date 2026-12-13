@@ -140,5 +140,8 @@
   <improvedbots.settings.header.loot>노획</improvedbots.settings.header.loot>
   <improvedbots.settings.header.lootcorpses>시체 노획</improvedbots.settings.header.lootcorpses>
   <improvedbots.settings.header.divingscooter>수중 스쿠터 안전</improvedbots.settings.header.divingscooter>
+  <improvedbots.autobuild.settings.bestbotgrace>자동 제작 최상 봇 일시 부적격 유예 기간</improvedbots.autobuild.settings.bestbotgrace>
+  <improvedbots.autobuild.settings.bestbotgrace.tooltip>최고 제작 봇이 일시적으로 부적격이 되면(기절, 잠수함 이탈 등) 더 약한 봇에게 맡기기 전에 기다리는 초. 0이면 즉시 대체.</improvedbots.autobuild.settings.bestbotgrace.tooltip>
+  <improvedbots.settings.header.autobuild>자동 제작</improvedbots.settings.header.autobuild>
   <improvedbots.settings.header.autodeconstruct>자동 분해</improvedbots.settings.header.autodeconstruct>
 </infotexts>

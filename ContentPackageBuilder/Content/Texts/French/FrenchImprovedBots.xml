@@ -140,5 +140,8 @@
   <improvedbots.settings.header.loot>Pillage</improvedbots.settings.header.loot>
   <improvedbots.settings.header.lootcorpses>Pillage des Cadavres</improvedbots.settings.header.lootcorpses>
   <improvedbots.settings.header.divingscooter>Sécurité des Scooters Sous-marins</improvedbots.settings.header.divingscooter>
+  <improvedbots.autobuild.settings.bestbotgrace>Période d'inéligibilité du meilleur bot (Auto-Build)</improvedbots.autobuild.settings.bestbotgrace>
+  <improvedbots.autobuild.settings.bestbotgrace.tooltip>Quand le meilleur bot de fabrication devient temporairement inéligible (étourdi, hors du sous-marin, etc.), attendre ces secondes avant d'assigner un bot plus faible. 0 = bascule immédiate.</improvedbots.autobuild.settings.bestbotgrace.tooltip>
+  <improvedbots.settings.header.autobuild>Construction auto</improvedbots.settings.header.autobuild>
   <improvedbots.settings.header.autodeconstruct>Déconstruction Automatique</improvedbots.settings.header.autodeconstruct>
 </infotexts>

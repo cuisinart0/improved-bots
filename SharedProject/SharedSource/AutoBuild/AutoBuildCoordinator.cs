@@ -27,6 +27,7 @@ public static class AutoBuildCoordinator
 
     public static readonly MachineReservationManager Reservations = new();
     public static readonly QualityRetryTracker RetryTracker = new();
+    public static readonly BestBotIneligibilityGraceTracker BestBotGraceTracker = new();
 
     private static readonly object JobsLock = new();
     private static readonly Dictionary<Guid, AutoBuildJob> ActiveJobs = new();
@@ -343,6 +344,7 @@ public static class AutoBuildCoordinator
 
         Reservations.Clear();
         RetryTracker.ClearAll();
+        BestBotGraceTracker.Clear();
         AutoBuildHelpers.ClearCaches();
         AutoBuildNetworking.ResetClientSession();
     }
@@ -390,12 +392,18 @@ public static class AutoBuildCoordinator
         var deconstructors = AutoBuildHelpers.FindOnboardNormalDeconstructors(allowedSubs);
 
         var onSubBots = new List<Character>();
+        var rankingBots = new List<Character>();
         var chars = Character.CharacterList;
         for (int i = 0; i < chars.Count; i++)
         {
             var c = chars[i];
-            if (AutoBuildHelpers.IsSubmarineBotEligible(c, allowedSubs) &&
-                !LootCoordinator.IsBotActivelyLooting(c))
+            if (!AutoBuildHelpers.IsCrewBotCandidate(c) || LootCoordinator.IsBotActivelyLooting(c))
+            {
+                continue;
+            }
+
+            rankingBots.Add(c);
+            if (AutoBuildHelpers.IsSubmarineBotEligible(c, allowedSubs))
             {
                 onSubBots.Add(c);
             }
@@ -447,6 +455,7 @@ public static class AutoBuildCoordinator
                 fabricators,
                 deconstructors,
                 onSubBots,
+                rankingBots,
                 now));
         }
 
@@ -512,21 +521,45 @@ public static class AutoBuildCoordinator
                 continue;
             }
 
-            // Reassign if assigned bot died, left sub, or became player-controlled.
+            // Assigned bot left eligibility: wait a grace period for temporary cases before cancel/fallback.
             if (job.AssignedBotId.HasValue)
             {
                 var assignedBot = Entity.FindEntityByID(job.AssignedBotId.Value) as Character;
                 if (!AutoBuildHelpers.IsSubmarineBotEligible(assignedBot, allowedSubs))
                 {
-                    if (job.FabricationStarted)
+                    if (AutoBuildHelpers.IsPermanentlyUnavailable(assignedBot))
+                    {
+                        if (job.FabricationStarted)
+                        {
+                            job.AssignedBotId = null;
+                            job.AssignedBotIneligibleSince = null;
+                        }
+                        else
+                        {
+                            CancelJob(job.Id, cancelFabricatorIfActive: false);
+                            continue;
+                        }
+                    }
+                    else if (job.FabricationStarted)
                     {
                         job.AssignedBotId = null;
+                        job.AssignedBotIneligibleSince = null;
                     }
                     else
                     {
-                        CancelJob(job.Id, cancelFabricatorIfActive: false);
-                        continue;
+                        float grace = AutoBuildSettings.BestBotIneligibilityGraceSeconds;
+                        job.AssignedBotIneligibleSince ??= now;
+                        if (grace <= 0f || now - job.AssignedBotIneligibleSince.Value >= grace)
+                        {
+                            CancelJob(job.Id, cancelFabricatorIfActive: false);
+                            continue;
+                        }
+                        // Keep reservations; wait for the preferred bot to recover.
                     }
+                }
+                else
+                {
+                    job.AssignedBotIneligibleSince = null;
                 }
             }
 
@@ -637,6 +670,7 @@ public static class AutoBuildCoordinator
         List<Fabricator> fabricators,
         List<Deconstructor> deconstructors,
         List<Character> onSubBots,
+        List<Character> rankingBots,
         double now)
     {
         if (!ItemPrefab.Prefabs.TryGet(entry.PrefabId.ToIdentifier(), out var prefab))
@@ -703,6 +737,8 @@ public static class AutoBuildCoordinator
         var requirements = new List<RecipeRequirementSnapshot>();
         var ingredientPool = new List<IngredientCandidateSnapshot>();
         int batchAmount = caps.DefaultBatchAmount;
+        bool preferWaitForPreferredBest = false;
+        string? preferredBestBuilderName = null;
 
         if (primaryRecipe != null)
         {
@@ -711,16 +747,22 @@ public static class AutoBuildCoordinator
 
             Character? bestBuilderChar = null;
             BuilderBotSnapshot? bestBuilderSnap = null;
-            for (int i = 0; i < onSubBots.Count; i++)
+            BuilderBotSnapshot? absoluteBestSnap = null;
+            bool absoluteBestEligible = false;
+
+            // Rank all crew candidates (including temporarily off-sub / stunned) to find the absolute best.
+            for (int i = 0; i < rankingBots.Count; i++)
             {
-                var bot = onSubBots[i];
+                var bot = rankingBots[i];
+                bool eligible = AutoBuildHelpers.IsSubmarineBotEligible(bot, allowedSubs);
                 var dist = AutoBuildHelpers.ComputeQualityDistribution(primaryRecipe, bot);
                 int outAmt = AutoBuildHelpers.EstimateFabricationOutputAmount(primaryRecipe, bot);
                 float reqTime = targetFab != null
                     ? FabricatorAccess.GetRequiredTime(targetFab, primaryRecipe, bot)
                     : primaryRecipe.RequiredTime;
-                bool busy = IsBotBusyForAutoBuild(bot, out _);
+                bool busy = eligible && IsBotBusyForAutoBuild(bot, out _);
                 int sig = AutoBuildHelpers.ComputeBotCapabilitySignature(bot, primaryRecipe);
+                float skillScore = AutoBuildHelpers.ComputeRecipeSkillScore(primaryRecipe, bot);
                 var snap = new BuilderBotSnapshot(
                     bot.ID,
                     bot.Info?.DisplayName ?? bot.Name,
@@ -728,14 +770,48 @@ public static class AutoBuildCoordinator
                     outAmt,
                     reqTime,
                     busy,
-                    sig);
-                builderBots.Add(snap);
+                    sig,
+                    skillScore);
 
+                if (!absoluteBestSnap.HasValue || QualityCalculator.CompareBuilderBots(snap, absoluteBestSnap.Value) < 0)
+                {
+                    absoluteBestSnap = snap;
+                    absoluteBestEligible = eligible;
+                }
+
+                if (!eligible) { continue; }
+
+                builderBots.Add(snap);
                 if (!bestBuilderSnap.HasValue || QualityCalculator.CompareBuilderBots(snap, bestBuilderSnap.Value) < 0)
                 {
                     bestBuilderSnap = snap;
                     bestBuilderChar = bot;
                 }
+            }
+
+            if (absoluteBestSnap.HasValue)
+            {
+                BestBotGraceTracker.Update(
+                    entry.PrefabId,
+                    absoluteBestSnap.Value.BotId,
+                    absoluteBestEligible,
+                    now);
+
+                preferredBestBuilderName = absoluteBestSnap.Value.BotName;
+                if (!absoluteBestEligible &&
+                    BestBotGraceTracker.ShouldWait(
+                        entry.PrefabId,
+                        absoluteBestSnap.Value.BotId,
+                        now,
+                        AutoBuildSettings.BestBotIneligibilityGraceSeconds,
+                        out _))
+                {
+                    preferWaitForPreferredBest = true;
+                }
+            }
+            else
+            {
+                BestBotGraceTracker.Update(entry.PrefabId, null, absoluteBestEligible: true, now);
             }
 
             var reqPrefabs = new HashSet<Identifier>();
@@ -834,7 +910,9 @@ public static class AutoBuildCoordinator
             CandidateFabricatorIds = candidateFabIds,
             BuilderBots = builderBots,
             DeconstructorBots = deconBots,
-            IngredientPool = ingredientPool
+            IngredientPool = ingredientPool,
+            PreferWaitForPreferredBest = preferWaitForPreferredBest,
+            PreferredBestBuilderName = preferredBestBuilderName
         };
     }
 

@@ -140,5 +140,8 @@
   <improvedbots.settings.header.loot>Plądrowanie</improvedbots.settings.header.loot>
   <improvedbots.settings.header.lootcorpses>Plądrowanie zwłok</improvedbots.settings.header.lootcorpses>
   <improvedbots.settings.header.divingscooter>Bezpieczeństwo skuterów</improvedbots.settings.header.divingscooter>
+  <improvedbots.autobuild.settings.bestbotgrace>Okres karencji niekwalifikowalności najlepszego bota (Auto-Build)</improvedbots.autobuild.settings.bestbotgrace>
+  <improvedbots.autobuild.settings.bestbotgrace.tooltip>Gdy najlepszy bot produkcyjny staje się tymczasowo niekwalifikowalny (ogłuszony, poza okrętem itd.), poczekaj tyle sekund przed przypisaniem słabszego bota. 0 = natychmiastowy fallback.</improvedbots.autobuild.settings.bestbotgrace.tooltip>
+  <improvedbots.settings.header.autobuild>Auto-budowa</improvedbots.settings.header.autobuild>
   <improvedbots.settings.header.autodeconstruct>Automatyczna dekonstrukcja</improvedbots.settings.header.autodeconstruct>
 </infotexts>

@@ -47,6 +47,13 @@ public sealed class AutoBuildJob
     public double? FabricationFinishedAt { get; set; }
     public bool FabricationStarted { get; set; }
 
+    /// <summary>
+    /// Unpaused time when the assigned bot first became temporarily ineligible mid-job
+    /// (stun / left sub / etc.). Cleared when they regain eligibility. Used with the
+    /// configurable best-bot grace so we do not immediately cancel and fall back.
+    /// </summary>
+    public double? AssignedBotIneligibleSince { get; set; }
+
     public Fabricator? HookedFabricator { get; set; }
     public Action<Item, Character>? OnItemFabricatedHandler { get; set; }
 }

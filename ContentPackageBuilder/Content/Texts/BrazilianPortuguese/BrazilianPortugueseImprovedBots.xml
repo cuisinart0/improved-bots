@@ -140,5 +140,8 @@
   <improvedbots.settings.header.loot>Saquear</improvedbots.settings.header.loot>
   <improvedbots.settings.header.lootcorpses>Saquear Corpos</improvedbots.settings.header.lootcorpses>
   <improvedbots.settings.header.divingscooter>Segurança do Scooter de Mergulho</improvedbots.settings.header.divingscooter>
+  <improvedbots.autobuild.settings.bestbotgrace>Período de tolerância de inelegibilidade do melhor bot (Auto-Build)</improvedbots.autobuild.settings.bestbotgrace>
+  <improvedbots.autobuild.settings.bestbotgrace.tooltip>Quando o melhor bot de fabricação fica temporariamente inelegível (atordoado, saiu do sub, etc.), espere estes segundos antes de atribuir a um bot mais fraco. 0 = fallback imediato.</improvedbots.autobuild.settings.bestbotgrace.tooltip>
+  <improvedbots.settings.header.autobuild>Auto-construção</improvedbots.settings.header.autobuild>
   <improvedbots.settings.header.autodeconstruct>Desconstrução Automática</improvedbots.settings.header.autodeconstruct>
 </infotexts>

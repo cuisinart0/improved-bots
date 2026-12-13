@@ -54,7 +54,13 @@ public readonly record struct BuilderBotSnapshot(
     int ExpectedOutputAmount,
     float EstimatedFabricationTime,
     bool IsBusy,
-    int CapabilitySignature);
+    int CapabilitySignature,
+    /// <summary>
+    /// Minimum character skill level across the recipe's required skills
+    /// (mirrors fabrication degree-of-success). Used to break ties so a
+    /// high-electrical engineer beats a gunner when quality/speed look equal.
+    /// </summary>
+    float RecipeSkillScore = 0f);
 
 public readonly record struct DeconstructorBotSnapshot(
     ushort BotId,
@@ -191,6 +197,14 @@ public static class QualityCalculator
 
         int maxDiff = b.Distribution.MaxQuality.CompareTo(a.Distribution.MaxQuality);
         if (maxDiff != 0) { return maxDiff; }
+
+        // Prefer higher recipe skill before amount/speed so "wrong job" bots
+        // (e.g. a gunner) do not win on BotId or noisy time ties.
+        float skillDiff = b.RecipeSkillScore - a.RecipeSkillScore;
+        if (Math.Abs(skillDiff) > 1e-4f)
+        {
+            return skillDiff > 0f ? 1 : -1;
+        }
 
         int amountDiff = b.ExpectedOutputAmount.CompareTo(a.ExpectedOutputAmount);
         if (amountDiff != 0) { return amountDiff; }

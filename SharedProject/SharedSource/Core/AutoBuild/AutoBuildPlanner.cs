@@ -85,6 +85,13 @@ public sealed class EntryEvaluationInput
     public IReadOnlyList<BuilderBotSnapshot> BuilderBots { get; init; } = Array.Empty<BuilderBotSnapshot>();
     public IReadOnlyList<DeconstructorBotSnapshot> DeconstructorBots { get; init; } = Array.Empty<DeconstructorBotSnapshot>();
     public IReadOnlyList<IngredientCandidateSnapshot> IngredientPool { get; init; } = Array.Empty<IngredientCandidateSnapshot>();
+
+    /// <summary>
+    /// When true, Build/QualityReplace must wait for <see cref="PreferredBestBuilderName"/>
+    /// (absolute best is temporarily ineligible within the grace window).
+    /// </summary>
+    public bool PreferWaitForPreferredBest { get; init; }
+    public string? PreferredBestBuilderName { get; init; }
 }
 
 public sealed record PlannedAutoBuildAction(
@@ -287,6 +294,21 @@ public static class AutoBuildPlanner
             }
 
             int effectiveCount = eval.StorageCount + (entry.IncludeEquipped ? eval.EquippedCount : 0);
+
+            // Absolute best builder is temporarily ineligible (stun / left sub): wait before fallback.
+            if (eval.PreferWaitForPreferredBest &&
+                ((eval.IsCraftable && entry.MinCount > 0 && effectiveCount + inFlightBuildUnits < entry.MinCount) ||
+                 (entry.ReplaceLowerQuality && eval.IsCraftable && eval.SupportsQuality && eval.CanDeconstruct &&
+                  inFlightQualityReplace == 0 && activeBuildOrReplaceJob == null)))
+            {
+                result.Statuses.Add(new AutoBuildEntryStatus(
+                    prefabId, eval.StorageCount, eval.EquippedCount,
+                    eval.PreferredBestBuilderName ?? bestBuilderName, bestBuilderQuality, bestDeconName,
+                    AutoBuildStatusCode.WaitingForBot,
+                    eval.PreferredBestBuilderName ?? bestBuilderName,
+                    eval.RecipeBatchAmount));
+                continue;
+            }
 
             // --- Case A: Min stock build ---
             if (eval.IsCraftable && entry.MinCount > 0 && effectiveCount + inFlightBuildUnits < entry.MinCount)

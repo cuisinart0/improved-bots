@@ -77,6 +77,24 @@ internal static class AutoBuildScenarios
 
         GameTestRegistry.Register(new GameTest
         {
+            Name = "autobuild.best_bot_not_gunner",
+            Description = "Fuel rods are fabricated by the high-electrical engineer, not a low-electrical gunner on an idle turret; waits when the engineer is busy.",
+            TimeoutSeconds = 70f,
+            RequiredSub = FabricatorSub,
+            Run = BestBotNotGunner
+        });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "autobuild.best_bot_ineligibility_grace",
+            Description = "When the best engineer is temporarily off-sub, Auto-build waits the grace period instead of assigning a weaker gunner.",
+            TimeoutSeconds = 35f,
+            RequiredSub = FabricatorSub,
+            Run = BestBotIneligibilityGrace
+        });
+
+        GameTestRegistry.Register(new GameTest
+        {
             Name = "autobuild.quality_replace_and_cap",
             Description = "QualityReplace upgrades low-quality storage item and stops after 5 failed rolls (retry cap).",
             TimeoutSeconds = 70f,
@@ -136,6 +154,8 @@ internal static class AutoBuildScenarios
         {
             AutoBuildRegistry.SetConfig(original);
             AutoBuildCoordinator.RetryTracker.ClearAll();
+            AutoBuildCoordinator.BestBotGraceTracker.Clear();
+            AutoBuildSettings.SetBestBotIneligibilityGraceSecondsForTesting(null);
             AutoBuildCoordinator.OnScan();
         });
     }
@@ -406,6 +426,159 @@ internal static class AutoBuildScenarios
         item.Removed ||
         Item.DeconstructItems.Contains(item) ||
         (decon.InputContainer?.Inventory.Contains(item) ?? false);
+
+    /// <summary>
+    /// Reproduces wrong-bot fabrication: a free low-electrical gunner on an idle turret must not
+    /// craft fuel rods while a higher-electrical engineer is available (or while that engineer is busy).
+    /// </summary>
+    private static IEnumerable<GameTestWait?> BestBotNotGunner(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        PreserveConfig(ctx);
+        TrackCreatedItemsForCleanup(ctx, "fuelrod");
+
+        var fab = FindFabricator(ctx, "fuelrod");
+        Character? engineer = null;
+        var getEngineer = QueueTempCrewBot(ctx, "FuelEngineer", fab.Item.WorldPosition, "electrical", 100f);
+        Character? gunner = null;
+        var getGunner = QueueTempCrewBot(ctx, "FuelGunner", fab.Item.WorldPosition, "weapons", 100f);
+        yield return GameTestWait.Until(
+            () => (engineer = getEngineer()) != null && (gunner = getGunner()) != null,
+            8f,
+            "engineer and gunner spawned");
+
+        var eng = engineer!;
+        var gun = gunner!;
+        gun.Info?.SetSkillLevel("electrical".ToIdentifier(), 15f);
+
+        var turretItem = Item.ItemList.FirstOrDefault(i =>
+            !i.Removed && i.Submarine == Submarine.MainSub && i.GetComponent<Turret>() != null);
+        ctx.Assert(turretItem != null, "No onboard turret found for gunner idle order.");
+        var turretComp = turretItem!.GetComponent<Turret>()!;
+        var orderPrefab = OrderPrefab.Prefabs["operateweapons".ToIdentifier()];
+        gun.SetOrder(new Order(orderPrefab, turretItem, turretComp).WithManualPriority(1), isNewOrder: true, speak: false);
+
+        var steelPrefab = ctx.RequireItemPrefab("steel");
+        var container = FindAccessibleContainer(ctx, eng, steelPrefab, fab.Item.WorldPosition, minEmptySlots: 6);
+        var spawnedIngs = SpawnIngredientsForRecipe(ctx, fab, "fuelrod", container);
+        yield return GameTestWait.Until(() => spawnedIngs.All(h => h.IsSpawned), 5f, "fuelrod ingredients spawned");
+
+        int before = CountStorage("fuelrod".ToIdentifier());
+        var cfg = new AutoBuildConfig { Enabled = true };
+        cfg.Entries.Add(new AutoBuildEntry("fuelrod", minCount: before + 1));
+        AutoBuildRegistry.SetConfig(cfg);
+        ItemIndex.Rebuild();
+        UpdateScheduler.Wake(AutoBuildCoordinator.ThreatTaskId);
+        UpdateScheduler.Wake(AutoBuildCoordinator.ScanTaskId);
+
+        yield return GameTestWait.Until(
+            () => (eng.AIController as HumanAIController)?.ObjectiveManager.CurrentObjective is AutoBuildObjective,
+            25f,
+            "high-electrical engineer took AutoBuildObjective for fuelrod");
+
+        ctx.Assert(
+            (gun.AIController as HumanAIController)?.ObjectiveManager.CurrentObjective is not AutoBuildObjective,
+            "Low-electrical gunner must not take AutoBuildObjective while a better engineer is free.");
+
+        yield return GameTestWait.Until(() => fab.IsActive, 25f, "fabricator started by engineer");
+
+        var fabUser = FabricatorAccess.GetUser(fab);
+        var engineerJob = AutoBuildCoordinator.GetJobForBot(eng.ID);
+        ctx.Assert(
+            (engineerJob != null &&
+             string.Equals(engineerJob.PrefabId, "fuelrod", StringComparison.OrdinalIgnoreCase)) ||
+            fabUser == eng,
+            "Fuelrod fabrication must be assigned to / started by the engineer, not the gunner.");
+        ctx.Assert(fabUser != gun, "Gunner must not be the fabricator user for fuelrod.");
+        ctx.Assert(
+            AutoBuildCoordinator.GetJobForBot(gun.ID) == null,
+            "Gunner must not hold an AutoBuild job while the engineer is crafting.");
+
+        // Engineer becomes busy with a higher-priority order: gunner must still not steal the next craft.
+        if (engineerJob != null)
+        {
+            AutoBuildCoordinator.CancelJob(engineerJob.Id, cancelFabricatorIfActive: true);
+        }
+        else
+        {
+            FabricatorAccess.CancelFabricating(fab, eng);
+        }
+
+        var repairOrder = OrderPrefab.Prefabs["fixleaks".ToIdentifier()];
+        ctx.Assert(repairOrder != null, "fixleaks order prefab missing.");
+        eng.SetOrder(
+            new Order(repairOrder!, Identifier.Empty, null, orderGiver: null)
+                .WithManualPriority(CharacterInfo.HighestManualOrderPriority),
+            isNewOrder: true,
+            speak: false);
+
+        int after = CountStorage("fuelrod".ToIdentifier());
+        var cfgWait = new AutoBuildConfig { Enabled = true };
+        cfgWait.Entries.Add(new AutoBuildEntry("fuelrod", minCount: after + 1));
+        AutoBuildRegistry.SetConfig(cfgWait);
+        var moreIngs = SpawnIngredientsForRecipe(ctx, fab, "fuelrod", container);
+        yield return GameTestWait.Until(() => moreIngs.All(h => h.IsSpawned), 5f, "second batch ingredients spawned");
+        ItemIndex.Rebuild();
+        UpdateScheduler.Wake(AutoBuildCoordinator.ScanTaskId);
+
+        yield return GameTestWait.Seconds(4f);
+        ctx.Assert(
+            (gun.AIController as HumanAIController)?.ObjectiveManager.CurrentObjective is not AutoBuildObjective,
+            "Gunner must not fabricate while the better engineer is busy (should wait).");
+        ctx.Assert(
+            AutoBuildCoordinator.GetJobForBot(gun.ID) == null,
+            "Gunner must not receive an AutoBuild job while waiting for the busy engineer.");
+        ctx.Assert(
+            FabricatorAccess.GetUser(fab) != gun,
+            "Fabricator must not be started by the gunner while waiting for the busy engineer.");
+    }
+
+    private static IEnumerable<GameTestWait?> BestBotIneligibilityGrace(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        PreserveConfig(ctx);
+        TrackCreatedItemsForCleanup(ctx, "fuelrod");
+        AutoBuildSettings.SetBestBotIneligibilityGraceSecondsForTesting(60f);
+
+        var fab = FindFabricator(ctx, "fuelrod");
+        Character? engineer = null;
+        var getEngineer = QueueTempCrewBot(ctx, "GraceEngineer", fab.Item.WorldPosition, "electrical", 100f);
+        Character? gunner = null;
+        var getGunner = QueueTempCrewBot(ctx, "GraceGunner", fab.Item.WorldPosition, "weapons", 100f);
+        yield return GameTestWait.Until(
+            () => (engineer = getEngineer()) != null && (gunner = getGunner()) != null,
+            8f,
+            "engineer and gunner spawned");
+
+        var eng = engineer!;
+        var gun = gunner!;
+        gun.Info?.SetSkillLevel("electrical".ToIdentifier(), 15f);
+
+        var steelPrefab = ctx.RequireItemPrefab("steel");
+        var container = FindAccessibleContainer(ctx, eng, steelPrefab, fab.Item.WorldPosition, minEmptySlots: 6);
+        var spawnedIngs = SpawnIngredientsForRecipe(ctx, fab, "fuelrod", container);
+        yield return GameTestWait.Until(() => spawnedIngs.All(h => h.IsSpawned), 5f, "ingredients spawned");
+
+        // Force the absolute-best engineer off the allowed sub so only the gunner remains eligible.
+        eng.Submarine = null;
+
+        int before = CountStorage("fuelrod".ToIdentifier());
+        var cfg = new AutoBuildConfig { Enabled = true };
+        cfg.Entries.Add(new AutoBuildEntry("fuelrod", minCount: before + 1));
+        AutoBuildRegistry.SetConfig(cfg);
+        ItemIndex.Rebuild();
+        UpdateScheduler.Wake(AutoBuildCoordinator.ScanTaskId);
+
+        yield return GameTestWait.Seconds(3f);
+        ctx.Assert(
+            AutoBuildCoordinator.GetJobForBot(gun.ID) == null,
+            "Gunner must not receive a Build job while the better engineer is within the ineligibility grace.");
+        ctx.Assert(
+            (gun.AIController as HumanAIController)?.ObjectiveManager.CurrentObjective is not AutoBuildObjective,
+            "Gunner must not take AutoBuildObjective during best-bot grace wait.");
+        ctx.Assert(!fab.IsActive || FabricatorAccess.GetUser(fab) != gun,
+            "Fabricator must not be started by the gunner during best-bot grace wait.");
+    }
 
     private static IEnumerable<GameTestWait?> QualityReplaceAndRetryCap(GameTestContext ctx)
     {
