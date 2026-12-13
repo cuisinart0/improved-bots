@@ -177,6 +177,15 @@ internal static class LoadoutScenarios
             TimeoutSeconds = 5f,
             Run = LocalizationRuntimeKeys
         });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "loadout.lit_cabinet_source",
+            Description = "Bot can source loadout items from Descendant cabinets with decorative lights; batteries inside flashlights stay excluded.",
+            TimeoutSeconds = 30f,
+            RequiredSub = SandboxSub,
+            Run = LitCabinetSource
+        });
     }
 
     private static IEnumerable<GameTestWait?> SchedulerIntervalAndWake(GameTestContext ctx)
@@ -884,6 +893,76 @@ internal static class LoadoutScenarios
             ctx.Assert(!string.IsNullOrWhiteSpace(val), $"Localization key '{key}' resolved empty at runtime.");
         }
         yield break;
+    }
+
+    /// <summary>
+    /// Regression for Home &amp; Harbor Descendant lockers: decorative <see cref="LightComponent"/>
+    /// must not block loadout sourcing, while batteries in handheld flashlights stay excluded.
+    /// Skips when the DLC prefab is not installed.
+    /// </summary>
+    private static IEnumerable<GameTestWait?> LitCabinetSource(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+
+        const string litCabinetId = "descendantbasicstorage";
+        if (!ItemPrefab.Prefabs.TryGet(litCabinetId.ToIdentifier(), out _))
+        {
+            ctx.Info($"Skipping: '{litCabinetId}' prefab not installed (Home & Harbor Expansion required).");
+            yield break;
+        }
+
+        var baseBot = ctx.RequireBot();
+        Character? tempBot = null;
+        var getBot = QueueTempCrewBot(ctx, "LitCabLoadoutBot", baseBot.WorldPosition);
+        yield return GameTestWait.Until(
+            () => (tempBot = getBot()) != null && tempBot.Submarine != null && tempBot.CurrentHull != null,
+            8f,
+            "temp bot spawned aboard");
+
+        var cabinetSpawn = ctx.SpawnItem(litCabinetId, tempBot!.WorldPosition);
+        yield return GameTestWait.Until(() => cabinetSpawn.IsSpawned, 5f, "lit Descendant cabinet spawned");
+        Item cabinet = cabinetSpawn.Value!;
+        ctx.Assert(cabinet.GetComponent<LightComponent>() != null, "descendantbasicstorage should have a decorative LightComponent.");
+        ctx.Assert(cabinet.GetComponent<Holdable>() == null, "descendantbasicstorage should be a fixture (no Holdable).");
+        var cabinetInv = cabinet.GetComponent<ItemContainer>()?.Inventory;
+        ctx.Assert(cabinetInv != null, "descendantbasicstorage missing ItemContainer.");
+
+        var horn = ctx.SpawnItem("bikehorn", cabinetInv!);
+        yield return GameTestWait.Until(() => horn.IsSpawned, 5f, "bikehorn spawned in lit cabinet");
+        ctx.Assert(horn.Value!.Container == cabinet, "Bikehorn did not end up inside the lit cabinet.");
+
+        var flashlight = ctx.SpawnItem("flashlight", tempBot.WorldPosition);
+        yield return GameTestWait.Until(() => flashlight.IsSpawned, 5f, "flashlight spawned");
+        var flashInv = flashlight.Value!.GetComponent<ItemContainer>()?.Inventory;
+        ctx.Assert(flashInv != null, "flashlight missing battery ItemContainer.");
+        var battery = ctx.SpawnItem("batterycell", flashInv!);
+        yield return GameTestWait.Until(() => battery.IsSpawned, 5f, "battery spawned in flashlight");
+
+        var allowedSubs = LoadoutHelpers.GetAllowedSubmarines(tempBot);
+        ctx.Assert(LoadoutHelpers.IsAllowedSource(horn.Value!, tempBot, allowedSubs),
+            "Bikehorn inside a lit Descendant cabinet should be an allowed loadout source.");
+        ctx.Assert(!LoadoutHelpers.IsAllowedSource(battery.Value!, tempBot, allowedSubs),
+            "Battery inside a handheld flashlight must not be an allowed loadout source.");
+
+        const string testId = "test_lit_cabinet_source";
+        var preset = new Core.Loadout.Loadout(testId, "Lit Cabinet Source");
+        preset.AddOrUpdateItem("bikehorn", 1);
+        int charId = LoadoutAssignments.GetCharacterKey(tempBot.Info!);
+        ctx.OnCleanup(() =>
+        {
+            LoadoutAssignments.SetAssigned(charId, testId, false);
+            LoadoutRegistry.Delete(testId, save: false);
+        });
+
+        LoadoutRegistry.Upsert(preset, save: false);
+        LoadoutAssignments.SetAssigned(charId, testId, true);
+        ItemIndex.Rebuild();
+        LoadoutCoordinator.TriggerGearUp(tempBot);
+
+        yield return GameTestWait.Until(
+            () => tempBot.Inventory.FindAllItems(i => i.Prefab.Identifier == "bikehorn", recursive: true).Count >= 1,
+            18f,
+            "bot collected bikehorn from lit Descendant cabinet");
     }
 
     private static Func<Character?> QueueTempCrewBot(

@@ -934,7 +934,6 @@ public static class AutoBuildHelpers
         "RangedWeapon",
         "MeleeWeapon",
         "RepairTool",
-        "LightComponent",
         "Sonar",
         "StatusHUD"
     };
@@ -945,6 +944,15 @@ public static class AutoBuildHelpers
             container.HasTag(Tags.HeavyDivingGear) ||
             container.HasTag(Tags.LightDivingGear) ||
             container.HasTag("turretammosource".ToIdentifier()))
+        {
+            return true;
+        }
+
+        // Handheld lights (flashlight, etc.) hold batteries and must not count as storage.
+        // Fixture cabinets may also have decorative LightComponents (e.g. Home & Harbor
+        // descendantbasicstorage on DAV Knuckleduster) and those must remain allowed.
+        if (container.GetComponent<LightComponent>() != null &&
+            container.GetComponent<Holdable>() != null)
         {
             return true;
         }

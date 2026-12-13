@@ -25,7 +25,7 @@ A **loadout** is a named collection of items that a bot tries to gather into its
 | Priority | Background fetching is a normal **low-priority objective** (priority 20) that competes through vanilla's priority system. Auto-build crafts may interrupt it; the **Gear up** order is not interrupted. |
 | "Gear up" command | A radial command that acts like a **player order**. It overrides idle and low-priority work, but combat and self-preservation still win. It ends when the loadout is complete or nothing more can be found. |
 | Search range | **Own sub only**, plus docked shuttles/drones that belong to it. No outposts, wrecks or other subs. There is no distance cap. Nothing runs while the bot is **outside the sub**. |
-| Allowed sources | Storage containers, loose items on the floor, racks/holders built for the item, and **chargers/refillers** (battery cells, oxygen tanks). Not allowed: fabricator/deconstructor outputs, bodies, other characters, items loaded in other devices. |
+| Allowed sources | Storage containers (including fixture cabinets with decorative lights, e.g. Home & Harbor Descendant lockers), loose items on the floor, racks/holders built for the item, and **chargers/refillers** (battery cells, oxygen tanks). Not allowed: fabricator/deconstructor outputs, bodies, other characters, items loaded in other devices or handheld lights. |
 | Access | Vanilla rules apply. Restricted storage is used only if the bot's ID card grants access (`Item.HasAccess`). Containers tagged `DontTakeItemsUnlessEmergency` are never used, and the bot never steals. |
 | Item choice | **Highest quality first, then condition/charge, then distance.** The bot will cross the sub for an Excellent item. Broken items and empty items are skipped. |
 | Upgrades | If a strictly **higher-quality** match turns up, the bot swaps to it. The old item goes back where the new one came from, and the bot says in chat that it is getting a better item. |
@@ -115,6 +115,7 @@ Outer and Inner clothing are empty in every default.
 - [ ] A diving suit in the armor slot is not removed by vanilla tidy-up. After a vanilla emergency swap, the loadout restores it.
 - [ ] Inventory full: non-loadout items are dropped where the bot stands, but never a tool it's using for an order.
 - [ ] No fetching outside the sub, with enemies aboard (except "Gear up"), or into flooded or burning rooms.
+- [ ] Lit Descendant cabinet source (`loadout.lit_cabinet_source`): bot collects a loadout item from a spawned `descendantbasicstorage` (decorative light); batteries inside flashlights are not allowed sources. Skips if Home & Harbor is not installed.
 - [ ] "Gear up" overrides idle work but yields to combat and self-preservation.
 - [ ] Hovering "Gear up" on a bot lists the missing items it will pick up and the loadout(s) each item came from.
 - [ ] Assignments survive save/load and respawn, and are removed when the bot is fired.

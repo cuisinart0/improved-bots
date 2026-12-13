@@ -182,6 +182,15 @@ internal static class AutoBuildScenarios
             TimeoutSeconds = 10f,
             Run = PresetsAndConfigRoundtrip
         });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "autobuild.lit_cabinet_storage_detection",
+            Description = "Items inside Descendant cabinets with decorative LightComponents count as storage; batteries inside flashlights do not.",
+            TimeoutSeconds = 20f,
+            RequiredSub = FabricatorSub,
+            Run = LitCabinetStorageDetection
+        });
     }
 
     private static void PreserveConfig(GameTestContext ctx)
@@ -221,6 +230,58 @@ internal static class AutoBuildScenarios
                 }
             }
         });
+    }
+
+    /// <summary>
+    /// Regression for Home &amp; Harbor Descendant lockers (e.g. DAV Knuckleduster): decorative
+    /// <see cref="LightComponent"/> must not hide cabinet contents from stock counts, while
+    /// batteries inside handheld flashlights must stay excluded.
+    /// Skips when the DLC prefab is not installed.
+    /// </summary>
+    private static IEnumerable<GameTestWait?> LitCabinetStorageDetection(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+
+        const string litCabinetId = "descendantbasicstorage";
+        if (!ItemPrefab.Prefabs.TryGet(litCabinetId.ToIdentifier(), out _))
+        {
+            ctx.Info($"Skipping: '{litCabinetId}' prefab not installed (Home & Harbor Expansion required).");
+            yield break;
+        }
+
+        Character? bot = null;
+        var getBot = QueueTempCrewBot(ctx, "LitCabCounter", Submarine.MainSub!.WorldPosition, "mechanical", 50f);
+        yield return GameTestWait.Until(() => (bot = getBot()) != null && bot.Submarine != null && bot.CurrentHull != null, 8f, "bot spawned aboard");
+
+        var cabinetSpawn = ctx.SpawnItem(litCabinetId, bot!.WorldPosition);
+        yield return GameTestWait.Until(() => cabinetSpawn.IsSpawned, 5f, "lit Descendant cabinet spawned");
+        Item cabinet = cabinetSpawn.Value!;
+        ctx.Assert(cabinet.GetComponent<LightComponent>() != null, "descendantbasicstorage should have a decorative LightComponent.");
+        ctx.Assert(cabinet.GetComponent<Holdable>() == null, "descendantbasicstorage should be a fixture (no Holdable).");
+        var cabinetInv = cabinet.GetComponent<ItemContainer>()?.Inventory;
+        ctx.Assert(cabinetInv != null, "descendantbasicstorage missing ItemContainer.");
+
+        var wrenchInCabinet = ctx.SpawnItem("wrench", cabinetInv!);
+        yield return GameTestWait.Until(() => wrenchInCabinet.IsSpawned, 5f, "wrench spawned in lit cabinet");
+        ctx.Assert(wrenchInCabinet.Value!.Container == cabinet, "Wrench did not end up inside the lit cabinet.");
+
+        var flashlight = ctx.SpawnItem("flashlight", bot.WorldPosition);
+        yield return GameTestWait.Until(() => flashlight.IsSpawned, 5f, "flashlight spawned");
+        var flashInv = flashlight.Value!.GetComponent<ItemContainer>()?.Inventory;
+        ctx.Assert(flashInv != null, "flashlight missing battery ItemContainer.");
+        var batteryInFlashlight = ctx.SpawnItem("batterycell", flashInv!);
+        yield return GameTestWait.Until(() => batteryInFlashlight.IsSpawned, 5f, "battery spawned in flashlight");
+        ctx.Assert(batteryInFlashlight.Value!.Container == flashlight.Value, "Battery did not end up inside the flashlight.");
+
+        ItemIndex.Rebuild();
+        var allowedSubs = AutoBuildHelpers.GetAllowedSubmarines();
+
+        ctx.Assert(AutoBuildHelpers.IsAllowedStorageItem(wrenchInCabinet.Value!, allowedSubs),
+            "Wrench inside a lit Descendant cabinet should count as Auto-build storage.");
+        ctx.Assert(CountStorage("wrench".ToIdentifier()) >= 1,
+            "CountStorage should include the wrench in the lit Descendant cabinet.");
+        ctx.Assert(!AutoBuildHelpers.IsAllowedStorageItem(batteryInFlashlight.Value!, allowedSubs),
+            "Battery inside a handheld flashlight must not count as Auto-build storage.");
     }
 
     private static IEnumerable<GameTestWait?> BasicBuildAndStore(GameTestContext ctx)
