@@ -288,10 +288,14 @@ public static class AutoBuildHelpers
         return result;
     }
 
-    public static bool IsAllowedStorageItem(Item item, HashSet<Submarine> allowedSubs)
+    /// <param name="allowZeroCondition">
+    /// When true, includes spent/broken (0%) items so Max deconstruction can recycle them.
+    /// Usable stock counts for Min / UI should pass false (default).
+    /// </param>
+    public static bool IsAllowedStorageItem(Item item, HashSet<Submarine> allowedSubs, bool allowZeroCondition = false)
     {
         if (item == null || item.Removed || item.Prefab == null) { return false; }
-        if (item.ConditionPercentage <= 0f) { return false; }
+        if (!allowZeroCondition && item.ConditionPercentage <= 0f) { return false; }
         if (item.Submarine == null || !allowedSubs.Contains(item.Submarine)) { return false; }
         if (item.Illegitimate || item.HasBallastFloraInHull) { return false; }
         if (AutoBuildEntry.IsForbiddenPrefabId(item.Prefab.Identifier.Value)) { return false; }
@@ -392,18 +396,44 @@ public static class AutoBuildHelpers
         return decon != null && !decon.DeconstructItemsSimultaneously && item.ParentInventory == decon.OutputContainer?.Inventory;
     }
 
+    /// <summary>
+    /// Returns false only when deconstruction would destroy recoverable contained loot
+    /// (e.g. a filled crate with <c>RemoveContainedItemsOnDeconstruct</c>).
+    /// Internal hidden payloads such as a fuel rod's <c>nucleargunbolt</c> are intentionally
+    /// wiped by vanilla and must not block recycling.
+    /// </summary>
     public static bool CanSafelyDeconstructItem(Item item)
     {
         if (item == null || item.Removed) { return false; }
-        if (item.OwnInventory != null && !item.OwnInventory.IsEmpty())
+        if (item.OwnInventory == null || item.OwnInventory.IsEmpty()) { return true; }
+
+        foreach (var container in item.GetComponents<ItemContainer>())
         {
-            var container = item.GetComponent<ItemContainer>();
-            if (container != null && container.RemoveContainedItemsOnDeconstruct)
+            if (container?.Inventory == null || !container.RemoveContainedItemsOnDeconstruct)
             {
+                continue;
+            }
+
+            foreach (Item contained in container.Inventory.AllItems)
+            {
+                if (contained == null || contained.Removed) { continue; }
+                if (IsInternalDeconstructPayload(contained)) { continue; }
                 return false;
             }
         }
+
         return true;
+    }
+
+    private static bool IsInternalDeconstructPayload(Item contained)
+    {
+        if (contained.NonInteractable || contained.IsHidden || contained.Prefab.HideInMenus)
+        {
+            return true;
+        }
+
+        var pickable = contained.GetComponent<Pickable>();
+        return pickable == null || !pickable.CanBePicked;
     }
 
     public static int CountEquippedByLivingCrew(Identifier prefabId, CharacterTeamType team, double? nowSeconds = null)

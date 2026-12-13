@@ -318,7 +318,47 @@ public static class AutoBuildPlanner
                 continue;
             }
 
-            // --- Case B: Quality replacement ---
+            // --- Case B: Spent (0%) recycle when Max is set ---
+            // Before Q+ / usable excess so empties are cleared first.
+            if (entry.MaxCount.HasValue && eval.CanDeconstruct &&
+                HasUnclaimedSpentStorageItem(eval.StorageItems, claimedItems) &&
+                TryPlanDeconstruct(
+                    eval,
+                    FindExcessDeconstructTarget(eval.StorageItems, claimedItems, spentOnly: true),
+                    freeDeconstructors,
+                    claimedMachines,
+                    claimedBots,
+                    claimedItems,
+                    prefabId,
+                    bestBuilderName,
+                    bestBuilderQuality,
+                    bestDeconName,
+                    result))
+            {
+                continue;
+            }
+
+            // --- Case C: Usable Max excess (storage only, >0%) ---
+            // Before Q+: never quality-upgrade stock that Max is about to cull.
+            if (entry.MaxCount.HasValue && eval.CanDeconstruct &&
+                eval.StorageCount - inFlightDeconstruct > entry.MaxCount.Value &&
+                TryPlanDeconstruct(
+                    eval,
+                    FindExcessDeconstructTarget(eval.StorageItems, claimedItems, spentOnly: false),
+                    freeDeconstructors,
+                    claimedMachines,
+                    claimedBots,
+                    claimedItems,
+                    prefabId,
+                    bestBuilderName,
+                    bestBuilderQuality,
+                    bestDeconName,
+                    result))
+            {
+                continue;
+            }
+
+            // --- Case D: Quality replacement (kept usable stock only) ---
             if (entry.ReplaceLowerQuality && eval.IsCraftable && eval.SupportsQuality && eval.CanDeconstruct &&
                 inFlightQualityReplace == 0 && activeBuildOrReplaceJob == null)
             {
@@ -383,57 +423,7 @@ public static class AutoBuildPlanner
                 }
             }
 
-            // --- Case C: Max excess deconstruction (storage only) ---
-            if (entry.MaxCount.HasValue && eval.CanDeconstruct &&
-                eval.StorageCount - inFlightDeconstruct > entry.MaxCount.Value)
-            {
-                var target = FindExcessDeconstructTarget(eval.StorageItems, claimedItems);
-                if (target.HasValue)
-                {
-                    ushort? freeDecon = FindFreeMachine(freeDeconstructors, claimedMachines);
-                    if (!freeDecon.HasValue)
-                    {
-                        result.Statuses.Add(new AutoBuildEntryStatus(
-                            prefabId, eval.StorageCount, eval.EquippedCount,
-                            bestBuilderName, bestBuilderQuality, bestDeconName,
-                            AutoBuildStatusCode.NoDeconstructor, null, eval.RecipeBatchAmount));
-                        continue;
-                    }
-
-                    var availDeconBot = SelectBestAvailableDeconstructor(eval.DeconstructorBots, claimedBots);
-                    if (availDeconBot == null)
-                    {
-                        result.Statuses.Add(new AutoBuildEntryStatus(
-                            prefabId, eval.StorageCount, eval.EquippedCount,
-                            bestBuilderName, bestBuilderQuality, bestDeconName,
-                            AutoBuildStatusCode.WaitingForBot, bestDeconName, eval.RecipeBatchAmount));
-                        continue;
-                    }
-
-                    claimedMachines.Add(freeDecon.Value);
-                    claimedBots.Add(availDeconBot.Value.BotId);
-                    claimedItems.Add(target.Value.ItemId);
-
-                    result.Actions.Add(new PlannedAutoBuildAction(
-                        Kind: AutoBuildActionKind.DeconstructExcess,
-                        PrefabId: prefabId,
-                        BotId: availDeconBot.Value.BotId,
-                        MachineItemId: freeDecon.Value,
-                        IngredientItemIds: Array.Empty<ushort>(),
-                        TargetOldItemId: null,
-                        TargetOldItemQuality: 0,
-                        TargetDeconstructItemId: target.Value.ItemId,
-                        BotCapabilitySignature: 0));
-
-                    result.Statuses.Add(new AutoBuildEntryStatus(
-                        prefabId, eval.StorageCount, eval.EquippedCount,
-                        bestBuilderName, bestBuilderQuality, bestDeconName,
-                        AutoBuildStatusCode.Deconstructing, availDeconBot.Value.BotName, eval.RecipeBatchAmount));
-                    continue;
-                }
-            }
-
-            // --- Case D: Already active or stocked ---
+            // --- Case E: Already active or stocked ---
             if (activeBuildOrReplaceJob.HasValue)
             {
                 result.Statuses.Add(new AutoBuildEntryStatus(
@@ -458,6 +448,71 @@ public static class AutoBuildPlanner
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// Plans a DeconstructExcess job for <paramref name="target"/>. Returns true when a status was
+    /// written (success or blocking NoDeconstructor / WaitingForBot) so the caller should continue.
+    /// Returns false when there is no target (caller should keep evaluating).
+    /// </summary>
+    private static bool TryPlanDeconstruct(
+        EntryEvaluationInput eval,
+        StorageItemSnapshot? target,
+        List<ushort> freeDeconstructors,
+        HashSet<ushort> claimedMachines,
+        HashSet<ushort> claimedBots,
+        HashSet<ushort> claimedItems,
+        string prefabId,
+        string? bestBuilderName,
+        QualityDistribution? bestBuilderQuality,
+        string? bestDeconName,
+        AutoBuildPlanResult result)
+    {
+        if (!target.HasValue)
+        {
+            return false;
+        }
+
+        ushort? freeDecon = FindFreeMachine(freeDeconstructors, claimedMachines);
+        if (!freeDecon.HasValue)
+        {
+            result.Statuses.Add(new AutoBuildEntryStatus(
+                prefabId, eval.StorageCount, eval.EquippedCount,
+                bestBuilderName, bestBuilderQuality, bestDeconName,
+                AutoBuildStatusCode.NoDeconstructor, null, eval.RecipeBatchAmount));
+            return true;
+        }
+
+        var availDeconBot = SelectBestAvailableDeconstructor(eval.DeconstructorBots, claimedBots);
+        if (availDeconBot == null)
+        {
+            result.Statuses.Add(new AutoBuildEntryStatus(
+                prefabId, eval.StorageCount, eval.EquippedCount,
+                bestBuilderName, bestBuilderQuality, bestDeconName,
+                AutoBuildStatusCode.WaitingForBot, bestDeconName, eval.RecipeBatchAmount));
+            return true;
+        }
+
+        claimedMachines.Add(freeDecon.Value);
+        claimedBots.Add(availDeconBot.Value.BotId);
+        claimedItems.Add(target.Value.ItemId);
+
+        result.Actions.Add(new PlannedAutoBuildAction(
+            Kind: AutoBuildActionKind.DeconstructExcess,
+            PrefabId: prefabId,
+            BotId: availDeconBot.Value.BotId,
+            MachineItemId: freeDecon.Value,
+            IngredientItemIds: Array.Empty<ushort>(),
+            TargetOldItemId: null,
+            TargetOldItemQuality: 0,
+            TargetDeconstructItemId: target.Value.ItemId,
+            BotCapabilitySignature: 0));
+
+        result.Statuses.Add(new AutoBuildEntryStatus(
+            prefabId, eval.StorageCount, eval.EquippedCount,
+            bestBuilderName, bestBuilderQuality, bestDeconName,
+            AutoBuildStatusCode.Deconstructing, availDeconBot.Value.BotName, eval.RecipeBatchAmount));
+        return true;
     }
 
     private static bool TryPlanBuildOrReplace(
@@ -699,6 +754,7 @@ public static class AutoBuildPlanner
         {
             var s = storageItems[i];
             if (s.IsReserved || claimedItems.Contains(s.ItemId) || !s.CanSafelyDeconstruct) { continue; }
+            if (s.ConditionPercentage <= 0f) { continue; } // spent items are Max-recycled, not Q+-upgraded
             if (s.Quality >= QualityCalculator.MaxQualityTier) { continue; }
             if (bestBuilder.Distribution.ProbabilityStrictlyAbove(s.Quality) < thresholdPercent) { continue; }
 
@@ -720,15 +776,35 @@ public static class AutoBuildPlanner
         return best;
     }
 
-    private static StorageItemSnapshot? FindExcessDeconstructTarget(
+    private static bool HasUnclaimedSpentStorageItem(
         IReadOnlyList<StorageItemSnapshot> storageItems,
         HashSet<ushort> claimedItems)
+    {
+        for (int i = 0; i < storageItems.Count; i++)
+        {
+            var s = storageItems[i];
+            if (s.ConditionPercentage > 0f) { continue; }
+            if (s.IsReserved || claimedItems.Contains(s.ItemId) || !s.CanSafelyDeconstruct) { continue; }
+            return true;
+        }
+        return false;
+    }
+
+    /// <param name="spentOnly">
+    /// When true, only 0% items are considered (spent recycle).
+    /// When false, only usable (>0%) items are considered (usable Max excess).
+    /// </param>
+    private static StorageItemSnapshot? FindExcessDeconstructTarget(
+        IReadOnlyList<StorageItemSnapshot> storageItems,
+        HashSet<ushort> claimedItems,
+        bool spentOnly)
     {
         StorageItemSnapshot? best = null;
         for (int i = 0; i < storageItems.Count; i++)
         {
             var s = storageItems[i];
             if (s.IsReserved || claimedItems.Contains(s.ItemId) || !s.CanSafelyDeconstruct) { continue; }
+            if (spentOnly ? s.ConditionPercentage > 0f : s.ConditionPercentage <= 0f) { continue; }
 
             if (!best.HasValue ||
                 s.Quality < best.Value.Quality ||

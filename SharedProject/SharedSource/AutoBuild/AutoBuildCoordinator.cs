@@ -647,11 +647,13 @@ public static class AutoBuildCoordinator
         var caps = AutoBuildHelpers.GetPrefabCapabilities(prefab);
         var indexed = ItemIndex.FindByPrefab(prefab.Identifier);
 
+        // Include 0% items so Max can recycle spent rods/tanks; StorageCount stays usable-only.
         var storageItems = new List<StorageItemSnapshot>();
+        int usableStorageCount = 0;
         for (int i = 0; i < indexed.Count; i++)
         {
             var item = indexed[i].Item;
-            if (!AutoBuildHelpers.IsAllowedStorageItem(item, allowedSubs)) { continue; }
+            if (!AutoBuildHelpers.IsAllowedStorageItem(item, allowedSubs, allowZeroCondition: true)) { continue; }
 
             bool isReserved = Reservations.IsItemReservedByAnyJob(item.ID, now) ||
                               LoadoutCoordinator.Reservations.IsReservedByOther(item.ID, 0, now);
@@ -661,6 +663,10 @@ public static class AutoBuildCoordinator
                 item.ConditionPercentage,
                 isReserved,
                 AutoBuildHelpers.CanSafelyDeconstructItem(item)));
+            if (item.ConditionPercentage > 0f)
+            {
+                usableStorageCount++;
+            }
         }
 
         int equippedCount = entry.IncludeEquipped
@@ -821,7 +827,7 @@ public static class AutoBuildCoordinator
             SupportsQuality = caps.SupportsQuality,
             RecipeLocked = recipeLocked,
             RecipeBatchAmount = batchAmount,
-            StorageCount = storageItems.Count,
+            StorageCount = usableStorageCount,
             EquippedCount = equippedCount,
             StorageItems = storageItems,
             Requirements = requirements,

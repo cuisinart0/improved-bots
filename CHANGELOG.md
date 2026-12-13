@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Auto-Build**: Recycles spent (`0%`) storage items when Max is set (fuel rods, O₂ / welding-fuel tanks, batteries, etc.), allowing fuel rods with internal payloads like `nucleargunbolt` to deconstruct, and preferring Max culling over Q+ so empties and excess are not blocked by quality upgrades. Thanks [lucasmitrak](https://steamcommunity.com/id/lucasmitrak) for the report.
+
 ## [0.3.0] - 2026-12-09
 
 ### Added

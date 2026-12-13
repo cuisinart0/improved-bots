@@ -68,6 +68,15 @@ internal static class AutoBuildScenarios
 
         GameTestRegistry.Register(new GameTest
         {
+            Name = "autobuild.recycle_spent_fuelrod",
+            Description = "Recycles spent (0% condition) fuel rods via Max deconstruction even when Q+ is enabled; usable rods above Max are also deconstructed.",
+            TimeoutSeconds = 55f,
+            RequiredSub = FabricatorSub,
+            Run = RecycleSpentFuelRod
+        });
+
+        GameTestRegistry.Register(new GameTest
+        {
             Name = "autobuild.quality_replace_and_cap",
             Description = "QualityReplace upgrades low-quality storage item and stops after 5 failed rolls (retry cap).",
             TimeoutSeconds = 70f,
@@ -333,6 +342,70 @@ internal static class AutoBuildScenarios
         ctx.Assert(!q2.Value!.Removed && !decon.InputContainer.Inventory.Contains(q2.Value),
             "Higher-quality wrench should be kept when only 1 excess item needs deconstruction.");
     }
+
+    /// <summary>
+    /// Reproduces the report that Auto-build ignores spent fuel rods: with Max = 0 and Q+ on,
+    /// a 0% fuelrod in storage should be moved to a normal deconstructor (usable rods above Max too).
+    /// </summary>
+    private static IEnumerable<GameTestWait?> RecycleSpentFuelRod(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        PreserveConfig(ctx);
+        TrackCreatedItemsForCleanup(ctx, "fuelrod");
+
+        var fuelPrefab = ctx.RequireItemPrefab("fuelrod");
+        ctx.Assert(
+            AutoBuildHelpers.CanNormalDeconstruct(fuelPrefab),
+            "fuelrod must be deconstructable via a normal deconstructor for this scenario.");
+
+        var decon = FindNormalDeconstructor(ctx);
+        Character? bot = null;
+        var getBot = QueueTempCrewBot(ctx, "FuelRecycler", decon.Item.WorldPosition, "electrical", 60f);
+        yield return GameTestWait.Until(() => (bot = getBot()) != null, 5f, "bot spawned");
+
+        var container = FindAccessibleContainer(ctx, bot!, fuelPrefab, decon.Item.WorldPosition, minEmptySlots: 2);
+        int baseUsable = CountStorage("fuelrod".ToIdentifier());
+        var spent = SpawnInContainer(ctx, "fuelrod", container);
+        var usable = SpawnInContainer(ctx, "fuelrod", container);
+        yield return GameTestWait.Until(() => spent.IsSpawned && usable.IsSpawned, 5f, "fuel rods spawned");
+
+        spent.Value!.Condition = 0f;
+        // Near-empty usable rod so Max excess prefers it over full pre-existing rods on the sub.
+        usable.Value!.Condition = Math.Max(1f, usable.Value.MaxCondition * 0.01f);
+        ctx.Assert(spent.Value.ConditionPercentage <= 0f, "Spent fuelrod must be at 0% condition.");
+        ctx.Assert(usable.Value.ConditionPercentage > 0f, "Usable fuelrod must be above 0% condition.");
+        ctx.Assert(
+            AutoBuildHelpers.CanSafelyDeconstructItem(spent.Value),
+            "Spent fuelrod must be considered safely deconstructable (internal nucleargunbolt is not recoverable loot).");
+
+        // Max keeps pre-existing usable stock; our near-empty usable is excess. Q+ on (reporter config)
+        // must not block spent recycle or Max culling.
+        var cfg = new AutoBuildConfig { Enabled = true, QualityThresholdPercent = 50 };
+        cfg.Entries.Add(new AutoBuildEntry(
+            "fuelrod",
+            minCount: 0,
+            maxCount: baseUsable,
+            includeEquipped: false,
+            replaceLowerQuality: true));
+        AutoBuildRegistry.SetConfig(cfg);
+        ItemIndex.Rebuild();
+        UpdateScheduler.Wake(AutoBuildCoordinator.ScanTaskId);
+
+        yield return GameTestWait.Until(
+            () => IsRecycledOrQueued(spent.Value, decon),
+            30f,
+            "spent (0%) fuelrod recycled into deconstructor");
+
+        yield return GameTestWait.Until(
+            () => IsRecycledOrQueued(usable.Value, decon),
+            35f,
+            "usable fuelrod above Max recycled into deconstructor");
+    }
+
+    private static bool IsRecycledOrQueued(Item item, Deconstructor decon) =>
+        item.Removed ||
+        Item.DeconstructItems.Contains(item) ||
+        (decon.InputContainer?.Inventory.Contains(item) ?? false);
 
     private static IEnumerable<GameTestWait?> QualityReplaceAndRetryCap(GameTestContext ctx)
     {

@@ -185,6 +185,123 @@ public sealed class AutoBuildPlannerTests
     }
 
     [Fact]
+    public void MaxDeconstruction_RecyclesSpentZeroCondition_EvenWhenUsableCountAtMax()
+    {
+        var config = new AutoBuildConfig();
+        config.Entries.Add(new AutoBuildEntry("fuelrod", minCount: 0, maxCount: 1, replaceLowerQuality: true));
+
+        var result = AutoBuildPlanner.Evaluate(new AutoBuildPlanInput
+        {
+            Config = config,
+            NowSeconds = 100.0,
+            Machines = [new MachineSnapshot(300, IsFree: true, IsDeconstructor: true)],
+            Entries =
+            [
+                new EntryEvaluationInput
+                {
+                    Entry = config.Entries[0],
+                    CanDeconstruct = true,
+                    SupportsQuality = true,
+                    IsCraftable = true,
+                    StorageCount = 1, // usable only; spent excluded from count
+                    StorageItems =
+                    [
+                        new StorageItemSnapshot(10, Quality: 0, ConditionPercentage: 100f, IsReserved: false, CanSafelyDeconstruct: true),
+                        new StorageItemSnapshot(11, Quality: 2, ConditionPercentage: 0f, IsReserved: false, CanSafelyDeconstruct: true)
+                    ],
+                    DeconstructorBots =
+                    [
+                        new DeconstructorBotSnapshot(1, "BotA", 0f, 1.0f, false, 10f)
+                    ]
+                }
+            ]
+        });
+
+        result.Actions.Should().ContainSingle();
+        result.Actions[0].Kind.Should().Be(AutoBuildActionKind.DeconstructExcess);
+        result.Actions[0].TargetDeconstructItemId.Should().Be(11); // spent rod, not the usable one
+    }
+
+    [Fact]
+    public void MaxDeconstruction_DoesNotTouchUsableStock_WhenAtMaxAndNoSpent()
+    {
+        var config = new AutoBuildConfig();
+        config.Entries.Add(new AutoBuildEntry("fuelrod", minCount: 0, maxCount: 1));
+
+        var result = AutoBuildPlanner.Evaluate(new AutoBuildPlanInput
+        {
+            Config = config,
+            NowSeconds = 100.0,
+            Machines = [new MachineSnapshot(300, IsFree: true, IsDeconstructor: true)],
+            Entries =
+            [
+                new EntryEvaluationInput
+                {
+                    Entry = config.Entries[0],
+                    CanDeconstruct = true,
+                    StorageCount = 1,
+                    StorageItems =
+                    [
+                        new StorageItemSnapshot(10, Quality: 0, ConditionPercentage: 100f, IsReserved: false, CanSafelyDeconstruct: true)
+                    ],
+                    DeconstructorBots =
+                    [
+                        new DeconstructorBotSnapshot(1, "BotA", 0f, 1.0f, false, 10f)
+                    ]
+                }
+            ]
+        });
+
+        result.Actions.Should().BeEmpty();
+        result.Statuses[0].Status.Should().Be(AutoBuildStatusCode.Stocked);
+    }
+
+    [Fact]
+    public void QualityReplace_SkipsSpentZeroConditionItems()
+    {
+        var config = new AutoBuildConfig { QualityThresholdPercent = 1 };
+        config.Entries.Add(new AutoBuildEntry("batterycell", minCount: 1, replaceLowerQuality: true));
+        var bot = MakeBot(1, "Arthur", 100f);
+
+        var result = AutoBuildPlanner.Evaluate(new AutoBuildPlanInput
+        {
+            Config = config,
+            NowSeconds = 100.0,
+            Machines = [new MachineSnapshot(200, IsFree: true, IsDeconstructor: false)],
+            Entries =
+            [
+                new EntryEvaluationInput
+                {
+                    Entry = config.Entries[0],
+                    IsCraftable = true,
+                    CanDeconstruct = true,
+                    SupportsQuality = true,
+                    StorageCount = 1,
+                    StorageItems =
+                    [
+                        new StorageItemSnapshot(11, Quality: 0, ConditionPercentage: 0f, IsReserved: false, CanSafelyDeconstruct: true),
+                        new StorageItemSnapshot(10, Quality: 0, ConditionPercentage: 100f, IsReserved: false, CanSafelyDeconstruct: true)
+                    ],
+                    CandidateFabricatorIds = [200],
+                    BuilderBots = [bot],
+                    Requirements = [new RecipeRequirementSnapshot(["zinc"], 1, 0f, 1f, false, "Zinc")],
+                    IngredientPool =
+                    [
+                        new IngredientCandidateSnapshot(101, "zinc", 0, 100f, false, true, 5f, true)
+                    ]
+                }
+            ]
+        });
+
+        // With Min satisfied by usable count, Q+ may upgrade the usable Q0 cell — never the spent one.
+        if (result.Actions.Count > 0)
+        {
+            result.Actions[0].Kind.Should().Be(AutoBuildActionKind.QualityReplace);
+            result.Actions[0].TargetOldItemId.Should().Be(10);
+        }
+    }
+
+    [Fact]
     public void LiveCancellation_CancelsBuildJobWhenEffectiveCountSatisfied()
     {
         var config = new AutoBuildConfig();
