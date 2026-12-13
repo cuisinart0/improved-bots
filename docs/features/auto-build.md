@@ -20,7 +20,7 @@ Status: **Designed** — Edge cases and architecture settled in a design review 
 | Multiplayer | **Server-authoritative**, matching Loadout. Clients with `ClientPermissions.ManageBotTalents` (or server owner) can edit the active list, global settings, and presets; the server validates, persists, and syncs list, presets, and active job status to all clients. On disconnect (`GameClient.Quit`), clients close the modal, clear server session state, and reload local presets from disk. |
 | Storage | **Campaign-saved active list + global presets.** Global named presets live in an XML file in the mod data folder. The active list, global Enabled/Paused state, and quality threshold persist with the campaign/save (`PluginCampaignSaveDelegate` / `PluginCampaignLoadDelegate`). Fresh campaigns start with an empty active list (users can load any preset in one click). |
 | Matching | **Exact prefab only** (no "or equivalent" tag matching), avoiding ambiguity between ammo variants and excess deconstruction. |
-| Item picker | Allows any pickable **craftable or deconstructable** prefab (excluding hidden/ID-card items). Deconstructable-only items lock `Min = 0` and allow `Max` so excess loot can be auto-deconstructed. When `Max` is enabled, UI and model enforce `Max >= Min`. |
+| Item picker | Allows only pickable **craftable** prefabs (excluding non-craftable / deconstruct-only items, hidden items, and ID cards). When `Max` is enabled, UI and model enforce `Max >= Min`. |
 | Available count (Min) | Counts **usable (`ConditionPercentage > 0`)** items aboard allowed sub(s) in storage containers, racks/holders, chargers/refillers, and loose on the sub floor (matching Loadout's allowed sources). **Excludes** 0% / broken items, items loaded inside tools/turrets/devices, items inside fabricator/deconstructor input containers, illegitimate items, and `Item.DeconstructItems`. |
 | Include equipped | When enabled on an entry, **all living friendly crew (bots + players) anywhere in the level** (including outside the sub or in an outpost, plus their backpacks/toolbelts/loaded tools) count toward **Min** only. Dead crew do not count. |
 | Max quantity (Deconstruct) | Counts **usable (`> 0%`) items in sub storage only** (never equipped) for the excess check. When `Max` is set, also **recycles spent (`0%`) storage items** of that prefab first (fuel rods, O₂ / welding-fuel tanks, batteries, etc.), then deconstructs usable excess above Max (lowest quality, then lowest condition). Skips reserved items and refuses to deconstruct containers that would destroy **recoverable** contained loot (`RemoveContainedItemsOnDeconstruct`); internal hidden payloads (e.g. fuel rod `nucleargunbolt`) do not block. Q+ never targets 0% items. |
@@ -169,7 +169,7 @@ public enum AutoBuildJobPhase
     - Global **Enabled / Paused** toggle.
     - **Replace Quality Threshold** numeric input (`1–100%`, default `50%`).
     - **Presets** controls: dropdown of saved global presets + **Load**, **Save As…**, and **Delete** buttons.
-    - **Add Item…** button (opens searchable icon grid matching `LoadoutEditor`, filtered to craftable or deconstructable prefabs).
+    - **Add Item…** button (opens searchable icon grid matching `LoadoutEditor`, filtered to craftable prefabs).
   - **Entry list (scrollable, ordered by priority):**
     - Each row shows:
       - Up / Down priority buttons & Remove (`×`) button.

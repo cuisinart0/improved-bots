@@ -87,7 +87,7 @@ public static class AutoBuildHelpers
             d.RequiredOtherItem.Length == 0);
 
         bool supportsQuality = prefab.ConfigElement?.GetChildElement("Quality") != null;
-        bool eligible = isPickable && (isCraftable || canNormalDeconstruct);
+        bool eligible = isPickable && isCraftable;
 
         var computed = new PrefabCapabilities(
             eligible,
