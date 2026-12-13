@@ -1,102 +1,67 @@
-[b]Latest Update 0.3.1[/b]: Added generic looting feature (details below)
+[b]Latest Update 0.3.2[/b]: Added generic looting feature (details below)
 
-A Barotrauma C# plugin that expands crew bot commands, automated gear management, submarine crafting logistics, tagged-item looting, and outside corpse looting.
+A Barotrauma C# plugin that adds extra orders for crew bots. Options are under [b]Settings → Mod Settings → ImprovedBots[/b].
 
-Source code is available, license MIT.
+Source code is available, license MIT. See below.
 
 [h2]Looting[/h2]
-Tag items outside your submarine and assign bots as [b]Looters[/b] to bring them home
+Tag items outside your submarine and assign bots as [b]Looters[/b] to bring them home.
 [list]
 [*][b]Shift + Middle Click[/b] an item → [b]Loot this[/b] (or [b]Don't loot this[/b] to clear the mark).
-[*]Tag pickable items only — open containers or corpses and mark items inside; whole cabinets/crates/corpses cannot be tagged.
-[*]Works on loose world items and items in open container or corpse inventories (whole stacks when tagged in a slot).
-[*]Assign [b]Loot[/b] from [b]Extended Commands[/b]; assigned bots show a crew-list badge (right-click to unassign).
-[*]Looters fill bags and pockets first, then hands (up to two one-handed bulky items like Ammo Crates, or one two-handed item like suits).
-[*]Bots keep gathering until no tagged item still fits, return to drop loot on the sub floor, then head back out if more remains.
-[*]Adjust travel distance with [b]Loot Range[/b] (default [b]100 m[/b], [b]10–300 m[/b]) under [b]Settings → Mod Settings → ImprovedBots[/b].
-[*]Works anywhere off your subs — wrecks, caves, ruins, enemy subs, outposts, beacon stations, and open water.
+[*]Mark loose items, or items inside an open container or corpse. A tagged slot brings the whole stack. Cabinets, crates, and corpses themselves cannot be tagged.
+[*]Assign [b]Loot[/b] from [b]Extended Commands[/b]. Assigned bots show a crew-list badge (right-click to unassign).
+[*]Looters fill bags and pockets first, then hands (up to two one-handed bulky items like ammo crates, or one two-handed item like a suit).
+[*]Bots keep gathering until no tagged item still fits, drop the haul on the sub floor, then head back out if more remains.
+[*][b]Loot Range[/b] defaults to [b]100 m[/b] ([b]10–300 m[/b]). Works off your subs — wrecks, caves, ruins, enemy subs, outposts, beacon stations, and open water.
 [/list]
-
-Note: This uses vanilla pathfinding, so if the bots have trouble navigating you might need to step in and help them
+Pathfinding is vanilla, so if a bot gets stuck you may need to step in.
 
 [h2]Extended Command Menu[/h2]
-Adds an [b]Extended Commands[/b] category (lightbulb icon) to the radial crew command menu
-[list]
-[*]Nested submenus with custom icons and hotkey support.
-[*]Both bot-specific and submarine-wide actions in one place.
-[/list]
+Adds an [b]Extended Commands[/b] category (lightbulb icon) to the radial crew command menu: nested submenus with custom icons and hotkeys, for both bot-specific and submarine-wide actions.
 
 [h2]Bot Loadouts & Gear Up[/h2]
-Define reusable item loadouts and keep bots geared from the radial menu
+Reusable loadouts, toggled per bot from [b]Extended Commands[/b].
 [list]
-[*]Wearable slots and general inventory items, starting from five built-in job presets (Captain, Engineer, Mechanic, Medic, Security Officer) or your own custom presets.
-[*]Toggle loadouts per bot from [b]Extended Commands[/b].
-[*]Bots automatically resupply missing items and swap to higher-quality gear in the background.
-[*]Order [b]Gear up[/b] when you want a bot to gather its kit immediately.
-[*]Bots make room in their inventory when they do not have space.
+[*]Wearable slots and general inventory, starting from five job presets (Captain, Engineer, Mechanic, Medic, Security Officer) or your own.
+[*]Bots resupply missing items and swap to higher-quality gear in the background, and make room when the inventory is full.
+[*][b]Gear up[/b] sends a bot to gather its kit immediately.
 [/list]
 
 [h2]Auto-Build, Quality Builders, and Deconstruction[/h2]
-Keep submarine stock topped up with craftable and deconstructable items
+Keep craftable and deconstructable stock at submarine-wide [b]Min[/b] and [b]Max[/b] targets, with optional quality re-crafting ([b]Q+[/b]) and saveable presets.
 [list]
-[*]Configure submarine-wide [b]Min[/b] and [b]Max[/b] targets, optional quality re-crafting ([b]Q+[/b]), and saveable presets.
 [*]The highest-skilled available bot runs Fabricators, Medical Fabricators, and Deconstructors.
-[*]Live progress in the Auto-build window.
-[*]Pauses automatically when enemies are aboard.
+[*]Live progress in the Auto-build window. Pauses automatically when enemies are aboard.
 [/list]
 
 [h2]Loot Corpses[/h2]
-Order a bot from [b]Extended Commands[/b] ([b]Loot corpses[/b]) to swim out and loot the dead
+[b]Loot corpses[/b] in [b]Extended Commands[/b] sends a bot out to loot the dead. Select it again to recall the bot early.
 [list]
-[*]Suits up, optionally grabs a charged underwater scooter (and returns it when done), then swims outside.
-[*]Loots dead monsters and non-friendly humans within range of the sub (default [b]100 m[/b], [b]10–300 m[/b] under [b]Settings → Mod Settings → ImprovedBots[/b]).
-[*]Visits nearby corpses nearest-first; prefers stackable items already carried.
-[*]Packs into backpacks/toolbelts and pockets; aborts early if space, oxygen, or health runs low.
-[*]Returns inside, stows the diving suit, then drops loot on the floor.
-[*]Click [b]Loot corpses[/b] again to recall the bot early.
+[*]Suits up, optionally grabs a charged underwater scooter (and returns it), then swims outside.
+[*]Loots dead monsters and non-friendly humans, nearest first, within [b]100 m[/b] by default ([b]10–300 m[/b]). Prefers stackable items the bot already carries.
+[*]Packs into backpacks, toolbelts, and pockets, and turns back if space, oxygen, or health runs low.
+[*]Back inside, stows the diving suit and drops the loot on the floor.
 [/list]
 
 [h2]Underwater Scooter Safety[/h2]
-Keep bots from wedging scooters against the hull near the sub
-[list]
-[*][b]Restrict Bot Underwater Scooters Near Sub[/b] is enabled by default under [b]Settings → Mod Settings → ImprovedBots[/b].
-[*]Distance slider [b]1–100 m[/b] (default [b]10 m[/b]).
-[/list]
+[b]Restrict Bot Underwater Scooters Near Sub[/b] is on by default so bots don't wedge scooters against the hull. Distance is [b]1–100 m[/b] (default [b]10 m[/b]).
 
 [h2]Auto-Deconstruct Empty Ammo Boxes & Delivery Crates[/h2]
-Mark empty ammo boxes and delivery crates for deconstruction so cleanup bots can break them down
+[b]Auto-Deconstruct Empty Ammo Boxes[/b] and [b]Auto-Deconstruct Delivery Crates[/b] mark items for bots that already have the deconstruct/cleanup order.
 [list]
-[*]Optional checkboxes under [b]Settings → Mod Settings → ImprovedBots[/b]: [b]Auto-Deconstruct Empty Ammo Boxes[/b] and [b]Auto-Deconstruct Delivery Crates[/b].
-[*]Marks empty turret ammo boxes and store delivery crates (even if they still contain items — contents are safely ejected by the Deconstructor).
-[*]Bots with the deconstruct/cleanup order handle the marked items.
-[*]Regular non-empty storage crates and cargo mission crates are always left untouched.
+[*]Empty turret ammo boxes, and store delivery crates even when they still contain items (the Deconstructor ejects the contents).
+[*]Regular non-empty storage crates and cargo mission crates are left untouched.
 [/list]
 
 [h1]Compatibility & Multiplayer[/h1]
 [list]
-[*][b]Singleplayer & Multiplayer:[/b] Fully server-authoritative in multiplayer (loadout presets, auto-build config, and mod settings sync from host/server to clients), although I have not tested extensively, yet. Managing bot loadouts, auto-build, and mod settings requires the [b]Manage Bot Talents[/b] permission.
-[*][b]Mid-Campaign Safe:[/b] Can be enabled or disabled on existing saves; active settings persist with the campaign while presets are stored globally.
-[*][b]Configurable:[/b] Adjust settings under [b]Settings → Mod Settings → ImprovedBots[/b].
+[*][b]Singleplayer & Multiplayer:[/b] Server-authoritative in multiplayer. Loadout presets, auto-build config, and mod settings sync from the host. Not tested extensively yet. Managing loadouts, auto-build, and mod settings requires [b]Manage Bot Talents[/b].
+[*][b]Mid-Campaign Safe:[/b] Can be enabled or disabled on an existing save. Active settings persist with the campaign; presets are stored globally.
 [/list]
 
 [h1]Localization[/h1]
-All 13 official Barotrauma languages are supported:
-[list]
-[*]English
-[*]Brazilian Portuguese
-[*]Castilian Spanish
-[*]French
-[*]German
-[*]Japanese
-[*]Korean
-[*]Latin American Spanish
-[*]Polish
-[*]Russian
-[*]Simplified Chinese
-[*]Traditional Chinese
-[*]Turkish
-[/list]
-[i]All translations are currently machine-translated and may contain errors. Improvements are welcome![/i]
+English, Brazilian Portuguese, Castilian Spanish, French, German, Japanese, Korean, Latin American Spanish, Polish, Russian, Simplified Chinese, Traditional Chinese, and Turkish.
+[i]Translations are machine-translated and may contain errors. Improvements are welcome.[/i]
 
 [hr][/hr]
 [h1]Links & Support[/h1]

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-12
+
 ### Added
 - **Auto-Build Best Bot Ineligibility Grace Period**: Configurable Mod Setting (default **60 s**, `0–300 s`) to wait before falling back when the best builder is temporarily ineligible (stunned, left the sub, etc.).
 
@@ -79,7 +81,8 @@ Thanks [lucasmitrak](https://steamcommunity.com/id/lucasmitrak) for the reports!
 - **Localization**: Full `<infotexts>` translations across all 13 official Barotrauma languages.
 - **Build & Release Tooling**: `mise` task runner, automated GitHub Releases, and Steam Workshop publishing pipeline.
 
-[Unreleased]: https://github.com/cuisinart0/improved-bots/compare/0.3.0...HEAD
+[Unreleased]: https://github.com/cuisinart0/improved-bots/compare/0.3.2...HEAD
+[0.3.2]: https://github.com/cuisinart0/improved-bots/compare/0.3.0...0.3.2
 [0.3.0]: https://github.com/cuisinart0/improved-bots/compare/0.2.5...0.3.0
 [0.2.5]: https://github.com/cuisinart0/improved-bots/compare/0.2.4...0.2.5
 [0.2.4]: https://github.com/cuisinart0/improved-bots/compare/0.2.3...0.2.4
