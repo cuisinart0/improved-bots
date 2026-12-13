@@ -77,6 +77,8 @@ public sealed class EntryEvaluationInput
     public bool SupportsQuality { get; init; }
     public bool RecipeLocked { get; init; }
     public int RecipeBatchAmount { get; init; } = 1;
+    /// <summary>Selected fabrication recipe hash (0 when not craftable / no recipe).</summary>
+    public uint SelectedRecipeHash { get; init; }
     public int StorageCount { get; init; }
     public int EquippedCount { get; init; }
     public IReadOnlyList<StorageItemSnapshot> StorageItems { get; init; } = Array.Empty<StorageItemSnapshot>();
@@ -103,7 +105,8 @@ public sealed record PlannedAutoBuildAction(
     ushort? TargetOldItemId,
     int TargetOldItemQuality,
     ushort? TargetDeconstructItemId,
-    int BotCapabilitySignature);
+    int BotCapabilitySignature,
+    uint RecipeHash = 0);
 
 public sealed record AutoBuildEntryStatus(
     string PrefabId,
@@ -528,7 +531,8 @@ public static class AutoBuildPlanner
             TargetOldItemId: null,
             TargetOldItemQuality: 0,
             TargetDeconstructItemId: target.Value.ItemId,
-            BotCapabilitySignature: 0));
+            BotCapabilitySignature: 0,
+            RecipeHash: 0));
 
         result.Statuses.Add(new AutoBuildEntryStatus(
             prefabId, eval.StorageCount, eval.EquippedCount,
@@ -635,14 +639,19 @@ public static class AutoBuildPlanner
             TargetOldItemId: targetOldItem?.ItemId,
             TargetOldItemQuality: targetOldItem?.Quality ?? 0,
             TargetDeconstructItemId: null,
-            BotCapabilitySignature: builder.CapabilitySignature);
+            BotCapabilitySignature: builder.CapabilitySignature,
+            RecipeHash: eval.SelectedRecipeHash);
 
         statusCode = AutoBuildStatusCode.Building;
         statusArg = builder.BotName;
         return true;
     }
 
-    private static bool TrySelectIngredients(
+    /// <summary>
+    /// Returns true when every recipe requirement can be filled from <paramref name="pool"/>
+    /// (respecting claimed/excluded items and recycle-style same-prefab inputs).
+    /// </summary>
+    public static bool TrySelectIngredients(
         string targetPrefabId,
         IReadOnlyList<RecipeRequirementSnapshot> requirements,
         IReadOnlyList<IngredientCandidateSnapshot> pool,
@@ -662,6 +671,7 @@ public static class AutoBuildPlanner
             var req = requirements[r];
             int needed = req.Amount;
             int found = 0;
+            bool allowsRecycleSelf = AllowsRecycleSelfConsume(req, targetPrefabId);
 
             var candidates = pool
                 .Where(c =>
@@ -669,7 +679,8 @@ public static class AutoBuildPlanner
                     !claimedItems.Contains(c.ItemId) &&
                     !usedInRecipe.Contains(c.ItemId) &&
                     (!excludedItemId.HasValue || c.ItemId != excludedItemId.Value) &&
-                    !string.Equals(c.PrefabId, targetPrefabId, StringComparison.OrdinalIgnoreCase) &&
+                    (allowsRecycleSelf ||
+                     !string.Equals(c.PrefabId, targetPrefabId, StringComparison.OrdinalIgnoreCase)) &&
                     req.AcceptablePrefabIds.Any(p => string.Equals(p, c.PrefabId, StringComparison.OrdinalIgnoreCase)) &&
                     IsConditionSuitable(req, c.ConditionPercentage))
                 .OrderByDescending(c => c.IsInTargetFabricatorOrLinked)
@@ -703,16 +714,34 @@ public static class AutoBuildPlanner
         return true;
     }
 
+    /// <summary>
+    /// Recycle recipes require a spent/near-spent copy of the target prefab
+    /// (<c>MaxCondition &lt; 1</c>). Full-condition self-consume stays blocked.
+    /// </summary>
+    public static bool AllowsRecycleSelfConsume(RecipeRequirementSnapshot req, string targetPrefabId)
+    {
+        if (req.MaxCondition >= 1f - 1e-4f) { return false; }
+        for (int i = 0; i < req.AcceptablePrefabIds.Count; i++)
+        {
+            if (string.Equals(req.AcceptablePrefabIds[i], targetPrefabId, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static bool IsConditionSuitable(RecipeRequirementSnapshot req, float conditionPercentage)
     {
-        if (req.UseCondition)
+        float normalized = conditionPercentage / 100f;
+        // Match Barotrauma FabricationRecipe.RequiredItem.IsConditionSuitable (near-equality on bounds).
+        if (Math.Abs(normalized - req.MinCondition) <= 1e-4f ||
+            Math.Abs(normalized - req.MaxCondition) <= 1e-4f)
         {
-            return conditionPercentage >= req.MinCondition * 100f &&
-                   conditionPercentage <= req.MaxCondition * 100f;
+            return true;
         }
 
-        return conditionPercentage >= req.MinCondition * 100f &&
-               conditionPercentage <= req.MaxCondition * 100f;
+        return normalized >= req.MinCondition && normalized <= req.MaxCondition;
     }
 
     private static BuilderBotSnapshot? SelectBestBuilder(IReadOnlyList<BuilderBotSnapshot> bots)

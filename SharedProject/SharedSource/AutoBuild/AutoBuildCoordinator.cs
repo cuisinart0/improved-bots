@@ -707,20 +707,35 @@ public static class AutoBuildCoordinator
             ? AutoBuildHelpers.CountEquippedByLivingCrew(prefab.Identifier, CharacterTeamType.Team1, now)
             : 0;
 
-        // Find matching fabricators and recipe
+        // Collect unlocked recipes across onboard fabricators; prefer recycle when ingredients exist.
         var candidateFabIds = new List<ushort>();
         FabricationRecipe? primaryRecipe = null;
         bool recipeLocked = false;
         Character? checker = onSubBots.FirstOrDefault();
+        var unlockedByHash = new Dictionary<uint, FabricationRecipe>();
+        var fabsSupportingHash = new Dictionary<uint, List<ushort>>();
 
         for (int i = 0; i < fabricators.Count; i++)
         {
             var fab = fabricators[i];
-            var recipe = AutoBuildHelpers.FindRecipeForFabricator(prefab, fab, checker, out bool locked);
-            if (recipe != null)
+            AutoBuildHelpers.CollectRecipesForFabricator(prefab, fab, checker, out var unlocked, out bool locked);
+            if (unlocked.Count > 0)
             {
                 candidateFabIds.Add(fab.Item.ID);
-                primaryRecipe ??= recipe;
+                for (int r = 0; r < unlocked.Count; r++)
+                {
+                    var recipe = unlocked[r];
+                    unlockedByHash[recipe.RecipeHash] = recipe;
+                    if (!fabsSupportingHash.TryGetValue(recipe.RecipeHash, out var fabIds))
+                    {
+                        fabIds = new List<ushort>();
+                        fabsSupportingHash[recipe.RecipeHash] = fabIds;
+                    }
+                    if (!fabIds.Contains(fab.Item.ID))
+                    {
+                        fabIds.Add(fab.Item.ID);
+                    }
+                }
             }
             else if (locked)
             {
@@ -739,11 +754,66 @@ public static class AutoBuildCoordinator
         int batchAmount = caps.DefaultBatchAmount;
         bool preferWaitForPreferredBest = false;
         string? preferredBestBuilderName = null;
+        uint selectedRecipeHash = 0;
 
-        if (primaryRecipe != null)
+        if (unlockedByHash.Count > 0)
         {
-            batchAmount = Math.Max(1, primaryRecipe.Amount);
             Fabricator? targetFab = fabricators.FirstOrDefault(f => candidateFabIds.Contains(f.Item.ID));
+
+            // Union ingredient pool across all candidate recipes so recycle vs from-scratch can compete.
+            var allReqPrefabs = new HashSet<Identifier>();
+            foreach (var recipe in unlockedByHash.Values)
+            {
+                foreach (var req in recipe.RequiredItems)
+                {
+                    foreach (var p in req.ItemPrefabs)
+                    {
+                        allReqPrefabs.Add(p.Identifier);
+                    }
+                }
+            }
+
+            Character? accessChecker = checker;
+            if (accessChecker != null)
+            {
+                FillIngredientPool(
+                    ingredientPool,
+                    allReqPrefabs,
+                    accessChecker,
+                    targetFab,
+                    allowedSubs,
+                    now);
+            }
+
+            var unlockedList = unlockedByHash.Values.ToList();
+            var emptyClaims = new HashSet<ushort>();
+            primaryRecipe = AutoBuildHelpers.SelectPreferredRecipe(
+                unlockedList,
+                recipe =>
+                {
+                    var reqs = AutoBuildHelpers.BuildRequirementSnapshots(recipe);
+                    return AutoBuildPlanner.TrySelectIngredients(
+                        entry.PrefabId,
+                        reqs,
+                        ingredientPool,
+                        emptyClaims,
+                        excludedItemId: null,
+                        out _,
+                        out _);
+                });
+
+            if (primaryRecipe != null)
+            {
+                selectedRecipeHash = primaryRecipe.RecipeHash;
+                batchAmount = Math.Max(1, primaryRecipe.Amount);
+                requirements = AutoBuildHelpers.BuildRequirementSnapshots(primaryRecipe);
+
+                if (fabsSupportingHash.TryGetValue(primaryRecipe.RecipeHash, out var supportingFabs))
+                {
+                    candidateFabIds = supportingFabs;
+                    targetFab = fabricators.FirstOrDefault(f => candidateFabIds.Contains(f.Item.ID));
+                }
+            }
 
             Character? bestBuilderChar = null;
             BuilderBotSnapshot? bestBuilderSnap = null;
@@ -751,41 +821,44 @@ public static class AutoBuildCoordinator
             bool absoluteBestEligible = false;
 
             // Rank all crew candidates (including temporarily off-sub / stunned) to find the absolute best.
-            for (int i = 0; i < rankingBots.Count; i++)
+            if (primaryRecipe != null)
             {
-                var bot = rankingBots[i];
-                bool eligible = AutoBuildHelpers.IsSubmarineBotEligible(bot, allowedSubs);
-                var dist = AutoBuildHelpers.ComputeQualityDistribution(primaryRecipe, bot);
-                int outAmt = AutoBuildHelpers.EstimateFabricationOutputAmount(primaryRecipe, bot);
-                float reqTime = targetFab != null
-                    ? FabricatorAccess.GetRequiredTime(targetFab, primaryRecipe, bot)
-                    : primaryRecipe.RequiredTime;
-                bool busy = eligible && IsBotBusyForAutoBuild(bot, out _);
-                int sig = AutoBuildHelpers.ComputeBotCapabilitySignature(bot, primaryRecipe);
-                float skillScore = AutoBuildHelpers.ComputeRecipeSkillScore(primaryRecipe, bot);
-                var snap = new BuilderBotSnapshot(
-                    bot.ID,
-                    bot.Info?.DisplayName ?? bot.Name,
-                    dist,
-                    outAmt,
-                    reqTime,
-                    busy,
-                    sig,
-                    skillScore);
-
-                if (!absoluteBestSnap.HasValue || QualityCalculator.CompareBuilderBots(snap, absoluteBestSnap.Value) < 0)
+                for (int i = 0; i < rankingBots.Count; i++)
                 {
-                    absoluteBestSnap = snap;
-                    absoluteBestEligible = eligible;
-                }
+                    var bot = rankingBots[i];
+                    bool eligible = AutoBuildHelpers.IsSubmarineBotEligible(bot, allowedSubs);
+                    var dist = AutoBuildHelpers.ComputeQualityDistribution(primaryRecipe, bot);
+                    int outAmt = AutoBuildHelpers.EstimateFabricationOutputAmount(primaryRecipe, bot);
+                    float reqTime = targetFab != null
+                        ? FabricatorAccess.GetRequiredTime(targetFab, primaryRecipe, bot)
+                        : primaryRecipe.RequiredTime;
+                    bool busy = eligible && IsBotBusyForAutoBuild(bot, out _);
+                    int sig = AutoBuildHelpers.ComputeBotCapabilitySignature(bot, primaryRecipe);
+                    float skillScore = AutoBuildHelpers.ComputeRecipeSkillScore(primaryRecipe, bot);
+                    var snap = new BuilderBotSnapshot(
+                        bot.ID,
+                        bot.Info?.DisplayName ?? bot.Name,
+                        dist,
+                        outAmt,
+                        reqTime,
+                        busy,
+                        sig,
+                        skillScore);
 
-                if (!eligible) { continue; }
+                    if (!absoluteBestSnap.HasValue || QualityCalculator.CompareBuilderBots(snap, absoluteBestSnap.Value) < 0)
+                    {
+                        absoluteBestSnap = snap;
+                        absoluteBestEligible = eligible;
+                    }
 
-                builderBots.Add(snap);
-                if (!bestBuilderSnap.HasValue || QualityCalculator.CompareBuilderBots(snap, bestBuilderSnap.Value) < 0)
-                {
-                    bestBuilderSnap = snap;
-                    bestBuilderChar = bot;
+                    if (!eligible) { continue; }
+
+                    builderBots.Add(snap);
+                    if (!bestBuilderSnap.HasValue || QualityCalculator.CompareBuilderBots(snap, bestBuilderSnap.Value) < 0)
+                    {
+                        bestBuilderSnap = snap;
+                        bestBuilderChar = bot;
+                    }
                 }
             }
 
@@ -814,64 +887,121 @@ public static class AutoBuildCoordinator
                 BestBotGraceTracker.Update(entry.PrefabId, null, absoluteBestEligible: true, now);
             }
 
-            var reqPrefabs = new HashSet<Identifier>();
-            foreach (var req in primaryRecipe.RequiredItems)
+            // Refine pool + recipe with the best builder's reachability (may demote recycle → from-scratch).
+            if (bestBuilderChar != null && bestBuilderChar != accessChecker)
             {
-                var acceptable = req.ItemPrefabs.Select(p => p.Identifier.Value.ToLowerInvariant()).ToList();
-                string label = req.ItemPrefabs.FirstOrDefault()?.Name.Value ?? acceptable.FirstOrDefault() ?? "?";
-                requirements.Add(new RecipeRequirementSnapshot(
-                    acceptable,
-                    req.Amount,
-                    req.MinCondition,
-                    req.MaxCondition,
-                    req.UseCondition,
-                    label));
+                ingredientPool.Clear();
+                FillIngredientPool(
+                    ingredientPool,
+                    allReqPrefabs,
+                    bestBuilderChar,
+                    targetFab,
+                    allowedSubs,
+                    now);
 
-                foreach (var p in req.ItemPrefabs)
-                {
-                    reqPrefabs.Add(p.Identifier);
-                }
-            }
-
-            Character? accessChecker = bestBuilderChar ?? checker;
-            if (accessChecker != null)
-            {
-                var seenIds = new HashSet<ushort>();
-                foreach (var reqPrefabId in reqPrefabs)
-                {
-                    var poolEntries = ItemIndex.FindByPrefab(reqPrefabId);
-                    for (int pIdx = 0; pIdx < poolEntries.Count; pIdx++)
+                var refined = AutoBuildHelpers.SelectPreferredRecipe(
+                    unlockedList,
+                    recipe =>
                     {
-                        var entryItem = poolEntries[pIdx].Item;
-                        if (!seenIds.Add(entryItem.ID)) { continue; }
-                        Entity root = entryItem.GetRootInventoryOwner() ?? entryItem;
-                        if (IsEntityUnreachableForBot(accessChecker.ID, root.ID, now))
-                        {
-                            continue;
-                        }
-                        if (!AutoBuildHelpers.IsAllowedIngredientItem(entryItem, accessChecker, targetFab, allowedSubs))
-                        {
-                            continue;
-                        }
+                        var reqs = AutoBuildHelpers.BuildRequirementSnapshots(recipe);
+                        return AutoBuildPlanner.TrySelectIngredients(
+                            entry.PrefabId,
+                            reqs,
+                            ingredientPool,
+                            emptyClaims,
+                            excludedItemId: null,
+                            out _,
+                            out _);
+                    });
 
-                        bool available = !Reservations.IsItemReservedByAnyJob(entryItem.ID, now) &&
-                                         !LoadoutCoordinator.Reservations.IsReservedByOther(entryItem.ID, 0, now);
-                        bool inFabOrLinked = AutoBuildHelpers.IsInFabricatorInputOrLinked(entryItem, targetFab);
-                        bool isEmpty = entryItem.OwnInventory == null || entryItem.OwnInventory.IsEmpty();
-                        float dist = targetFab != null
-                            ? Vector2.Distance(targetFab.Item.WorldPosition, poolEntries[pIdx].WorldPosition)
-                            : 0f;
-
-                        ingredientPool.Add(new IngredientCandidateSnapshot(
-                            entryItem.ID,
-                            entryItem.Prefab.Identifier.Value.ToLowerInvariant(),
-                            entryItem.Quality,
-                            entryItem.ConditionPercentage,
-                            inFabOrLinked,
-                            isEmpty,
-                            dist,
-                            available));
+                if (refined != null &&
+                    (primaryRecipe == null || refined.RecipeHash != primaryRecipe.RecipeHash))
+                {
+                    primaryRecipe = refined;
+                    selectedRecipeHash = primaryRecipe.RecipeHash;
+                    batchAmount = Math.Max(1, primaryRecipe.Amount);
+                    requirements = AutoBuildHelpers.BuildRequirementSnapshots(primaryRecipe);
+                    if (fabsSupportingHash.TryGetValue(primaryRecipe.RecipeHash, out var supportingFabs2))
+                    {
+                        candidateFabIds = supportingFabs2;
+                        targetFab = fabricators.FirstOrDefault(f => candidateFabIds.Contains(f.Item.ID));
                     }
+
+                    builderBots.Clear();
+                    bestBuilderSnap = null;
+                    absoluteBestSnap = null;
+                    absoluteBestEligible = false;
+                    bestBuilderChar = null;
+                    for (int i = 0; i < rankingBots.Count; i++)
+                    {
+                        var bot = rankingBots[i];
+                        bool eligible = AutoBuildHelpers.IsSubmarineBotEligible(bot, allowedSubs);
+                        var dist = AutoBuildHelpers.ComputeQualityDistribution(primaryRecipe, bot);
+                        int outAmt = AutoBuildHelpers.EstimateFabricationOutputAmount(primaryRecipe, bot);
+                        float reqTime = targetFab != null
+                            ? FabricatorAccess.GetRequiredTime(targetFab, primaryRecipe, bot)
+                            : primaryRecipe.RequiredTime;
+                        bool busy = eligible && IsBotBusyForAutoBuild(bot, out _);
+                        int sig = AutoBuildHelpers.ComputeBotCapabilitySignature(bot, primaryRecipe);
+                        float skillScore = AutoBuildHelpers.ComputeRecipeSkillScore(primaryRecipe, bot);
+                        var snap = new BuilderBotSnapshot(
+                            bot.ID,
+                            bot.Info?.DisplayName ?? bot.Name,
+                            dist,
+                            outAmt,
+                            reqTime,
+                            busy,
+                            sig,
+                            skillScore);
+
+                        if (!absoluteBestSnap.HasValue || QualityCalculator.CompareBuilderBots(snap, absoluteBestSnap.Value) < 0)
+                        {
+                            absoluteBestSnap = snap;
+                            absoluteBestEligible = eligible;
+                        }
+
+                        if (!eligible) { continue; }
+
+                        builderBots.Add(snap);
+                        if (!bestBuilderSnap.HasValue || QualityCalculator.CompareBuilderBots(snap, bestBuilderSnap.Value) < 0)
+                        {
+                            bestBuilderSnap = snap;
+                            bestBuilderChar = bot;
+                        }
+                    }
+
+                    if (absoluteBestSnap.HasValue)
+                    {
+                        preferredBestBuilderName = absoluteBestSnap.Value.BotName;
+                        preferWaitForPreferredBest = !absoluteBestEligible &&
+                            BestBotGraceTracker.ShouldWait(
+                                entry.PrefabId,
+                                absoluteBestSnap.Value.BotId,
+                                now,
+                                AutoBuildSettings.BestBotIneligibilityGraceSeconds,
+                                out _);
+                    }
+                }
+                else if (primaryRecipe != null)
+                {
+                    // Same recipe: trim pool to its ingredients only for planner selection.
+                    ingredientPool.Clear();
+                    var selectedPrefabs = new HashSet<Identifier>();
+                    foreach (var req in primaryRecipe.RequiredItems)
+                    {
+                        foreach (var p in req.ItemPrefabs)
+                        {
+                            selectedPrefabs.Add(p.Identifier);
+                        }
+                    }
+
+                    FillIngredientPool(
+                        ingredientPool,
+                        selectedPrefabs,
+                        bestBuilderChar ?? accessChecker!,
+                        targetFab,
+                        allowedSubs,
+                        now);
                 }
             }
         }
@@ -903,6 +1033,7 @@ public static class AutoBuildCoordinator
             SupportsQuality = caps.SupportsQuality,
             RecipeLocked = recipeLocked,
             RecipeBatchAmount = batchAmount,
+            SelectedRecipeHash = selectedRecipeHash,
             StorageCount = usableStorageCount,
             EquippedCount = equippedCount,
             StorageItems = storageItems,
@@ -962,7 +1093,19 @@ public static class AutoBuildCoordinator
             {
                 return;
             }
-            var recipe = AutoBuildHelpers.FindRecipeForFabricator(prefab, fab, bot, out _);
+
+            var recipes = FabricatorAccess.GetRecipes(fab);
+            FabricationRecipe? recipe = null;
+            if (action.RecipeHash != 0 && recipes.TryGetValue(action.RecipeHash, out var byHash))
+            {
+                recipe = byHash;
+            }
+            else
+            {
+                // Fallback for unexpected zero hash.
+                recipe = AutoBuildHelpers.FindRecipeForFabricator(prefab, fab, bot, out _);
+            }
+
             if (recipe == null) { return; }
             recipeHash = recipe.RecipeHash;
             batchAmt = AutoBuildHelpers.EstimateFabricationOutputAmount(recipe, bot);
@@ -1012,6 +1155,53 @@ public static class AutoBuildCoordinator
         var obj = EnsureObjective(bot, hai);
         obj.SetJob(job.Id);
         hai.ObjectiveManager.SortObjectives();
+    }
+
+    private static void FillIngredientPool(
+        List<IngredientCandidateSnapshot> ingredientPool,
+        HashSet<Identifier> reqPrefabs,
+        Character accessChecker,
+        Fabricator? targetFab,
+        HashSet<Submarine> allowedSubs,
+        double now)
+    {
+        var seenIds = new HashSet<ushort>();
+        foreach (var reqPrefabId in reqPrefabs)
+        {
+            var poolEntries = ItemIndex.FindByPrefab(reqPrefabId);
+            for (int pIdx = 0; pIdx < poolEntries.Count; pIdx++)
+            {
+                var entryItem = poolEntries[pIdx].Item;
+                if (!seenIds.Add(entryItem.ID)) { continue; }
+                Entity root = entryItem.GetRootInventoryOwner() ?? entryItem;
+                if (IsEntityUnreachableForBot(accessChecker.ID, root.ID, now))
+                {
+                    continue;
+                }
+                if (!AutoBuildHelpers.IsAllowedIngredientItem(entryItem, accessChecker, targetFab, allowedSubs))
+                {
+                    continue;
+                }
+
+                bool available = !Reservations.IsItemReservedByAnyJob(entryItem.ID, now) &&
+                                 !LoadoutCoordinator.Reservations.IsReservedByOther(entryItem.ID, 0, now);
+                bool inFabOrLinked = AutoBuildHelpers.IsInFabricatorInputOrLinked(entryItem, targetFab);
+                bool isEmpty = entryItem.OwnInventory == null || entryItem.OwnInventory.IsEmpty();
+                float dist = targetFab != null
+                    ? Vector2.Distance(targetFab.Item.WorldPosition, poolEntries[pIdx].WorldPosition)
+                    : 0f;
+
+                ingredientPool.Add(new IngredientCandidateSnapshot(
+                    entryItem.ID,
+                    entryItem.Prefab.Identifier.Value.ToLowerInvariant(),
+                    entryItem.Quality,
+                    entryItem.ConditionPercentage,
+                    inFabOrLinked,
+                    isEmpty,
+                    dist,
+                    available));
+            }
+        }
     }
 
     private static AutoBuildObjective EnsureObjective(Character bot, HumanAIController hai)

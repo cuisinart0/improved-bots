@@ -425,4 +425,91 @@ public sealed class AutoBuildPlannerTests
 
         result.JobIdsToCancel.Should().BeEmpty();
     }
+
+    [Fact]
+    public void RecycleSelfConsume_AllowsSpentTargetPrefab_BlocksFullConditionSelfConsume()
+    {
+        var recycleReq = new RecipeRequirementSnapshot(
+            ["fuelrod"], Amount: 1, MinCondition: 0f, MaxCondition: 0.1f, UseCondition: false, DisplayLabel: "Fuel Rod");
+        var fromScratchSteel = new RecipeRequirementSnapshot(
+            ["steel"], Amount: 1, MinCondition: 0f, MaxCondition: 1f, UseCondition: false, DisplayLabel: "Steel");
+
+        AutoBuildPlanner.AllowsRecycleSelfConsume(recycleReq, "fuelrod").Should().BeTrue();
+        AutoBuildPlanner.AllowsRecycleSelfConsume(fromScratchSteel, "fuelrod").Should().BeFalse();
+        AutoBuildPlanner.AllowsRecycleSelfConsume(
+            new RecipeRequirementSnapshot(["fuelrod"], 1, 0f, 1f, false, "Fuel Rod"),
+            "fuelrod").Should().BeFalse();
+
+        var spent = new IngredientCandidateSnapshot(10, "fuelrod", 0, 0f, false, true, 1f, true);
+        var fullSelf = new IngredientCandidateSnapshot(11, "fuelrod", 0, 100f, false, true, 1f, true);
+        var uranium = new IngredientCandidateSnapshot(12, "uranium", 0, 100f, false, true, 1f, true);
+
+        AutoBuildPlanner.TrySelectIngredients(
+            "fuelrod",
+            [
+                new RecipeRequirementSnapshot(["uranium"], 1, 0f, 1f, false, "Uranium"),
+                recycleReq
+            ],
+            [spent, fullSelf, uranium],
+            new HashSet<ushort>(),
+            excludedItemId: null,
+            out var selected,
+            out _).Should().BeTrue();
+        selected.Should().BeEquivalentTo([12, 10]);
+
+        // From-scratch must never eat a full fuel rod as a fake "ingredient".
+        AutoBuildPlanner.TrySelectIngredients(
+            "fuelrod",
+            [
+                new RecipeRequirementSnapshot(["uranium"], 1, 0f, 1f, false, "Uranium"),
+                new RecipeRequirementSnapshot(["steel"], 1, 0f, 1f, false, "Steel"),
+                new RecipeRequirementSnapshot(["lead"], 1, 0f, 1f, false, "Lead")
+            ],
+            [spent, fullSelf, uranium],
+            new HashSet<ushort>(),
+            excludedItemId: null,
+            out _,
+            out _).Should().BeFalse();
+    }
+
+    [Fact]
+    public void Build_UsesRecycleIngredients_WhenSelectedRecipeRequiresSpentPrefab()
+    {
+        var config = new AutoBuildConfig();
+        config.Entries.Add(new AutoBuildEntry("fuelrod", minCount: 1));
+
+        var result = AutoBuildPlanner.Evaluate(new AutoBuildPlanInput
+        {
+            Config = config,
+            NowSeconds = 100.0,
+            Machines = [new MachineSnapshot(200, IsFree: true, IsDeconstructor: false)],
+            Entries =
+            [
+                new EntryEvaluationInput
+                {
+                    Entry = config.Entries[0],
+                    IsCraftable = true,
+                    StorageCount = 0,
+                    SelectedRecipeHash = 42,
+                    Requirements =
+                    [
+                        new RecipeRequirementSnapshot(["uranium"], 1, 0f, 1f, false, "Uranium"),
+                        new RecipeRequirementSnapshot(["fuelrod"], 1, 0f, 0.1f, false, "Fuel Rod")
+                    ],
+                    CandidateFabricatorIds = [200],
+                    BuilderBots = [MakeBot(1, "Arthur", 80f)],
+                    IngredientPool =
+                    [
+                        new IngredientCandidateSnapshot(10, "fuelrod", 0, 0f, false, true, 2f, true),
+                        new IngredientCandidateSnapshot(11, "uranium", 0, 100f, false, true, 2f, true)
+                    ]
+                }
+            ]
+        });
+
+        result.Actions.Should().ContainSingle();
+        result.Actions[0].Kind.Should().Be(AutoBuildActionKind.Build);
+        result.Actions[0].RecipeHash.Should().Be(42u);
+        result.Actions[0].IngredientItemIds.Should().BeEquivalentTo([11, 10]);
+    }
 }

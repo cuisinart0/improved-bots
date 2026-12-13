@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - **Auto-Build**: Recycles spent (`0%`) storage items when Max is set (fuel rods, O₂ / welding-fuel tanks, batteries, etc.), allowing fuel rods with internal payloads like `nucleargunbolt` to deconstruct, and preferring Max culling over Q+ so empties and excess are not blocked by quality upgrades.
 - **Auto-Build**: Ranks builders by recipe skill so a low-skill gunner does not craft items like fuel rods ahead of a better engineer; waits while the best bot is busy or temporarily ineligible (configurable grace).
+- **Auto-Build**: Prefers fabricator recycle recipes (spent fuel rods, empty welding-fuel tanks, ammo boxes, etc.) when their ingredients are available instead of crafting from scratch.
 
 Thanks [lucasmitrak](https://steamcommunity.com/id/lucasmitrak) for the reports!
 

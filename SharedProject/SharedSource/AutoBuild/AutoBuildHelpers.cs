@@ -113,8 +113,26 @@ public static class AutoBuildHelpers
         Character? checker,
         out bool recipeLocked)
     {
+        CollectRecipesForFabricator(prefab, fabricator, checker, out var unlocked, out recipeLocked);
+        // First unlocked match (declaration order) — callers that want recycle preference
+        // should use SelectPreferredRecipe with an ingredient-availability check.
+        return unlocked.Count > 0 ? unlocked[0] : null;
+    }
+
+    /// <summary>
+    /// Collects unlocked recipes for <paramref name="prefab"/> on <paramref name="fabricator"/>.
+    /// Sets <paramref name="recipeLocked"/> when only locked (RequiresRecipe) candidates exist.
+    /// </summary>
+    public static void CollectRecipesForFabricator(
+        ItemPrefab prefab,
+        Fabricator fabricator,
+        Character? checker,
+        out List<FabricationRecipe> unlocked,
+        out bool recipeLocked)
+    {
+        unlocked = new List<FabricationRecipe>();
         recipeLocked = false;
-        if (prefab == null || fabricator == null) { return null; }
+        if (prefab == null || fabricator == null) { return; }
 
         var recipes = FabricatorAccess.GetRecipes(fabricator);
         FabricationRecipe? lockedCandidate = null;
@@ -131,14 +149,97 @@ public static class AutoBuildHelpers
                 continue;
             }
 
-            return recipe;
+            unlocked.Add(recipe);
         }
 
-        if (lockedCandidate != null)
+        if (unlocked.Count == 0 && lockedCandidate != null)
         {
             recipeLocked = true;
         }
-        return null;
+    }
+
+    /// <summary>
+    /// True when the recipe consumes a damaged/spent copy of its own target
+    /// (vanilla <c>displayname="recycleitem"</c> crafts: fuel rods, welding fuel, ammo boxes, etc.).
+    /// </summary>
+    public static bool IsRecycleRecipe(FabricationRecipe? recipe)
+    {
+        if (recipe == null) { return false; }
+
+        var targetId = recipe.TargetItemPrefabIdentifier;
+        for (int i = 0; i < recipe.RequiredItems.Length; i++)
+        {
+            var req = recipe.RequiredItems[i];
+            if (req.MaxCondition >= 1f - 1e-4f) { continue; }
+
+            if (req is FabricationRecipe.RequiredItemByIdentifier byId &&
+                byId.ItemPrefabIdentifier == targetId)
+            {
+                return true;
+            }
+
+            foreach (var p in req.ItemPrefabs)
+            {
+                if (p != null && p.Identifier == targetId)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Prefers recycle recipes when their ingredients are available, then faster/cheaper recipes.
+    /// When nothing is satisfiable, returns the preferred recipe anyway so MissingMaterials can report.
+    /// </summary>
+    public static FabricationRecipe? SelectPreferredRecipe(
+        IReadOnlyList<FabricationRecipe> unlocked,
+        Func<FabricationRecipe, bool>? canSatisfyIngredients)
+    {
+        if (unlocked == null || unlocked.Count == 0) { return null; }
+
+        var ordered = unlocked
+            .OrderByDescending(IsRecycleRecipe)
+            .ThenBy(r => r.RequiredTime)
+            .ThenBy(r => r.RequiredItems.Length)
+            .ThenBy(r => r.RecipeHash)
+            .ToList();
+
+        if (canSatisfyIngredients != null)
+        {
+            for (int i = 0; i < ordered.Count; i++)
+            {
+                if (canSatisfyIngredients(ordered[i]))
+                {
+                    return ordered[i];
+                }
+            }
+        }
+
+        return ordered[0];
+    }
+
+    public static List<RecipeRequirementSnapshot> BuildRequirementSnapshots(FabricationRecipe recipe)
+    {
+        var requirements = new List<RecipeRequirementSnapshot>();
+        if (recipe == null) { return requirements; }
+
+        foreach (var req in recipe.RequiredItems)
+        {
+            var acceptable = req.ItemPrefabs.Select(p => p.Identifier.Value.ToLowerInvariant()).ToList();
+            string label = req.ItemPrefabs.FirstOrDefault()?.Name.Value ?? acceptable.FirstOrDefault() ?? "?";
+            requirements.Add(new RecipeRequirementSnapshot(
+                acceptable,
+                req.Amount,
+                req.MinCondition,
+                req.MaxCondition,
+                req.UseCondition,
+                label));
+        }
+
+        return requirements;
     }
 
     public static QualityDistribution ComputeQualityDistribution(FabricationRecipe recipe, Character bot)
@@ -348,7 +449,8 @@ public static class AutoBuildHelpers
         HashSet<Submarine> allowedSubs)
     {
         if (item == null || item.Removed || item.Prefab == null) { return false; }
-        if (item.ConditionPercentage <= 0f) { return false; }
+        // Allow 0% items: recycle recipes require spent/near-spent inputs (fuel rods, tanks, ammo).
+        // Condition ranges are enforced later via RecipeRequirementSnapshot / IsConditionSuitable.
         if (item.Submarine == null || !allowedSubs.Contains(item.Submarine)) { return false; }
         if (item.Illegitimate || item.HasBallastFloraInHull) { return false; }
         if (AutoBuildEntry.IsForbiddenPrefabId(item.Prefab.Identifier.Value)) { return false; }
