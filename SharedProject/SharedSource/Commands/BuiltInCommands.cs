@@ -19,7 +19,7 @@ internal static class BuiltInCommands
             Id = SayHelloId,
             NameKey = "improvedbots.command.sayhello",
             DescriptionKey = "improvedbots.command.sayhello.description",
-            FallbackName = "Say Hello",
+            FallbackName = "Say hello",
             Icon = ExtendedCommandDefaults.SayHelloIcon,
             Color = ExtendedCommandDefaults.MenuColor,
             Order = 0,

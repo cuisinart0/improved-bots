@@ -25,7 +25,7 @@
   <improvedbots.loadout.editor.name>이름</improvedbots.loadout.editor.name>
   <improvedbots.loadout.editor.wearableslots>착용 슬롯</improvedbots.loadout.editor.wearableslots>
   <improvedbots.loadout.editor.generalitems>일반 아이템</improvedbots.loadout.editor.generalitems>
-  <improvedbots.loadout.editor.additem>아이템 추가</improvedbots.loadout.editor.additem>
+  <improvedbots.loadout.editor.additem>아이템 추가...</improvedbots.loadout.editor.additem>
   <improvedbots.loadout.editor.search>아이템 검색...</improvedbots.loadout.editor.search>
   <improvedbots.loadout.editor.empty>비어 있음</improvedbots.loadout.editor.empty>
   <improvedbots.loadout.editor.clear>지우기</improvedbots.loadout.editor.clear>
@@ -33,8 +33,8 @@
   <improvedbots.loadout.editor.close>닫기</improvedbots.loadout.editor.close>
   <improvedbots.loadout.editor.newname>새 장비 구성</improvedbots.loadout.editor.newname>
   <improvedbots.loadout.slot.headgear>머리 장비</improvedbots.loadout.slot.headgear>
-  <improvedbots.loadout.slot.outer>겉옷</improvedbots.loadout.slot.outer>
-  <improvedbots.loadout.slot.inner>속옷</improvedbots.loadout.slot.inner>
+  <improvedbots.loadout.slot.outer>외부 의복</improvedbots.loadout.slot.outer>
+  <improvedbots.loadout.slot.inner>내부 의복</improvedbots.loadout.slot.inner>
   <improvedbots.loadout.slot.headset>헤드셋</improvedbots.loadout.slot.headset>
   <improvedbots.loadout.slot.backpack>배낭 / 공구 벨트</improvedbots.loadout.slot.backpack>
   <improvedbots.loadout.chat.missing>찾을 수 없음: [items]</improvedbots.loadout.chat.missing>
@@ -48,8 +48,8 @@
   <improvedbots.autobuild.chat.finished>[itemname] 제작 완료.</improvedbots.autobuild.chat.finished>
   <improvedbots.autobuild.chat.upgrading>더 좋은 품질의 [itemname] 제작 중.</improvedbots.autobuild.chat.upgrading>
   <improvedbots.autobuild.col.bot>최적 봇</improvedbots.autobuild.col.bot>
-  <improvedbots.autobuild.col.counts>잠수함 / 장비</improvedbots.autobuild.col.counts>
-  <improvedbots.autobuild.col.equipped>장비</improvedbots.autobuild.col.equipped>
+  <improvedbots.autobuild.col.counts>보관 / 소지</improvedbots.autobuild.col.counts>
+  <improvedbots.autobuild.col.equipped>소지</improvedbots.autobuild.col.equipped>
   <improvedbots.autobuild.col.item>아이템</improvedbots.autobuild.col.item>
   <improvedbots.autobuild.col.max>최대</improvedbots.autobuild.col.max>
   <improvedbots.autobuild.col.min>최소</improvedbots.autobuild.col.min>
@@ -69,7 +69,7 @@
   <improvedbots.autobuild.editor.savepreset.title>자동 제작 프리셋 저장</improvedbots.autobuild.editor.savepreset.title>
   <improvedbots.autobuild.editor.search>아이템 검색...</improvedbots.autobuild.editor.search>
   <improvedbots.autobuild.editor.threshold>품질 업그레이드 임계값:</improvedbots.autobuild.editor.threshold>
-  <improvedbots.autobuild.editor.threshold.tooltip>최고 제작 봇이 보관 중인 아이템보다 높은 품질을 만들 최소 확률(%).</improvedbots.autobuild.editor.threshold.tooltip>
+  <improvedbots.autobuild.editor.threshold.tooltip>업그레이드를 시도하기 전 최적 제작 봇이 보관 중인 아이템보다 높은 품질을 제작할 최소 확률(%)입니다.</improvedbots.autobuild.editor.threshold.tooltip>
   <improvedbots.autobuild.editor.title>자동 제작</improvedbots.autobuild.editor.title>
   <improvedbots.autobuild.editor.unlimited>∞</improvedbots.autobuild.editor.unlimited>
   <improvedbots.autobuild.picker.decononly>[분해 전용]</improvedbots.autobuild.picker.decononly>
@@ -104,14 +104,14 @@
   <improvedbots.lootcorpses.settings.range.tooltip>봇이 시체를 노획하기 위해 잠수함에서 헤엄쳐 나갈 최대 거리(미터)입니다.</improvedbots.lootcorpses.settings.range.tooltip>
   <improvedbots.lootcorpses.chat.order>[bot], 저 시체들을 노획하고 와!</improvedbots.lootcorpses.chat.order>
   <improvedbots.lootcorpses.chat.starting>근처 시체를 노획하러 함외로 나갑니다.</improvedbots.lootcorpses.chat.starting>
-  <improvedbots.lootcorpses.chat.startingscooter>근처 시체를 노획하러 함외로 나갑니다. 스쿠터를 챙길게요.</improvedbots.lootcorpses.chat.startingscooter>
+  <improvedbots.lootcorpses.chat.startingscooter>수중 스쿠터를 챙겨 근처 시체를 노획하러 함외로 나갑니다.</improvedbots.lootcorpses.chat.startingscooter>
   <improvedbots.lootcorpses.chat.nocorpses>잠수함 [range] m 이내에 노획할 시체가 없습니다.</improvedbots.lootcorpses.chat.nocorpses>
   <improvedbots.lootcorpses.chat.inventoryfullstart>인벤토리가 가득 차서 노획하러 갈 수 없습니다.</improvedbots.lootcorpses.chat.inventoryfullstart>
   <improvedbots.lootcorpses.chat.inventoryfull>인벤토리가 가득 찼습니다. 잠수함으로 복귀합니다.</improvedbots.lootcorpses.chat.inventoryfull>
   <improvedbots.lootcorpses.chat.done>함외에서 노획한 전리품을 내려놓았습니다.</improvedbots.lootcorpses.chat.done>
   <improvedbots.lootcorpses.chat.nodivinggear>잠수복과 산소 없이는 노획하러 나갈 수 없습니다.</improvedbots.lootcorpses.chat.nodivinggear>
   <improvedbots.lootcorpses.chat.recalled>잠수함으로 복귀합니다.</improvedbots.lootcorpses.chat.recalled>
-  <improvedbots.permission.managebots.required>「봇 특성 관리」 권한이 필요합니다.</improvedbots.permission.managebots.required>
+  <improvedbots.permission.managebots.required>'재능 관리' 권한이 필요합니다.</improvedbots.permission.managebots.required>
   <improvedbots.lootcorpses.settings.usescooter>수중 스쿠터 챙기기</improvedbots.lootcorpses.settings.usescooter>
   <improvedbots.lootcorpses.settings.usescooter.tooltip>활성화하면 봇이 시체를 노획하러 밖으로 나가기 전에 충전된 수중 스쿠터를 챙기고(이미 가지고 있지 않은 경우), 완료 후 원래 위치로 돌려놓습니다.</improvedbots.lootcorpses.settings.usescooter.tooltip>
   <improvedbots.scooter.settings.restrictnearsub>잠수함 근처 봇 스쿠터 사용 제한</improvedbots.scooter.settings.restrictnearsub>
@@ -119,15 +119,15 @@
   <improvedbots.scooter.settings.mindistance>봇 스쿠터 최소 거리</improvedbots.scooter.settings.mindistance>
   <improvedbots.scooter.settings.mindistance.tooltip>봇이 수중 스쿠터를 사용할 수 있게 되는 잠수함으로부터의 최소 거리(미터)입니다.</improvedbots.scooter.settings.mindistance.tooltip>
   <improvedbots.autodeconstruct.settings.emptyammoboxes>빈 탄약 상자 자동 분해</improvedbots.autodeconstruct.settings.emptyammoboxes>
-  <improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>활성화하면 빈 포탑 탄약 상자가 자동으로 분해 대상으로 표시되어 정리/분해 명령을 받은 봇이 분해합니다.</improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>
-  <improvedbots.autodeconstruct.settings.deliverycrates>빈 배송 상자 자동 분해</improvedbots.autodeconstruct.settings.deliverycrates>
-  <improvedbots.autodeconstruct.settings.deliverycrates.tooltip>활성화하면 상점 배송 상자(아이템이 남아 있어도)와 빈 배송 상자가 자동으로 분해 대상으로 표시되어 정리/분해 명령을 받은 봇이 분해합니다.</improvedbots.autodeconstruct.settings.deliverycrates.tooltip>
+  <improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>활성화하면 빈 포탑 탄약 상자가 자동으로 분해 대상으로 표시되어 '아이템 분해' 명령을 받은 봇이 분해합니다.</improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>
+  <improvedbots.autodeconstruct.settings.deliverycrates>배송 상자 자동 분해</improvedbots.autodeconstruct.settings.deliverycrates>
+  <improvedbots.autodeconstruct.settings.deliverycrates.tooltip>활성화하면 상점 배송 상자(아이템이 남아 있어도)와 빈 배송 상자가 자동으로 분해 대상으로 표시되어 '아이템 분해' 명령을 받은 봇이 분해합니다.</improvedbots.autodeconstruct.settings.deliverycrates.tooltip>
   <improvedbots.command.loot>노획</improvedbots.command.loot>
   <improvedbots.command.loot.description>이 봇을 노획 담당으로 지정해 잠수함 반경 [range] m 이내의 표시된 아이템을 회수하게 합니다.</improvedbots.command.loot.description>
   <improvedbots.command.loot.active.description>노획 담당으로 지정됨. 클릭하여 해제(들고 있는 전리품을 먼저 내려놓습니다).</improvedbots.command.loot.active.description>
-  <improvedbots.loot.context.tag>이것 노획</improvedbots.loot.context.tag>
+  <improvedbots.loot.context.tag>노획 지정</improvedbots.loot.context.tag>
   <improvedbots.loot.context.tag.description>노획 담당이 잠수함으로 가져오도록 이 아이템을 표시합니다.</improvedbots.loot.context.tag.description>
-  <improvedbots.loot.context.untag>이것 노획 해제</improvedbots.loot.context.untag>
+  <improvedbots.loot.context.untag>노획 해제</improvedbots.loot.context.untag>
   <improvedbots.loot.context.untag.description>이 아이템의 노획 표시를 제거합니다.</improvedbots.loot.context.untag.description>
   <improvedbots.loot.tooltip.marked>노획 대상으로 표시됨</improvedbots.loot.tooltip.marked>
   <improvedbots.loot.badge.tooltip>노획 담당 (우클릭하여 해제)</improvedbots.loot.badge.tooltip>
@@ -140,8 +140,8 @@
   <improvedbots.settings.header.loot>노획</improvedbots.settings.header.loot>
   <improvedbots.settings.header.lootcorpses>시체 노획</improvedbots.settings.header.lootcorpses>
   <improvedbots.settings.header.divingscooter>수중 스쿠터 안전</improvedbots.settings.header.divingscooter>
-  <improvedbots.autobuild.settings.bestbotgrace>자동 제작 최상 봇 일시 부적격 유예 기간</improvedbots.autobuild.settings.bestbotgrace>
-  <improvedbots.autobuild.settings.bestbotgrace.tooltip>최고 제작 봇이 일시적으로 부적격이 되면(기절, 잠수함 이탈 등) 더 약한 봇에게 맡기기 전에 기다리는 초. 0이면 즉시 대체.</improvedbots.autobuild.settings.bestbotgrace.tooltip>
+  <improvedbots.autobuild.settings.bestbotgrace>자동 제작 최적 봇 부재 시 유예 시간</improvedbots.autobuild.settings.bestbotgrace>
+  <improvedbots.autobuild.settings.bestbotgrace.tooltip>최적 제작 봇이 일시적으로 작업할 수 없을 때(기절, 잠수함 이탈 등) 다른 봇에게 맡기기 전에 기다리는 시간(초)입니다. 0으로 설정하면 즉시 대체합니다.</improvedbots.autobuild.settings.bestbotgrace.tooltip>
   <improvedbots.settings.header.autobuild>자동 제작</improvedbots.settings.header.autobuild>
   <improvedbots.settings.header.autodeconstruct>자동 분해</improvedbots.settings.header.autodeconstruct>
 </infotexts>

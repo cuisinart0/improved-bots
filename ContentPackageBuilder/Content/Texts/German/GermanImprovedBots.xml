@@ -3,7 +3,7 @@
   <improvedbots.modname>Improved Bots</improvedbots.modname>
   <improvedbots.loaded>Improved Bots initialisiert.</improvedbots.loaded>
   <improvedbots.commandmenu.title>Erweiterte Befehle</improvedbots.commandmenu.title>
-  <improvedbots.commandmenu.description>Zusätzliche Improved Bots-Befehle für diesen Bot.</improvedbots.commandmenu.description>
+  <improvedbots.commandmenu.description>Zusätzliche Improved-Bots-Befehle für diesen Bot.</improvedbots.commandmenu.description>
   <improvedbots.command.sayhello>Hallo sagen</improvedbots.command.sayhello>
   <improvedbots.command.sayhello.description>Diesen Bot bitten, Hallo zu sagen.</improvedbots.command.sayhello.description>
   <improvedbots.command.sayhello.message>Hallo!</improvedbots.command.sayhello.message>
@@ -25,7 +25,7 @@
   <improvedbots.loadout.editor.name>Name</improvedbots.loadout.editor.name>
   <improvedbots.loadout.editor.wearableslots>Kleidungsplätze</improvedbots.loadout.editor.wearableslots>
   <improvedbots.loadout.editor.generalitems>Allgemeine Gegenstände</improvedbots.loadout.editor.generalitems>
-  <improvedbots.loadout.editor.additem>Gegenstand hinzufügen</improvedbots.loadout.editor.additem>
+  <improvedbots.loadout.editor.additem>Gegenstand hinzufügen...</improvedbots.loadout.editor.additem>
   <improvedbots.loadout.editor.search>Gegenstände suchen...</improvedbots.loadout.editor.search>
   <improvedbots.loadout.editor.empty>Leer</improvedbots.loadout.editor.empty>
   <improvedbots.loadout.editor.clear>Leeren</improvedbots.loadout.editor.clear>
@@ -46,7 +46,7 @@
   <improvedbots.loadout.tooltip.more>...und [count] weitere</improvedbots.loadout.tooltip.more>
   <improvedbots.autobuild.chat.building>Stelle [itemname] her.</improvedbots.autobuild.chat.building>
   <improvedbots.autobuild.chat.finished>[itemname] fertiggestellt.</improvedbots.autobuild.chat.finished>
-  <improvedbots.autobuild.chat.upgrading>Stelle besseres [itemname] her.</improvedbots.autobuild.chat.upgrading>
+  <improvedbots.autobuild.chat.upgrading>Stelle [itemname] höherer Qualität her.</improvedbots.autobuild.chat.upgrading>
   <improvedbots.autobuild.col.bot>Bester Bot</improvedbots.autobuild.col.bot>
   <improvedbots.autobuild.col.counts>Lager / Ausg.</improvedbots.autobuild.col.counts>
   <improvedbots.autobuild.col.equipped>Ausg.</improvedbots.autobuild.col.equipped>
@@ -58,7 +58,7 @@
   <improvedbots.autobuild.editor.additem>Gegenstand hinzufügen...</improvedbots.autobuild.editor.additem>
   <improvedbots.autobuild.editor.close>Schließen</improvedbots.autobuild.editor.close>
   <improvedbots.autobuild.editor.deletepreset>Löschen</improvedbots.autobuild.editor.deletepreset>
-  <improvedbots.autobuild.editor.empty>Keine Gegenstände konfiguriert. Klicke auf 'Gegenstand hinzufügen...'.</improvedbots.autobuild.editor.empty>
+  <improvedbots.autobuild.editor.empty>Keine Gegenstände konfiguriert. Klicke auf „Gegenstand hinzufügen...“.</improvedbots.autobuild.editor.empty>
   <improvedbots.autobuild.editor.enabled>Status: Aktiv</improvedbots.autobuild.editor.enabled>
   <improvedbots.autobuild.editor.loadpreset>Laden</improvedbots.autobuild.editor.loadpreset>
   <improvedbots.autobuild.editor.newpresetname>Neue Vorlage</improvedbots.autobuild.editor.newpresetname>
@@ -72,28 +72,28 @@
   <improvedbots.autobuild.editor.threshold.tooltip>Mindestwahrscheinlichkeit (%), dass der beste Bot eine höhere Qualität als im Lager herstellt.</improvedbots.autobuild.editor.threshold.tooltip>
   <improvedbots.autobuild.editor.title>Auto-Bau</improvedbots.autobuild.editor.title>
   <improvedbots.autobuild.editor.unlimited>∞</improvedbots.autobuild.editor.unlimited>
-  <improvedbots.autobuild.picker.decononly>[Nur zerlegen]</improvedbots.autobuild.picker.decononly>
-  <improvedbots.autobuild.quality.excellent>Exzellent</improvedbots.autobuild.quality.excellent>
+  <improvedbots.autobuild.picker.decononly>[Nur dekonstruieren]</improvedbots.autobuild.picker.decononly>
+  <improvedbots.autobuild.quality.excellent>Hervorragend</improvedbots.autobuild.quality.excellent>
   <improvedbots.autobuild.quality.good>Gut</improvedbots.autobuild.quality.good>
-  <improvedbots.autobuild.quality.masterwork>Meisterwerk</improvedbots.autobuild.quality.masterwork>
+  <improvedbots.autobuild.quality.masterwork>Meisterhaft</improvedbots.autobuild.quality.masterwork>
   <improvedbots.autobuild.quality.normal>Normal</improvedbots.autobuild.quality.normal>
   <improvedbots.autobuild.status.building>Baut ([bot])</improvedbots.autobuild.status.building>
-  <improvedbots.autobuild.status.deconstructing>Zerlegt ([bot])</improvedbots.autobuild.status.deconstructing>
+  <improvedbots.autobuild.status.deconstructing>Dekonstruiert ([bot])</improvedbots.autobuild.status.deconstructing>
   <improvedbots.autobuild.status.enemiesaboard>Feinde an Bord</improvedbots.autobuild.status.enemiesaboard>
   <improvedbots.autobuild.status.missing>Fehlt: [items]</improvedbots.autobuild.status.missing>
-  <improvedbots.autobuild.status.nodeconstructor>Kein Zerleger</improvedbots.autobuild.status.nodeconstructor>
+  <improvedbots.autobuild.status.nodeconstructor>Kein Dekonstruktor</improvedbots.autobuild.status.nodeconstructor>
   <improvedbots.autobuild.status.nofabricator>Kein Fabrikator</improvedbots.autobuild.status.nofabricator>
   <improvedbots.autobuild.status.paused>Pausiert</improvedbots.autobuild.status.paused>
   <improvedbots.autobuild.status.recipelocked>Rezept gesperrt</improvedbots.autobuild.status.recipelocked>
-  <improvedbots.autobuild.status.retrycooldown>Abklingzeit ([seconds]s)</improvedbots.autobuild.status.retrycooldown>
+  <improvedbots.autobuild.status.retrycooldown>Abklingzeit ([seconds] s)</improvedbots.autobuild.status.retrycooldown>
   <improvedbots.autobuild.status.stocked>Vorrätig</improvedbots.autobuild.status.stocked>
   <improvedbots.autobuild.status.waitingforbot>Wartet auf [bot]</improvedbots.autobuild.status.waitingforbot>
   <improvedbots.autobuild.tooltip.batchwarning>Rezept erzeugt [batch] pro Durchgang; Max ist nah an Min.</improvedbots.autobuild.tooltip.batchwarning>
-  <improvedbots.autobuild.tooltip.bestdecon>Bester Zerleger: [bot]</improvedbots.autobuild.tooltip.bestdecon>
+  <improvedbots.autobuild.tooltip.bestdecon>Bester Dekonstruktor: [bot]</improvedbots.autobuild.tooltip.bestdecon>
   <improvedbots.autobuild.tooltip.includeequipped>Gegenstände lebender Crewmitglieder zum Min zählen.</improvedbots.autobuild.tooltip.includeequipped>
-  <improvedbots.autobuild.tooltip.nodeconstruct>Kann nicht zerlegt werden.</improvedbots.autobuild.tooltip.nodeconstruct>
-  <improvedbots.autobuild.tooltip.noquality>Erfordert einen herstellbaren, zerlegbaren Gegenstand mit Qualitätsstufen.</improvedbots.autobuild.tooltip.noquality>
-  <improvedbots.autobuild.tooltip.notcraftable>Nicht herstellbar (nur Zerlegen).</improvedbots.autobuild.tooltip.notcraftable>
+  <improvedbots.autobuild.tooltip.nodeconstruct>Dieser Gegenstand kann nicht dekonstruiert werden.</improvedbots.autobuild.tooltip.nodeconstruct>
+  <improvedbots.autobuild.tooltip.noquality>Qualitätsersatz erfordert einen herstellbaren, dekonstruierbaren Gegenstand mit Qualitätsstufen.</improvedbots.autobuild.tooltip.noquality>
+  <improvedbots.autobuild.tooltip.notcraftable>Nicht herstellbar (nur Dekonstruktion).</improvedbots.autobuild.tooltip.notcraftable>
   <improvedbots.autobuild.tooltip.replacequality>Gegenstände geringerer Qualität im Lager neu herstellen, wenn die Chance ausreicht.</improvedbots.autobuild.tooltip.replacequality>
   <improvedbots.command.autobuild>Auto-Bau...</improvedbots.command.autobuild>
   <improvedbots.command.autobuild.description>U-Boot-weite Auto-Bau-Lagerkonfiguration öffnen.</improvedbots.command.autobuild.description>
@@ -104,24 +104,24 @@
   <improvedbots.lootcorpses.settings.range.tooltip>Maximale Entfernung vom U-Boot (in Metern), bis zu der Bots zum Plündern von Leichen schwimmen.</improvedbots.lootcorpses.settings.range.tooltip>
   <improvedbots.lootcorpses.chat.order>[bot], plündere diese Leichen!</improvedbots.lootcorpses.chat.order>
   <improvedbots.lootcorpses.chat.starting>Schwimme hinaus, um nahe Leichen zu plündern.</improvedbots.lootcorpses.chat.starting>
-  <improvedbots.lootcorpses.chat.startingscooter>Schwimme hinaus, um nahe Leichen zu plündern, nehme einen Tauchscooter mit.</improvedbots.lootcorpses.chat.startingscooter>
+  <improvedbots.lootcorpses.chat.startingscooter>Nehme einen Unterwasser-Scooter mit und schwimme hinaus, um nahe Leichen zu plündern.</improvedbots.lootcorpses.chat.startingscooter>
   <improvedbots.lootcorpses.chat.nocorpses>Keine Leichen zum Plündern innerhalb von [range] m um das U-Boot.</improvedbots.lootcorpses.chat.nocorpses>
   <improvedbots.lootcorpses.chat.inventoryfullstart>Mein Inventar ist voll, ich kann nicht plündern gehen.</improvedbots.lootcorpses.chat.inventoryfullstart>
   <improvedbots.lootcorpses.chat.inventoryfull>Inventar voll, kehre zum U-Boot zurück.</improvedbots.lootcorpses.chat.inventoryfull>
   <improvedbots.lootcorpses.chat.done>Beute von draußen abgelegt.</improvedbots.lootcorpses.chat.done>
   <improvedbots.lootcorpses.chat.nodivinggear>Kann ohne Taucheranzug und Sauerstoff nicht zum Plündern hinausgehen.</improvedbots.lootcorpses.chat.nodivinggear>
   <improvedbots.lootcorpses.chat.recalled>Kehre zum U-Boot zurück.</improvedbots.lootcorpses.chat.recalled>
-  <improvedbots.permission.managebots.required>Erfordert die Berechtigung "Bot-Talente verwalten".</improvedbots.permission.managebots.required>
-  <improvedbots.lootcorpses.settings.usescooter>Tauchscooter mitnehmen</improvedbots.lootcorpses.settings.usescooter>
-  <improvedbots.lootcorpses.settings.usescooter.tooltip>Wenn aktiviert, nehmen Bots einen verfügbaren geladenen Tauchscooter mit, bevor sie zum Plündern von Leichen hinausschwimmen (falls sie noch keinen tragen), und bringen ihn danach an seinen ursprünglichen Platz zurück.</improvedbots.lootcorpses.settings.usescooter.tooltip>
+  <improvedbots.permission.managebots.required>Erfordert die Berechtigung „Talente verwalten“.</improvedbots.permission.managebots.required>
+  <improvedbots.lootcorpses.settings.usescooter>Unterwasser-Scooter mitnehmen</improvedbots.lootcorpses.settings.usescooter>
+  <improvedbots.lootcorpses.settings.usescooter.tooltip>Wenn aktiviert, nehmen Bots einen verfügbaren geladenen Unterwasser-Scooter mit, bevor sie zum Plündern von Leichen hinausschwimmen (falls sie noch keinen tragen), und bringen ihn danach an seinen ursprünglichen Platz zurück.</improvedbots.lootcorpses.settings.usescooter.tooltip>
   <improvedbots.scooter.settings.restrictnearsub>Bot-Scooter in U-Boot-Nähe einschränken</improvedbots.scooter.settings.restrictnearsub>
-  <improvedbots.scooter.settings.restrictnearsub.tooltip>Verhindert, dass Bots innerhalb der konfigurierten Entfernung zum U-Boot Tauchscooter benutzen, damit sie nicht am Rumpf hängen bleiben.</improvedbots.scooter.settings.restrictnearsub.tooltip>
+  <improvedbots.scooter.settings.restrictnearsub.tooltip>Verhindert, dass Bots innerhalb der konfigurierten Entfernung zum U-Boot Unterwasser-Scooter benutzen, damit sie nicht am Rumpf hängen bleiben.</improvedbots.scooter.settings.restrictnearsub.tooltip>
   <improvedbots.scooter.settings.mindistance>Bot-Scooter-Mindestabstand</improvedbots.scooter.settings.mindistance>
-  <improvedbots.scooter.settings.mindistance.tooltip>Mindestabstand vom U-Boot (in Metern), ab dem Bots Tauchscooter benutzen dürfen.</improvedbots.scooter.settings.mindistance.tooltip>
-  <improvedbots.autodeconstruct.settings.emptyammoboxes>Leere Munitionskisten automatisch zerlegen</improvedbots.autodeconstruct.settings.emptyammoboxes>
-  <improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>Wenn aktiviert, werden leere Geschütz-Munitionskisten automatisch zum Zerlegen markiert, sodass Bots mit dem Aufräum-/Zerlegen-Befehl sie zerlegen.</improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>
-  <improvedbots.autodeconstruct.settings.deliverycrates>Leere Lieferkisten automatisch zerlegen</improvedbots.autodeconstruct.settings.deliverycrates>
-  <improvedbots.autodeconstruct.settings.deliverycrates.tooltip>Wenn aktiviert, werden Laden-Lieferkisten (auch wenn sie noch Gegenstände enthalten) und leere Lieferkisten automatisch zum Zerlegen markiert, sodass Bots mit dem Aufräum-/Zerlegen-Befehl sie zerlegen.</improvedbots.autodeconstruct.settings.deliverycrates.tooltip>
+  <improvedbots.scooter.settings.mindistance.tooltip>Mindestabstand vom U-Boot (in Metern), ab dem Bots Unterwasser-Scooter benutzen dürfen.</improvedbots.scooter.settings.mindistance.tooltip>
+  <improvedbots.autodeconstruct.settings.emptyammoboxes>Leere Munitionskisten automatisch dekonstruieren</improvedbots.autodeconstruct.settings.emptyammoboxes>
+  <improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>Wenn aktiviert, werden leere Geschütz-Munitionskisten automatisch zur Dekonstruktion markiert, sodass Bots mit dem Befehl „Objekte dekonstruieren“ sie dekonstruieren.</improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>
+  <improvedbots.autodeconstruct.settings.deliverycrates>Lieferkisten automatisch dekonstruieren</improvedbots.autodeconstruct.settings.deliverycrates>
+  <improvedbots.autodeconstruct.settings.deliverycrates.tooltip>Wenn aktiviert, werden Laden-Lieferkisten (auch wenn sie noch Gegenstände enthalten) und leere Lieferkisten automatisch zur Dekonstruktion markiert, sodass Bots mit dem Befehl „Objekte dekonstruieren“ sie dekonstruieren.</improvedbots.autodeconstruct.settings.deliverycrates.tooltip>
   <improvedbots.command.loot>Plündern</improvedbots.command.loot>
   <improvedbots.command.loot.description>Weist diesen Bot als Plünderer zu, um markierte Gegenstände im Umkreis von [range] m um das U-Boot einzusammeln.</improvedbots.command.loot.description>
   <improvedbots.command.loot.active.description>Als Plünderer zugewiesen. Klicken zum Aufheben (legt getragene Beute zuerst ab).</improvedbots.command.loot.active.description>
@@ -139,9 +139,9 @@
   <improvedbots.loot.chat.nodivinggear>Kann ohne Taucheranzug und Sauerstoff nicht zum Plündern hinausgehen.</improvedbots.loot.chat.nodivinggear>
   <improvedbots.settings.header.loot>Plündern</improvedbots.settings.header.loot>
   <improvedbots.settings.header.lootcorpses>Leichen plündern</improvedbots.settings.header.lootcorpses>
-  <improvedbots.settings.header.divingscooter>Tauchscooter-Sicherheit</improvedbots.settings.header.divingscooter>
-  <improvedbots.autobuild.settings.bestbotgrace>Auto-Build Best-Bot-Uneignungs-Karenzzeit</improvedbots.autobuild.settings.bestbotgrace>
-  <improvedbots.autobuild.settings.bestbotgrace.tooltip>Wenn der beste Bau-Bot vorübergehend ungeeignet wird (betäubt, Sub verlassen usw.), diese Sekunden warten, bevor ein schwächerer Bot zugewiesen wird. 0 = sofortiger Fallback.</improvedbots.autobuild.settings.bestbotgrace.tooltip>
+  <improvedbots.settings.header.divingscooter>Unterwasser-Scooter-Sicherheit</improvedbots.settings.header.divingscooter>
+  <improvedbots.autobuild.settings.bestbotgrace>Auto-Bau: Karenzzeit bei Ausfall des besten Bots</improvedbots.autobuild.settings.bestbotgrace>
+  <improvedbots.autobuild.settings.bestbotgrace.tooltip>Wenn der beste Bau-Bot vorübergehend nicht verfügbar ist (betäubt, außerhalb des U-Boots usw.), wird so viele Sekunden gewartet, bevor ein schwächerer Bot zugewiesen wird. Auf 0 setzen, um sofort auszuweichen.</improvedbots.autobuild.settings.bestbotgrace.tooltip>
   <improvedbots.settings.header.autobuild>Auto-Bau</improvedbots.settings.header.autobuild>
-  <improvedbots.settings.header.autodeconstruct>Automatisches Zerlegen</improvedbots.settings.header.autodeconstruct>
+  <improvedbots.settings.header.autodeconstruct>Automatische Dekonstruktion</improvedbots.settings.header.autodeconstruct>
 </infotexts>

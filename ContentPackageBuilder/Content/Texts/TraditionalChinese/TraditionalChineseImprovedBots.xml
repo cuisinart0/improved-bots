@@ -19,13 +19,13 @@
   <improvedbots.loadout.editor.new>新增</improvedbots.loadout.editor.new>
   <improvedbots.loadout.editor.duplicate>複製</improvedbots.loadout.editor.duplicate>
   <improvedbots.loadout.editor.delete>刪除</improvedbots.loadout.editor.delete>
-  <improvedbots.loadout.editor.resettodefault>重設預設</improvedbots.loadout.editor.resettodefault>
+  <improvedbots.loadout.editor.resettodefault>恢復預設</improvedbots.loadout.editor.resettodefault>
   <improvedbots.loadout.editor.resetconfirm.title>重設配裝？</improvedbots.loadout.editor.resetconfirm.title>
   <improvedbots.loadout.editor.resetconfirm.body>確定要恢復五個預設配裝嗎？自訂配裝將被取代。</improvedbots.loadout.editor.resetconfirm.body>
   <improvedbots.loadout.editor.name>名稱</improvedbots.loadout.editor.name>
   <improvedbots.loadout.editor.wearableslots>穿戴欄位</improvedbots.loadout.editor.wearableslots>
   <improvedbots.loadout.editor.generalitems>一般物品</improvedbots.loadout.editor.generalitems>
-  <improvedbots.loadout.editor.additem>新增物品</improvedbots.loadout.editor.additem>
+  <improvedbots.loadout.editor.additem>新增物品...</improvedbots.loadout.editor.additem>
   <improvedbots.loadout.editor.search>搜尋物品...</improvedbots.loadout.editor.search>
   <improvedbots.loadout.editor.empty>空</improvedbots.loadout.editor.empty>
   <improvedbots.loadout.editor.clear>清除</improvedbots.loadout.editor.clear>
@@ -36,7 +36,7 @@
   <improvedbots.loadout.slot.outer>外層服裝</improvedbots.loadout.slot.outer>
   <improvedbots.loadout.slot.inner>內層服裝</improvedbots.loadout.slot.inner>
   <improvedbots.loadout.slot.headset>耳機</improvedbots.loadout.slot.headset>
-  <improvedbots.loadout.slot.backpack>背包 / 工具腰帶</improvedbots.loadout.slot.backpack>
+  <improvedbots.loadout.slot.backpack>背包 / 工具帶</improvedbots.loadout.slot.backpack>
   <improvedbots.loadout.chat.missing>找不到：[items]</improvedbots.loadout.chat.missing>
   <improvedbots.loadout.chat.upgrade>正在更換品質更好的[itemname]。</improvedbots.loadout.chat.upgrade>
   <improvedbots.loadout.chat.gearup>正在整裝！</improvedbots.loadout.chat.gearup>
@@ -47,7 +47,7 @@
   <improvedbots.autobuild.chat.building>正在製造 [itemname]。</improvedbots.autobuild.chat.building>
   <improvedbots.autobuild.chat.finished>[itemname] 製造完成。</improvedbots.autobuild.chat.finished>
   <improvedbots.autobuild.chat.upgrading>正在製造更高品質的 [itemname]。</improvedbots.autobuild.chat.upgrading>
-  <improvedbots.autobuild.col.bot>最佳AI</improvedbots.autobuild.col.bot>
+  <improvedbots.autobuild.col.bot>最佳機器人</improvedbots.autobuild.col.bot>
   <improvedbots.autobuild.col.counts>庫存 / 攜帶</improvedbots.autobuild.col.counts>
   <improvedbots.autobuild.col.equipped>攜帶</improvedbots.autobuild.col.equipped>
   <improvedbots.autobuild.col.item>物品</improvedbots.autobuild.col.item>
@@ -62,38 +62,38 @@
   <improvedbots.autobuild.editor.enabled>狀態：已啟用</improvedbots.autobuild.editor.enabled>
   <improvedbots.autobuild.editor.loadpreset>載入</improvedbots.autobuild.editor.loadpreset>
   <improvedbots.autobuild.editor.newpresetname>新預設</improvedbots.autobuild.editor.newpresetname>
-  <improvedbots.autobuild.editor.nopresets>(無已儲存預設)</improvedbots.autobuild.editor.nopresets>
+  <improvedbots.autobuild.editor.nopresets>（無已儲存預設）</improvedbots.autobuild.editor.nopresets>
   <improvedbots.autobuild.editor.paused>狀態：已暫停</improvedbots.autobuild.editor.paused>
   <improvedbots.autobuild.editor.presets>預設：</improvedbots.autobuild.editor.presets>
   <improvedbots.autobuild.editor.savepreset>另存新檔...</improvedbots.autobuild.editor.savepreset>
   <improvedbots.autobuild.editor.savepreset.title>儲存自動製造預設</improvedbots.autobuild.editor.savepreset.title>
   <improvedbots.autobuild.editor.search>搜尋物品...</improvedbots.autobuild.editor.search>
   <improvedbots.autobuild.editor.threshold>品質升級閾值：</improvedbots.autobuild.editor.threshold>
-  <improvedbots.autobuild.editor.threshold.tooltip>最佳製造AI造出嚴格高於庫存物品品質的最小機率(%)。</improvedbots.autobuild.editor.threshold.tooltip>
+  <improvedbots.autobuild.editor.threshold.tooltip>在嘗試升級前，最佳製造機器人造出嚴格高於庫存物品品質的最小機率（%）。</improvedbots.autobuild.editor.threshold.tooltip>
   <improvedbots.autobuild.editor.title>自動製造</improvedbots.autobuild.editor.title>
   <improvedbots.autobuild.editor.unlimited>∞</improvedbots.autobuild.editor.unlimited>
-  <improvedbots.autobuild.picker.decononly>[僅拆解]</improvedbots.autobuild.picker.decononly>
-  <improvedbots.autobuild.quality.excellent>精良</improvedbots.autobuild.quality.excellent>
-  <improvedbots.autobuild.quality.good>優良</improvedbots.autobuild.quality.good>
+  <improvedbots.autobuild.picker.decononly>[僅分解]</improvedbots.autobuild.picker.decononly>
+  <improvedbots.autobuild.quality.excellent>精品</improvedbots.autobuild.quality.excellent>
+  <improvedbots.autobuild.quality.good>優質</improvedbots.autobuild.quality.good>
   <improvedbots.autobuild.quality.masterwork>大師</improvedbots.autobuild.quality.masterwork>
-  <improvedbots.autobuild.quality.normal>普通</improvedbots.autobuild.quality.normal>
+  <improvedbots.autobuild.quality.normal>一般</improvedbots.autobuild.quality.normal>
   <improvedbots.autobuild.status.building>製造中 ([bot])</improvedbots.autobuild.status.building>
-  <improvedbots.autobuild.status.deconstructing>拆解中 ([bot])</improvedbots.autobuild.status.deconstructing>
+  <improvedbots.autobuild.status.deconstructing>分解中 ([bot])</improvedbots.autobuild.status.deconstructing>
   <improvedbots.autobuild.status.enemiesaboard>船上有敵人</improvedbots.autobuild.status.enemiesaboard>
   <improvedbots.autobuild.status.missing>缺少：[items]</improvedbots.autobuild.status.missing>
-  <improvedbots.autobuild.status.nodeconstructor>無拆解機</improvedbots.autobuild.status.nodeconstructor>
-  <improvedbots.autobuild.status.nofabricator>無製造機</improvedbots.autobuild.status.nofabricator>
+  <improvedbots.autobuild.status.nodeconstructor>無解構儀</improvedbots.autobuild.status.nodeconstructor>
+  <improvedbots.autobuild.status.nofabricator>無加工台</improvedbots.autobuild.status.nofabricator>
   <improvedbots.autobuild.status.paused>已暫停</improvedbots.autobuild.status.paused>
   <improvedbots.autobuild.status.recipelocked>配方未解鎖</improvedbots.autobuild.status.recipelocked>
   <improvedbots.autobuild.status.retrycooldown>重試冷卻 ([seconds]秒)</improvedbots.autobuild.status.retrycooldown>
   <improvedbots.autobuild.status.stocked>庫存充足</improvedbots.autobuild.status.stocked>
   <improvedbots.autobuild.status.waitingforbot>等待 [bot]</improvedbots.autobuild.status.waitingforbot>
   <improvedbots.autobuild.tooltip.batchwarning>每次製造產出 [batch] 個；上限接近下限。</improvedbots.autobuild.tooltip.batchwarning>
-  <improvedbots.autobuild.tooltip.bestdecon>最佳拆解AI：[bot]</improvedbots.autobuild.tooltip.bestdecon>
+  <improvedbots.autobuild.tooltip.bestdecon>最佳分解機器人：[bot]</improvedbots.autobuild.tooltip.bestdecon>
   <improvedbots.autobuild.tooltip.includeequipped>將存活船員攜帶的物品計入下限。</improvedbots.autobuild.tooltip.includeequipped>
-  <improvedbots.autobuild.tooltip.nodeconstruct>此物品無法拆解。</improvedbots.autobuild.tooltip.nodeconstruct>
-  <improvedbots.autobuild.tooltip.noquality>品質替換需要可製造、可拆解且具品質等級的物品。</improvedbots.autobuild.tooltip.noquality>
-  <improvedbots.autobuild.tooltip.notcraftable>此物品無法製造（僅拆解）。</improvedbots.autobuild.tooltip.notcraftable>
+  <improvedbots.autobuild.tooltip.nodeconstruct>此物品無法分解。</improvedbots.autobuild.tooltip.nodeconstruct>
+  <improvedbots.autobuild.tooltip.noquality>品質替換需要可製造、可分解且具品質等級的物品。</improvedbots.autobuild.tooltip.noquality>
+  <improvedbots.autobuild.tooltip.notcraftable>此物品無法製造（僅分解）。</improvedbots.autobuild.tooltip.notcraftable>
   <improvedbots.autobuild.tooltip.replacequality>當有足夠機率造出更高品質時，重造庫存中的低品質物品。</improvedbots.autobuild.tooltip.replacequality>
   <improvedbots.command.autobuild>自動製造...</improvedbots.command.autobuild>
   <improvedbots.command.autobuild.description>開啟潛艇自動製造庫存設定。</improvedbots.command.autobuild.description>
@@ -104,26 +104,26 @@
   <improvedbots.lootcorpses.settings.range.tooltip>機器人出艙搜刮屍體時距離潛艇的最大游動距離（公尺）。</improvedbots.lootcorpses.settings.range.tooltip>
   <improvedbots.lootcorpses.chat.order>[bot]，去把那些屍體搜刮了！</improvedbots.lootcorpses.chat.order>
   <improvedbots.lootcorpses.chat.starting>正在出艙搜刮附近的屍體。</improvedbots.lootcorpses.chat.starting>
-  <improvedbots.lootcorpses.chat.startingscooter>正在出艙搜刮附近的屍體，順便拿個水下推進器。</improvedbots.lootcorpses.chat.startingscooter>
+  <improvedbots.lootcorpses.chat.startingscooter>拿上水下助推器，出艙搜刮附近的屍體。</improvedbots.lootcorpses.chat.startingscooter>
   <improvedbots.lootcorpses.chat.nocorpses>潛艇周圍 [range] 公尺內沒有可搜刮的屍體。</improvedbots.lootcorpses.chat.nocorpses>
   <improvedbots.lootcorpses.chat.inventoryfullstart>我的背包已滿，無法出艙搜刮。</improvedbots.lootcorpses.chat.inventoryfullstart>
   <improvedbots.lootcorpses.chat.inventoryfull>背包已滿，正在返回潛艇。</improvedbots.lootcorpses.chat.inventoryfull>
   <improvedbots.lootcorpses.chat.done>已將艙外搜刮的戰利品丟在地上。</improvedbots.lootcorpses.chat.done>
   <improvedbots.lootcorpses.chat.nodivinggear>沒有潛水服和氧氣，無法出艙搜刮。</improvedbots.lootcorpses.chat.nodivinggear>
   <improvedbots.lootcorpses.chat.recalled>正在返回潛艇。</improvedbots.lootcorpses.chat.recalled>
-  <improvedbots.permission.managebots.required>需要「管理機器人天賦」權限。</improvedbots.permission.managebots.required>
-  <improvedbots.lootcorpses.settings.usescooter>攜帶水下推進器</improvedbots.lootcorpses.settings.usescooter>
-  <improvedbots.lootcorpses.settings.usescooter.tooltip>啟用後，機器人在游出潛艇搜刮屍體前會先拿取一個可用的有電水下推進器（若身上尚無推進器），並在完成後將其放回原處。</improvedbots.lootcorpses.settings.usescooter.tooltip>
-  <improvedbots.scooter.settings.restrictnearsub>限制機器人在潛艇附近使用推進器</improvedbots.scooter.settings.restrictnearsub>
-  <improvedbots.scooter.settings.restrictnearsub.tooltip>防止機器人在距離潛艇設定範圍內使用水下推進器，以免卡在船體上。</improvedbots.scooter.settings.restrictnearsub.tooltip>
-  <improvedbots.scooter.settings.mindistance>機器人推進器最小距離</improvedbots.scooter.settings.mindistance>
-  <improvedbots.scooter.settings.mindistance.tooltip>允許機器人使用水下推進器前距離潛艇的最小距離（公尺）。</improvedbots.scooter.settings.mindistance.tooltip>
-  <improvedbots.autodeconstruct.settings.emptyammoboxes>自動拆解空彈藥箱</improvedbots.autodeconstruct.settings.emptyammoboxes>
-  <improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>啟用後，空的砲塔彈藥箱會自動標記為拆解，以便擁有清理/拆解指令的AI船員前去拆解。</improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>
-  <improvedbots.autodeconstruct.settings.deliverycrates>自動拆解空送貨箱</improvedbots.autodeconstruct.settings.deliverycrates>
-  <improvedbots.autodeconstruct.settings.deliverycrates.tooltip>啟用後，商店送貨箱（即使裡面仍有物品）以及空的送貨箱會自動標記為拆解，以便擁有清理/拆解指令的AI船員前去拆解。</improvedbots.autodeconstruct.settings.deliverycrates.tooltip>
+  <improvedbots.permission.managebots.required>需要「管理天賦」權限。</improvedbots.permission.managebots.required>
+  <improvedbots.lootcorpses.settings.usescooter>攜帶水下助推器</improvedbots.lootcorpses.settings.usescooter>
+  <improvedbots.lootcorpses.settings.usescooter.tooltip>啟用後，機器人在游出潛艇搜刮屍體前會先拿取一個可用的有電水下助推器（若身上尚無助推器），並在完成後將其放回原處。</improvedbots.lootcorpses.settings.usescooter.tooltip>
+  <improvedbots.scooter.settings.restrictnearsub>限制機器人在潛艇附近使用助推器</improvedbots.scooter.settings.restrictnearsub>
+  <improvedbots.scooter.settings.restrictnearsub.tooltip>防止機器人在距離潛艇設定範圍內使用水下助推器，以免卡在船體上。</improvedbots.scooter.settings.restrictnearsub.tooltip>
+  <improvedbots.scooter.settings.mindistance>機器人助推器最小距離</improvedbots.scooter.settings.mindistance>
+  <improvedbots.scooter.settings.mindistance.tooltip>允許機器人使用水下助推器前距離潛艇的最小距離（公尺）。</improvedbots.scooter.settings.mindistance.tooltip>
+  <improvedbots.autodeconstruct.settings.emptyammoboxes>自動分解空彈藥箱</improvedbots.autodeconstruct.settings.emptyammoboxes>
+  <improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>啟用後，空的砲塔彈藥箱會自動標記為待分解，以便擁有「分解物品」指令的機器人前去分解。</improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>
+  <improvedbots.autodeconstruct.settings.deliverycrates>自動分解送貨箱</improvedbots.autodeconstruct.settings.deliverycrates>
+  <improvedbots.autodeconstruct.settings.deliverycrates.tooltip>啟用後，商店送貨箱（即使裡面仍有物品）以及空的送貨箱會自動標記為待分解，以便擁有「分解物品」指令的機器人前去分解。</improvedbots.autodeconstruct.settings.deliverycrates.tooltip>
   <improvedbots.command.loot>搜刮</improvedbots.command.loot>
-  <improvedbots.command.loot.description>指派此機器人作為搜刮員，收集潛艇周圍 [range] 公尺內已標記的物品與容器。</improvedbots.command.loot.description>
+  <improvedbots.command.loot.description>指派此機器人作為搜刮員，收集潛艇周圍 [range] 公尺內已標記的物品。</improvedbots.command.loot.description>
   <improvedbots.command.loot.active.description>已指派為搜刮員。點擊取消指派（會先放下身上攜帶的戰利品）。</improvedbots.command.loot.active.description>
   <improvedbots.loot.context.tag>搜刮此項</improvedbots.loot.context.tag>
   <improvedbots.loot.context.tag.description>標記此物品，讓搜刮員將其帶回潛艇。</improvedbots.loot.context.tag.description>
@@ -139,9 +139,9 @@
   <improvedbots.loot.chat.nodivinggear>沒有潛水服和氧氣，無法出艙搜刮。</improvedbots.loot.chat.nodivinggear>
   <improvedbots.settings.header.loot>搜刮</improvedbots.settings.header.loot>
   <improvedbots.settings.header.lootcorpses>搜刮屍體</improvedbots.settings.header.lootcorpses>
-  <improvedbots.settings.header.divingscooter>推進器安全</improvedbots.settings.header.divingscooter>
-  <improvedbots.autobuild.settings.bestbotgrace>自動製造最佳機器人暫時不合格寬限期</improvedbots.autobuild.settings.bestbotgrace>
-  <improvedbots.autobuild.settings.bestbotgrace.tooltip>當最佳製造機器人暫時不合格（暈眩、離開潛艇等）時，在改派較弱機器人前等待的秒數。0 表示立即改派。</improvedbots.autobuild.settings.bestbotgrace.tooltip>
+  <improvedbots.settings.header.divingscooter>水下助推器安全</improvedbots.settings.header.divingscooter>
+  <improvedbots.autobuild.settings.bestbotgrace>自動製造最佳機器人暫不可用寬限期</improvedbots.autobuild.settings.bestbotgrace>
+  <improvedbots.autobuild.settings.bestbotgrace.tooltip>當最佳製造機器人暫時不可用（暈眩、離開潛艇等）時，在改派其他機器人前等待的秒數。設為 0 則立即改派。</improvedbots.autobuild.settings.bestbotgrace.tooltip>
   <improvedbots.settings.header.autobuild>自動製造</improvedbots.settings.header.autobuild>
-  <improvedbots.settings.header.autodeconstruct>自動拆解</improvedbots.settings.header.autodeconstruct>
+  <improvedbots.settings.header.autodeconstruct>自動分解</improvedbots.settings.header.autodeconstruct>
 </infotexts>

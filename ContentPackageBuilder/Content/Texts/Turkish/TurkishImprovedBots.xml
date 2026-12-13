@@ -4,7 +4,7 @@
   <improvedbots.loaded>Improved Bots başlatıldı.</improvedbots.loaded>
   <improvedbots.commandmenu.title>Genişletilmiş Komutlar</improvedbots.commandmenu.title>
   <improvedbots.commandmenu.description>Bu bot için ek Improved Bots komutları.</improvedbots.commandmenu.description>
-  <improvedbots.command.sayhello>Selam Ver</improvedbots.command.sayhello>
+  <improvedbots.command.sayhello>Selam ver</improvedbots.command.sayhello>
   <improvedbots.command.sayhello.description>Bu bottan selam vermesini iste.</improvedbots.command.sayhello.description>
   <improvedbots.command.sayhello.message>Merhaba!</improvedbots.command.sayhello.message>
   <improvedbots.command.loadouts>Teçhizatlar</improvedbots.command.loadouts>
@@ -25,7 +25,7 @@
   <improvedbots.loadout.editor.name>Ad</improvedbots.loadout.editor.name>
   <improvedbots.loadout.editor.wearableslots>Giyilebilir Yuvalar</improvedbots.loadout.editor.wearableslots>
   <improvedbots.loadout.editor.generalitems>Genel Eşyalar</improvedbots.loadout.editor.generalitems>
-  <improvedbots.loadout.editor.additem>Eşya ekle</improvedbots.loadout.editor.additem>
+  <improvedbots.loadout.editor.additem>Eşya ekle...</improvedbots.loadout.editor.additem>
   <improvedbots.loadout.editor.search>Eşya ara...</improvedbots.loadout.editor.search>
   <improvedbots.loadout.editor.empty>Boş</improvedbots.loadout.editor.empty>
   <improvedbots.loadout.editor.clear>Temizle</improvedbots.loadout.editor.clear>
@@ -36,17 +36,17 @@
   <improvedbots.loadout.slot.outer>Dış giyim</improvedbots.loadout.slot.outer>
   <improvedbots.loadout.slot.inner>İç giyim</improvedbots.loadout.slot.inner>
   <improvedbots.loadout.slot.headset>Kulaklık</improvedbots.loadout.slot.headset>
-  <improvedbots.loadout.slot.backpack>Sırt çantası / Alet kemeri</improvedbots.loadout.slot.backpack>
+  <improvedbots.loadout.slot.backpack>Sırt Çantası / Eşya Kemeri</improvedbots.loadout.slot.backpack>
   <improvedbots.loadout.chat.missing>Bulunamadı: [items]</improvedbots.loadout.chat.missing>
-  <improvedbots.loadout.chat.upgrade>Daha iyi bir [itemname] ile değiştiriliyor.</improvedbots.loadout.chat.upgrade>
+  <improvedbots.loadout.chat.upgrade>Daha iyi bir [itemname] ile değiştiriyorum.</improvedbots.loadout.chat.upgrade>
   <improvedbots.loadout.chat.gearup>Kuşanıyorum!</improvedbots.loadout.chat.gearup>
   <improvedbots.loadout.tooltip.loadouts>Teçhizatlar: [loadouts]</improvedbots.loadout.tooltip.loadouts>
   <improvedbots.loadout.tooltip.willpickup>Alınacaklar:</improvedbots.loadout.tooltip.willpickup>
   <improvedbots.loadout.tooltip.complete>Tüm teçhizat eşyaları zaten taşınıyor.</improvedbots.loadout.tooltip.complete>
   <improvedbots.loadout.tooltip.more>...ve [count] tane daha</improvedbots.loadout.tooltip.more>
-  <improvedbots.autobuild.chat.building>[itemname] üretiliyor.</improvedbots.autobuild.chat.building>
-  <improvedbots.autobuild.chat.finished>[itemname] üretimi tamamlandı.</improvedbots.autobuild.chat.finished>
-  <improvedbots.autobuild.chat.upgrading>Daha kaliteli [itemname] üretiliyor.</improvedbots.autobuild.chat.upgrading>
+  <improvedbots.autobuild.chat.building>[itemname] üretiyorum.</improvedbots.autobuild.chat.building>
+  <improvedbots.autobuild.chat.finished>[itemname] üretimini tamamladım.</improvedbots.autobuild.chat.finished>
+  <improvedbots.autobuild.chat.upgrading>Daha kaliteli bir [itemname] üretiyorum.</improvedbots.autobuild.chat.upgrading>
   <improvedbots.autobuild.col.bot>En İyi Bot</improvedbots.autobuild.col.bot>
   <improvedbots.autobuild.col.counts>Depo / Kuş.</improvedbots.autobuild.col.counts>
   <improvedbots.autobuild.col.equipped>Kuş.</improvedbots.autobuild.col.equipped>
@@ -58,7 +58,7 @@
   <improvedbots.autobuild.editor.additem>Eşya ekle...</improvedbots.autobuild.editor.additem>
   <improvedbots.autobuild.editor.close>Kapat</improvedbots.autobuild.editor.close>
   <improvedbots.autobuild.editor.deletepreset>Sil</improvedbots.autobuild.editor.deletepreset>
-  <improvedbots.autobuild.editor.empty>Eşya ayarlanmadı. Başlamak için 'Eşya ekle...'ye tıklayın.</improvedbots.autobuild.editor.empty>
+  <improvedbots.autobuild.editor.empty>Eşya ayarlanmadı. Başlamak için "Eşya ekle..." düğmesine tıklayın.</improvedbots.autobuild.editor.empty>
   <improvedbots.autobuild.editor.enabled>Durum: Etkin</improvedbots.autobuild.editor.enabled>
   <improvedbots.autobuild.editor.loadpreset>Yükle</improvedbots.autobuild.editor.loadpreset>
   <improvedbots.autobuild.editor.newpresetname>Yeni Şablon</improvedbots.autobuild.editor.newpresetname>
@@ -66,34 +66,34 @@
   <improvedbots.autobuild.editor.paused>Durum: Duraklatıldı</improvedbots.autobuild.editor.paused>
   <improvedbots.autobuild.editor.presets>Şablonlar:</improvedbots.autobuild.editor.presets>
   <improvedbots.autobuild.editor.savepreset>Farklı Kaydet...</improvedbots.autobuild.editor.savepreset>
-  <improvedbots.autobuild.editor.savepreset.title>Şablonu Kaydet</improvedbots.autobuild.editor.savepreset.title>
+  <improvedbots.autobuild.editor.savepreset.title>Otomatik Üretim Şablonunu Kaydet</improvedbots.autobuild.editor.savepreset.title>
   <improvedbots.autobuild.editor.search>Eşya ara...</improvedbots.autobuild.editor.search>
   <improvedbots.autobuild.editor.threshold>Kalite yükseltme eşiği:</improvedbots.autobuild.editor.threshold>
-  <improvedbots.autobuild.editor.threshold.tooltip>En iyi botun depodaki eşyadan daha yüksek kalite üretme olasılığı (%).</improvedbots.autobuild.editor.threshold.tooltip>
+  <improvedbots.autobuild.editor.threshold.tooltip>Yükseltme denemeden önce en iyi üretim botunun depodaki mevcut eşyadan daha yüksek kalitede üretmesi için gereken en düşük olasılık (%).</improvedbots.autobuild.editor.threshold.tooltip>
   <improvedbots.autobuild.editor.title>Otomatik Üretim</improvedbots.autobuild.editor.title>
   <improvedbots.autobuild.editor.unlimited>∞</improvedbots.autobuild.editor.unlimited>
-  <improvedbots.autobuild.picker.decononly>[Sadece söküm]</improvedbots.autobuild.picker.decononly>
+  <improvedbots.autobuild.picker.decononly>[Sadece parçalama]</improvedbots.autobuild.picker.decononly>
   <improvedbots.autobuild.quality.excellent>Mükemmel</improvedbots.autobuild.quality.excellent>
   <improvedbots.autobuild.quality.good>İyi</improvedbots.autobuild.quality.good>
-  <improvedbots.autobuild.quality.masterwork>Usta İşi</improvedbots.autobuild.quality.masterwork>
+  <improvedbots.autobuild.quality.masterwork>Üstün</improvedbots.autobuild.quality.masterwork>
   <improvedbots.autobuild.quality.normal>Normal</improvedbots.autobuild.quality.normal>
   <improvedbots.autobuild.status.building>Üretiyor ([bot])</improvedbots.autobuild.status.building>
-  <improvedbots.autobuild.status.deconstructing>Söküyor ([bot])</improvedbots.autobuild.status.deconstructing>
+  <improvedbots.autobuild.status.deconstructing>Parçalıyor ([bot])</improvedbots.autobuild.status.deconstructing>
   <improvedbots.autobuild.status.enemiesaboard>Gemide düşman var</improvedbots.autobuild.status.enemiesaboard>
   <improvedbots.autobuild.status.missing>Eksik: [items]</improvedbots.autobuild.status.missing>
-  <improvedbots.autobuild.status.nodeconstructor>Sökücü yok</improvedbots.autobuild.status.nodeconstructor>
-  <improvedbots.autobuild.status.nofabricator>Üretici yok</improvedbots.autobuild.status.nofabricator>
+  <improvedbots.autobuild.status.nodeconstructor>Yapı çözümcü yok</improvedbots.autobuild.status.nodeconstructor>
+  <improvedbots.autobuild.status.nofabricator>İmalatçı yok</improvedbots.autobuild.status.nofabricator>
   <improvedbots.autobuild.status.paused>Duraklatıldı</improvedbots.autobuild.status.paused>
   <improvedbots.autobuild.status.recipelocked>Tarif kilitli</improvedbots.autobuild.status.recipelocked>
-  <improvedbots.autobuild.status.retrycooldown>Bekleme ([seconds]sn)</improvedbots.autobuild.status.retrycooldown>
+  <improvedbots.autobuild.status.retrycooldown>Bekleme ([seconds] sn)</improvedbots.autobuild.status.retrycooldown>
   <improvedbots.autobuild.status.stocked>Stokta</improvedbots.autobuild.status.stocked>
   <improvedbots.autobuild.status.waitingforbot>[bot] bekleniyor</improvedbots.autobuild.status.waitingforbot>
   <improvedbots.autobuild.tooltip.batchwarning>Tarif tek seferde [batch] üretir; Maks, Min'e yakın.</improvedbots.autobuild.tooltip.batchwarning>
-  <improvedbots.autobuild.tooltip.bestdecon>En iyi sökücü: [bot]</improvedbots.autobuild.tooltip.bestdecon>
+  <improvedbots.autobuild.tooltip.bestdecon>En iyi yapı çözümcü: [bot]</improvedbots.autobuild.tooltip.bestdecon>
   <improvedbots.autobuild.tooltip.includeequipped>Yaşayan mürettebatın taşıdığı eşyaları Min'e dahil et.</improvedbots.autobuild.tooltip.includeequipped>
-  <improvedbots.autobuild.tooltip.nodeconstruct>Bu eşya sökülemez.</improvedbots.autobuild.tooltip.nodeconstruct>
-  <improvedbots.autobuild.tooltip.noquality>Kalite yenileme, kalite seviyeli üretilebilir ve sökülebilir eşya gerektirir.</improvedbots.autobuild.tooltip.noquality>
-  <improvedbots.autobuild.tooltip.notcraftable>Bu eşya üretilemez (sadece söküm).</improvedbots.autobuild.tooltip.notcraftable>
+  <improvedbots.autobuild.tooltip.nodeconstruct>Bu eşya parçalarına ayrılamaz.</improvedbots.autobuild.tooltip.nodeconstruct>
+  <improvedbots.autobuild.tooltip.noquality>Kalite yenileme; üretilebilir, parçalanabilir ve kalite seviyeli bir eşya gerektirir.</improvedbots.autobuild.tooltip.noquality>
+  <improvedbots.autobuild.tooltip.notcraftable>Bu eşya üretilemez (sadece parçalama).</improvedbots.autobuild.tooltip.notcraftable>
   <improvedbots.autobuild.tooltip.replacequality>Yeterli şans varsa depodaki düşük kaliteli eşyaları yeniden üret.</improvedbots.autobuild.tooltip.replacequality>
   <improvedbots.command.autobuild>Otomatik Üretim...</improvedbots.command.autobuild>
   <improvedbots.command.autobuild.description>Denizaltı genelindeki otomatik üretim stok ayarlarını aç.</improvedbots.command.autobuild.description>
@@ -104,24 +104,24 @@
   <improvedbots.lootcorpses.settings.range.tooltip>Botların cesetleri yağmalamak için denizaltından yüzebileceği maksimum mesafe (metre cinsinden).</improvedbots.lootcorpses.settings.range.tooltip>
   <improvedbots.lootcorpses.chat.order>[bot], git şu cesetleri yağmala!</improvedbots.lootcorpses.chat.order>
   <improvedbots.lootcorpses.chat.starting>Yakındaki cesetleri yağmalamak için dışarı çıkıyorum.</improvedbots.lootcorpses.chat.starting>
-  <improvedbots.lootcorpses.chat.startingscooter>Yakındaki cesetleri yağmalamak için dışarı çıkıyorum, bir scooter alıyorum.</improvedbots.lootcorpses.chat.startingscooter>
+  <improvedbots.lootcorpses.chat.startingscooter>Bir sualtı scooterı alıp yakındaki cesetleri yağmalamak için dışarı çıkıyorum.</improvedbots.lootcorpses.chat.startingscooter>
   <improvedbots.lootcorpses.chat.nocorpses>Denizaltının [range] m yakınında yağmalanacak ceset yok.</improvedbots.lootcorpses.chat.nocorpses>
   <improvedbots.lootcorpses.chat.inventoryfullstart>Envanterim dolu, yağmalamaya çıkamam.</improvedbots.lootcorpses.chat.inventoryfullstart>
   <improvedbots.lootcorpses.chat.inventoryfull>Envanter dolu, denizaltıya dönüyorum.</improvedbots.lootcorpses.chat.inventoryfull>
   <improvedbots.lootcorpses.chat.done>Dışarıdaki ganimet bırakıldı.</improvedbots.lootcorpses.chat.done>
-  <improvedbots.lootcorpses.chat.nodivinggear>Dalış kıyafeti ve oksijen olmadan dışarı yağmalamaya çıkamam.</improvedbots.lootcorpses.chat.nodivinggear>
+  <improvedbots.lootcorpses.chat.nodivinggear>Dalış kostümü ve oksijen olmadan dışarı yağmalamaya çıkamam.</improvedbots.lootcorpses.chat.nodivinggear>
   <improvedbots.lootcorpses.chat.recalled>Denizaltıya dönüyorum.</improvedbots.lootcorpses.chat.recalled>
-  <improvedbots.permission.managebots.required>"Bot Yeteneklerini Yönet" izni gerektirir.</improvedbots.permission.managebots.required>
-  <improvedbots.lootcorpses.settings.usescooter>Dalış Scooter'ı Al</improvedbots.lootcorpses.settings.usescooter>
-  <improvedbots.lootcorpses.settings.usescooter.tooltip>Etkinleştirilirse botlar cesetleri yağmalamak için dışarı yüzmeden önce mevcut şarjlı bir dalış scooter'ı alır (zaten bir tane taşımıyorsa) ve işleri bittiğinde onu eski yerine geri koyar.</improvedbots.lootcorpses.settings.usescooter.tooltip>
-  <improvedbots.scooter.settings.restrictnearsub>Denizaltı Yakınında Bot Scooter'ını Kısıtla</improvedbots.scooter.settings.restrictnearsub>
-  <improvedbots.scooter.settings.restrictnearsub.tooltip>Botların gövdeye takılmaması için denizaltının ayarlanan mesafesi içindeyken dalış scooter'ı kullanmasını engeller.</improvedbots.scooter.settings.restrictnearsub.tooltip>
-  <improvedbots.scooter.settings.mindistance>Bot Scooter Min Mesafe</improvedbots.scooter.settings.mindistance>
-  <improvedbots.scooter.settings.mindistance.tooltip>Botların dalış scooter'ı kullanmasına izin verilmeden önce denizaltından olması gereken minimum mesafe (metre).</improvedbots.scooter.settings.mindistance.tooltip>
+  <improvedbots.permission.managebots.required>"Yetenekleri yönet" izni gerektirir.</improvedbots.permission.managebots.required>
+  <improvedbots.lootcorpses.settings.usescooter>Sualtı Scooterı Al</improvedbots.lootcorpses.settings.usescooter>
+  <improvedbots.lootcorpses.settings.usescooter.tooltip>Etkinleştirilirse botlar cesetleri yağmalamak için dışarı yüzmeden önce mevcut şarjlı bir sualtı scooterı alır (zaten bir tane taşımıyorsa) ve işleri bittiğinde onu eski yerine geri koyar.</improvedbots.lootcorpses.settings.usescooter.tooltip>
+  <improvedbots.scooter.settings.restrictnearsub>Denizaltı Yakınında Bot Scooterlarını Kısıtla</improvedbots.scooter.settings.restrictnearsub>
+  <improvedbots.scooter.settings.restrictnearsub.tooltip>Botların gövdeye takılmaması için denizaltının ayarlanan mesafesi içindeyken sualtı scooterı kullanmasını engeller.</improvedbots.scooter.settings.restrictnearsub.tooltip>
+  <improvedbots.scooter.settings.mindistance>Bot Scooterı Min. Mesafe</improvedbots.scooter.settings.mindistance>
+  <improvedbots.scooter.settings.mindistance.tooltip>Botların sualtı scooterı kullanmasına izin verilmeden önce denizaltından olması gereken minimum mesafe (metre).</improvedbots.scooter.settings.mindistance.tooltip>
   <improvedbots.autodeconstruct.settings.emptyammoboxes>Boş Mühimmat Kutularını Otomatik Parçala</improvedbots.autodeconstruct.settings.emptyammoboxes>
-  <improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>Etkinleştirildiğinde, boş taret mühimmat kutuları otomatik olarak parçalanmak üzere işaretlenir; böylece temizlik/parçalama emri olan botlar onları parçalar.</improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>
-  <improvedbots.autodeconstruct.settings.deliverycrates>Boş Teslimat Kasalarını Otomatik Parçala</improvedbots.autodeconstruct.settings.deliverycrates>
-  <improvedbots.autodeconstruct.settings.deliverycrates.tooltip>Etkinleştirildiğinde, mağaza teslimat kasaları (içlerinde hâlâ eşya olsa bile) ve boş teslimat kasaları otomatik olarak parçalanmak üzere işaretlenir; böylece temizlik/parçalama emri olan botlar onları parçalar.</improvedbots.autodeconstruct.settings.deliverycrates.tooltip>
+  <improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>Etkinleştirildiğinde, boş taret mühimmat kutuları otomatik olarak parçalanmak üzere işaretlenir; böylece "Eşyaları parçalarına ayır" emri olan botlar onları parçalar.</improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>
+  <improvedbots.autodeconstruct.settings.deliverycrates>Teslimat Kasalarını Otomatik Parçala</improvedbots.autodeconstruct.settings.deliverycrates>
+  <improvedbots.autodeconstruct.settings.deliverycrates.tooltip>Etkinleştirildiğinde, mağaza teslimat kasaları (içlerinde hâlâ eşya olsa bile) ve boş teslimat kasaları otomatik olarak parçalanmak üzere işaretlenir; böylece "Eşyaları parçalarına ayır" emri olan botlar onları parçalar.</improvedbots.autodeconstruct.settings.deliverycrates.tooltip>
   <improvedbots.command.loot>Yağmala</improvedbots.command.loot>
   <improvedbots.command.loot.description>Bu botu denizaltının [range] m yakınındaki işaretli eşyaları toplamak üzere yağmacı olarak ata.</improvedbots.command.loot.description>
   <improvedbots.command.loot.active.description>Yağmacı olarak atandı. Görevi kaldırmak için tıkla (önce taşıdığı ganimeti bırakır).</improvedbots.command.loot.active.description>
@@ -136,12 +136,12 @@
   <improvedbots.loot.chat.assigned>Yağma görevine atandım.</improvedbots.loot.chat.assigned>
   <improvedbots.loot.chat.unassigned>Ganimeti bıraktıktan sonra normal görevlerime dönüyorum.</improvedbots.loot.chat.unassigned>
   <improvedbots.loot.chat.nothingleft>Yağmalanacak bir şey kalmadı.</improvedbots.loot.chat.nothingleft>
-  <improvedbots.loot.chat.nodivinggear>Dalış kıyafeti ve oksijen olmadan yağmalamak için dışarı çıkamam.</improvedbots.loot.chat.nodivinggear>
+  <improvedbots.loot.chat.nodivinggear>Dalış kostümü ve oksijen olmadan yağmalamak için dışarı çıkamam.</improvedbots.loot.chat.nodivinggear>
   <improvedbots.settings.header.loot>Yağma</improvedbots.settings.header.loot>
   <improvedbots.settings.header.lootcorpses>Ceset Yağması</improvedbots.settings.header.lootcorpses>
-  <improvedbots.settings.header.divingscooter>Dalış Scooter Güvenliği</improvedbots.settings.header.divingscooter>
+  <improvedbots.settings.header.divingscooter>Sualtı Scooterı Güvenliği</improvedbots.settings.header.divingscooter>
   <improvedbots.autobuild.settings.bestbotgrace>Otomatik Üretim En İyi Bot Geçici Elenme Süresi</improvedbots.autobuild.settings.bestbotgrace>
-  <improvedbots.autobuild.settings.bestbotgrace.tooltip>En iyi üretim botu geçici olarak uygun olmadığında (sersemlemiş, denizaltı dışında vb.), daha zayıf bir bota vermeden önce beklenecek saniye. 0 = hemen yedek.</improvedbots.autobuild.settings.bestbotgrace.tooltip>
+  <improvedbots.autobuild.settings.bestbotgrace.tooltip>En iyi üretim botu geçici olarak uygun olmadığında (sersemlemiş, denizaltı dışında vb.), daha zayıf bir bota görev vermeden önce bu kadar saniye beklenir. Anında yedek bota geçmek için 0 yapın.</improvedbots.autobuild.settings.bestbotgrace.tooltip>
   <improvedbots.settings.header.autobuild>Otomatik Üretim</improvedbots.settings.header.autobuild>
   <improvedbots.settings.header.autodeconstruct>Otomatik Parçalama</improvedbots.settings.header.autodeconstruct>
 </infotexts>

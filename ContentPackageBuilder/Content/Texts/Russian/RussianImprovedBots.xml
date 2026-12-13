@@ -25,7 +25,7 @@
   <improvedbots.loadout.editor.name>Название</improvedbots.loadout.editor.name>
   <improvedbots.loadout.editor.wearableslots>Слоты экипировки</improvedbots.loadout.editor.wearableslots>
   <improvedbots.loadout.editor.generalitems>Предметы</improvedbots.loadout.editor.generalitems>
-  <improvedbots.loadout.editor.additem>Добавить предмет</improvedbots.loadout.editor.additem>
+  <improvedbots.loadout.editor.additem>Добавить предмет...</improvedbots.loadout.editor.additem>
   <improvedbots.loadout.editor.search>Поиск предметов...</improvedbots.loadout.editor.search>
   <improvedbots.loadout.editor.empty>Пусто</improvedbots.loadout.editor.empty>
   <improvedbots.loadout.editor.clear>Очистить</improvedbots.loadout.editor.clear>
@@ -35,8 +35,8 @@
   <improvedbots.loadout.slot.headgear>Головной убор</improvedbots.loadout.slot.headgear>
   <improvedbots.loadout.slot.outer>Верхняя одежда</improvedbots.loadout.slot.outer>
   <improvedbots.loadout.slot.inner>Нижняя одежда</improvedbots.loadout.slot.inner>
-  <improvedbots.loadout.slot.headset>Гарнитура</improvedbots.loadout.slot.headset>
-  <improvedbots.loadout.slot.backpack>Рюкзак / Пояс</improvedbots.loadout.slot.backpack>
+  <improvedbots.loadout.slot.headset>Наушники</improvedbots.loadout.slot.headset>
+  <improvedbots.loadout.slot.backpack>Рюкзак / Пояс инструментов</improvedbots.loadout.slot.backpack>
   <improvedbots.loadout.chat.missing>Не удалось найти: [items]</improvedbots.loadout.chat.missing>
   <improvedbots.loadout.chat.upgrade>Меняю на более качественный предмет: [itemname].</improvedbots.loadout.chat.upgrade>
   <improvedbots.loadout.chat.gearup>Собираю снаряжение!</improvedbots.loadout.chat.gearup>
@@ -44,9 +44,9 @@
   <improvedbots.loadout.tooltip.willpickup>Подберёт:</improvedbots.loadout.tooltip.willpickup>
   <improvedbots.loadout.tooltip.complete>Все предметы снаряжения уже при себе.</improvedbots.loadout.tooltip.complete>
   <improvedbots.loadout.tooltip.more>...и ещё [count]</improvedbots.loadout.tooltip.more>
-  <improvedbots.autobuild.chat.building>Создаю [itemname].</improvedbots.autobuild.chat.building>
-  <improvedbots.autobuild.chat.finished>[itemname] готово.</improvedbots.autobuild.chat.finished>
-  <improvedbots.autobuild.chat.upgrading>Делаю [itemname] лучшего качества.</improvedbots.autobuild.chat.upgrading>
+  <improvedbots.autobuild.chat.building>Создаю: [itemname].</improvedbots.autobuild.chat.building>
+  <improvedbots.autobuild.chat.finished>Изготовление завершено: [itemname].</improvedbots.autobuild.chat.finished>
+  <improvedbots.autobuild.chat.upgrading>Создаю в лучшем качестве: [itemname].</improvedbots.autobuild.chat.upgrading>
   <improvedbots.autobuild.col.bot>Лучший бот</improvedbots.autobuild.col.bot>
   <improvedbots.autobuild.col.counts>Склад / Экип.</improvedbots.autobuild.col.counts>
   <improvedbots.autobuild.col.equipped>Экип.</improvedbots.autobuild.col.equipped>
@@ -58,7 +58,7 @@
   <improvedbots.autobuild.editor.additem>Добавить...</improvedbots.autobuild.editor.additem>
   <improvedbots.autobuild.editor.close>Закрыть</improvedbots.autobuild.editor.close>
   <improvedbots.autobuild.editor.deletepreset>Удалить</improvedbots.autobuild.editor.deletepreset>
-  <improvedbots.autobuild.editor.empty>Список пуст. Нажмите 'Добавить...' для начала.</improvedbots.autobuild.editor.empty>
+  <improvedbots.autobuild.editor.empty>Список пуст. Нажмите «Добавить...» для начала.</improvedbots.autobuild.editor.empty>
   <improvedbots.autobuild.editor.enabled>Статус: Включено</improvedbots.autobuild.editor.enabled>
   <improvedbots.autobuild.editor.loadpreset>Загрузить</improvedbots.autobuild.editor.loadpreset>
   <improvedbots.autobuild.editor.newpresetname>Новый шаблон</improvedbots.autobuild.editor.newpresetname>
@@ -66,11 +66,11 @@
   <improvedbots.autobuild.editor.paused>Статус: Пауза</improvedbots.autobuild.editor.paused>
   <improvedbots.autobuild.editor.presets>Шаблоны:</improvedbots.autobuild.editor.presets>
   <improvedbots.autobuild.editor.savepreset>Сохранить...</improvedbots.autobuild.editor.savepreset>
-  <improvedbots.autobuild.editor.savepreset.title>Сохранить шаблон</improvedbots.autobuild.editor.savepreset.title>
+  <improvedbots.autobuild.editor.savepreset.title>Сохранить шаблон автопроизводства</improvedbots.autobuild.editor.savepreset.title>
   <improvedbots.autobuild.editor.search>Поиск предметов...</improvedbots.autobuild.editor.search>
   <improvedbots.autobuild.editor.threshold>Порог улучшения качества:</improvedbots.autobuild.editor.threshold>
   <improvedbots.autobuild.editor.threshold.tooltip>Минимальный шанс (%) того, что лучший бот создаст предмет выше качеством, чем на складе.</improvedbots.autobuild.editor.threshold.tooltip>
-  <improvedbots.autobuild.editor.title>Авто-крафт</improvedbots.autobuild.editor.title>
+  <improvedbots.autobuild.editor.title>Автопроизводство</improvedbots.autobuild.editor.title>
   <improvedbots.autobuild.editor.unlimited>∞</improvedbots.autobuild.editor.unlimited>
   <improvedbots.autobuild.picker.decononly>[Только разбор]</improvedbots.autobuild.picker.decononly>
   <improvedbots.autobuild.quality.excellent>Отличное</improvedbots.autobuild.quality.excellent>
@@ -85,18 +85,18 @@
   <improvedbots.autobuild.status.nofabricator>Нет фабрикатора</improvedbots.autobuild.status.nofabricator>
   <improvedbots.autobuild.status.paused>Пауза</improvedbots.autobuild.status.paused>
   <improvedbots.autobuild.status.recipelocked>Рецепт закрыт</improvedbots.autobuild.status.recipelocked>
-  <improvedbots.autobuild.status.retrycooldown>Ожидание ([seconds]с)</improvedbots.autobuild.status.retrycooldown>
+  <improvedbots.autobuild.status.retrycooldown>Ожидание ([seconds] с)</improvedbots.autobuild.status.retrycooldown>
   <improvedbots.autobuild.status.stocked>В наличии</improvedbots.autobuild.status.stocked>
-  <improvedbots.autobuild.status.waitingforbot>Ждёт [bot]</improvedbots.autobuild.status.waitingforbot>
+  <improvedbots.autobuild.status.waitingforbot>Ожидание: [bot]</improvedbots.autobuild.status.waitingforbot>
   <improvedbots.autobuild.tooltip.batchwarning>Рецепт создаёт [batch] шт. за раз; Макс близок к Мин.</improvedbots.autobuild.tooltip.batchwarning>
   <improvedbots.autobuild.tooltip.bestdecon>Лучший разборщик: [bot]</improvedbots.autobuild.tooltip.bestdecon>
   <improvedbots.autobuild.tooltip.includeequipped>Учитывать предметы у живого экипажа при подсчёте Мин.</improvedbots.autobuild.tooltip.includeequipped>
   <improvedbots.autobuild.tooltip.nodeconstruct>Этот предмет нельзя разобрать.</improvedbots.autobuild.tooltip.nodeconstruct>
   <improvedbots.autobuild.tooltip.noquality>Требуется создаваемый и разбираемый предмет с уровнями качества.</improvedbots.autobuild.tooltip.noquality>
-  <improvedbots.autobuild.tooltip.notcraftable>Нельзя скрафтить (только разбор).</improvedbots.autobuild.tooltip.notcraftable>
+  <improvedbots.autobuild.tooltip.notcraftable>Этот предмет нельзя изготовить (только разбор).</improvedbots.autobuild.tooltip.notcraftable>
   <improvedbots.autobuild.tooltip.replacequality>Переделывать предметы низкого качества на складе при достаточном шансе улучшения.</improvedbots.autobuild.tooltip.replacequality>
-  <improvedbots.command.autobuild>Авто-крафт...</improvedbots.command.autobuild>
-  <improvedbots.command.autobuild.description>Открыть настройки автоматического пополнения запасов подлодки.</improvedbots.command.autobuild.description>
+  <improvedbots.command.autobuild>Автопроизводство...</improvedbots.command.autobuild>
+  <improvedbots.command.autobuild.description>Открыть настройки автопроизводства запасов подлодки.</improvedbots.command.autobuild.description>
   <improvedbots.command.lootcorpses>Обыскать трупы</improvedbots.command.lootcorpses>
   <improvedbots.command.lootcorpses.description>Приказать боту выйти наружу и обыскать трупы в радиусе [range] м от подлодки.</improvedbots.command.lootcorpses.description>
   <improvedbots.command.lootcorpses.active.description>Бот сейчас обыскивает трупы. Нажмите, чтобы отозвать его на подлодку.</improvedbots.command.lootcorpses.active.description>
@@ -104,14 +104,14 @@
   <improvedbots.lootcorpses.settings.range.tooltip>Максимальное расстояние от подлодки (в метрах), на которое боты поплывут за добычей с трупов.</improvedbots.lootcorpses.settings.range.tooltip>
   <improvedbots.lootcorpses.chat.order>[bot], иди обыщи те трупы!</improvedbots.lootcorpses.chat.order>
   <improvedbots.lootcorpses.chat.starting>Выхожу наружу обыскать ближайшие трупы.</improvedbots.lootcorpses.chat.starting>
-  <improvedbots.lootcorpses.chat.startingscooter>Выхожу наружу обыскать ближайшие трупы, беру скутер.</improvedbots.lootcorpses.chat.startingscooter>
+  <improvedbots.lootcorpses.chat.startingscooter>Беру подводный скутер и выхожу наружу обыскать ближайшие трупы.</improvedbots.lootcorpses.chat.startingscooter>
   <improvedbots.lootcorpses.chat.nocorpses>Нет трупов для обыска в радиусе [range] м от подлодки.</improvedbots.lootcorpses.chat.nocorpses>
   <improvedbots.lootcorpses.chat.inventoryfullstart>Инвентарь полон, не могу идти за добычей.</improvedbots.lootcorpses.chat.inventoryfullstart>
   <improvedbots.lootcorpses.chat.inventoryfull>Инвентарь полон, возвращаюсь на подлодку.</improvedbots.lootcorpses.chat.inventoryfull>
   <improvedbots.lootcorpses.chat.done>Добыча снаружи выложена.</improvedbots.lootcorpses.chat.done>
   <improvedbots.lootcorpses.chat.nodivinggear>Не могу выйти наружу без скафандра и кислорода.</improvedbots.lootcorpses.chat.nodivinggear>
   <improvedbots.lootcorpses.chat.recalled>Возвращаюсь на подлодку.</improvedbots.lootcorpses.chat.recalled>
-  <improvedbots.permission.managebots.required>Требуется разрешение «Управление талантами ботов».</improvedbots.permission.managebots.required>
+  <improvedbots.permission.managebots.required>Требуется разрешение «Управление талантами».</improvedbots.permission.managebots.required>
   <improvedbots.lootcorpses.settings.usescooter>Брать подводный скутер</improvedbots.lootcorpses.settings.usescooter>
   <improvedbots.lootcorpses.settings.usescooter.tooltip>Если включено, боты будут брать доступный заряженный подводный скутер перед выходом за добычей с трупов (если у них ещё нет скутера) и возвращать его на прежнее место по завершении.</improvedbots.lootcorpses.settings.usescooter.tooltip>
   <improvedbots.scooter.settings.restrictnearsub>Ограничить скутеры ботов у подлодки</improvedbots.scooter.settings.restrictnearsub>
@@ -119,11 +119,11 @@
   <improvedbots.scooter.settings.mindistance>Мин. дистанция скутера ботов</improvedbots.scooter.settings.mindistance>
   <improvedbots.scooter.settings.mindistance.tooltip>Минимальная дистанция от подлодки (в метрах), с которой ботам разрешено использовать подводные скутеры.</improvedbots.scooter.settings.mindistance.tooltip>
   <improvedbots.autodeconstruct.settings.emptyammoboxes>Автоматически разбирать пустые ящики для боеприпасов</improvedbots.autodeconstruct.settings.emptyammoboxes>
-  <improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>Если включено, пустые ящики с боеприпасами турелей автоматически помечаются для разборки, чтобы боты с приказом уборки/разборки разобрали их.</improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>
-  <improvedbots.autodeconstruct.settings.deliverycrates>Автоматически разбирать пустые грузовые ящики</improvedbots.autodeconstruct.settings.deliverycrates>
-  <improvedbots.autodeconstruct.settings.deliverycrates.tooltip>Если включено, магазинные ящики доставки (даже если в них ещё есть предметы) и пустые ящики доставки автоматически помечаются для разборки, чтобы боты с приказом уборки/разборки разобрали их.</improvedbots.autodeconstruct.settings.deliverycrates.tooltip>
-  <improvedbots.command.loot>Мародёрство</improvedbots.command.loot>
-  <improvedbots.command.loot.description>Назначить этого бота сборщиком добычи для сбора отмеченных предметов и контейнеров в радиусе [range] м от подлодки.</improvedbots.command.loot.description>
+  <improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>Если включено, пустые ящики с боеприпасами турелей автоматически помечаются для разборки, чтобы боты с приказом «Разобрать предметы» разобрали их.</improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>
+  <improvedbots.autodeconstruct.settings.deliverycrates>Автоматически разбирать ящики доставки</improvedbots.autodeconstruct.settings.deliverycrates>
+  <improvedbots.autodeconstruct.settings.deliverycrates.tooltip>Если включено, магазинные ящики доставки (даже если в них ещё есть предметы) и пустые ящики доставки автоматически помечаются для разборки, чтобы боты с приказом «Разобрать предметы» разобрали их.</improvedbots.autodeconstruct.settings.deliverycrates.tooltip>
+  <improvedbots.command.loot>Сбор добычи</improvedbots.command.loot>
+  <improvedbots.command.loot.description>Назначить этого бота сборщиком добычи для сбора отмеченных предметов в радиусе [range] м от подлодки.</improvedbots.command.loot.description>
   <improvedbots.command.loot.active.description>Назначен сборщиком добычи. Нажмите, чтобы снять (сначала выгрузит переносимую добычу).</improvedbots.command.loot.active.description>
   <improvedbots.loot.context.tag>Забрать это</improvedbots.loot.context.tag>
   <improvedbots.loot.context.tag.description>Отметить этот предмет, чтобы сборщики принесли его на подлодку.</improvedbots.loot.context.tag.description>
@@ -137,11 +137,11 @@
   <improvedbots.loot.chat.unassigned>Заканчиваю выгрузку добычи и возвращаюсь к обычным обязанностям.</improvedbots.loot.chat.unassigned>
   <improvedbots.loot.chat.nothingleft>Больше нечего собирать.</improvedbots.loot.chat.nothingleft>
   <improvedbots.loot.chat.nodivinggear>Не могу выйти за добычей без скафандра и кислорода.</improvedbots.loot.chat.nodivinggear>
-  <improvedbots.settings.header.loot>Мародёрство</improvedbots.settings.header.loot>
+  <improvedbots.settings.header.loot>Сбор добычи</improvedbots.settings.header.loot>
   <improvedbots.settings.header.lootcorpses>Обыск трупов</improvedbots.settings.header.lootcorpses>
-  <improvedbots.settings.header.divingscooter>Безопасность скутеров</improvedbots.settings.header.divingscooter>
-  <improvedbots.autobuild.settings.bestbotgrace>Период ожидания при временной недоступности лучшего бота (Авто-производство)</improvedbots.autobuild.settings.bestbotgrace>
+  <improvedbots.settings.header.divingscooter>Безопасность подводных скутеров</improvedbots.settings.header.divingscooter>
+  <improvedbots.autobuild.settings.bestbotgrace>Период ожидания при временной недоступности лучшего бота (Автопроизводство)</improvedbots.autobuild.settings.bestbotgrace>
   <improvedbots.autobuild.settings.bestbotgrace.tooltip>Если лучший бот временно недоступен (оглушён, вне подлодки и т.п.), ждать столько секунд перед назначением более слабого. 0 = сразу переключиться.</improvedbots.autobuild.settings.bestbotgrace.tooltip>
-  <improvedbots.settings.header.autobuild>Авто-производство</improvedbots.settings.header.autobuild>
+  <improvedbots.settings.header.autobuild>Автопроизводство</improvedbots.settings.header.autobuild>
   <improvedbots.settings.header.autodeconstruct>Авторазборка</improvedbots.settings.header.autodeconstruct>
 </infotexts>

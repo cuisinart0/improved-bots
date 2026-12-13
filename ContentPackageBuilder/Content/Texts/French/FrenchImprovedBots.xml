@@ -2,9 +2,9 @@
 <infotexts language="French" nowhitespace="false" translatedname="Français">
   <improvedbots.modname>Improved Bots</improvedbots.modname>
   <improvedbots.loaded>Improved Bots initialisé.</improvedbots.loaded>
-  <improvedbots.commandmenu.title>Commandes Étendues</improvedbots.commandmenu.title>
+  <improvedbots.commandmenu.title>Commandes étendues</improvedbots.commandmenu.title>
   <improvedbots.commandmenu.description>Commandes Improved Bots supplémentaires pour ce bot.</improvedbots.commandmenu.description>
-  <improvedbots.command.sayhello>Dire Bonjour</improvedbots.command.sayhello>
+  <improvedbots.command.sayhello>Dire bonjour</improvedbots.command.sayhello>
   <improvedbots.command.sayhello.description>Demander à ce bot de dire bonjour.</improvedbots.command.sayhello.description>
   <improvedbots.command.sayhello.message>Bonjour !</improvedbots.command.sayhello.message>
   <improvedbots.command.loadouts>Équipements</improvedbots.command.loadouts>
@@ -15,7 +15,7 @@
   <improvedbots.command.gearup>S'équiper</improvedbots.command.gearup>
   <improvedbots.command.gearup.description>Ordonner à ce bot de récupérer immédiatement les objets de son équipement.</improvedbots.command.gearup.description>
   <improvedbots.loadout.command.gearup.noloadout>Aucun équipement assigné à ce bot.</improvedbots.loadout.command.gearup.noloadout>
-  <improvedbots.loadout.editor.title>Équipements des Bots</improvedbots.loadout.editor.title>
+  <improvedbots.loadout.editor.title>Équipements des bots</improvedbots.loadout.editor.title>
   <improvedbots.loadout.editor.new>Nouveau</improvedbots.loadout.editor.new>
   <improvedbots.loadout.editor.duplicate>Dupliquer</improvedbots.loadout.editor.duplicate>
   <improvedbots.loadout.editor.delete>Supprimer</improvedbots.loadout.editor.delete>
@@ -23,20 +23,20 @@
   <improvedbots.loadout.editor.resetconfirm.title>Réinitialiser les équipements ?</improvedbots.loadout.editor.resetconfirm.title>
   <improvedbots.loadout.editor.resetconfirm.body>Restaurer les cinq équipements par défaut ? Les équipements personnalisés seront remplacés.</improvedbots.loadout.editor.resetconfirm.body>
   <improvedbots.loadout.editor.name>Nom</improvedbots.loadout.editor.name>
-  <improvedbots.loadout.editor.wearableslots>Emplacements Portables</improvedbots.loadout.editor.wearableslots>
-  <improvedbots.loadout.editor.generalitems>Objets Généraux</improvedbots.loadout.editor.generalitems>
-  <improvedbots.loadout.editor.additem>Ajouter un objet</improvedbots.loadout.editor.additem>
+  <improvedbots.loadout.editor.wearableslots>Emplacements de tenue</improvedbots.loadout.editor.wearableslots>
+  <improvedbots.loadout.editor.generalitems>Objets divers</improvedbots.loadout.editor.generalitems>
+  <improvedbots.loadout.editor.additem>Ajouter un objet...</improvedbots.loadout.editor.additem>
   <improvedbots.loadout.editor.search>Rechercher des objets...</improvedbots.loadout.editor.search>
   <improvedbots.loadout.editor.empty>Vide</improvedbots.loadout.editor.empty>
   <improvedbots.loadout.editor.clear>Effacer</improvedbots.loadout.editor.clear>
   <improvedbots.loadout.editor.save>Enregistrer</improvedbots.loadout.editor.save>
   <improvedbots.loadout.editor.close>Fermer</improvedbots.loadout.editor.close>
-  <improvedbots.loadout.editor.newname>Nouvel Équipement</improvedbots.loadout.editor.newname>
+  <improvedbots.loadout.editor.newname>Nouvel équipement</improvedbots.loadout.editor.newname>
   <improvedbots.loadout.slot.headgear>Couvre-chef</improvedbots.loadout.slot.headgear>
   <improvedbots.loadout.slot.outer>Vêtement extérieur</improvedbots.loadout.slot.outer>
   <improvedbots.loadout.slot.inner>Vêtement intérieur</improvedbots.loadout.slot.inner>
   <improvedbots.loadout.slot.headset>Casque audio</improvedbots.loadout.slot.headset>
-  <improvedbots.loadout.slot.backpack>Sac à dos / Ceinture</improvedbots.loadout.slot.backpack>
+  <improvedbots.loadout.slot.backpack>Sac à dos / Ceinture porte-outils</improvedbots.loadout.slot.backpack>
   <improvedbots.loadout.chat.missing>Introuvable : [items]</improvedbots.loadout.chat.missing>
   <improvedbots.loadout.chat.upgrade>Échange contre un(e) meilleur(e) [itemname].</improvedbots.loadout.chat.upgrade>
   <improvedbots.loadout.chat.gearup>Je m'équipe !</improvedbots.loadout.chat.gearup>
@@ -44,12 +44,12 @@
   <improvedbots.loadout.tooltip.willpickup>Va récupérer :</improvedbots.loadout.tooltip.willpickup>
   <improvedbots.loadout.tooltip.complete>Tous les objets de l'équipement sont déjà portés.</improvedbots.loadout.tooltip.complete>
   <improvedbots.loadout.tooltip.more>...et [count] de plus</improvedbots.loadout.tooltip.more>
-  <improvedbots.autobuild.chat.building>Fabrication de [itemname].</improvedbots.autobuild.chat.building>
-  <improvedbots.autobuild.chat.finished>Fabrication de [itemname] terminée.</improvedbots.autobuild.chat.finished>
-  <improvedbots.autobuild.chat.upgrading>Fabrication d'un [itemname] de meilleure qualité.</improvedbots.autobuild.chat.upgrading>
-  <improvedbots.autobuild.col.bot>Meilleur Bot</improvedbots.autobuild.col.bot>
-  <improvedbots.autobuild.col.counts>Sous / Éq</improvedbots.autobuild.col.counts>
-  <improvedbots.autobuild.col.equipped>Éq</improvedbots.autobuild.col.equipped>
+  <improvedbots.autobuild.chat.building>Fabrication : [itemname].</improvedbots.autobuild.chat.building>
+  <improvedbots.autobuild.chat.finished>Fabrication terminée : [itemname].</improvedbots.autobuild.chat.finished>
+  <improvedbots.autobuild.chat.upgrading>Fabrication d'un(e) [itemname] de meilleure qualité.</improvedbots.autobuild.chat.upgrading>
+  <improvedbots.autobuild.col.bot>Meilleur bot</improvedbots.autobuild.col.bot>
+  <improvedbots.autobuild.col.counts>Stock / Éq.</improvedbots.autobuild.col.counts>
+  <improvedbots.autobuild.col.equipped>Éq.</improvedbots.autobuild.col.equipped>
   <improvedbots.autobuild.col.item>Objet</improvedbots.autobuild.col.item>
   <improvedbots.autobuild.col.max>Max</improvedbots.autobuild.col.max>
   <improvedbots.autobuild.col.min>Min</improvedbots.autobuild.col.min>
@@ -58,7 +58,7 @@
   <improvedbots.autobuild.editor.additem>Ajouter un objet...</improvedbots.autobuild.editor.additem>
   <improvedbots.autobuild.editor.close>Fermer</improvedbots.autobuild.editor.close>
   <improvedbots.autobuild.editor.deletepreset>Supprimer</improvedbots.autobuild.editor.deletepreset>
-  <improvedbots.autobuild.editor.empty>Aucun objet configuré. Cliquez sur 'Ajouter un objet...' pour commencer.</improvedbots.autobuild.editor.empty>
+  <improvedbots.autobuild.editor.empty>Aucun objet configuré. Cliquez sur « Ajouter un objet... » pour commencer.</improvedbots.autobuild.editor.empty>
   <improvedbots.autobuild.editor.enabled>Statut : Activé</improvedbots.autobuild.editor.enabled>
   <improvedbots.autobuild.editor.loadpreset>Charger</improvedbots.autobuild.editor.loadpreset>
   <improvedbots.autobuild.editor.newpresetname>Nouveau préréglage</improvedbots.autobuild.editor.newpresetname>
@@ -66,34 +66,34 @@
   <improvedbots.autobuild.editor.paused>Statut : En pause</improvedbots.autobuild.editor.paused>
   <improvedbots.autobuild.editor.presets>Préréglages :</improvedbots.autobuild.editor.presets>
   <improvedbots.autobuild.editor.savepreset>Enregistrer...</improvedbots.autobuild.editor.savepreset>
-  <improvedbots.autobuild.editor.savepreset.title>Enregistrer le préréglage</improvedbots.autobuild.editor.savepreset.title>
+  <improvedbots.autobuild.editor.savepreset.title>Enregistrer le préréglage d'auto-fabrication</improvedbots.autobuild.editor.savepreset.title>
   <improvedbots.autobuild.editor.search>Rechercher...</improvedbots.autobuild.editor.search>
-  <improvedbots.autobuild.editor.threshold>Seuil d'amélioration qualité :</improvedbots.autobuild.editor.threshold>
-  <improvedbots.autobuild.editor.threshold.tooltip>Probabilité minimale (%) que le meilleur bot dépasse strictement la qualité d'un objet stocké.</improvedbots.autobuild.editor.threshold.tooltip>
+  <improvedbots.autobuild.editor.threshold>Seuil d'amélioration de qualité :</improvedbots.autobuild.editor.threshold>
+  <improvedbots.autobuild.editor.threshold.tooltip>Probabilité minimale (%) que le meilleur bot fabrique un objet de qualité strictement supérieure à celle d'un objet en stock avant de tenter une amélioration.</improvedbots.autobuild.editor.threshold.tooltip>
   <improvedbots.autobuild.editor.title>Auto-fabrication</improvedbots.autobuild.editor.title>
   <improvedbots.autobuild.editor.unlimited>∞</improvedbots.autobuild.editor.unlimited>
-  <improvedbots.autobuild.picker.decononly>[Déconstruction seule]</improvedbots.autobuild.picker.decononly>
+  <improvedbots.autobuild.picker.decononly>[Désassemblage seul]</improvedbots.autobuild.picker.decononly>
   <improvedbots.autobuild.quality.excellent>Excellent</improvedbots.autobuild.quality.excellent>
   <improvedbots.autobuild.quality.good>Bon</improvedbots.autobuild.quality.good>
-  <improvedbots.autobuild.quality.masterwork>Chef-d'œuvre</improvedbots.autobuild.quality.masterwork>
+  <improvedbots.autobuild.quality.masterwork>Ultime</improvedbots.autobuild.quality.masterwork>
   <improvedbots.autobuild.quality.normal>Normal</improvedbots.autobuild.quality.normal>
   <improvedbots.autobuild.status.building>Fabrication ([bot])</improvedbots.autobuild.status.building>
-  <improvedbots.autobuild.status.deconstructing>Déconstruction ([bot])</improvedbots.autobuild.status.deconstructing>
+  <improvedbots.autobuild.status.deconstructing>Désassemblage ([bot])</improvedbots.autobuild.status.deconstructing>
   <improvedbots.autobuild.status.enemiesaboard>Ennemis à bord</improvedbots.autobuild.status.enemiesaboard>
   <improvedbots.autobuild.status.missing>Manque : [items]</improvedbots.autobuild.status.missing>
-  <improvedbots.autobuild.status.nodeconstructor>Aucun déconstructeur</improvedbots.autobuild.status.nodeconstructor>
+  <improvedbots.autobuild.status.nodeconstructor>Aucun désassembleur</improvedbots.autobuild.status.nodeconstructor>
   <improvedbots.autobuild.status.nofabricator>Aucun fabricateur</improvedbots.autobuild.status.nofabricator>
   <improvedbots.autobuild.status.paused>En pause</improvedbots.autobuild.status.paused>
   <improvedbots.autobuild.status.recipelocked>Recette verrouillée</improvedbots.autobuild.status.recipelocked>
-  <improvedbots.autobuild.status.retrycooldown>Recharge ([seconds]s)</improvedbots.autobuild.status.retrycooldown>
+  <improvedbots.autobuild.status.retrycooldown>Attente ([seconds] s)</improvedbots.autobuild.status.retrycooldown>
   <improvedbots.autobuild.status.stocked>En stock</improvedbots.autobuild.status.stocked>
   <improvedbots.autobuild.status.waitingforbot>Attente : [bot]</improvedbots.autobuild.status.waitingforbot>
   <improvedbots.autobuild.tooltip.batchwarning>La recette produit [batch] par lot ; Max est proche de Min.</improvedbots.autobuild.tooltip.batchwarning>
-  <improvedbots.autobuild.tooltip.bestdecon>Meilleur déconstructeur : [bot]</improvedbots.autobuild.tooltip.bestdecon>
+  <improvedbots.autobuild.tooltip.bestdecon>Meilleur désassembleur : [bot]</improvedbots.autobuild.tooltip.bestdecon>
   <improvedbots.autobuild.tooltip.includeequipped>Compter les objets portés par l'équipage vivant pour le Min.</improvedbots.autobuild.tooltip.includeequipped>
-  <improvedbots.autobuild.tooltip.nodeconstruct>Cet objet ne peut pas être déconstruit.</improvedbots.autobuild.tooltip.nodeconstruct>
-  <improvedbots.autobuild.tooltip.noquality>Le remplacement de qualité requiert un objet fabricable et déconstructible avec qualité.</improvedbots.autobuild.tooltip.noquality>
-  <improvedbots.autobuild.tooltip.notcraftable>Cet objet ne peut pas être fabriqué (déconstruction seule).</improvedbots.autobuild.tooltip.notcraftable>
+  <improvedbots.autobuild.tooltip.nodeconstruct>Cet objet ne peut pas être désassemblé.</improvedbots.autobuild.tooltip.nodeconstruct>
+  <improvedbots.autobuild.tooltip.noquality>Le remplacement de qualité requiert un objet fabricable et désassemblable avec des niveaux de qualité.</improvedbots.autobuild.tooltip.noquality>
+  <improvedbots.autobuild.tooltip.notcraftable>Cet objet ne peut pas être fabriqué (désassemblage seul).</improvedbots.autobuild.tooltip.notcraftable>
   <improvedbots.autobuild.tooltip.replacequality>Refabriquer les objets de moindre qualité en stock si les chances sont suffisantes.</improvedbots.autobuild.tooltip.replacequality>
   <improvedbots.command.autobuild>Auto-fabrication...</improvedbots.command.autobuild>
   <improvedbots.command.autobuild.description>Ouvrir la configuration d'auto-fabrication du sous-marin.</improvedbots.command.autobuild.description>
@@ -104,24 +104,24 @@
   <improvedbots.lootcorpses.settings.range.tooltip>Distance maximale du sous-marin (en mètres) à laquelle les bots nageront pour piller des cadavres.</improvedbots.lootcorpses.settings.range.tooltip>
   <improvedbots.lootcorpses.chat.order>[bot], va piller ces cadavres !</improvedbots.lootcorpses.chat.order>
   <improvedbots.lootcorpses.chat.starting>Je sors piller les cadavres à proximité.</improvedbots.lootcorpses.chat.starting>
-  <improvedbots.lootcorpses.chat.startingscooter>Je sors piller les cadavres à proximité, je prends un scooter.</improvedbots.lootcorpses.chat.startingscooter>
+  <improvedbots.lootcorpses.chat.startingscooter>Je prends un scooter sous-marin et je sors piller les cadavres à proximité.</improvedbots.lootcorpses.chat.startingscooter>
   <improvedbots.lootcorpses.chat.nocorpses>Aucun cadavre à piller dans un rayon de [range] m autour du sous-marin.</improvedbots.lootcorpses.chat.nocorpses>
   <improvedbots.lootcorpses.chat.inventoryfullstart>Mon inventaire est plein, impossible de partir piller.</improvedbots.lootcorpses.chat.inventoryfullstart>
   <improvedbots.lootcorpses.chat.inventoryfull>Inventaire plein, retour au sous-marin.</improvedbots.lootcorpses.chat.inventoryfull>
   <improvedbots.lootcorpses.chat.done>Butin déposé à bord.</improvedbots.lootcorpses.chat.done>
   <improvedbots.lootcorpses.chat.nodivinggear>Impossible de sortir piller sans combinaison de plongée et oxygène.</improvedbots.lootcorpses.chat.nodivinggear>
   <improvedbots.lootcorpses.chat.recalled>Retour au sous-marin.</improvedbots.lootcorpses.chat.recalled>
-  <improvedbots.permission.managebots.required>Nécessite la permission "Gérer les talents des bots".</improvedbots.permission.managebots.required>
+  <improvedbots.permission.managebots.required>Nécessite la permission « Gérer les talents ».</improvedbots.permission.managebots.required>
   <improvedbots.lootcorpses.settings.usescooter>Prendre un scooter sous-marin</improvedbots.lootcorpses.settings.usescooter>
   <improvedbots.lootcorpses.settings.usescooter.tooltip>Si activé, les bots prendront un scooter sous-marin chargé disponible avant de sortir piller les cadavres (s'ils n'en portent pas déjà un) et le remettront à son emplacement d'origine une fois terminé.</improvedbots.lootcorpses.settings.usescooter.tooltip>
   <improvedbots.scooter.settings.restrictnearsub>Restreindre les scooters des bots près du sous-marin</improvedbots.scooter.settings.restrictnearsub>
   <improvedbots.scooter.settings.restrictnearsub.tooltip>Empêche les bots d'utiliser un scooter sous-marin à l'intérieur de la distance configurée du sous-marin afin qu'ils ne se bloquent pas contre la coque.</improvedbots.scooter.settings.restrictnearsub.tooltip>
   <improvedbots.scooter.settings.mindistance>Distance min. du scooter des bots</improvedbots.scooter.settings.mindistance>
   <improvedbots.scooter.settings.mindistance.tooltip>Distance minimale du sous-marin (en mètres) avant que les bots soient autorisés à utiliser un scooter sous-marin.</improvedbots.scooter.settings.mindistance.tooltip>
-  <improvedbots.autodeconstruct.settings.emptyammoboxes>Déconstruire les caisses de munitions vides</improvedbots.autodeconstruct.settings.emptyammoboxes>
-  <improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>Une fois activé, les caisses de munitions de tourelle vides sont automatiquement marquées pour déconstruction afin que les bots ayant l'ordre de nettoyage/déconstruction les déconstruisent.</improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>
-  <improvedbots.autodeconstruct.settings.deliverycrates>Déconstruire les caisses de livraison vides</improvedbots.autodeconstruct.settings.deliverycrates>
-  <improvedbots.autodeconstruct.settings.deliverycrates.tooltip>Une fois activé, les caisses de livraison du magasin (même si elles contiennent encore des objets) et les caisses de livraison vides sont automatiquement marquées pour déconstruction afin que les bots ayant l'ordre de nettoyage/déconstruction les déconstruisent.</improvedbots.autodeconstruct.settings.deliverycrates.tooltip>
+  <improvedbots.autodeconstruct.settings.emptyammoboxes>Désassembler automatiquement les caisses de munitions vides</improvedbots.autodeconstruct.settings.emptyammoboxes>
+  <improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>Une fois activé, les caisses de munitions de tourelle vides sont automatiquement marquées pour désassemblage afin que les bots ayant l'ordre « Désassembler objets » les désassemblent.</improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>
+  <improvedbots.autodeconstruct.settings.deliverycrates>Désassembler automatiquement les caisses de livraison</improvedbots.autodeconstruct.settings.deliverycrates>
+  <improvedbots.autodeconstruct.settings.deliverycrates.tooltip>Une fois activé, les caisses de livraison du magasin (même si elles contiennent encore des objets) et les caisses de livraison vides sont automatiquement marquées pour désassemblage afin que les bots ayant l'ordre « Désassembler objets » les désassemblent.</improvedbots.autodeconstruct.settings.deliverycrates.tooltip>
   <improvedbots.command.loot>Piller</improvedbots.command.loot>
   <improvedbots.command.loot.description>Affecter ce bot au pillage pour récupérer les objets marqués dans un rayon de [range] m autour du sous-marin.</improvedbots.command.loot.description>
   <improvedbots.command.loot.active.description>Affecté au pillage. Cliquez pour retirer (déposera d'abord le butin transporté).</improvedbots.command.loot.active.description>
@@ -138,10 +138,10 @@
   <improvedbots.loot.chat.nothingleft>Plus rien à piller.</improvedbots.loot.chat.nothingleft>
   <improvedbots.loot.chat.nodivinggear>Impossible de sortir piller sans combinaison de plongée et oxygène.</improvedbots.loot.chat.nodivinggear>
   <improvedbots.settings.header.loot>Pillage</improvedbots.settings.header.loot>
-  <improvedbots.settings.header.lootcorpses>Pillage des Cadavres</improvedbots.settings.header.lootcorpses>
-  <improvedbots.settings.header.divingscooter>Sécurité des Scooters Sous-marins</improvedbots.settings.header.divingscooter>
-  <improvedbots.autobuild.settings.bestbotgrace>Période d'inéligibilité du meilleur bot (Auto-Build)</improvedbots.autobuild.settings.bestbotgrace>
-  <improvedbots.autobuild.settings.bestbotgrace.tooltip>Quand le meilleur bot de fabrication devient temporairement inéligible (étourdi, hors du sous-marin, etc.), attendre ces secondes avant d'assigner un bot plus faible. 0 = bascule immédiate.</improvedbots.autobuild.settings.bestbotgrace.tooltip>
-  <improvedbots.settings.header.autobuild>Construction auto</improvedbots.settings.header.autobuild>
-  <improvedbots.settings.header.autodeconstruct>Déconstruction Automatique</improvedbots.settings.header.autodeconstruct>
+  <improvedbots.settings.header.lootcorpses>Pillage des cadavres</improvedbots.settings.header.lootcorpses>
+  <improvedbots.settings.header.divingscooter>Sécurité des scooters sous-marins</improvedbots.settings.header.divingscooter>
+  <improvedbots.autobuild.settings.bestbotgrace>Délai de grâce en cas d'indisponibilité du meilleur bot (Auto-fabrication)</improvedbots.autobuild.settings.bestbotgrace>
+  <improvedbots.autobuild.settings.bestbotgrace.tooltip>Quand le meilleur bot de fabrication devient temporairement indisponible (étourdi, hors du sous-marin, etc.), attendre ce nombre de secondes avant d'assigner un bot moins qualifié. Mettre à 0 pour basculer immédiatement.</improvedbots.autobuild.settings.bestbotgrace.tooltip>
+  <improvedbots.settings.header.autobuild>Auto-fabrication</improvedbots.settings.header.autobuild>
+  <improvedbots.settings.header.autodeconstruct>Désassemblage automatique</improvedbots.settings.header.autodeconstruct>
 </infotexts>

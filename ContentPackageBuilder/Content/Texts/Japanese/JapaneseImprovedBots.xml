@@ -25,7 +25,7 @@
   <improvedbots.loadout.editor.name>名前</improvedbots.loadout.editor.name>
   <improvedbots.loadout.editor.wearableslots>装備スロット</improvedbots.loadout.editor.wearableslots>
   <improvedbots.loadout.editor.generalitems>一般アイテム</improvedbots.loadout.editor.generalitems>
-  <improvedbots.loadout.editor.additem>アイテムを追加</improvedbots.loadout.editor.additem>
+  <improvedbots.loadout.editor.additem>アイテムを追加...</improvedbots.loadout.editor.additem>
   <improvedbots.loadout.editor.search>アイテムを検索...</improvedbots.loadout.editor.search>
   <improvedbots.loadout.editor.empty>空</improvedbots.loadout.editor.empty>
   <improvedbots.loadout.editor.clear>クリア</improvedbots.loadout.editor.clear>
@@ -66,23 +66,23 @@
   <improvedbots.autobuild.editor.paused>状態: 一時停止</improvedbots.autobuild.editor.paused>
   <improvedbots.autobuild.editor.presets>プリセット:</improvedbots.autobuild.editor.presets>
   <improvedbots.autobuild.editor.savepreset>別名保存...</improvedbots.autobuild.editor.savepreset>
-  <improvedbots.autobuild.editor.savepreset.title>プリセットを保存</improvedbots.autobuild.editor.savepreset.title>
+  <improvedbots.autobuild.editor.savepreset.title>自動製造プリセットを保存</improvedbots.autobuild.editor.savepreset.title>
   <improvedbots.autobuild.editor.search>アイテム検索...</improvedbots.autobuild.editor.search>
   <improvedbots.autobuild.editor.threshold>品質アップグレード閾値:</improvedbots.autobuild.editor.threshold>
   <improvedbots.autobuild.editor.threshold.tooltip>最良のボットが保管中のアイテムより高い品質を作る最小確率(%)。</improvedbots.autobuild.editor.threshold.tooltip>
-  <improvedbots.autobuild.editor.title>自動クラフト</improvedbots.autobuild.editor.title>
+  <improvedbots.autobuild.editor.title>自動製造</improvedbots.autobuild.editor.title>
   <improvedbots.autobuild.editor.unlimited>∞</improvedbots.autobuild.editor.unlimited>
   <improvedbots.autobuild.picker.decononly>[分解のみ]</improvedbots.autobuild.picker.decononly>
-  <improvedbots.autobuild.quality.excellent>高品質</improvedbots.autobuild.quality.excellent>
+  <improvedbots.autobuild.quality.excellent>逸品</improvedbots.autobuild.quality.excellent>
   <improvedbots.autobuild.quality.good>良質</improvedbots.autobuild.quality.good>
-  <improvedbots.autobuild.quality.masterwork>最高傑作</improvedbots.autobuild.quality.masterwork>
-  <improvedbots.autobuild.quality.normal>通常</improvedbots.autobuild.quality.normal>
+  <improvedbots.autobuild.quality.masterwork>傑作</improvedbots.autobuild.quality.masterwork>
+  <improvedbots.autobuild.quality.normal>普通</improvedbots.autobuild.quality.normal>
   <improvedbots.autobuild.status.building>作成中 ([bot])</improvedbots.autobuild.status.building>
   <improvedbots.autobuild.status.deconstructing>分解中 ([bot])</improvedbots.autobuild.status.deconstructing>
   <improvedbots.autobuild.status.enemiesaboard>艦内に敵</improvedbots.autobuild.status.enemiesaboard>
   <improvedbots.autobuild.status.missing>不足: [items]</improvedbots.autobuild.status.missing>
-  <improvedbots.autobuild.status.nodeconstructor>デコンストラクターなし</improvedbots.autobuild.status.nodeconstructor>
-  <improvedbots.autobuild.status.nofabricator>ファブリケーターなし</improvedbots.autobuild.status.nofabricator>
+  <improvedbots.autobuild.status.nodeconstructor>分解機なし</improvedbots.autobuild.status.nodeconstructor>
+  <improvedbots.autobuild.status.nofabricator>組立機なし</improvedbots.autobuild.status.nofabricator>
   <improvedbots.autobuild.status.paused>一時停止</improvedbots.autobuild.status.paused>
   <improvedbots.autobuild.status.recipelocked>レシピ未解放</improvedbots.autobuild.status.recipelocked>
   <improvedbots.autobuild.status.retrycooldown>再試行待機 ([seconds]秒)</improvedbots.autobuild.status.retrycooldown>
@@ -95,23 +95,23 @@
   <improvedbots.autobuild.tooltip.noquality>品質更新には作成・分解可能かつ品質があるアイテムが必要です。</improvedbots.autobuild.tooltip.noquality>
   <improvedbots.autobuild.tooltip.notcraftable>このアイテムは作成できません(分解のみ)。</improvedbots.autobuild.tooltip.notcraftable>
   <improvedbots.autobuild.tooltip.replacequality>確率が十分な場合、保管中の低品質アイテムを作り直します。</improvedbots.autobuild.tooltip.replacequality>
-  <improvedbots.command.autobuild>自動クラフト...</improvedbots.command.autobuild>
-  <improvedbots.command.autobuild.description>潜水艦全体の自動クラフト在庫設定を開きます。</improvedbots.command.autobuild.description>
+  <improvedbots.command.autobuild>自動製造...</improvedbots.command.autobuild>
+  <improvedbots.command.autobuild.description>潜水艦全体の自動製造在庫設定を開きます。</improvedbots.command.autobuild.description>
   <improvedbots.command.lootcorpses>死体を漁る</improvedbots.command.lootcorpses>
   <improvedbots.command.lootcorpses.description>潜水艦から[range] m以内の船外の死体からアイテムを回収させます。</improvedbots.command.lootcorpses.description>
-  <improvedbots.command.lootcorpses.active.description>現在、死体を回収中です。クリックすると潜水艦へ呼び戻します。</improvedbots.command.lootcorpses.active.description>
-  <improvedbots.lootcorpses.settings.range>死体回収の範囲</improvedbots.lootcorpses.settings.range>
-  <improvedbots.lootcorpses.settings.range.tooltip>ボットが死体を回収するために潜水艦から泳いで行ける最大距離（メートル）。</improvedbots.lootcorpses.settings.range.tooltip>
-  <improvedbots.lootcorpses.chat.order>[bot]、あそこの死体を回収してこい！</improvedbots.lootcorpses.chat.order>
-  <improvedbots.lootcorpses.chat.starting>近くの死体を回収しに船外へ出ます。</improvedbots.lootcorpses.chat.starting>
-  <improvedbots.lootcorpses.chat.startingscooter>近くの死体を回収しに船外へ出ます、スクーターを持っていきます。</improvedbots.lootcorpses.chat.startingscooter>
-  <improvedbots.lootcorpses.chat.nocorpses>潜水艦から[range] m以内に回収できる死体がありません。</improvedbots.lootcorpses.chat.nocorpses>
+  <improvedbots.command.lootcorpses.active.description>現在、死体から回収中です。クリックすると潜水艦へ呼び戻します。</improvedbots.command.lootcorpses.active.description>
+  <improvedbots.lootcorpses.settings.range>死体漁りの範囲</improvedbots.lootcorpses.settings.range>
+  <improvedbots.lootcorpses.settings.range.tooltip>ボットが死体を漁るために潜水艦から泳いで行ける最大距離（メートル）。</improvedbots.lootcorpses.settings.range.tooltip>
+  <improvedbots.lootcorpses.chat.order>[bot]、あそこの死体を漁ってこい！</improvedbots.lootcorpses.chat.order>
+  <improvedbots.lootcorpses.chat.starting>近くの死体を漁りに船外へ出ます。</improvedbots.lootcorpses.chat.starting>
+  <improvedbots.lootcorpses.chat.startingscooter>水中スクーターを持って、近くの死体を漁りに船外へ出ます。</improvedbots.lootcorpses.chat.startingscooter>
+  <improvedbots.lootcorpses.chat.nocorpses>潜水艦から[range] m以内に漁れる死体がありません。</improvedbots.lootcorpses.chat.nocorpses>
   <improvedbots.lootcorpses.chat.inventoryfullstart>インベントリがいっぱいで回収に行けません。</improvedbots.lootcorpses.chat.inventoryfullstart>
   <improvedbots.lootcorpses.chat.inventoryfull>インベントリがいっぱいです。潜水艦に戻ります。</improvedbots.lootcorpses.chat.inventoryfull>
   <improvedbots.lootcorpses.chat.done>船外から回収した戦利品を置きました。</improvedbots.lootcorpses.chat.done>
   <improvedbots.lootcorpses.chat.nodivinggear>潜水服と酸素がないため、船外へ回収に出られません。</improvedbots.lootcorpses.chat.nodivinggear>
   <improvedbots.lootcorpses.chat.recalled>潜水艦に戻ります。</improvedbots.lootcorpses.chat.recalled>
-  <improvedbots.permission.managebots.required>「ボットのタレント管理」権限が必要です。</improvedbots.permission.managebots.required>
+  <improvedbots.permission.managebots.required>「才能管理」権限が必要です。</improvedbots.permission.managebots.required>
   <improvedbots.lootcorpses.settings.usescooter>水中スクーターを持参</improvedbots.lootcorpses.settings.usescooter>
   <improvedbots.lootcorpses.settings.usescooter.tooltip>有効にすると、ボットは死体を漁りに外へ泳ぐ前に充電済みの水中スクーター（まだ持っていない場合）を取り、完了後に元の場所へ戻します。</improvedbots.lootcorpses.settings.usescooter.tooltip>
   <improvedbots.scooter.settings.restrictnearsub>潜水艦付近でのボットのスクーター制限</improvedbots.scooter.settings.restrictnearsub>
@@ -119,11 +119,11 @@
   <improvedbots.scooter.settings.mindistance>ボットのスクーター最小距離</improvedbots.scooter.settings.mindistance>
   <improvedbots.scooter.settings.mindistance.tooltip>ボットが水中スクーターの使用を許可されるまでの潜水艦からの最小距離（メートル単位）。</improvedbots.scooter.settings.mindistance.tooltip>
   <improvedbots.autodeconstruct.settings.emptyammoboxes>空の弾薬箱を自動分解</improvedbots.autodeconstruct.settings.emptyammoboxes>
-  <improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>有効にすると、空のタレット弾薬箱が自動的に分解対象としてマークされ、片付け／分解指示を持つボットが分解するようになります。</improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>
-  <improvedbots.autodeconstruct.settings.deliverycrates>空の配送クレートを自動分解</improvedbots.autodeconstruct.settings.deliverycrates>
-  <improvedbots.autodeconstruct.settings.deliverycrates.tooltip>有効にすると、ショップの配送クレート（中身が残っている場合でも）および空の配送クレートが自動的に分解対象としてマークされ、片付け／分解指示を持つボットが分解するようになります。</improvedbots.autodeconstruct.settings.deliverycrates.tooltip>
+  <improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>有効にすると、空のタレット弾薬箱が自動的に分解対象としてマークされ、「アイテム分解」指示を持つボットが分解するようになります。</improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>
+  <improvedbots.autodeconstruct.settings.deliverycrates>配送クレートを自動分解</improvedbots.autodeconstruct.settings.deliverycrates>
+  <improvedbots.autodeconstruct.settings.deliverycrates.tooltip>有効にすると、ショップの配送クレート（中身が残っている場合でも）および空の配送クレートが自動的に分解対象としてマークされ、「アイテム分解」指示を持つボットが分解するようになります。</improvedbots.autodeconstruct.settings.deliverycrates.tooltip>
   <improvedbots.command.loot>回収</improvedbots.command.loot>
-  <improvedbots.command.loot.description>このボットを回収担当に割り当て、潜水艦から [range] m 以内のマークされたアイテムやコンテナを回収させます。</improvedbots.command.loot.description>
+  <improvedbots.command.loot.description>このボットを回収担当に割り当て、潜水艦から [range] m 以内のマークされたアイテムを回収させます。</improvedbots.command.loot.description>
   <improvedbots.command.loot.active.description>回収担当に割り当て済み。クリックで解除（所持中の回収品を先に降ろします）。</improvedbots.command.loot.active.description>
   <improvedbots.loot.context.tag>これを回収</improvedbots.loot.context.tag>
   <improvedbots.loot.context.tag.description>このアイテムを回収担当が潜水艦へ持ち帰る対象としてマークします。</improvedbots.loot.context.tag.description>
@@ -138,10 +138,10 @@
   <improvedbots.loot.chat.nothingleft>もう回収するものがありません。</improvedbots.loot.chat.nothingleft>
   <improvedbots.loot.chat.nodivinggear>潜水服と酸素がないため、外に出て回収できません。</improvedbots.loot.chat.nodivinggear>
   <improvedbots.settings.header.loot>回収</improvedbots.settings.header.loot>
-  <improvedbots.settings.header.lootcorpses>死体の漁り</improvedbots.settings.header.lootcorpses>
-  <improvedbots.settings.header.divingscooter>スクーター安全制限</improvedbots.settings.header.divingscooter>
+  <improvedbots.settings.header.lootcorpses>死体漁り</improvedbots.settings.header.lootcorpses>
+  <improvedbots.settings.header.divingscooter>水中スクーターの安全制限</improvedbots.settings.header.divingscooter>
   <improvedbots.autobuild.settings.bestbotgrace>自動製造・最適ボット一時除外の待機期間</improvedbots.autobuild.settings.bestbotgrace>
-  <improvedbots.autobuild.settings.bestbotgrace.tooltip>最適な製造ボットが一時的に対象外になった場合（気絶・潜水艦外など）、弱いボットに切り替える前に待つ秒数。0で即フォールバック。</improvedbots.autobuild.settings.bestbotgrace.tooltip>
+  <improvedbots.autobuild.settings.bestbotgrace.tooltip>最適な製造ボットが一時的に利用できない場合（気絶・潜水艦外など）、別のボットに割り当てる前に待機する秒数。0に設定すると即座に切り替えます。</improvedbots.autobuild.settings.bestbotgrace.tooltip>
   <improvedbots.settings.header.autobuild>自動製造</improvedbots.settings.header.autobuild>
   <improvedbots.settings.header.autodeconstruct>自動分解</improvedbots.settings.header.autodeconstruct>
 </infotexts>

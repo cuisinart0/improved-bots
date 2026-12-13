@@ -25,7 +25,7 @@
   <improvedbots.loadout.editor.name>名称</improvedbots.loadout.editor.name>
   <improvedbots.loadout.editor.wearableslots>穿戴栏位</improvedbots.loadout.editor.wearableslots>
   <improvedbots.loadout.editor.generalitems>常规物品</improvedbots.loadout.editor.generalitems>
-  <improvedbots.loadout.editor.additem>添加物品</improvedbots.loadout.editor.additem>
+  <improvedbots.loadout.editor.additem>添加物品...</improvedbots.loadout.editor.additem>
   <improvedbots.loadout.editor.search>搜索物品...</improvedbots.loadout.editor.search>
   <improvedbots.loadout.editor.empty>空</improvedbots.loadout.editor.empty>
   <improvedbots.loadout.editor.clear>清除</improvedbots.loadout.editor.clear>
@@ -36,7 +36,7 @@
   <improvedbots.loadout.slot.outer>外层服装</improvedbots.loadout.slot.outer>
   <improvedbots.loadout.slot.inner>内层服装</improvedbots.loadout.slot.inner>
   <improvedbots.loadout.slot.headset>耳机</improvedbots.loadout.slot.headset>
-  <improvedbots.loadout.slot.backpack>背包 / 工具腰带</improvedbots.loadout.slot.backpack>
+  <improvedbots.loadout.slot.backpack>背包 / 工具带</improvedbots.loadout.slot.backpack>
   <improvedbots.loadout.chat.missing>找不到：[items]</improvedbots.loadout.chat.missing>
   <improvedbots.loadout.chat.upgrade>正在更换更高品质的[itemname]。</improvedbots.loadout.chat.upgrade>
   <improvedbots.loadout.chat.gearup>正在整装！</improvedbots.loadout.chat.gearup>
@@ -47,7 +47,7 @@
   <improvedbots.autobuild.chat.building>正在制造 [itemname]。</improvedbots.autobuild.chat.building>
   <improvedbots.autobuild.chat.finished>[itemname] 制造完成。</improvedbots.autobuild.chat.finished>
   <improvedbots.autobuild.chat.upgrading>正在制造更高品质的 [itemname]。</improvedbots.autobuild.chat.upgrading>
-  <improvedbots.autobuild.col.bot>最佳AI</improvedbots.autobuild.col.bot>
+  <improvedbots.autobuild.col.bot>最佳机器人</improvedbots.autobuild.col.bot>
   <improvedbots.autobuild.col.counts>库存 / 携带</improvedbots.autobuild.col.counts>
   <improvedbots.autobuild.col.equipped>携带</improvedbots.autobuild.col.equipped>
   <improvedbots.autobuild.col.item>物品</improvedbots.autobuild.col.item>
@@ -58,42 +58,42 @@
   <improvedbots.autobuild.editor.additem>添加物品...</improvedbots.autobuild.editor.additem>
   <improvedbots.autobuild.editor.close>关闭</improvedbots.autobuild.editor.close>
   <improvedbots.autobuild.editor.deletepreset>删除</improvedbots.autobuild.editor.deletepreset>
-  <improvedbots.autobuild.editor.empty>尚未配置物品。点击'添加物品...'开始。</improvedbots.autobuild.editor.empty>
+  <improvedbots.autobuild.editor.empty>尚未配置物品。点击“添加物品...”开始。</improvedbots.autobuild.editor.empty>
   <improvedbots.autobuild.editor.enabled>状态：已启用</improvedbots.autobuild.editor.enabled>
   <improvedbots.autobuild.editor.loadpreset>加载</improvedbots.autobuild.editor.loadpreset>
   <improvedbots.autobuild.editor.newpresetname>新预设</improvedbots.autobuild.editor.newpresetname>
-  <improvedbots.autobuild.editor.nopresets>(无已保存预设)</improvedbots.autobuild.editor.nopresets>
+  <improvedbots.autobuild.editor.nopresets>（无已保存预设）</improvedbots.autobuild.editor.nopresets>
   <improvedbots.autobuild.editor.paused>状态：已暂停</improvedbots.autobuild.editor.paused>
   <improvedbots.autobuild.editor.presets>预设：</improvedbots.autobuild.editor.presets>
   <improvedbots.autobuild.editor.savepreset>另存为...</improvedbots.autobuild.editor.savepreset>
   <improvedbots.autobuild.editor.savepreset.title>保存自动制造预设</improvedbots.autobuild.editor.savepreset.title>
   <improvedbots.autobuild.editor.search>搜索物品...</improvedbots.autobuild.editor.search>
   <improvedbots.autobuild.editor.threshold>品质升级阈值：</improvedbots.autobuild.editor.threshold>
-  <improvedbots.autobuild.editor.threshold.tooltip>最佳制造AI制造出严格高于库存物品品质的最小概率(%)。</improvedbots.autobuild.editor.threshold.tooltip>
+  <improvedbots.autobuild.editor.threshold.tooltip>在尝试升级前，最佳制造机器人制造出严格高于库存物品品质的最小概率（%）。</improvedbots.autobuild.editor.threshold.tooltip>
   <improvedbots.autobuild.editor.title>自动制造</improvedbots.autobuild.editor.title>
   <improvedbots.autobuild.editor.unlimited>∞</improvedbots.autobuild.editor.unlimited>
-  <improvedbots.autobuild.picker.decononly>[仅拆解]</improvedbots.autobuild.picker.decononly>
-  <improvedbots.autobuild.quality.excellent>精良</improvedbots.autobuild.quality.excellent>
-  <improvedbots.autobuild.quality.good>优良</improvedbots.autobuild.quality.good>
+  <improvedbots.autobuild.picker.decononly>[仅分解]</improvedbots.autobuild.picker.decononly>
+  <improvedbots.autobuild.quality.excellent>精品</improvedbots.autobuild.quality.excellent>
+  <improvedbots.autobuild.quality.good>优质</improvedbots.autobuild.quality.good>
   <improvedbots.autobuild.quality.masterwork>大师</improvedbots.autobuild.quality.masterwork>
-  <improvedbots.autobuild.quality.normal>普通</improvedbots.autobuild.quality.normal>
+  <improvedbots.autobuild.quality.normal>一般</improvedbots.autobuild.quality.normal>
   <improvedbots.autobuild.status.building>制造中 ([bot])</improvedbots.autobuild.status.building>
-  <improvedbots.autobuild.status.deconstructing>拆解中 ([bot])</improvedbots.autobuild.status.deconstructing>
+  <improvedbots.autobuild.status.deconstructing>分解中 ([bot])</improvedbots.autobuild.status.deconstructing>
   <improvedbots.autobuild.status.enemiesaboard>船上有敌人</improvedbots.autobuild.status.enemiesaboard>
   <improvedbots.autobuild.status.missing>缺少：[items]</improvedbots.autobuild.status.missing>
-  <improvedbots.autobuild.status.nodeconstructor>无拆解机</improvedbots.autobuild.status.nodeconstructor>
-  <improvedbots.autobuild.status.nofabricator>无制造机</improvedbots.autobuild.status.nofabricator>
+  <improvedbots.autobuild.status.nodeconstructor>无解构仪</improvedbots.autobuild.status.nodeconstructor>
+  <improvedbots.autobuild.status.nofabricator>无加工台</improvedbots.autobuild.status.nofabricator>
   <improvedbots.autobuild.status.paused>已暂停</improvedbots.autobuild.status.paused>
   <improvedbots.autobuild.status.recipelocked>配方未解锁</improvedbots.autobuild.status.recipelocked>
   <improvedbots.autobuild.status.retrycooldown>重试冷却 ([seconds]秒)</improvedbots.autobuild.status.retrycooldown>
   <improvedbots.autobuild.status.stocked>库存充足</improvedbots.autobuild.status.stocked>
   <improvedbots.autobuild.status.waitingforbot>等待 [bot]</improvedbots.autobuild.status.waitingforbot>
   <improvedbots.autobuild.tooltip.batchwarning>每次制造产出 [batch] 个；上限接近下限。</improvedbots.autobuild.tooltip.batchwarning>
-  <improvedbots.autobuild.tooltip.bestdecon>最佳拆解AI：[bot]</improvedbots.autobuild.tooltip.bestdecon>
+  <improvedbots.autobuild.tooltip.bestdecon>最佳分解机器人：[bot]</improvedbots.autobuild.tooltip.bestdecon>
   <improvedbots.autobuild.tooltip.includeequipped>将存活船员携带的物品计入下限。</improvedbots.autobuild.tooltip.includeequipped>
-  <improvedbots.autobuild.tooltip.nodeconstruct>此物品无法拆解。</improvedbots.autobuild.tooltip.nodeconstruct>
-  <improvedbots.autobuild.tooltip.noquality>品质替换需要可制造、可拆解且有品质等级的物品。</improvedbots.autobuild.tooltip.noquality>
-  <improvedbots.autobuild.tooltip.notcraftable>此物品无法制造（仅拆解）。</improvedbots.autobuild.tooltip.notcraftable>
+  <improvedbots.autobuild.tooltip.nodeconstruct>此物品无法分解。</improvedbots.autobuild.tooltip.nodeconstruct>
+  <improvedbots.autobuild.tooltip.noquality>品质替换需要可制造、可分解且有品质等级的物品。</improvedbots.autobuild.tooltip.noquality>
+  <improvedbots.autobuild.tooltip.notcraftable>此物品无法制造（仅分解）。</improvedbots.autobuild.tooltip.notcraftable>
   <improvedbots.autobuild.tooltip.replacequality>当有足够概率制造更高品质时，重造库存中的低品质物品。</improvedbots.autobuild.tooltip.replacequality>
   <improvedbots.command.autobuild>自动制造...</improvedbots.command.autobuild>
   <improvedbots.command.autobuild.description>打开潜艇自动制造库存配置。</improvedbots.command.autobuild.description>
@@ -104,24 +104,24 @@
   <improvedbots.lootcorpses.settings.range.tooltip>机器人出舱搜刮尸体时距离潜艇的最大游动距离（米）。</improvedbots.lootcorpses.settings.range.tooltip>
   <improvedbots.lootcorpses.chat.order>[bot]，去把那些尸体搜刮了！</improvedbots.lootcorpses.chat.order>
   <improvedbots.lootcorpses.chat.starting>正在出舱搜刮附近的尸体。</improvedbots.lootcorpses.chat.starting>
-  <improvedbots.lootcorpses.chat.startingscooter>正在出舱搜刮附近的尸体，顺便拿个水下推进器。</improvedbots.lootcorpses.chat.startingscooter>
+  <improvedbots.lootcorpses.chat.startingscooter>拿上水下推进器，出舱搜刮附近的尸体。</improvedbots.lootcorpses.chat.startingscooter>
   <improvedbots.lootcorpses.chat.nocorpses>潜艇周围 [range] 米内没有可搜刮的尸体。</improvedbots.lootcorpses.chat.nocorpses>
   <improvedbots.lootcorpses.chat.inventoryfullstart>我的背包已满，无法出舱搜刮。</improvedbots.lootcorpses.chat.inventoryfullstart>
   <improvedbots.lootcorpses.chat.inventoryfull>背包已满，正在返回潜艇。</improvedbots.lootcorpses.chat.inventoryfull>
   <improvedbots.lootcorpses.chat.done>已将舱外搜刮的战利品丢在地上。</improvedbots.lootcorpses.chat.done>
   <improvedbots.lootcorpses.chat.nodivinggear>没有潜水服和氧气，无法出舱搜刮。</improvedbots.lootcorpses.chat.nodivinggear>
   <improvedbots.lootcorpses.chat.recalled>正在返回潜艇。</improvedbots.lootcorpses.chat.recalled>
-  <improvedbots.permission.managebots.required>需要“管理机器人天赋”权限。</improvedbots.permission.managebots.required>
+  <improvedbots.permission.managebots.required>需要“管理天赋”权限。</improvedbots.permission.managebots.required>
   <improvedbots.lootcorpses.settings.usescooter>携带水下推进器</improvedbots.lootcorpses.settings.usescooter>
   <improvedbots.lootcorpses.settings.usescooter.tooltip>启用后，机器人在游出潜艇搜刮尸体前会先拿取一个可用的有电水下推进器（若身上尚无推进器），并在完成后将其放回原处。</improvedbots.lootcorpses.settings.usescooter.tooltip>
   <improvedbots.scooter.settings.restrictnearsub>限制机器人在潜艇附近使用推进器</improvedbots.scooter.settings.restrictnearsub>
   <improvedbots.scooter.settings.restrictnearsub.tooltip>防止机器人在距离潜艇设定范围内使用水下推进器，以免卡在船体上。</improvedbots.scooter.settings.restrictnearsub.tooltip>
   <improvedbots.scooter.settings.mindistance>机器人推进器最小距离</improvedbots.scooter.settings.mindistance>
   <improvedbots.scooter.settings.mindistance.tooltip>允许机器人使用水下推进器前距离潜艇的最小距离（米）。</improvedbots.scooter.settings.mindistance.tooltip>
-  <improvedbots.autodeconstruct.settings.emptyammoboxes>自动拆解空弹药箱</improvedbots.autodeconstruct.settings.emptyammoboxes>
-  <improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>启用后，空的炮塔弹药箱会自动标记为拆解，以便拥有清理/拆解指令的AI船员前去拆解。</improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>
-  <improvedbots.autodeconstruct.settings.deliverycrates>自动拆解空送货箱</improvedbots.autodeconstruct.settings.deliverycrates>
-  <improvedbots.autodeconstruct.settings.deliverycrates.tooltip>启用后，商店送货箱（即使里面仍有物品）以及空的送货箱会自动标记为拆解，以便拥有清理/拆解指令的AI船员前去拆解。</improvedbots.autodeconstruct.settings.deliverycrates.tooltip>
+  <improvedbots.autodeconstruct.settings.emptyammoboxes>自动分解空弹药箱</improvedbots.autodeconstruct.settings.emptyammoboxes>
+  <improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>启用后，空的炮塔弹药箱会自动标记为待分解，以便拥有“分解物品”指令的机器人前去分解。</improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>
+  <improvedbots.autodeconstruct.settings.deliverycrates>自动分解送货箱</improvedbots.autodeconstruct.settings.deliverycrates>
+  <improvedbots.autodeconstruct.settings.deliverycrates.tooltip>启用后，商店送货箱（即使里面仍有物品）以及空的送货箱会自动标记为待分解，以便拥有“分解物品”指令的机器人前去分解。</improvedbots.autodeconstruct.settings.deliverycrates.tooltip>
   <improvedbots.command.loot>搜刮</improvedbots.command.loot>
   <improvedbots.command.loot.description>指派此机器人作为搜刮员，收集潜艇周围 [range] 米内已标记的物品。</improvedbots.command.loot.description>
   <improvedbots.command.loot.active.description>已指派为搜刮员。点击取消指派（会先放下身上携带的战利品）。</improvedbots.command.loot.active.description>
@@ -139,9 +139,9 @@
   <improvedbots.loot.chat.nodivinggear>没有潜水服和氧气，无法出舱搜刮。</improvedbots.loot.chat.nodivinggear>
   <improvedbots.settings.header.loot>搜刮</improvedbots.settings.header.loot>
   <improvedbots.settings.header.lootcorpses>搜刮尸体</improvedbots.settings.header.lootcorpses>
-  <improvedbots.settings.header.divingscooter>推进器安全</improvedbots.settings.header.divingscooter>
-  <improvedbots.autobuild.settings.bestbotgrace>自动制造最佳机器人暂时不合格宽限期</improvedbots.autobuild.settings.bestbotgrace>
-  <improvedbots.autobuild.settings.bestbotgrace.tooltip>当最佳制造机器人暂时不合格（眩晕、离开潜艇等）时，在改派较弱机器人前等待的秒数。0 表示立即改派。</improvedbots.autobuild.settings.bestbotgrace.tooltip>
+  <improvedbots.settings.header.divingscooter>水下推进器安全</improvedbots.settings.header.divingscooter>
+  <improvedbots.autobuild.settings.bestbotgrace>自动制造最佳机器人暂不可用宽限期</improvedbots.autobuild.settings.bestbotgrace>
+  <improvedbots.autobuild.settings.bestbotgrace.tooltip>当最佳制造机器人暂时不可用（眩晕、离开潜艇等）时，在改派其他机器人前等待的秒数。设为 0 则立即改派。</improvedbots.autobuild.settings.bestbotgrace.tooltip>
   <improvedbots.settings.header.autobuild>自动制造</improvedbots.settings.header.autobuild>
-  <improvedbots.settings.header.autodeconstruct>自动拆解</improvedbots.settings.header.autodeconstruct>
+  <improvedbots.settings.header.autodeconstruct>自动分解</improvedbots.settings.header.autodeconstruct>
 </infotexts>

@@ -207,7 +207,7 @@ public static class LootCorpsesCoordinator
             if (!anyPartialMatch)
             {
                 bot.Speak(
-                    Localization.Get("improvedbots.lootcorpses.chat.inventoryfullstart", "My inventory is full, can't go loot."),
+                    Localization.Get("improvedbots.lootcorpses.chat.inventoryfullstart", "My inventory is full—can't go loot."),
                     identifier: "improvedbots.lootcorpses.inventoryfullstart".ToIdentifier(),
                     minDurationBetweenSimilar: 5f);
                 return;
@@ -216,7 +216,7 @@ public static class LootCorpsesCoordinator
 
         bool grabbingScooter = LootCorpsesHelpers.FindScooterToGrab(bot, homeSub, allowedSubs, bounds, now) != null;
         string startMessage = grabbingScooter
-            ? Localization.Get("improvedbots.lootcorpses.chat.startingscooter", "Heading out to loot nearby corpses, grabbing a scooter.")
+            ? Localization.Get("improvedbots.lootcorpses.chat.startingscooter", "Grabbing a scooter and heading out to loot nearby corpses.")
             : Localization.Get("improvedbots.lootcorpses.chat.starting", "Heading out to loot nearby corpses.");
         bot.Speak(
             startMessage,

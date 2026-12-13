@@ -4,7 +4,7 @@
   <improvedbots.loaded>Improved Bots inicializado.</improvedbots.loaded>
   <improvedbots.commandmenu.title>Comandos Estendidos</improvedbots.commandmenu.title>
   <improvedbots.commandmenu.description>Comandos adicionais do Improved Bots para este bot.</improvedbots.commandmenu.description>
-  <improvedbots.command.sayhello>Dizer Olá</improvedbots.command.sayhello>
+  <improvedbots.command.sayhello>Dizer olá</improvedbots.command.sayhello>
   <improvedbots.command.sayhello.description>Pedir a este bot para dizer olá.</improvedbots.command.sayhello.description>
   <improvedbots.command.sayhello.message>Olá!</improvedbots.command.sayhello.message>
   <improvedbots.command.loadouts>Equipamentos</improvedbots.command.loadouts>
@@ -23,9 +23,9 @@
   <improvedbots.loadout.editor.resetconfirm.title>Redefinir Equipamentos?</improvedbots.loadout.editor.resetconfirm.title>
   <improvedbots.loadout.editor.resetconfirm.body>Restaurar os cinco conjuntos padrão? Os conjuntos personalizados serão substituídos.</improvedbots.loadout.editor.resetconfirm.body>
   <improvedbots.loadout.editor.name>Nome</improvedbots.loadout.editor.name>
-  <improvedbots.loadout.editor.wearableslots>Espaços Vestíveis</improvedbots.loadout.editor.wearableslots>
+  <improvedbots.loadout.editor.wearableslots>Espaços de Vestuário</improvedbots.loadout.editor.wearableslots>
   <improvedbots.loadout.editor.generalitems>Itens Gerais</improvedbots.loadout.editor.generalitems>
-  <improvedbots.loadout.editor.additem>Adicionar item</improvedbots.loadout.editor.additem>
+  <improvedbots.loadout.editor.additem>Adicionar item...</improvedbots.loadout.editor.additem>
   <improvedbots.loadout.editor.search>Pesquisar itens...</improvedbots.loadout.editor.search>
   <improvedbots.loadout.editor.empty>Vazio</improvedbots.loadout.editor.empty>
   <improvedbots.loadout.editor.clear>Limpar</improvedbots.loadout.editor.clear>
@@ -35,8 +35,8 @@
   <improvedbots.loadout.slot.headgear>Capacete / Chapéu</improvedbots.loadout.slot.headgear>
   <improvedbots.loadout.slot.outer>Roupa externa</improvedbots.loadout.slot.outer>
   <improvedbots.loadout.slot.inner>Roupa interna</improvedbots.loadout.slot.inner>
-  <improvedbots.loadout.slot.headset>Fones de ouvido</improvedbots.loadout.slot.headset>
-  <improvedbots.loadout.slot.backpack>Mochila / Cinto</improvedbots.loadout.slot.backpack>
+  <improvedbots.loadout.slot.headset>Headset</improvedbots.loadout.slot.headset>
+  <improvedbots.loadout.slot.backpack>Mochila / Cinto de Ferramentas</improvedbots.loadout.slot.backpack>
   <improvedbots.loadout.chat.missing>Não encontrei: [items]</improvedbots.loadout.chat.missing>
   <improvedbots.loadout.chat.upgrade>Trocando por um(a) [itemname] melhor.</improvedbots.loadout.chat.upgrade>
   <improvedbots.loadout.chat.gearup>Me equipando!</improvedbots.loadout.chat.gearup>
@@ -58,7 +58,7 @@
   <improvedbots.autobuild.editor.additem>Adicionar item...</improvedbots.autobuild.editor.additem>
   <improvedbots.autobuild.editor.close>Fechar</improvedbots.autobuild.editor.close>
   <improvedbots.autobuild.editor.deletepreset>Excluir</improvedbots.autobuild.editor.deletepreset>
-  <improvedbots.autobuild.editor.empty>Nenhum item configurado. Clique em 'Adicionar item...' para começar.</improvedbots.autobuild.editor.empty>
+  <improvedbots.autobuild.editor.empty>Nenhum item configurado. Clique em "Adicionar item..." para começar.</improvedbots.autobuild.editor.empty>
   <improvedbots.autobuild.editor.enabled>Status: Ativado</improvedbots.autobuild.editor.enabled>
   <improvedbots.autobuild.editor.loadpreset>Carregar</improvedbots.autobuild.editor.loadpreset>
   <improvedbots.autobuild.editor.newpresetname>Nova predefinição</improvedbots.autobuild.editor.newpresetname>
@@ -85,7 +85,7 @@
   <improvedbots.autobuild.status.nofabricator>Sem fabricador</improvedbots.autobuild.status.nofabricator>
   <improvedbots.autobuild.status.paused>Pausado</improvedbots.autobuild.status.paused>
   <improvedbots.autobuild.status.recipelocked>Receita bloqueada</improvedbots.autobuild.status.recipelocked>
-  <improvedbots.autobuild.status.retrycooldown>Espera ([seconds]s)</improvedbots.autobuild.status.retrycooldown>
+  <improvedbots.autobuild.status.retrycooldown>Espera ([seconds] s)</improvedbots.autobuild.status.retrycooldown>
   <improvedbots.autobuild.status.stocked>Em estoque</improvedbots.autobuild.status.stocked>
   <improvedbots.autobuild.status.waitingforbot>Aguardando [bot]</improvedbots.autobuild.status.waitingforbot>
   <improvedbots.autobuild.tooltip.batchwarning>A receita cria [batch] por lote; Máx está próximo de Mín.</improvedbots.autobuild.tooltip.batchwarning>
@@ -104,24 +104,24 @@
   <improvedbots.lootcorpses.settings.range.tooltip>Distância máxima do submarino (em metros) que os bots nadarão para saquear corpos.</improvedbots.lootcorpses.settings.range.tooltip>
   <improvedbots.lootcorpses.chat.order>[bot], vá saquear aqueles corpos!</improvedbots.lootcorpses.chat.order>
   <improvedbots.lootcorpses.chat.starting>Saindo para saquear corpos próximos.</improvedbots.lootcorpses.chat.starting>
-  <improvedbots.lootcorpses.chat.startingscooter>Saindo para saquear corpos próximos, pegando um scooter.</improvedbots.lootcorpses.chat.startingscooter>
+  <improvedbots.lootcorpses.chat.startingscooter>Pegando uma scooter subaquática e saindo para saquear corpos próximos.</improvedbots.lootcorpses.chat.startingscooter>
   <improvedbots.lootcorpses.chat.nocorpses>Nenhum corpo para saquear a até [range] m do submarino.</improvedbots.lootcorpses.chat.nocorpses>
   <improvedbots.lootcorpses.chat.inventoryfullstart>Meu inventário está cheio, não posso ir saquear.</improvedbots.lootcorpses.chat.inventoryfullstart>
   <improvedbots.lootcorpses.chat.inventoryfull>Inventário cheio, voltando ao submarino.</improvedbots.lootcorpses.chat.inventoryfull>
   <improvedbots.lootcorpses.chat.done>Larguei o saque de fora.</improvedbots.lootcorpses.chat.done>
   <improvedbots.lootcorpses.chat.nodivinggear>Não posso sair para saquear sem traje de mergulho e oxigênio.</improvedbots.lootcorpses.chat.nodivinggear>
   <improvedbots.lootcorpses.chat.recalled>Voltando ao submarino.</improvedbots.lootcorpses.chat.recalled>
-  <improvedbots.permission.managebots.required>Requer a permissão "Gerenciar talentos de bots".</improvedbots.permission.managebots.required>
-  <improvedbots.lootcorpses.settings.usescooter>Pegar scooter de mergulho</improvedbots.lootcorpses.settings.usescooter>
-  <improvedbots.lootcorpses.settings.usescooter.tooltip>Se ativado, os bots pegarão uma scooter de mergulho carregada disponível antes de nadar para fora para saquear cadáveres (caso ainda não carreguem uma) e a devolverão ao local original ao terminar.</improvedbots.lootcorpses.settings.usescooter.tooltip>
-  <improvedbots.scooter.settings.restrictnearsub>Restringir scooters de bots perto do sub</improvedbots.scooter.settings.restrictnearsub>
-  <improvedbots.scooter.settings.restrictnearsub.tooltip>Impede que os bots usem scooters de mergulho dentro da distância configurada do submarino para evitar que fiquem presos no casco.</improvedbots.scooter.settings.restrictnearsub.tooltip>
-  <improvedbots.scooter.settings.mindistance>Distância mínima do scooter de bot</improvedbots.scooter.settings.mindistance>
-  <improvedbots.scooter.settings.mindistance.tooltip>Distância mínima do submarino (em metros) antes que os bots possam usar scooters de mergulho.</improvedbots.scooter.settings.mindistance.tooltip>
-  <improvedbots.autodeconstruct.settings.emptyammoboxes>Desconstruir caixas de munição vazias</improvedbots.autodeconstruct.settings.emptyammoboxes>
-  <improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>Quando ativado, caixas de munição de torre vazias são marcadas automaticamente para desconstrução para que bots com a ordem de limpeza/desconstrução as desconstruam.</improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>
-  <improvedbots.autodeconstruct.settings.deliverycrates>Desconstruir caixas de entrega vazias</improvedbots.autodeconstruct.settings.deliverycrates>
-  <improvedbots.autodeconstruct.settings.deliverycrates.tooltip>Quando ativado, caixas de entrega da loja (mesmo que ainda contenham itens) e caixas de entrega vazias são marcadas automaticamente para desconstrução para que bots com a ordem de limpeza/desconstrução as desconstruam.</improvedbots.autodeconstruct.settings.deliverycrates.tooltip>
+  <improvedbots.permission.managebots.required>Requer a permissão "Gerenciar talentos".</improvedbots.permission.managebots.required>
+  <improvedbots.lootcorpses.settings.usescooter>Pegar Scooter Subaquática</improvedbots.lootcorpses.settings.usescooter>
+  <improvedbots.lootcorpses.settings.usescooter.tooltip>Se ativado, os bots pegarão uma scooter subaquática carregada disponível antes de nadar para fora para saquear corpos (caso ainda não carreguem uma) e a devolverão ao local original ao terminar.</improvedbots.lootcorpses.settings.usescooter.tooltip>
+  <improvedbots.scooter.settings.restrictnearsub>Restringir Scooters dos Bots Perto do Submarino</improvedbots.scooter.settings.restrictnearsub>
+  <improvedbots.scooter.settings.restrictnearsub.tooltip>Impede que os bots usem scooters subaquáticas dentro da distância configurada do submarino para evitar que fiquem presos no casco.</improvedbots.scooter.settings.restrictnearsub.tooltip>
+  <improvedbots.scooter.settings.mindistance>Distância Mínima da Scooter dos Bots</improvedbots.scooter.settings.mindistance>
+  <improvedbots.scooter.settings.mindistance.tooltip>Distância mínima do submarino (em metros) antes que os bots possam usar scooters subaquáticas.</improvedbots.scooter.settings.mindistance.tooltip>
+  <improvedbots.autodeconstruct.settings.emptyammoboxes>Desconstruir Automaticamente Caixas de Munição Vazias</improvedbots.autodeconstruct.settings.emptyammoboxes>
+  <improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>Quando ativado, caixas de munição de torre vazias são marcadas automaticamente para desconstrução para que bots com a ordem "Desconstruir itens" as desconstruam.</improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>
+  <improvedbots.autodeconstruct.settings.deliverycrates>Desconstruir Automaticamente Caixas de Entrega</improvedbots.autodeconstruct.settings.deliverycrates>
+  <improvedbots.autodeconstruct.settings.deliverycrates.tooltip>Quando ativado, caixas de entrega da loja (mesmo que ainda contenham itens) e caixas de entrega vazias são marcadas automaticamente para desconstrução para que bots com a ordem "Desconstruir itens" as desconstruam.</improvedbots.autodeconstruct.settings.deliverycrates.tooltip>
   <improvedbots.command.loot>Saquear</improvedbots.command.loot>
   <improvedbots.command.loot.description>Designar este bot como saqueador para recolher itens marcados a até [range] m do submarino.</improvedbots.command.loot.description>
   <improvedbots.command.loot.active.description>Designado como saqueador. Clique para remover (entregará qualquer saque carregado primeiro).</improvedbots.command.loot.active.description>
@@ -139,9 +139,9 @@
   <improvedbots.loot.chat.nodivinggear>Não posso sair para saquear sem traje de mergulho e oxigênio.</improvedbots.loot.chat.nodivinggear>
   <improvedbots.settings.header.loot>Saquear</improvedbots.settings.header.loot>
   <improvedbots.settings.header.lootcorpses>Saquear Corpos</improvedbots.settings.header.lootcorpses>
-  <improvedbots.settings.header.divingscooter>Segurança do Scooter de Mergulho</improvedbots.settings.header.divingscooter>
-  <improvedbots.autobuild.settings.bestbotgrace>Período de tolerância de inelegibilidade do melhor bot (Auto-Build)</improvedbots.autobuild.settings.bestbotgrace>
-  <improvedbots.autobuild.settings.bestbotgrace.tooltip>Quando o melhor bot de fabricação fica temporariamente inelegível (atordoado, saiu do sub, etc.), espere estes segundos antes de atribuir a um bot mais fraco. 0 = fallback imediato.</improvedbots.autobuild.settings.bestbotgrace.tooltip>
-  <improvedbots.settings.header.autobuild>Auto-construção</improvedbots.settings.header.autobuild>
+  <improvedbots.settings.header.divingscooter>Segurança da Scooter Subaquática</improvedbots.settings.header.divingscooter>
+  <improvedbots.autobuild.settings.bestbotgrace>Período de Tolerância do Melhor Bot Indisponível (Autoconstrução)</improvedbots.autobuild.settings.bestbotgrace>
+  <improvedbots.autobuild.settings.bestbotgrace.tooltip>Quando o melhor bot construtor fica temporariamente indisponível (atordoado, fora do submarino, etc.), aguarda esse tempo (em segundos) antes de atribuir a tarefa a um bot menos qualificado. Defina como 0 para alternar imediatamente.</improvedbots.autobuild.settings.bestbotgrace.tooltip>
+  <improvedbots.settings.header.autobuild>Autoconstrução</improvedbots.settings.header.autobuild>
   <improvedbots.settings.header.autodeconstruct>Desconstrução Automática</improvedbots.settings.header.autodeconstruct>
 </infotexts>

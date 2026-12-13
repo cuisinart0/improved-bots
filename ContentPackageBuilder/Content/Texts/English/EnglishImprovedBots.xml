@@ -4,7 +4,7 @@
   <improvedbots.loaded>Improved Bots initialized.</improvedbots.loaded>
   <improvedbots.commandmenu.title>Extended Commands</improvedbots.commandmenu.title>
   <improvedbots.commandmenu.description>Additional Improved Bots commands for this bot.</improvedbots.commandmenu.description>
-  <improvedbots.command.sayhello>Say Hello</improvedbots.command.sayhello>
+  <improvedbots.command.sayhello>Say hello</improvedbots.command.sayhello>
   <improvedbots.command.sayhello.description>Ask this bot to say hello.</improvedbots.command.sayhello.description>
   <improvedbots.command.sayhello.message>Hello!</improvedbots.command.sayhello.message>
   <improvedbots.command.loadouts>Loadouts</improvedbots.command.loadouts>
@@ -25,7 +25,7 @@
   <improvedbots.loadout.editor.name>Name</improvedbots.loadout.editor.name>
   <improvedbots.loadout.editor.wearableslots>Wearable Slots</improvedbots.loadout.editor.wearableslots>
   <improvedbots.loadout.editor.generalitems>General Items</improvedbots.loadout.editor.generalitems>
-  <improvedbots.loadout.editor.additem>Add item</improvedbots.loadout.editor.additem>
+  <improvedbots.loadout.editor.additem>Add item...</improvedbots.loadout.editor.additem>
   <improvedbots.loadout.editor.search>Search items...</improvedbots.loadout.editor.search>
   <improvedbots.loadout.editor.empty>Empty</improvedbots.loadout.editor.empty>
   <improvedbots.loadout.editor.clear>Clear</improvedbots.loadout.editor.clear>
@@ -33,8 +33,8 @@
   <improvedbots.loadout.editor.close>Close</improvedbots.loadout.editor.close>
   <improvedbots.loadout.editor.newname>New Loadout</improvedbots.loadout.editor.newname>
   <improvedbots.loadout.slot.headgear>Headgear</improvedbots.loadout.slot.headgear>
-  <improvedbots.loadout.slot.outer>Outer clothing</improvedbots.loadout.slot.outer>
-  <improvedbots.loadout.slot.inner>Inner clothing</improvedbots.loadout.slot.inner>
+  <improvedbots.loadout.slot.outer>Outer Clothing</improvedbots.loadout.slot.outer>
+  <improvedbots.loadout.slot.inner>Inner Clothing</improvedbots.loadout.slot.inner>
   <improvedbots.loadout.slot.headset>Headset</improvedbots.loadout.slot.headset>
   <improvedbots.loadout.slot.backpack>Backpack / Toolbelt</improvedbots.loadout.slot.backpack>
   <improvedbots.loadout.chat.missing>Couldn't find: [items]</improvedbots.loadout.chat.missing>
@@ -66,11 +66,11 @@
   <improvedbots.autobuild.editor.paused>Status: Paused</improvedbots.autobuild.editor.paused>
   <improvedbots.autobuild.editor.presets>Presets:</improvedbots.autobuild.editor.presets>
   <improvedbots.autobuild.editor.savepreset>Save As...</improvedbots.autobuild.editor.savepreset>
-  <improvedbots.autobuild.editor.savepreset.title>Save Auto-build Preset</improvedbots.autobuild.editor.savepreset.title>
+  <improvedbots.autobuild.editor.savepreset.title>Save Auto-Build Preset</improvedbots.autobuild.editor.savepreset.title>
   <improvedbots.autobuild.editor.search>Search items...</improvedbots.autobuild.editor.search>
   <improvedbots.autobuild.editor.threshold>Quality upgrade threshold:</improvedbots.autobuild.editor.threshold>
-  <improvedbots.autobuild.editor.threshold.tooltip>Minimum probability (%) that the best builder bot rolls strictly above an existing storage item's quality before attempting an upgrade.</improvedbots.autobuild.editor.threshold.tooltip>
-  <improvedbots.autobuild.editor.title>Auto-build</improvedbots.autobuild.editor.title>
+  <improvedbots.autobuild.editor.threshold.tooltip>Minimum probability (%) that the best builder bot crafts an item of strictly higher quality than an existing item in storage before attempting an upgrade.</improvedbots.autobuild.editor.threshold.tooltip>
+  <improvedbots.autobuild.editor.title>Auto-Build</improvedbots.autobuild.editor.title>
   <improvedbots.autobuild.editor.unlimited>∞</improvedbots.autobuild.editor.unlimited>
   <improvedbots.autobuild.picker.decononly>[Deconstruct only]</improvedbots.autobuild.picker.decononly>
   <improvedbots.autobuild.quality.excellent>Excellent</improvedbots.autobuild.quality.excellent>
@@ -92,11 +92,11 @@
   <improvedbots.autobuild.tooltip.bestdecon>Best deconstructor: [bot]</improvedbots.autobuild.tooltip.bestdecon>
   <improvedbots.autobuild.tooltip.includeequipped>Count items carried by living crew anywhere in the level toward Min.</improvedbots.autobuild.tooltip.includeequipped>
   <improvedbots.autobuild.tooltip.nodeconstruct>This item cannot be deconstructed.</improvedbots.autobuild.tooltip.nodeconstruct>
-  <improvedbots.autobuild.tooltip.noquality>Quality replacement requires a craftable, deconstructable item with quality tiers.</improvedbots.autobuild.tooltip.noquality>
+  <improvedbots.autobuild.tooltip.noquality>Quality replacement requires a craftable, deconstructible item with quality tiers.</improvedbots.autobuild.tooltip.noquality>
   <improvedbots.autobuild.tooltip.notcraftable>This item cannot be crafted (deconstruct-only).</improvedbots.autobuild.tooltip.notcraftable>
-  <improvedbots.autobuild.tooltip.replacequality>Re-craft lower quality items in storage when the best bot has enough chance to beat them.</improvedbots.autobuild.tooltip.replacequality>
+  <improvedbots.autobuild.tooltip.replacequality>Recraft lower-quality items in storage when the best bot has a high enough chance of beating their quality.</improvedbots.autobuild.tooltip.replacequality>
   <improvedbots.command.autobuild>Auto-build...</improvedbots.command.autobuild>
-  <improvedbots.command.autobuild.description>Open the sub-wide Auto-build stock configuration.</improvedbots.command.autobuild.description>
+  <improvedbots.command.autobuild.description>Open the sub-wide Auto-Build stock configuration.</improvedbots.command.autobuild.description>
   <improvedbots.command.lootcorpses>Loot corpses</improvedbots.command.lootcorpses>
   <improvedbots.command.lootcorpses.description>Order this bot to go outside and loot corpses within [range] m of the sub.</improvedbots.command.lootcorpses.description>
   <improvedbots.command.lootcorpses.active.description>Currently looting corpses. Click to recall this bot back to the sub.</improvedbots.command.lootcorpses.active.description>
@@ -104,24 +104,24 @@
   <improvedbots.lootcorpses.settings.range.tooltip>Maximum distance from the submarine (in meters) that bots will swim to loot corpses.</improvedbots.lootcorpses.settings.range.tooltip>
   <improvedbots.lootcorpses.chat.order>[bot], go loot those corpses!</improvedbots.lootcorpses.chat.order>
   <improvedbots.lootcorpses.chat.starting>Heading out to loot nearby corpses.</improvedbots.lootcorpses.chat.starting>
-  <improvedbots.lootcorpses.chat.startingscooter>Heading out to loot nearby corpses, grabbing a scooter.</improvedbots.lootcorpses.chat.startingscooter>
+  <improvedbots.lootcorpses.chat.startingscooter>Grabbing a scooter and heading out to loot nearby corpses.</improvedbots.lootcorpses.chat.startingscooter>
   <improvedbots.lootcorpses.chat.nocorpses>No corpses to loot within [range] m of the sub.</improvedbots.lootcorpses.chat.nocorpses>
-  <improvedbots.lootcorpses.chat.inventoryfullstart>My inventory is full, can't go loot.</improvedbots.lootcorpses.chat.inventoryfullstart>
+  <improvedbots.lootcorpses.chat.inventoryfullstart>My inventory is full—can't go loot.</improvedbots.lootcorpses.chat.inventoryfullstart>
   <improvedbots.lootcorpses.chat.inventoryfull>Inventory full, returning to the sub.</improvedbots.lootcorpses.chat.inventoryfull>
   <improvedbots.lootcorpses.chat.done>Dropped off loot from outside.</improvedbots.lootcorpses.chat.done>
   <improvedbots.lootcorpses.chat.nodivinggear>Cannot go outside to loot without a diving suit and oxygen.</improvedbots.lootcorpses.chat.nodivinggear>
   <improvedbots.lootcorpses.chat.recalled>Returning to the sub.</improvedbots.lootcorpses.chat.recalled>
-  <improvedbots.permission.managebots.required>Requires the "Manage Bot Talents" permission.</improvedbots.permission.managebots.required>
-  <improvedbots.lootcorpses.settings.usescooter>Grab Diving Scooter</improvedbots.lootcorpses.settings.usescooter>
-  <improvedbots.lootcorpses.settings.usescooter.tooltip>If enabled, bots will grab an available charged diving scooter before swimming out to loot corpses (if they do not already carry one) and return it to its original location when done.</improvedbots.lootcorpses.settings.usescooter.tooltip>
+  <improvedbots.permission.managebots.required>Requires the "Manage talents" permission.</improvedbots.permission.managebots.required>
+  <improvedbots.lootcorpses.settings.usescooter>Grab Underwater Scooter</improvedbots.lootcorpses.settings.usescooter>
+  <improvedbots.lootcorpses.settings.usescooter.tooltip>If enabled, bots will grab an available charged underwater scooter before swimming out to loot corpses (if they do not already carry one) and return it to its original location when done.</improvedbots.lootcorpses.settings.usescooter.tooltip>
   <improvedbots.scooter.settings.restrictnearsub>Restrict Bot Scooters Near Sub</improvedbots.scooter.settings.restrictnearsub>
-  <improvedbots.scooter.settings.restrictnearsub.tooltip>Prevents bots from using diving scooters while within the configured distance of the submarine so they don't get stuck against the hull.</improvedbots.scooter.settings.restrictnearsub.tooltip>
+  <improvedbots.scooter.settings.restrictnearsub.tooltip>Prevents bots from using underwater scooters while within the configured distance of the submarine so they don't get stuck against the hull.</improvedbots.scooter.settings.restrictnearsub.tooltip>
   <improvedbots.scooter.settings.mindistance>Bot Scooter Min Distance</improvedbots.scooter.settings.mindistance>
-  <improvedbots.scooter.settings.mindistance.tooltip>Minimum distance from the submarine (in meters) before bots are allowed to use diving scooters.</improvedbots.scooter.settings.mindistance.tooltip>
+  <improvedbots.scooter.settings.mindistance.tooltip>Minimum distance from the submarine (in meters) before bots are allowed to use underwater scooters.</improvedbots.scooter.settings.mindistance.tooltip>
   <improvedbots.autodeconstruct.settings.emptyammoboxes>Auto-Deconstruct Empty Ammo Boxes</improvedbots.autodeconstruct.settings.emptyammoboxes>
-  <improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>When enabled, empty turret ammo boxes are automatically marked for deconstruction so bots with the cleanup/deconstruct order will deconstruct them.</improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>
+  <improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>When enabled, empty turret ammo boxes are automatically marked for deconstruction so bots with the "Deconstruct items" order will deconstruct them.</improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>
   <improvedbots.autodeconstruct.settings.deliverycrates>Auto-Deconstruct Delivery Crates</improvedbots.autodeconstruct.settings.deliverycrates>
-  <improvedbots.autodeconstruct.settings.deliverycrates.tooltip>When enabled, store delivery crates (even if they still contain items) and empty delivery crates are automatically marked for deconstruction so bots with the cleanup/deconstruct order will deconstruct them.</improvedbots.autodeconstruct.settings.deliverycrates.tooltip>
+  <improvedbots.autodeconstruct.settings.deliverycrates.tooltip>When enabled, store delivery crates (even if they still contain items) and empty delivery crates are automatically marked for deconstruction so bots with the "Deconstruct items" order will deconstruct them.</improvedbots.autodeconstruct.settings.deliverycrates.tooltip>
   <improvedbots.command.loot>Loot</improvedbots.command.loot>
   <improvedbots.command.loot.description>Assign this bot as a looter to gather tagged items within [range] m of the sub.</improvedbots.command.loot.description>
   <improvedbots.command.loot.active.description>Assigned as a looter. Click to unassign (will drop off any carried loot first).</improvedbots.command.loot.active.description>
@@ -139,9 +139,9 @@
   <improvedbots.loot.chat.nodivinggear>Cannot go outside to loot without a diving suit and oxygen.</improvedbots.loot.chat.nodivinggear>
   <improvedbots.settings.header.loot>Loot</improvedbots.settings.header.loot>
   <improvedbots.settings.header.lootcorpses>Loot Corpses</improvedbots.settings.header.lootcorpses>
-  <improvedbots.settings.header.divingscooter>Diving Scooter Safety</improvedbots.settings.header.divingscooter>
+  <improvedbots.settings.header.divingscooter>Underwater Scooter Safety</improvedbots.settings.header.divingscooter>
   <improvedbots.autobuild.settings.bestbotgrace>Auto-Build Best Bot Ineligibility Grace Period</improvedbots.autobuild.settings.bestbotgrace>
-  <improvedbots.autobuild.settings.bestbotgrace.tooltip>When the best builder bot becomes temporarily ineligible (stunned, left the sub, etc.), wait this many seconds before assigning a weaker bot. Set to 0 to fall back immediately.</improvedbots.autobuild.settings.bestbotgrace.tooltip>
+  <improvedbots.autobuild.settings.bestbotgrace.tooltip>When the best builder bot becomes temporarily ineligible (stunned, outside the sub, etc.), wait this many seconds before assigning a weaker bot. Set to 0 to fall back immediately.</improvedbots.autobuild.settings.bestbotgrace.tooltip>
   <improvedbots.settings.header.autobuild>Auto-Build</improvedbots.settings.header.autobuild>
   <improvedbots.settings.header.autodeconstruct>Auto-Deconstruct</improvedbots.settings.header.autodeconstruct>
 </infotexts>

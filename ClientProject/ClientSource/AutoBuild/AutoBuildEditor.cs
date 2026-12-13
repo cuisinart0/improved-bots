@@ -44,7 +44,7 @@ internal static class AutoBuildEditor
         }
 
         _window = new GUIMessageBox(
-            Localization.Get("improvedbots.autobuild.editor.title", "Auto-build"),
+            Localization.Get("improvedbots.autobuild.editor.title", "Auto-Build"),
             string.Empty,
             Array.Empty<LocalizedString>(),
             relativeSize: new Vector2(0.84f, 0.80f),
@@ -169,7 +169,7 @@ internal static class AutoBuildEditor
         {
             ToolTip = Localization.Get(
                 "improvedbots.autobuild.editor.threshold.tooltip",
-                "Minimum probability (%) that the best builder bot rolls strictly above an existing storage item's quality before attempting an upgrade.")
+                "Minimum probability (%) that the best builder bot crafts an item of strictly higher quality than an existing item in storage before attempting an upgrade.")
         };
 
         new GUIButton(
@@ -781,8 +781,8 @@ internal static class AutoBuildEditor
                 Selected = canQualityReplace && entry.ReplaceLowerQuality,
                 Enabled = canQualityReplace,
                 ToolTip = canQualityReplace
-                    ? Localization.Get("improvedbots.autobuild.tooltip.replacequality", "Re-craft lower quality items in storage when the best bot has enough chance to beat them.")
-                    : Localization.Get("improvedbots.autobuild.tooltip.noquality", "Quality replacement requires a craftable, deconstructable item with quality tiers."),
+                    ? Localization.Get("improvedbots.autobuild.tooltip.replacequality", "Recraft lower-quality items in storage when the best bot has a high enough chance of beating their quality.")
+                    : Localization.Get("improvedbots.autobuild.tooltip.noquality", "Quality replacement requires a craftable, deconstructible item with quality tiers."),
                 OnSelected = tb =>
                 {
                     entry.ReplaceLowerQuality = tb.Selected;
@@ -1077,7 +1077,7 @@ internal static class AutoBuildEditor
         CloseSavePresetModal();
 
         var modal = new GUIMessageBox(
-            Localization.Get("improvedbots.autobuild.editor.savepreset.title", "Save Auto-build Preset"),
+            Localization.Get("improvedbots.autobuild.editor.savepreset.title", "Save Auto-Build Preset"),
             string.Empty,
             new LocalizedString[]
             {

@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using Barotrauma;
 using ImprovedBots.Core.Loadout;
 using ImprovedBots.Loadout;
-using Barotrauma;
 using Microsoft.Xna.Framework;
 
 namespace ImprovedBots.Client.Loadout;
@@ -264,7 +264,7 @@ internal static class LoadoutEditor
 
         new GUIButton(
             new RectTransform(new Vector2(0.28f, 1.0f), itemsHeaderRow.RectTransform),
-            Localization.Get("improvedbots.loadout.editor.additem", "Add item"))
+            Localization.Get("improvedbots.loadout.editor.additem", "Add item..."))
         {
             OnClicked = (_, _) => { OpenItemPicker(slotFilter: null); return true; }
         };
@@ -634,7 +634,7 @@ internal static class LoadoutEditor
         CloseConfirm();
         var confirm = new GUIMessageBox(
             Localization.Get("improvedbots.loadout.editor.resetconfirm.title", "Reset Loadouts?"),
-            Localization.Get("improvedbots.loadout.editor.resetconfirm.body", "Restore all five default loadouts? Custom presets will be replaced."),
+            Localization.Get("improvedbots.loadout.editor.resetconfirm.body", "Restore the five default loadouts? Custom presets will be replaced."),
             new LocalizedString[]
             {
                 TextManager.Get("yes").Fallback("Yes"),
@@ -674,7 +674,7 @@ internal static class LoadoutEditor
 
         string title = slotFilter.HasValue
             ? GetSlotDisplayName(slotFilter.Value)
-            : Localization.Get("improvedbots.loadout.editor.additem", "Add item");
+            : Localization.Get("improvedbots.loadout.editor.additem", "Add item...");
 
         var modal = new GUIMessageBox(
             title,
@@ -814,8 +814,8 @@ internal static class LoadoutEditor
     private static string GetSlotDisplayName(LoadoutSlot slot) => slot switch
     {
         LoadoutSlot.Headgear => Localization.Get("improvedbots.loadout.slot.headgear", "Headgear"),
-        LoadoutSlot.Outer => Localization.Get("improvedbots.loadout.slot.outer", "Outer clothing"),
-        LoadoutSlot.Inner => Localization.Get("improvedbots.loadout.slot.inner", "Inner clothing"),
+        LoadoutSlot.Outer => Localization.Get("improvedbots.loadout.slot.outer", "Outer Clothing"),
+        LoadoutSlot.Inner => Localization.Get("improvedbots.loadout.slot.inner", "Inner Clothing"),
         LoadoutSlot.Headset => Localization.Get("improvedbots.loadout.slot.headset", "Headset"),
         LoadoutSlot.Backpack => Localization.Get("improvedbots.loadout.slot.backpack", "Backpack / Toolbelt"),
         _ => slot.ToString()
