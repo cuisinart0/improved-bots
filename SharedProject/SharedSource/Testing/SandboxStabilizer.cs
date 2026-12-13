@@ -10,6 +10,13 @@ namespace ImprovedBots.Testing;
 /// </summary>
 internal static class SandboxStabilizer
 {
+    /// <summary>
+    /// Multiplier applied to onboard fabricators/deconstructors so Auto-Build scenarios finish crafts
+    /// in under a second instead of waiting on vanilla recipe times. Kept well below the editable max
+    /// (1000) so mid-craft assertions (e.g. death while fabricating) still observe an active machine.
+    /// </summary>
+    private const float TestMachineSpeed = 50f;
+
     /// <summary>Main thread only. Returns a short description of what was changed.</summary>
     public static string Stabilize()
     {
@@ -37,9 +44,24 @@ internal static class SandboxStabilizer
             if (hull.Submarine == sub) { hull.WaterVolume = 0.0f; }
         }
 
+        int fabCount = 0;
+        int deconCount = 0;
         foreach (var item in Item.ItemList)
         {
             if (item.Removed || item.Submarine != sub) { continue; }
+
+            if (item.GetComponent<Fabricator>() is { } fabricator)
+            {
+                fabricator.FabricationSpeed = TestMachineSpeed;
+                fabCount++;
+            }
+
+            if (item.GetComponent<Deconstructor>() is { } deconstructor)
+            {
+                deconstructor.DeconstructionSpeed = TestMachineSpeed;
+                deconCount++;
+            }
+
             if (item.GetComponent<Reactor>() is not { } reactor) { continue; }
 
             item.Condition = item.MaxCondition;
@@ -58,7 +80,7 @@ internal static class SandboxStabilizer
             reactor.AutoTemp = true;
         }
 
-        return $"stabilized '{sub.Info?.Name}' (godmode, position locked, walls repaired, hulls drained, reactor on auto)";
+        return $"stabilized '{sub.Info?.Name}' (godmode, position locked, walls repaired, hulls drained, reactor on auto, {fabCount} fabricator(s)/{deconCount} deconstructor(s) @ {TestMachineSpeed:0}x)";
     }
 }
 #endif

@@ -52,6 +52,7 @@ public static class AutoBuildHelpers
             TurretThreatenedByItemId.Clear();
             _anyEnemiesAboard = false;
         }
+        ClearReactorManualRestore();
     }
 
     public static PrefabCapabilities GetPrefabCapabilities(ItemPrefab? prefab)
@@ -774,6 +775,151 @@ public static class AutoBuildHelpers
         {
             if (_anyEnemiesAboard) { return false; }
             return TurretThreatenedByItemId.TryGetValue(turret.Item.ID, out bool threatened) && !threatened;
+        }
+    }
+
+    /// <summary>
+    /// True when an Operate Reactor (Power up) order is safe to interrupt for Auto-build —
+    /// automatic or manual panel control. Requires the reactor already powered and no active
+    /// fuel-contain / repair sub-objective (pathing GoTo is ignored). Shutdown, melt-down,
+    /// unpowered startups, and broken reactors stay blocking.
+    /// </summary>
+    public static bool IsReactorOperatePreemptable(AIObjectiveOperateItem? objective, ReactorBase? reactor)
+    {
+        if (objective == null || reactor == null || reactor.Item == null || reactor.Item.Removed)
+        {
+            return false;
+        }
+
+        if (objective.Option == "shutdown" || objective.Option == "blowup")
+        {
+            return false;
+        }
+
+        // Must already be powered; otherwise the bot still needs to finish Power up.
+        if (!reactor.PowerOn || reactor.Item.Condition <= 0f)
+        {
+            return false;
+        }
+
+        foreach (var sub in objective.SubObjectives)
+        {
+            if (sub == null || sub.IsCompleted || sub.Abandon) { continue; }
+            // Pathing to the panel is fine to interrupt; fuel swaps / repairs are not.
+            if (sub is AIObjectiveGoTo or AIObjectiveGetItem) { continue; }
+            if (sub is AIObjectiveContainItem or AIObjectiveRepairItem)
+            {
+                return false;
+            }
+            // Unknown sub-objective: treat as real work.
+            return false;
+        }
+
+        return true;
+    }
+
+    private static readonly object ReactorRestoreLock = new();
+    // BotId -> reactor Item.ID that should return to manual (AutoTemp off) after the craft.
+    private static readonly Dictionary<ushort, ushort> PendingReactorManualRestore = new();
+
+    /// <summary>
+    /// Vanilla turns AutoTemp on when an AI leaves the reactor only if they deselect while still
+    /// in interact range. Auto-build walks them across the sub, so flip AutoTemp on explicitly
+    /// when preempting Operate Reactor. Remember to restore manual when they reselect the panel —
+    /// vanilla <c>CrewAIOperate</c> can delay that behind its AI update timer / fuel checks.
+    /// </summary>
+    public static void EnsureReactorAutoTempWhenLeavingForCraft(Character bot)
+    {
+        if (bot?.AIController is not HumanAIController hai) { return; }
+
+        ReactorBase? reactor = null;
+        if (hai.ObjectiveManager.CurrentOrder is AIObjectiveOperateItem orderOp &&
+            orderOp.Component is ReactorBase orderReactor &&
+            IsReactorOperatePreemptable(orderOp, orderReactor))
+        {
+            reactor = orderReactor;
+        }
+        else if (bot.SelectedItem?.GetComponent<ReactorBase>() is { } selectedReactor)
+        {
+            reactor = selectedReactor;
+        }
+
+        if (reactor == null || reactor.Item == null || reactor.Item.Removed) { return; }
+
+        if (!reactor.AutoTemp)
+        {
+            reactor.AutoTemp = true;
+            lock (ReactorRestoreLock)
+            {
+                PendingReactorManualRestore[bot.ID] = reactor.Item.ID;
+            }
+        }
+
+        if (bot.SelectedItem == reactor.Item)
+        {
+            bot.SelectedItem = null;
+        }
+    }
+
+    /// <summary>
+    /// After Auto-build, when the bot reselects the reactor they left on manual, restore AutoTemp off.
+    /// </summary>
+    public static void TryRestoreReactorManualControl(Character bot)
+    {
+        if (bot == null || bot.Removed) { return; }
+
+        ushort reactorItemId;
+        lock (ReactorRestoreLock)
+        {
+            if (!PendingReactorManualRestore.TryGetValue(bot.ID, out reactorItemId))
+            {
+                return;
+            }
+        }
+
+        if (bot.SelectedItem == null || bot.SelectedItem.ID != reactorItemId)
+        {
+            return;
+        }
+
+        var reactor = bot.SelectedItem.GetComponent<ReactorBase>();
+        if (reactor == null || reactor.Item == null || reactor.Item.Removed)
+        {
+            lock (ReactorRestoreLock)
+            {
+                PendingReactorManualRestore.Remove(bot.ID);
+            }
+            return;
+        }
+
+        // Still on Operate Reactor for this panel — put them back on manual.
+        if (bot.AIController is HumanAIController hai &&
+            hai.ObjectiveManager.CurrentOrder is AIObjectiveOperateItem op &&
+            op.Component == reactor &&
+            op.Option != "shutdown" &&
+            op.Option != "blowup")
+        {
+            reactor.AutoTemp = false;
+        }
+
+        lock (ReactorRestoreLock)
+        {
+            PendingReactorManualRestore.Remove(bot.ID);
+        }
+    }
+
+    public static void ClearReactorManualRestore(ushort? botId = null)
+    {
+        lock (ReactorRestoreLock)
+        {
+            if (!botId.HasValue)
+            {
+                PendingReactorManualRestore.Clear();
+            }
+            else
+            {
+                PendingReactorManualRestore.Remove(botId.Value);
+            }
         }
     }
 

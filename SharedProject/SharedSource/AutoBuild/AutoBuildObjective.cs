@@ -63,6 +63,8 @@ public sealed class AutoBuildObjective : AIObjective
         _targetStoreContainer = null;
         _ignoredContainers.Clear();
         _needBothHands = false;
+        // Drop back to the standing Operate Reactor / turret order promptly.
+        objectiveManager.SortObjectives();
     }
 
     protected override float GetPriority()

@@ -114,6 +114,15 @@ internal static class AutoBuildScenarios
 
         GameTestRegistry.Register(new GameTest
         {
+            Name = "autobuild.preempt_reactor_operate",
+            Description = "Best engineer manually operating a powered reactor leaves with AutoTemp on, crafts fuel rods, then resumes manual control; a weaker gunner does not craft.",
+            TimeoutSeconds = 120f,
+            RequiredSub = FabricatorSub,
+            Run = PreemptReactorOperate
+        });
+
+        GameTestRegistry.Register(new GameTest
+        {
             Name = "autobuild.quality_replace_and_cap",
             Description = "QualityReplace upgrades low-quality storage item and stops after 5 failed rolls (retry cap).",
             TimeoutSeconds = 70f,
@@ -896,6 +905,110 @@ internal static class AutoBuildScenarios
             () => CountStorage("weldingtool".ToIdentifier()) >= before + 1,
             45f,
             "bot cleared junk from fabricator and crafted weldingtool");
+    }
+
+    /// <summary>
+    /// Manual Operate Reactor (Power up, AutoTemp off) on an already-powered reactor must not
+    /// pin the best builder on Waiting — Auto-build preempts like an idle safe turret.
+    /// </summary>
+    private static IEnumerable<GameTestWait?> PreemptReactorOperate(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        PreserveConfig(ctx);
+        TrackCreatedItemsForCleanup(ctx, "fuelrod");
+
+        var fab = FindFabricator(ctx, "fuelrod");
+        var reactorItem = Item.ItemList.FirstOrDefault(i =>
+            !i.Removed && i.Submarine == Submarine.MainSub && i.GetComponent<Reactor>() != null);
+        ctx.Assert(reactorItem != null, "No onboard reactor found.");
+        var reactor = reactorItem!.GetComponent<Reactor>()!;
+        reactor.PowerOn = true;
+        reactor.AutoTemp = false;
+
+        Character? engineer = null;
+        var getEngineer = QueueTempCrewBot(ctx, "ReactorEngineer", fab.Item.WorldPosition, "electrical", 100f);
+        Character? gunner = null;
+        var getGunner = QueueTempCrewBot(ctx, "ReactorGunner", fab.Item.WorldPosition, "weapons", 100f);
+        yield return GameTestWait.Until(
+            () => (engineer = getEngineer()) != null && (gunner = getGunner()) != null,
+            8f,
+            "engineer and gunner spawned");
+
+        var eng = engineer!;
+        var gun = gunner!;
+        // High electrical so vanilla keeps AutoTemp off (manual control) while on the order.
+        eng.Info?.SetSkillLevel("electrical".ToIdentifier(), 80f);
+        gun.Info?.SetSkillLevel("electrical".ToIdentifier(), 15f);
+
+        var orderPrefab = OrderPrefab.Prefabs["operatereactor".ToIdentifier()];
+        ctx.Assert(orderPrefab != null, "operatereactor order prefab missing.");
+        eng.SetOrder(
+            new Order(orderPrefab!, "powerup".ToIdentifier(), reactorItem, reactor)
+                .WithManualPriority(1),
+            isNewOrder: true,
+            speak: false);
+
+        yield return GameTestWait.Until(
+            () =>
+            {
+                reactor.PowerOn = true;
+                return (eng.AIController as HumanAIController)?.ObjectiveManager.CurrentObjective
+                    is AIObjectiveOperateItem op &&
+                    op.Component is ReactorBase &&
+                    (eng.AIController as HumanAIController)!.ObjectiveManager.CurrentOrder == op &&
+                    eng.SelectedItem == reactorItem;
+            },
+            20f,
+            "engineer is at the reactor on Operate Reactor (Power up)");
+
+        // Skilled bots turn AutoTemp off while CrewAIOperate runs — require manual mode.
+        yield return GameTestWait.Until(() => !reactor.AutoTemp, 8f, "engineer switched reactor to manual (AutoTemp off)");
+
+        var steelPrefab = ctx.RequireItemPrefab("steel");
+        var container = FindAccessibleContainer(ctx, eng, steelPrefab, fab.Item.WorldPosition, minEmptySlots: 6);
+        var spawnedIngs = SpawnIngredientsForRecipe(ctx, fab, "fuelrod", container);
+        yield return GameTestWait.Until(() => spawnedIngs.All(h => h.IsSpawned), 5f, "fuelrod ingredients spawned");
+
+        int before = CountStorage("fuelrod".ToIdentifier());
+        var cfg = new AutoBuildConfig { Enabled = true };
+        cfg.Entries.Add(new AutoBuildEntry("fuelrod", minCount: before + 1));
+        AutoBuildRegistry.SetConfig(cfg);
+        ItemIndex.Rebuild();
+        AutoBuildCoordinator.OnScan();
+
+        ctx.Assert(
+            AutoBuildHelpers.IsReactorOperatePreemptable(
+                (eng.AIController as HumanAIController)!.ObjectiveManager.CurrentOrder as AIObjectiveOperateItem,
+                reactor),
+            "Manual Operate Reactor on a powered reactor with no fuel sub-objective must be preemptable.");
+        ctx.Assert(
+            (eng.AIController as HumanAIController)?.ObjectiveManager.CurrentObjective is AutoBuildObjective,
+            "Engineer manually operating a powered reactor must take AutoBuildObjective.");
+        ctx.Assert(
+            reactor.AutoTemp,
+            "Leaving the reactor for Auto-build must flip AutoTemp on (vanilla leave + explicit handoff).");
+        ctx.Assert(
+            AutoBuildCoordinator.GetJobForBot(gun.ID) == null &&
+            (gun.AIController as HumanAIController)?.ObjectiveManager.CurrentObjective is not AutoBuildObjective,
+            "Gunner must not craft while the better engineer is free enough to leave the reactor.");
+
+        yield return GameTestWait.Until(() => fab.IsActive && FabricatorAccess.GetUser(fab) == eng, 40f,
+            "fabricator started by the reactor-preempting engineer");
+
+        // After the craft, the Operate Reactor order remains — vanilla CrewAIOperate restores manual
+        // for skilled bots once they are operating the panel again.
+        yield return GameTestWait.Until(
+            () => (eng.AIController as HumanAIController)?.ObjectiveManager.CurrentOrder
+                    is AIObjectiveOperateItem op &&
+                  op.Component is ReactorBase &&
+                  (eng.AIController as HumanAIController)?.ObjectiveManager.CurrentObjective == op,
+            60f,
+            "engineer resumed Operate Reactor after Auto-build");
+
+        yield return GameTestWait.Until(
+            () => eng.SelectedItem == reactorItem && !reactor.AutoTemp,
+            30f,
+            "skilled engineer restored manual reactor control (AutoTemp off)");
     }
 
     private static IEnumerable<GameTestWait?> IdleTurretPreemptionAndThreatReturn(GameTestContext ctx)

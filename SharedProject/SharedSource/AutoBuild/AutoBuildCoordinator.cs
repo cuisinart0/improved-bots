@@ -353,17 +353,19 @@ public static class AutoBuildCoordinator
     {
         var allowedSubs = AutoBuildHelpers.GetAllowedSubmarines();
         bool changed = AutoBuildHelpers.RefreshTurretThreats(allowedSubs);
-        if (!changed) { return; }
 
-        // If any bot is currently preempting a turret that just became threatened, immediately re-sort objectives.
+        // 0.5 s: restore reactor manual control once the bot reselects the panel after a craft.
         var chars = Character.CharacterList;
         for (int i = 0; i < chars.Count; i++)
         {
             var c = chars[i];
             if (c == null || c.Removed || !c.IsBot || c.IsDead) { continue; }
-            if (c.AIController is HumanAIController hai &&
+            AutoBuildHelpers.TryRestoreReactorManualControl(c);
+            if (changed &&
+                c.AIController is HumanAIController hai &&
                 hai.ObjectiveManager.CurrentObjective is AutoBuildObjective)
             {
+                // Turret became threatened: drop craft priority so the bot returns to the gun.
                 hai.ObjectiveManager.SortObjectives();
             }
         }
@@ -401,6 +403,9 @@ public static class AutoBuildCoordinator
             {
                 continue;
             }
+
+            // Finish AutoTemp → manual handoff once the bot is back on the reactor panel.
+            AutoBuildHelpers.TryRestoreReactorManualControl(c);
 
             rankingBots.Add(c);
             if (AutoBuildHelpers.IsSubmarineBotEligible(c, allowedSubs))
@@ -1152,6 +1157,10 @@ public static class AutoBuildCoordinator
     /// </summary>
     private static bool AssignObjective(HumanAIController hai, AutoBuildJob job)
     {
+        // Before the craft takes over: leave the reactor on automatic control (vanilla only does
+        // this when deselecting in-range; we walk away for crafting).
+        AutoBuildHelpers.EnsureReactorAutoTempWhenLeavingForCraft(hai.Character);
+
         var obj = EnsureObjective(hai.Character, hai);
         obj.SetJob(job.Id);
         hai.ObjectiveManager.SortObjectives();

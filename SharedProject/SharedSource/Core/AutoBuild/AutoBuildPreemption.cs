@@ -14,7 +14,12 @@ public enum AutoBuildCompetingObjectiveKind
     /// <summary>Loadout maintenance (not the Gear up order). Interrupted while a craft is assigned.</summary>
     LoadoutBackground,
     /// <summary>Player turret order that is idle and unthreatened.</summary>
-    IdleSafeTurret
+    IdleSafeTurret,
+    /// <summary>
+    /// Operate Reactor (Power up) while the reactor is already powered and the bot has no
+    /// active fuel/repair sub-objective — automatic or manual panel control.
+    /// </summary>
+    IdleSafeReactor
 }
 
 /// <summary>
@@ -29,19 +34,23 @@ public struct AutoBuildPreemptionScan
     private bool _hardBlocker;
     private float _idleTurretPriority;
     private float _loadoutBackgroundPriority;
+    private float _idleReactorPriority;
 
     public readonly bool HardBlocker => _hardBlocker;
     /// <summary>Highest idle-safe turret priority seen, or -1 when none.</summary>
     public readonly float IdleTurretPriority => _idleTurretPriority;
     /// <summary>Highest background-loadout priority seen, or -1 when none.</summary>
     public readonly float LoadoutBackgroundPriority => _loadoutBackgroundPriority;
+    /// <summary>Highest idle-safe reactor-operate priority seen, or -1 when none.</summary>
+    public readonly float IdleReactorPriority => _idleReactorPriority;
 
     public static AutoBuildPreemptionScan Create()
     {
         return new AutoBuildPreemptionScan
         {
             _idleTurretPriority = -1f,
-            _loadoutBackgroundPriority = -1f
+            _loadoutBackgroundPriority = -1f,
+            _idleReactorPriority = -1f
         };
     }
 
@@ -63,6 +72,12 @@ public struct AutoBuildPreemptionScan
                     _idleTurretPriority = priority;
                 }
                 return;
+            case AutoBuildCompetingObjectiveKind.IdleSafeReactor:
+                if (priority > _idleReactorPriority)
+                {
+                    _idleReactorPriority = priority;
+                }
+                return;
             default:
                 if (priority > BasePriority)
                 {
@@ -81,7 +96,8 @@ public struct AutoBuildPreemptionScan
 
     /// <summary>
     /// Priority an active craft should report. Stays at <see cref="BasePriority"/> when a hard
-    /// blocker exists. Otherwise sits one above background loadout and one above an idle safe turret.
+    /// blocker exists. Otherwise sits one above background loadout, an idle safe turret, and an
+    /// idle Operate Reactor (automatic control) order.
     /// </summary>
     public readonly float ResolveRunPriority(float maxPriority)
     {
@@ -98,6 +114,10 @@ public struct AutoBuildPreemptionScan
         if (LoadoutBackgroundPriority >= 0f)
         {
             priority = Math.Max(priority, LoadoutBackgroundPriority + 1f);
+        }
+        if (IdleReactorPriority >= 0f)
+        {
+            priority = Math.Max(priority, IdleReactorPriority + 1f);
         }
 
         return Math.Min(priority, maxPriority);

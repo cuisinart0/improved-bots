@@ -5,7 +5,7 @@ Detailed guidance for writing and running in-game tests (`POST /test` via `Debug
 ## Scenario setup
 
 - Set `RequiredSub = "Dugong"` (a `SubmarineInfo.Name`) on a `GameTest` when it needs a specific sub. If a different sub (or no round) is loaded, the runner restarts a DevSandbox round with it first (via the vanilla `mainmenu` teardown + `QuickStart`, fixed seed) and waits a few frames. Singleplayer client only; on the server the scenario fails if the sub doesn't match. Scenarios in one run are grouped by sub to minimize restarts; scenarios with no `RequiredSub` run first on whatever is loaded.
-- The runner calls `SandboxStabilizer.Stabilize()` before every scenario (cheats on, main sub godmode, walls repaired, hulls drained)
+- The runner calls `SandboxStabilizer.Stabilize()` before every scenario (cheats on, main sub godmode, walls repaired, hulls drained, onboard fabricators/deconstructors sped up ~50× so craft waits stay short)
 - Spawn scenario items inside an accessible `ItemContainer` (and spawn temp bots at that container) rather than loose on the floor, avoiding sub-drift, hatches, and vanilla `AIObjectiveCleanupItems`.
 - Check both `Inventory.CanProbablyBePut(prefab)` and `EmptySlotCount >= needed` when picking a container; `securesteelcabinet` reports empty `mobilecontainer` slots even when main slots are full.
 - Spawn world items sub-relative (`Hull.FindHull(pos)?.Submarine`) and wait until temp bots have non-null `Submarine` and `CurrentHull` before evaluating AI.

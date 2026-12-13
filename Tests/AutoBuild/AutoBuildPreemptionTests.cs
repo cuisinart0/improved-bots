@@ -98,6 +98,26 @@ public sealed class AutoBuildPreemptionTests
     }
 
     [Fact]
+    public void IdleSafeReactor_IsPreempted_UnlessAHardBlockerExists()
+    {
+        var reactor = Scan((AutoBuildCompetingObjectiveKind.IdleSafeReactor, 62f));
+        reactor.IsGenuinelyBusy(hasActiveAutoBuildJob: false).Should().BeFalse();
+        reactor.ResolveRunPriority(EmergencyCap).Should().Be(63f);
+
+        var reactorAndLoadout = Scan(
+            (AutoBuildCompetingObjectiveKind.IdleSafeReactor, 62f),
+            (AutoBuildCompetingObjectiveKind.LoadoutBackground, 20f));
+        reactorAndLoadout.IsGenuinelyBusy(hasActiveAutoBuildJob: false).Should().BeFalse();
+        reactorAndLoadout.ResolveRunPriority(EmergencyCap).Should().Be(63f);
+
+        var reactorAndRepair = Scan(
+            (AutoBuildCompetingObjectiveKind.IdleSafeReactor, 62f),
+            (AutoBuildCompetingObjectiveKind.Other, 30f));
+        reactorAndRepair.IsGenuinelyBusy(hasActiveAutoBuildJob: false).Should().BeTrue();
+        reactorAndRepair.ResolveRunPriority(EmergencyCap).Should().Be(15f);
+    }
+
+    [Fact]
     public void RunPriority_IsCappedBelowEmergencies()
     {
         var scan = Scan((AutoBuildCompetingObjectiveKind.IdleSafeTurret, 100f));
