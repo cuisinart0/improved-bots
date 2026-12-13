@@ -96,6 +96,15 @@ internal static class AutoBuildScenarios
 
         GameTestRegistry.Register(new GameTest
         {
+            Name = "autobuild.preferred_bot_pin",
+            Description = "Per-item Bot pin forces a weaker gunner to craft fuel rods even when a stronger engineer is free; Auto still prefers the engineer when unpinned.",
+            TimeoutSeconds = 70f,
+            RequiredSub = FabricatorSub,
+            Run = PreferredBotPin
+        });
+
+        GameTestRegistry.Register(new GameTest
+        {
             Name = "autobuild.best_bot_ineligibility_grace",
             Description = "When the best engineer is temporarily off-sub, Auto-build waits the grace period instead of assigning a weaker gunner.",
             TimeoutSeconds = 35f,
@@ -645,6 +654,104 @@ internal static class AutoBuildScenarios
         ctx.Assert(
             FabricatorAccess.GetUser(fab) != gun,
             "Fabricator must not be started by the gunner while waiting for the busy engineer.");
+    }
+
+    /// <summary>
+    /// Per-item preferred bot overrides best-builder ranking for Build/Q+.
+    /// Pinning a weak gunner must assign that gunner even when a stronger engineer is free;
+    /// clearing the pin restores Auto (engineer) selection.
+    /// </summary>
+    private static IEnumerable<GameTestWait?> PreferredBotPin(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        PreserveConfig(ctx);
+        TrackCreatedItemsForCleanup(ctx, "fuelrod");
+
+        var fab = FindFabricator(ctx, "fuelrod");
+        Character? engineer = null;
+        var getEngineer = QueueTempCrewBot(ctx, "PinEngineer", fab.Item.WorldPosition, "electrical", 100f);
+        Character? gunner = null;
+        var getGunner = QueueTempCrewBot(ctx, "PinGunner", fab.Item.WorldPosition, "weapons", 100f);
+        yield return GameTestWait.Until(
+            () => (engineer = getEngineer()) != null && (gunner = getGunner()) != null,
+            8f,
+            "engineer and gunner spawned");
+
+        var eng = engineer!;
+        var gun = gunner!;
+        gun.Info?.SetSkillLevel("electrical".ToIdentifier(), 15f);
+        ctx.Assert(gun.Info != null, "Gunner has no CharacterInfo for preferred-bot pin.");
+        int gunKey = gun.Info!.GetIdentifierUsingOriginalName();
+
+        var steelPrefab = ctx.RequireItemPrefab("steel");
+        var container = FindAccessibleContainer(ctx, eng, steelPrefab, fab.Item.WorldPosition, minEmptySlots: 8);
+        var spawnedIngs = SpawnIngredientsForRecipe(ctx, fab, "fuelrod", container);
+        yield return GameTestWait.Until(() => spawnedIngs.All(h => h.IsSpawned), 5f, "fuelrod ingredients spawned");
+
+        int before = CountStorage("fuelrod".ToIdentifier());
+        var pinnedCfg = new AutoBuildConfig { Enabled = true };
+        pinnedCfg.Entries.Add(new AutoBuildEntry(
+            "fuelrod",
+            minCount: before + 1,
+            preferredBotCharacterId: gunKey));
+        AutoBuildRegistry.SetConfig(pinnedCfg);
+        ItemIndex.Rebuild();
+        UpdateScheduler.Wake(AutoBuildCoordinator.ThreatTaskId);
+        UpdateScheduler.Wake(AutoBuildCoordinator.ScanTaskId);
+
+        yield return GameTestWait.Until(
+            () => (gun.AIController as HumanAIController)?.ObjectiveManager.CurrentObjective is AutoBuildObjective,
+            25f,
+            "pinned gunner took AutoBuildObjective for fuelrod");
+
+        ctx.Assert(
+            (eng.AIController as HumanAIController)?.ObjectiveManager.CurrentObjective is not AutoBuildObjective,
+            "Stronger engineer must not take AutoBuildObjective when the gunner is pinned for this item.");
+
+        yield return GameTestWait.Until(() => fab.IsActive, 25f, "fabricator started by pinned gunner");
+
+        var fabUser = FabricatorAccess.GetUser(fab);
+        var gunnerJob = AutoBuildCoordinator.GetJobForBot(gun.ID);
+        ctx.Assert(
+            (gunnerJob != null &&
+             string.Equals(gunnerJob.PrefabId, "fuelrod", StringComparison.OrdinalIgnoreCase)) ||
+            fabUser == gun,
+            "Fuelrod fabrication must be assigned to / started by the pinned gunner.");
+        ctx.Assert(fabUser != eng, "Engineer must not be the fabricator user while the gunner is pinned.");
+        ctx.Assert(
+            AutoBuildCoordinator.GetJobForBot(eng.ID) == null,
+            "Engineer must not hold an AutoBuild job while the gunner is pinned.");
+
+        if (gunnerJob != null)
+        {
+            AutoBuildCoordinator.CancelJob(gunnerJob.Id, cancelFabricatorIfActive: true);
+        }
+        else
+        {
+            FabricatorAccess.CancelFabricating(fab, gun);
+        }
+
+        // Clear the pin: Auto should prefer the stronger engineer again.
+        int afterPin = CountStorage("fuelrod".ToIdentifier());
+        var autoCfg = new AutoBuildConfig { Enabled = true };
+        autoCfg.Entries.Add(new AutoBuildEntry("fuelrod", minCount: afterPin + 1));
+        AutoBuildRegistry.SetConfig(autoCfg);
+        var moreIngs = SpawnIngredientsForRecipe(ctx, fab, "fuelrod", container);
+        yield return GameTestWait.Until(() => moreIngs.All(h => h.IsSpawned), 5f, "second batch ingredients spawned");
+        ItemIndex.Rebuild();
+        UpdateScheduler.Wake(AutoBuildCoordinator.ScanTaskId);
+
+        yield return GameTestWait.Until(
+            () => (eng.AIController as HumanAIController)?.ObjectiveManager.CurrentObjective is AutoBuildObjective,
+            25f,
+            "after clearing pin, engineer took AutoBuildObjective");
+
+        ctx.Assert(
+            (gun.AIController as HumanAIController)?.ObjectiveManager.CurrentObjective is not AutoBuildObjective,
+            "Gunner must not keep AutoBuildObjective after the pin is cleared to Auto.");
+        ctx.Assert(
+            AutoBuildCoordinator.GetJobForBot(gun.ID) == null,
+            "Gunner must not hold an AutoBuild job after the pin is cleared to Auto.");
     }
 
     private static IEnumerable<GameTestWait?> BestBotIneligibilityGrace(GameTestContext ctx)

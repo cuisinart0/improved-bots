@@ -20,6 +20,13 @@ public sealed class AutoBuildEntry
     public bool IncludeEquipped { get; set; }
     public bool ReplaceLowerQuality { get; set; }
 
+    /// <summary>
+    /// Preferred builder for this entry, keyed by
+    /// <c>CharacterInfo.GetIdentifierUsingOriginalName()</c>.
+    /// <see langword="null"/> means Auto (rank the best available bot).
+    /// </summary>
+    public int? PreferredBotCharacterId { get; set; }
+
     public AutoBuildEntry()
     {
     }
@@ -29,13 +36,15 @@ public sealed class AutoBuildEntry
         int minCount = 0,
         int? maxCount = null,
         bool includeEquipped = false,
-        bool replaceLowerQuality = false)
+        bool replaceLowerQuality = false,
+        int? preferredBotCharacterId = null)
     {
         PrefabId = NormalizeId(prefabId);
         MinCount = minCount;
         MaxCount = maxCount;
         IncludeEquipped = includeEquipped;
         ReplaceLowerQuality = replaceLowerQuality;
+        PreferredBotCharacterId = preferredBotCharacterId;
         Normalize();
     }
 
@@ -76,6 +85,7 @@ public sealed class AutoBuildEntry
         MinCount = MinCount,
         MaxCount = MaxCount,
         IncludeEquipped = IncludeEquipped,
-        ReplaceLowerQuality = ReplaceLowerQuality
+        ReplaceLowerQuality = ReplaceLowerQuality,
+        PreferredBotCharacterId = PreferredBotCharacterId
     };
 }

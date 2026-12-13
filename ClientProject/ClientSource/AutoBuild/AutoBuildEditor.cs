@@ -293,6 +293,10 @@ internal static class AutoBuildEditor
     private const int StepperValueWidthPx = 36;
     private const int StepperColumnWidthPx = (StepperBtnWidthPx * 2) + StepperValueWidthPx + (StepperGapPx * 2); // 90px
 
+    private const int JobIconSizePx = 20;
+    private const int JobIconPadPx = 6;
+    private static readonly object JobIconUserData = new();
+
     private readonly record struct ColumnLayout(
         float TotalRowPx,
         float Actions,
@@ -304,6 +308,18 @@ internal static class AutoBuildEditor
         float Quality,
         float BestBot,
         float Status);
+
+    private readonly record struct CrewBotOption(
+        string Name,
+        int CharacterKey,
+        Sprite? JobIcon,
+        Color JobColor);
+
+    private readonly record struct BotDropdownData(
+        int? CharacterKey,
+        string Name,
+        Sprite? JobIcon,
+        Color JobColor);
 
     private readonly record struct RowDisplayData(
         int Index,
@@ -345,7 +361,7 @@ internal static class AutoBuildEditor
         AddHeader(_headerRow, layout.Max / layout.TotalRowPx, Localization.Get("improvedbots.autobuild.col.max", "Max"), Alignment.Center);
         AddHeader(_headerRow, layout.Eq / layout.TotalRowPx, Localization.Get("improvedbots.autobuild.col.equipped", "Eq"), Alignment.Center);
         AddHeader(_headerRow, layout.Quality / layout.TotalRowPx, Localization.Get("improvedbots.autobuild.col.quality", "Q+"), Alignment.Center);
-        AddHeader(_headerRow, layout.BestBot / layout.TotalRowPx, Localization.Get("improvedbots.autobuild.col.bot", "Best Bot"), Alignment.CenterLeft);
+        AddHeader(_headerRow, layout.BestBot / layout.TotalRowPx, Localization.Get("improvedbots.autobuild.col.bot", "Bot"), Alignment.CenterLeft);
         AddHeader(_headerRow, layout.Status / layout.TotalRowPx, Localization.Get("improvedbots.autobuild.col.status", "Status"), Alignment.CenterLeft);
     }
 
@@ -367,7 +383,7 @@ internal static class AutoBuildEditor
 
         float countsW = Math.Max(64f, MeasureSmallTextWidth(Localization.Get("improvedbots.autobuild.col.counts", "Sub / Eq")) + 12f);
         float itemDesired = Math.Max(140f, MeasureSmallTextWidth(Localization.Get("improvedbots.autobuild.col.item", "Item")) + 16f);
-        float botDesired = Math.Max(95f, MeasureSmallTextWidth(Localization.Get("improvedbots.autobuild.col.bot", "Best Bot")) + 16f);
+        float botDesired = Math.Max(95f, MeasureSmallTextWidth(Localization.Get("improvedbots.autobuild.col.bot", "Bot")) + 16f);
         float statusDesired = Math.Max(110f, MeasureSmallTextWidth(Localization.Get("improvedbots.autobuild.col.status", "Status")) + 16f);
 
         for (int i = 0; i < rows.Count; i++)
@@ -561,6 +577,7 @@ internal static class AutoBuildEditor
             statusByPrefab[statuses[i].PrefabId] = statuses[i];
         }
 
+        var crewOptions = CollectCrewBotOptions();
         var rows = new List<RowDisplayData>(_config.Entries.Count);
         for (int i = 0; i < _config.Entries.Count; i++)
         {
@@ -574,7 +591,7 @@ internal static class AutoBuildEditor
             if (batch > 1) { itemName = $"{itemName} (×{batch})"; }
             bool hasBatchWarning = batch > 1 && entry.MaxCount.HasValue && entry.MaxCount.Value < entry.MinCount + batch - 1;
             string countsText = status != null ? $"{status.StorageCount} / {status.EquippedCount}" : "- / -";
-            string botText = FormatBestBotSummary(status);
+            string botText = FormatPreferredBotLabel(entry, crewOptions);
             var (statusText, statusColor) = FormatStatus(status, _config.Enabled);
 
             rows.Add(new RowDisplayData(
@@ -791,16 +808,14 @@ internal static class AutoBuildEditor
                 }
             };
 
-            // Best bot & quality summary
-            var botBlock = new GUITextBlock(
-                new RectTransform(new Vector2(layout.BestBot / layout.TotalRowPx, 1.0f), row.RectTransform),
-                rowData.BotText,
-                font: GUIStyle.SmallFont,
-                textAlignment: Alignment.CenterLeft);
-            if (status != null)
-            {
-                botBlock.ToolTip = FormatBestBotTooltip(status);
-            }
+            // Per-item builder: Auto or a pinned crew bot (Build / Q+ only).
+            BuildPreferredBotDropdown(
+                row,
+                layout.BestBot / layout.TotalRowPx,
+                entry,
+                caps.IsCraftable,
+                status,
+                crewOptions);
 
             // Live status badge
             new GUITextBlock(
@@ -865,6 +880,208 @@ internal static class AutoBuildEditor
         };
         btn.RectTransform.MinSize = Point.Zero;
         btn.Frame.RectTransform.MinSize = Point.Zero;
+    }
+
+    private static void BuildPreferredBotDropdown(
+        GUILayoutGroup row,
+        float width,
+        AutoBuildEntry entry,
+        bool enabled,
+        AutoBuildEntryStatusSnapshot? status,
+        List<CrewBotOption> crewOptions)
+    {
+        var dropdown = new GUIDropDown(
+            new RectTransform(new Vector2(width, 1.0f), row.RectTransform))
+        {
+            Enabled = enabled,
+            AllowNonText = true,
+            ToolTip = enabled
+                ? (status != null
+                    ? FormatBestBotTooltip(status)
+                    : Localization.Get(
+                        "improvedbots.autobuild.tooltip.preferredbot",
+                        "Auto picks the best builder for this item. Pin a bot to force that crew member."))
+                : Localization.Get("improvedbots.autobuild.tooltip.notcraftable", "This item cannot be crafted (deconstruct-only).")
+        };
+
+        string autoLabel = Localization.Get("improvedbots.autobuild.editor.autobot", "Auto");
+        var autoData = new BotDropdownData(null, autoLabel, null, Color.White);
+        AddBotDropdownOption(dropdown, autoData);
+
+        int selectedIndex = 0;
+        var selectedData = autoData;
+        for (int i = 0; i < crewOptions.Count; i++)
+        {
+            var option = crewOptions[i];
+            var data = new BotDropdownData(option.CharacterKey, option.Name, option.JobIcon, option.JobColor);
+            AddBotDropdownOption(dropdown, data);
+            if (entry.PreferredBotCharacterId == option.CharacterKey)
+            {
+                selectedIndex = i + 1;
+                selectedData = data;
+            }
+        }
+
+        dropdown.Select(selectedIndex);
+        ApplyBotDropdownSelection(dropdown, selectedData);
+
+        dropdown.AfterSelected = (_, data) =>
+        {
+            if (data is not BotDropdownData selected)
+            {
+                return false;
+            }
+
+            entry.PreferredBotCharacterId = selected.CharacterKey;
+            ApplyBotDropdownSelection(dropdown, selected);
+            CommitConfig();
+            return true;
+        };
+    }
+
+    private static void ApplyBotDropdownSelection(GUIDropDown dropdown, BotDropdownData selected)
+    {
+        dropdown.Button.Text = selected.Name;
+        SetDropdownJobIcon(dropdown, selected.JobIcon, selected.JobColor);
+    }
+
+    private static void AddBotDropdownOption(GUIDropDown dropdown, BotDropdownData data)
+    {
+        int rowHeight = Math.Max(ActionBtnHeightPx, dropdown.Button.Rect.Height);
+        int rowWidth = Math.Max(120, dropdown.ListBox.Content.Rect.Width);
+
+        var frame = new GUIFrame(
+            new RectTransform(new Point(rowWidth, rowHeight), dropdown.ListBox.Content.RectTransform)
+            {
+                IsFixedSize = false
+            },
+            style: "ListBoxElement")
+        {
+            UserData = data
+        };
+
+        var layout = new GUILayoutGroup(
+            new RectTransform(new Vector2(0.96f, 0.9f), frame.RectTransform, Anchor.Center),
+            isHorizontal: true,
+            childAnchor: Anchor.CenterLeft)
+        {
+            Stretch = false,
+            AbsoluteSpacing = JobIconPadPx,
+            CanBeFocused = false
+        };
+
+        if (data.JobIcon != null)
+        {
+            new GUIImage(
+                new RectTransform(new Point(JobIconSizePx, JobIconSizePx), layout.RectTransform),
+                data.JobIcon,
+                scaleToFit: true)
+            {
+                Color = data.JobColor,
+                CanBeFocused = false
+            };
+        }
+        else
+        {
+            new GUIFrame(
+                new RectTransform(new Point(JobIconSizePx, JobIconSizePx), layout.RectTransform),
+                style: null)
+            {
+                CanBeFocused = false
+            };
+        }
+
+        new GUITextBlock(
+            new RectTransform(new Vector2(1.0f, 1.0f), layout.RectTransform),
+            data.Name,
+            font: GUIStyle.SmallFont,
+            textAlignment: Alignment.CenterLeft)
+        {
+            CanBeFocused = false
+        };
+    }
+
+    private static void SetDropdownJobIcon(GUIDropDown dropdown, Sprite? jobIcon, Color jobColor)
+    {
+        var button = dropdown.Button;
+        for (int i = button.CountChildren - 1; i >= 0; i--)
+        {
+            var child = button.GetChild(i);
+            if (ReferenceEquals(child.UserData, JobIconUserData))
+            {
+                button.RemoveChild(child);
+            }
+        }
+
+        var textBlock = button.TextBlock;
+        if (jobIcon == null)
+        {
+            textBlock.Padding = new Vector4(8f, textBlock.Padding.Y, textBlock.Padding.Z, textBlock.Padding.W);
+            return;
+        }
+
+        new GUIImage(
+            new RectTransform(new Point(JobIconSizePx, JobIconSizePx), button.RectTransform, Anchor.CenterLeft)
+            {
+                AbsoluteOffset = new Point(JobIconPadPx, 0)
+            },
+            jobIcon,
+            scaleToFit: true)
+        {
+            UserData = JobIconUserData,
+            Color = jobColor,
+            CanBeFocused = false
+        };
+
+        textBlock.Padding = new Vector4(
+            JobIconPadPx + JobIconSizePx + JobIconPadPx,
+            textBlock.Padding.Y,
+            textBlock.Padding.Z,
+            textBlock.Padding.W);
+    }
+
+    private static List<CrewBotOption> CollectCrewBotOptions()
+    {
+        var options = new List<CrewBotOption>();
+        var seen = new HashSet<int>();
+        var chars = Character.CharacterList;
+        for (int i = 0; i < chars.Count; i++)
+        {
+            var bot = chars[i];
+            if (!AutoBuildHelpers.IsCrewBotCandidate(bot) || bot.Info == null) { continue; }
+
+            int key = bot.Info.GetIdentifierUsingOriginalName();
+            if (!seen.Add(key)) { continue; }
+
+            string name = bot.Info.DisplayName ?? bot.Name;
+            if (string.IsNullOrWhiteSpace(name)) { name = $"Bot {key}"; }
+
+            var jobPrefab = bot.Info.Job?.Prefab;
+            options.Add(new CrewBotOption(
+                name,
+                key,
+                jobPrefab?.IconSmall,
+                jobPrefab?.UIColor ?? Color.White));
+        }
+
+        options.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
+        return options;
+    }
+
+    private static string FormatPreferredBotLabel(AutoBuildEntry entry, List<CrewBotOption> crewOptions)
+    {
+        if (entry.PreferredBotCharacterId.HasValue)
+        {
+            for (int i = 0; i < crewOptions.Count; i++)
+            {
+                if (crewOptions[i].CharacterKey == entry.PreferredBotCharacterId.Value)
+                {
+                    return crewOptions[i].Name;
+                }
+            }
+        }
+
+        return Localization.Get("improvedbots.autobuild.editor.autobot", "Auto");
     }
 
     private static string FormatBestBotSummary(AutoBuildEntryStatusSnapshot? status)

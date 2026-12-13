@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <infotexts language="Turkish" nowhitespace="false" translatedname="Türkçe">
   <improvedbots.modname>Improved Bots</improvedbots.modname>
   <improvedbots.loaded>Improved Bots başlatıldı.</improvedbots.loaded>
@@ -47,7 +47,7 @@
   <improvedbots.autobuild.chat.building>[itemname] üretiyorum.</improvedbots.autobuild.chat.building>
   <improvedbots.autobuild.chat.finished>[itemname] üretimini tamamladım.</improvedbots.autobuild.chat.finished>
   <improvedbots.autobuild.chat.upgrading>Daha kaliteli bir [itemname] üretiyorum.</improvedbots.autobuild.chat.upgrading>
-  <improvedbots.autobuild.col.bot>En İyi Bot</improvedbots.autobuild.col.bot>
+  <improvedbots.autobuild.col.bot>Bot</improvedbots.autobuild.col.bot>
   <improvedbots.autobuild.col.counts>Depo / Kuş.</improvedbots.autobuild.col.counts>
   <improvedbots.autobuild.col.equipped>Kuş.</improvedbots.autobuild.col.equipped>
   <improvedbots.autobuild.col.item>Eşya</improvedbots.autobuild.col.item>
@@ -56,6 +56,7 @@
   <improvedbots.autobuild.col.quality>K+</improvedbots.autobuild.col.quality>
   <improvedbots.autobuild.col.status>Durum</improvedbots.autobuild.col.status>
   <improvedbots.autobuild.editor.additem>Eşya ekle...</improvedbots.autobuild.editor.additem>
+  <improvedbots.autobuild.editor.autobot>Otomatik</improvedbots.autobuild.editor.autobot>
   <improvedbots.autobuild.editor.close>Kapat</improvedbots.autobuild.editor.close>
   <improvedbots.autobuild.editor.deletepreset>Sil</improvedbots.autobuild.editor.deletepreset>
   <improvedbots.autobuild.editor.empty>Eşya ayarlanmadı. Başlamak için "Eşya ekle..." düğmesine tıklayın.</improvedbots.autobuild.editor.empty>
@@ -94,6 +95,7 @@
   <improvedbots.autobuild.tooltip.nodeconstruct>Bu eşya parçalarına ayrılamaz.</improvedbots.autobuild.tooltip.nodeconstruct>
   <improvedbots.autobuild.tooltip.noquality>Kalite yenileme; üretilebilir, parçalanabilir ve kalite seviyeli bir eşya gerektirir.</improvedbots.autobuild.tooltip.noquality>
   <improvedbots.autobuild.tooltip.notcraftable>Bu eşya üretilemez (sadece parçalama).</improvedbots.autobuild.tooltip.notcraftable>
+  <improvedbots.autobuild.tooltip.preferredbot>Otomatik, bu eşya için en iyi üretici botu seçer. Zorlamak için bir bot sabitleyin.</improvedbots.autobuild.tooltip.preferredbot>
   <improvedbots.autobuild.tooltip.replacequality>Yeterli şans varsa depodaki düşük kaliteli eşyaları yeniden üret.</improvedbots.autobuild.tooltip.replacequality>
   <improvedbots.command.autobuild>Otomatik Üretim...</improvedbots.command.autobuild>
   <improvedbots.command.autobuild.description>Denizaltı genelindeki otomatik üretim stok ayarlarını aç.</improvedbots.command.autobuild.description>

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <infotexts language="Russian" nowhitespace="false" translatedname="Русский">
   <improvedbots.modname>Improved Bots</improvedbots.modname>
   <improvedbots.loaded>Improved Bots инициализирован.</improvedbots.loaded>
@@ -47,7 +47,7 @@
   <improvedbots.autobuild.chat.building>Создаю: [itemname].</improvedbots.autobuild.chat.building>
   <improvedbots.autobuild.chat.finished>Изготовление завершено: [itemname].</improvedbots.autobuild.chat.finished>
   <improvedbots.autobuild.chat.upgrading>Создаю в лучшем качестве: [itemname].</improvedbots.autobuild.chat.upgrading>
-  <improvedbots.autobuild.col.bot>Лучший бот</improvedbots.autobuild.col.bot>
+  <improvedbots.autobuild.col.bot>Бот</improvedbots.autobuild.col.bot>
   <improvedbots.autobuild.col.counts>Склад / Экип.</improvedbots.autobuild.col.counts>
   <improvedbots.autobuild.col.equipped>Экип.</improvedbots.autobuild.col.equipped>
   <improvedbots.autobuild.col.item>Предмет</improvedbots.autobuild.col.item>
@@ -56,6 +56,7 @@
   <improvedbots.autobuild.col.quality>К+</improvedbots.autobuild.col.quality>
   <improvedbots.autobuild.col.status>Статус</improvedbots.autobuild.col.status>
   <improvedbots.autobuild.editor.additem>Добавить...</improvedbots.autobuild.editor.additem>
+  <improvedbots.autobuild.editor.autobot>Авто</improvedbots.autobuild.editor.autobot>
   <improvedbots.autobuild.editor.close>Закрыть</improvedbots.autobuild.editor.close>
   <improvedbots.autobuild.editor.deletepreset>Удалить</improvedbots.autobuild.editor.deletepreset>
   <improvedbots.autobuild.editor.empty>Список пуст. Нажмите «Добавить...» для начала.</improvedbots.autobuild.editor.empty>
@@ -94,6 +95,7 @@
   <improvedbots.autobuild.tooltip.nodeconstruct>Этот предмет нельзя разобрать.</improvedbots.autobuild.tooltip.nodeconstruct>
   <improvedbots.autobuild.tooltip.noquality>Требуется создаваемый и разбираемый предмет с уровнями качества.</improvedbots.autobuild.tooltip.noquality>
   <improvedbots.autobuild.tooltip.notcraftable>Этот предмет нельзя изготовить (только разбор).</improvedbots.autobuild.tooltip.notcraftable>
+  <improvedbots.autobuild.tooltip.preferredbot>Авто выбирает лучшего бота для изготовления этого предмета. Закрепите бота, чтобы назначить его.</improvedbots.autobuild.tooltip.preferredbot>
   <improvedbots.autobuild.tooltip.replacequality>Переделывать предметы низкого качества на складе при достаточном шансе улучшения.</improvedbots.autobuild.tooltip.replacequality>
   <improvedbots.command.autobuild>Автопроизводство...</improvedbots.command.autobuild>
   <improvedbots.command.autobuild.description>Открыть настройки автопроизводства запасов подлодки.</improvedbots.command.autobuild.description>

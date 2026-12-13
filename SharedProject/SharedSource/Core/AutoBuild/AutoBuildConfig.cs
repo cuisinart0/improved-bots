@@ -316,6 +316,12 @@ public static class AutoBuildXmlSerializer
         {
             el.Add(new XAttribute("replacequality", "true"));
         }
+        if (entry.PreferredBotCharacterId.HasValue)
+        {
+            el.Add(new XAttribute(
+                "preferredbot",
+                entry.PreferredBotCharacterId.Value.ToString(CultureInfo.InvariantCulture)));
+        }
 
         return el;
     }
@@ -345,6 +351,16 @@ public static class AutoBuildXmlSerializer
         bool equipped = bool.TryParse(el.Attribute("equipped")?.Value, out bool parsedEquipped) && parsedEquipped;
         bool replaceQuality = bool.TryParse(el.Attribute("replacequality")?.Value, out bool parsedReplaceQuality) && parsedReplaceQuality;
 
-        return new AutoBuildEntry(prefabId, min, max, equipped, replaceQuality);
+        int? preferredBot = null;
+        if (int.TryParse(
+                el.Attribute("preferredbot")?.Value,
+                NumberStyles.Integer,
+                CultureInfo.InvariantCulture,
+                out int parsedPreferredBot))
+        {
+            preferredBot = parsedPreferredBot;
+        }
+
+        return new AutoBuildEntry(prefabId, min, max, equipped, replaceQuality, preferredBot);
     }
 }

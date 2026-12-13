@@ -303,6 +303,31 @@ public static class AutoBuildCoordinator
                 OnBotDiedOrRemoved(c);
             }
         }
+
+        // Drop stale per-item pins so the editor shows Auto after a crew member is fired.
+        ClearPreferredBotPins(charInfoKey);
+    }
+
+    private static void ClearPreferredBotPins(int charInfoKey)
+    {
+        // Only authority mutates the active list (server / singleplayer).
+        if (!UpdateScheduler.IsScopeActive(TaskScope.Authority)) { return; }
+
+        var config = AutoBuildRegistry.GetConfig();
+        bool changed = false;
+        for (int i = 0; i < config.Entries.Count; i++)
+        {
+            if (config.Entries[i].PreferredBotCharacterId == charInfoKey)
+            {
+                config.Entries[i].PreferredBotCharacterId = null;
+                changed = true;
+            }
+        }
+
+        if (changed)
+        {
+            AutoBuildNetworking.RequestUpdateConfig(config);
+        }
     }
 
     private static void OnAuthorityConfigChanged()
@@ -826,71 +851,92 @@ public static class AutoBuildCoordinator
             BuilderBotSnapshot? absoluteBestSnap = null;
             bool absoluteBestEligible = false;
 
-            // Rank all crew candidates (including temporarily off-sub / stunned) to find the absolute best.
-            if (primaryRecipe != null)
+            // Per-item pin: restrict Build/Q+ to that bot while eligible or within grace; else Auto.
+            Character? preferredBot = TryFindPreferredBot(entry.PreferredBotCharacterId, rankingBots);
+            Character? restrictBuildersTo = null;
+            bool preferredHandledGrace = false;
+            if (preferredBot != null)
             {
-                for (int i = 0; i < rankingBots.Count; i++)
+                bool pinEligible = AutoBuildHelpers.IsSubmarineBotEligible(preferredBot, allowedSubs);
+                BestBotGraceTracker.Update(entry.PrefabId, preferredBot.ID, pinEligible, now);
+                preferredHandledGrace = true;
+                preferredBestBuilderName = preferredBot.Info?.DisplayName ?? preferredBot.Name;
+
+                if (pinEligible)
                 {
-                    var bot = rankingBots[i];
-                    bool eligible = AutoBuildHelpers.IsSubmarineBotEligible(bot, allowedSubs);
-                    var dist = AutoBuildHelpers.ComputeQualityDistribution(primaryRecipe, bot);
-                    int outAmt = AutoBuildHelpers.EstimateFabricationOutputAmount(primaryRecipe, bot);
-                    float reqTime = targetFab != null
-                        ? FabricatorAccess.GetRequiredTime(targetFab, primaryRecipe, bot)
-                        : primaryRecipe.RequiredTime;
-                    bool busy = eligible && IsBotBusyForAutoBuild(bot, out _);
-                    int sig = AutoBuildHelpers.ComputeBotCapabilitySignature(bot, primaryRecipe);
-                    float skillScore = AutoBuildHelpers.ComputeRecipeSkillScore(primaryRecipe, bot);
-                    var snap = new BuilderBotSnapshot(
-                        bot.ID,
-                        bot.Info?.DisplayName ?? bot.Name,
-                        dist,
-                        outAmt,
-                        reqTime,
-                        busy,
-                        sig,
-                        skillScore);
-
-                    if (!absoluteBestSnap.HasValue || QualityCalculator.CompareBuilderBots(snap, absoluteBestSnap.Value) < 0)
-                    {
-                        absoluteBestSnap = snap;
-                        absoluteBestEligible = eligible;
-                    }
-
-                    if (!eligible) { continue; }
-
-                    builderBots.Add(snap);
-                    if (!bestBuilderSnap.HasValue || QualityCalculator.CompareBuilderBots(snap, bestBuilderSnap.Value) < 0)
-                    {
-                        bestBuilderSnap = snap;
-                        bestBuilderChar = bot;
-                    }
+                    restrictBuildersTo = preferredBot;
+                }
+                else if (BestBotGraceTracker.ShouldWait(
+                             entry.PrefabId,
+                             preferredBot.ID,
+                             now,
+                             AutoBuildSettings.BestBotIneligibilityGraceSeconds,
+                             out _))
+                {
+                    preferWaitForPreferredBest = true;
+                    restrictBuildersTo = preferredBot;
                 }
             }
 
-            if (absoluteBestSnap.HasValue)
+            // Rank crew candidates (including temporarily off-sub / stunned) to find the absolute best.
+            if (primaryRecipe != null)
             {
+                RankBuilderCandidates(
+                    rankingBots,
+                    restrictBuildersTo,
+                    primaryRecipe,
+                    targetFab,
+                    allowedSubs,
+                    builderBots,
+                    out bestBuilderSnap,
+                    out bestBuilderChar,
+                    out absoluteBestSnap,
+                    out absoluteBestEligible);
+            }
+
+            if (!preferredHandledGrace)
+            {
+                if (absoluteBestSnap.HasValue)
+                {
+                    BestBotGraceTracker.Update(
+                        entry.PrefabId,
+                        absoluteBestSnap.Value.BotId,
+                        absoluteBestEligible,
+                        now);
+
+                    preferredBestBuilderName = absoluteBestSnap.Value.BotName;
+                    if (!absoluteBestEligible &&
+                        BestBotGraceTracker.ShouldWait(
+                            entry.PrefabId,
+                            absoluteBestSnap.Value.BotId,
+                            now,
+                            AutoBuildSettings.BestBotIneligibilityGraceSeconds,
+                            out _))
+                    {
+                        preferWaitForPreferredBest = true;
+                    }
+                }
+                else
+                {
+                    BestBotGraceTracker.Update(entry.PrefabId, null, absoluteBestEligible: true, now);
+                }
+            }
+            else if (restrictBuildersTo == null && absoluteBestSnap.HasValue)
+            {
+                // Pinned bot grace expired: fall back to Auto ranking + absolute-best grace.
                 BestBotGraceTracker.Update(
                     entry.PrefabId,
                     absoluteBestSnap.Value.BotId,
                     absoluteBestEligible,
                     now);
-
                 preferredBestBuilderName = absoluteBestSnap.Value.BotName;
-                if (!absoluteBestEligible &&
+                preferWaitForPreferredBest = !absoluteBestEligible &&
                     BestBotGraceTracker.ShouldWait(
                         entry.PrefabId,
                         absoluteBestSnap.Value.BotId,
                         now,
                         AutoBuildSettings.BestBotIneligibilityGraceSeconds,
-                        out _))
-                {
-                    preferWaitForPreferredBest = true;
-                }
-            }
-            else
-            {
-                BestBotGraceTracker.Update(entry.PrefabId, null, absoluteBestEligible: true, now);
+                        out _);
             }
 
             // Refine pool + recipe with the best builder's reachability (may demote recycle → from-scratch).
@@ -934,49 +980,30 @@ public static class AutoBuildCoordinator
                     }
 
                     builderBots.Clear();
-                    bestBuilderSnap = null;
-                    absoluteBestSnap = null;
-                    absoluteBestEligible = false;
-                    bestBuilderChar = null;
-                    for (int i = 0; i < rankingBots.Count; i++)
+                    RankBuilderCandidates(
+                        rankingBots,
+                        restrictBuildersTo,
+                        primaryRecipe,
+                        targetFab,
+                        allowedSubs,
+                        builderBots,
+                        out bestBuilderSnap,
+                        out bestBuilderChar,
+                        out absoluteBestSnap,
+                        out absoluteBestEligible);
+
+                    if (preferredHandledGrace && restrictBuildersTo != null)
                     {
-                        var bot = rankingBots[i];
-                        bool eligible = AutoBuildHelpers.IsSubmarineBotEligible(bot, allowedSubs);
-                        var dist = AutoBuildHelpers.ComputeQualityDistribution(primaryRecipe, bot);
-                        int outAmt = AutoBuildHelpers.EstimateFabricationOutputAmount(primaryRecipe, bot);
-                        float reqTime = targetFab != null
-                            ? FabricatorAccess.GetRequiredTime(targetFab, primaryRecipe, bot)
-                            : primaryRecipe.RequiredTime;
-                        bool busy = eligible && IsBotBusyForAutoBuild(bot, out _);
-                        int sig = AutoBuildHelpers.ComputeBotCapabilitySignature(bot, primaryRecipe);
-                        float skillScore = AutoBuildHelpers.ComputeRecipeSkillScore(primaryRecipe, bot);
-                        var snap = new BuilderBotSnapshot(
-                            bot.ID,
-                            bot.Info?.DisplayName ?? bot.Name,
-                            dist,
-                            outAmt,
-                            reqTime,
-                            busy,
-                            sig,
-                            skillScore);
-
-                        if (!absoluteBestSnap.HasValue || QualityCalculator.CompareBuilderBots(snap, absoluteBestSnap.Value) < 0)
-                        {
-                            absoluteBestSnap = snap;
-                            absoluteBestEligible = eligible;
-                        }
-
-                        if (!eligible) { continue; }
-
-                        builderBots.Add(snap);
-                        if (!bestBuilderSnap.HasValue || QualityCalculator.CompareBuilderBots(snap, bestBuilderSnap.Value) < 0)
-                        {
-                            bestBuilderSnap = snap;
-                            bestBuilderChar = bot;
-                        }
+                        preferredBestBuilderName = preferredBot!.Info?.DisplayName ?? preferredBot.Name;
+                        preferWaitForPreferredBest = !absoluteBestEligible &&
+                            BestBotGraceTracker.ShouldWait(
+                                entry.PrefabId,
+                                preferredBot.ID,
+                                now,
+                                AutoBuildSettings.BestBotIneligibilityGraceSeconds,
+                                out _);
                     }
-
-                    if (absoluteBestSnap.HasValue)
+                    else if (absoluteBestSnap.HasValue)
                     {
                         preferredBestBuilderName = absoluteBestSnap.Value.BotName;
                         preferWaitForPreferredBest = !absoluteBestEligible &&
@@ -1065,6 +1092,81 @@ public static class AutoBuildCoordinator
         var scan = AutoBuildBotActivity.Scan(hai.ObjectiveManager);
         idleTurretPreemptible = scan.IdleTurretPriority >= 0f && !scan.HardBlocker;
         return scan.IsGenuinelyBusy(hasActiveAutoBuildJob: false);
+    }
+
+    private static Character? TryFindPreferredBot(int? preferredCharacterId, List<Character> rankingBots)
+    {
+        if (!preferredCharacterId.HasValue) { return null; }
+
+        for (int i = 0; i < rankingBots.Count; i++)
+        {
+            var bot = rankingBots[i];
+            if (bot?.Info != null &&
+                bot.Info.GetIdentifierUsingOriginalName() == preferredCharacterId.Value)
+            {
+                return bot;
+            }
+        }
+
+        return null;
+    }
+
+    private static void RankBuilderCandidates(
+        List<Character> rankingBots,
+        Character? restrictToBot,
+        FabricationRecipe recipe,
+        Fabricator? targetFab,
+        HashSet<Submarine> allowedSubs,
+        List<BuilderBotSnapshot> builderBots,
+        out BuilderBotSnapshot? bestBuilderSnap,
+        out Character? bestBuilderChar,
+        out BuilderBotSnapshot? absoluteBestSnap,
+        out bool absoluteBestEligible)
+    {
+        bestBuilderSnap = null;
+        bestBuilderChar = null;
+        absoluteBestSnap = null;
+        absoluteBestEligible = false;
+
+        for (int i = 0; i < rankingBots.Count; i++)
+        {
+            var bot = rankingBots[i];
+            if (restrictToBot != null && bot != restrictToBot) { continue; }
+
+            bool eligible = AutoBuildHelpers.IsSubmarineBotEligible(bot, allowedSubs);
+            var dist = AutoBuildHelpers.ComputeQualityDistribution(recipe, bot);
+            int outAmt = AutoBuildHelpers.EstimateFabricationOutputAmount(recipe, bot);
+            float reqTime = targetFab != null
+                ? FabricatorAccess.GetRequiredTime(targetFab, recipe, bot)
+                : recipe.RequiredTime;
+            bool busy = eligible && IsBotBusyForAutoBuild(bot, out _);
+            int sig = AutoBuildHelpers.ComputeBotCapabilitySignature(bot, recipe);
+            float skillScore = AutoBuildHelpers.ComputeRecipeSkillScore(recipe, bot);
+            var snap = new BuilderBotSnapshot(
+                bot.ID,
+                bot.Info?.DisplayName ?? bot.Name,
+                dist,
+                outAmt,
+                reqTime,
+                busy,
+                sig,
+                skillScore);
+
+            if (!absoluteBestSnap.HasValue || QualityCalculator.CompareBuilderBots(snap, absoluteBestSnap.Value) < 0)
+            {
+                absoluteBestSnap = snap;
+                absoluteBestEligible = eligible;
+            }
+
+            if (!eligible) { continue; }
+
+            builderBots.Add(snap);
+            if (!bestBuilderSnap.HasValue || QualityCalculator.CompareBuilderBots(snap, bestBuilderSnap.Value) < 0)
+            {
+                bestBuilderSnap = snap;
+                bestBuilderChar = bot;
+            }
+        }
     }
 
     private static bool DispatchAction(PlannedAutoBuildAction action, double now)

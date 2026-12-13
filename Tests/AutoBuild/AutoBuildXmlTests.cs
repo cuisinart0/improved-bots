@@ -16,7 +16,13 @@ public sealed class AutoBuildXmlTests
             QualityThresholdPercent = 140 // clamped to 100
         };
 
-        config.Entries.Add(new AutoBuildEntry("  WeldingTool ", minCount: 2, maxCount: 1, includeEquipped: true, replaceLowerQuality: true));
+        config.Entries.Add(new AutoBuildEntry(
+            "  WeldingTool ",
+            minCount: 2,
+            maxCount: 1,
+            includeEquipped: true,
+            replaceLowerQuality: true,
+            preferredBotCharacterId: 4242));
         config.Entries.Add(new AutoBuildEntry("weldingtool", minCount: 99, maxCount: 99)); // duplicate ignored
         config.Entries.Add(new AutoBuildEntry("idcard", minCount: 1)); // forbidden rejected
         config.Entries.Add(new AutoBuildEntry("smgmagazine", minCount: 4, maxCount: null, includeEquipped: false, replaceLowerQuality: false));
@@ -33,10 +39,12 @@ public sealed class AutoBuildXmlTests
         restored.Entries[0].MaxCount.Should().Be(2); // Max >= Min enforced
         restored.Entries[0].IncludeEquipped.Should().BeTrue();
         restored.Entries[0].ReplaceLowerQuality.Should().BeTrue();
+        restored.Entries[0].PreferredBotCharacterId.Should().Be(4242);
 
         restored.Entries[1].PrefabId.Should().Be("smgmagazine");
         restored.Entries[1].MinCount.Should().Be(4);
         restored.Entries[1].MaxCount.Should().BeNull();
+        restored.Entries[1].PreferredBotCharacterId.Should().BeNull();
     }
 
     [Fact]

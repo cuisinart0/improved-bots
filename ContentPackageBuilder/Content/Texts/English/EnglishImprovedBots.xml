@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <infotexts language="English" nowhitespace="false" translatedname="English">
   <improvedbots.modname>Improved Bots</improvedbots.modname>
   <improvedbots.loaded>Improved Bots initialized.</improvedbots.loaded>
@@ -47,7 +47,7 @@
   <improvedbots.autobuild.chat.building>Fabricating [itemname].</improvedbots.autobuild.chat.building>
   <improvedbots.autobuild.chat.finished>Finished crafting [itemname].</improvedbots.autobuild.chat.finished>
   <improvedbots.autobuild.chat.upgrading>Crafting a higher-quality [itemname].</improvedbots.autobuild.chat.upgrading>
-  <improvedbots.autobuild.col.bot>Best Bot</improvedbots.autobuild.col.bot>
+  <improvedbots.autobuild.col.bot>Bot</improvedbots.autobuild.col.bot>
   <improvedbots.autobuild.col.counts>Sub / Eq</improvedbots.autobuild.col.counts>
   <improvedbots.autobuild.col.equipped>Eq</improvedbots.autobuild.col.equipped>
   <improvedbots.autobuild.col.item>Item</improvedbots.autobuild.col.item>
@@ -56,6 +56,7 @@
   <improvedbots.autobuild.col.quality>Q+</improvedbots.autobuild.col.quality>
   <improvedbots.autobuild.col.status>Status</improvedbots.autobuild.col.status>
   <improvedbots.autobuild.editor.additem>Add item...</improvedbots.autobuild.editor.additem>
+  <improvedbots.autobuild.editor.autobot>Auto</improvedbots.autobuild.editor.autobot>
   <improvedbots.autobuild.editor.close>Close</improvedbots.autobuild.editor.close>
   <improvedbots.autobuild.editor.deletepreset>Delete</improvedbots.autobuild.editor.deletepreset>
   <improvedbots.autobuild.editor.empty>No items configured. Click 'Add item...' to begin.</improvedbots.autobuild.editor.empty>
@@ -94,6 +95,7 @@
   <improvedbots.autobuild.tooltip.nodeconstruct>This item cannot be deconstructed.</improvedbots.autobuild.tooltip.nodeconstruct>
   <improvedbots.autobuild.tooltip.noquality>Quality replacement requires a craftable, deconstructible item with quality tiers.</improvedbots.autobuild.tooltip.noquality>
   <improvedbots.autobuild.tooltip.notcraftable>This item cannot be crafted (deconstruct-only).</improvedbots.autobuild.tooltip.notcraftable>
+  <improvedbots.autobuild.tooltip.preferredbot>Auto picks the best builder for this item. Pin a bot to force that crew member.</improvedbots.autobuild.tooltip.preferredbot>
   <improvedbots.autobuild.tooltip.replacequality>Recraft lower-quality items in storage when the best bot has a high enough chance of beating their quality.</improvedbots.autobuild.tooltip.replacequality>
   <improvedbots.command.autobuild>Auto-build...</improvedbots.command.autobuild>
   <improvedbots.command.autobuild.description>Open the sub-wide Auto-Build stock configuration.</improvedbots.command.autobuild.description>

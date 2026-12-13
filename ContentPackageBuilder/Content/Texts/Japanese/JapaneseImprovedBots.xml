@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <infotexts language="Japanese" nowhitespace="true" translatedname="日本語">
   <improvedbots.modname>Improved Bots</improvedbots.modname>
   <improvedbots.loaded>Improved Bots を初期化しました。</improvedbots.loaded>
@@ -47,7 +47,7 @@
   <improvedbots.autobuild.chat.building>[itemname]を作成します。</improvedbots.autobuild.chat.building>
   <improvedbots.autobuild.chat.finished>[itemname]の作成が完了しました。</improvedbots.autobuild.chat.finished>
   <improvedbots.autobuild.chat.upgrading>より高品質な[itemname]を作成します。</improvedbots.autobuild.chat.upgrading>
-  <improvedbots.autobuild.col.bot>最適ボット</improvedbots.autobuild.col.bot>
+  <improvedbots.autobuild.col.bot>ボット</improvedbots.autobuild.col.bot>
   <improvedbots.autobuild.col.counts>艦内 / 装備</improvedbots.autobuild.col.counts>
   <improvedbots.autobuild.col.equipped>装備</improvedbots.autobuild.col.equipped>
   <improvedbots.autobuild.col.item>アイテム</improvedbots.autobuild.col.item>
@@ -56,6 +56,7 @@
   <improvedbots.autobuild.col.quality>品質+</improvedbots.autobuild.col.quality>
   <improvedbots.autobuild.col.status>状態</improvedbots.autobuild.col.status>
   <improvedbots.autobuild.editor.additem>アイテム追加...</improvedbots.autobuild.editor.additem>
+  <improvedbots.autobuild.editor.autobot>自動</improvedbots.autobuild.editor.autobot>
   <improvedbots.autobuild.editor.close>閉じる</improvedbots.autobuild.editor.close>
   <improvedbots.autobuild.editor.deletepreset>削除</improvedbots.autobuild.editor.deletepreset>
   <improvedbots.autobuild.editor.empty>アイテムが未設定です。「アイテム追加...」をクリックしてください。</improvedbots.autobuild.editor.empty>
@@ -94,6 +95,7 @@
   <improvedbots.autobuild.tooltip.nodeconstruct>このアイテムは分解できません。</improvedbots.autobuild.tooltip.nodeconstruct>
   <improvedbots.autobuild.tooltip.noquality>品質更新には作成・分解可能かつ品質があるアイテムが必要です。</improvedbots.autobuild.tooltip.noquality>
   <improvedbots.autobuild.tooltip.notcraftable>このアイテムは作成できません(分解のみ)。</improvedbots.autobuild.tooltip.notcraftable>
+  <improvedbots.autobuild.tooltip.preferredbot>自動はこのアイテムに最適な製作ボットを選びます。特定のボットに固定することもできます。</improvedbots.autobuild.tooltip.preferredbot>
   <improvedbots.autobuild.tooltip.replacequality>確率が十分な場合、保管中の低品質アイテムを作り直します。</improvedbots.autobuild.tooltip.replacequality>
   <improvedbots.command.autobuild>自動製造...</improvedbots.command.autobuild>
   <improvedbots.command.autobuild.description>潜水艦全体の自動製造在庫設定を開きます。</improvedbots.command.autobuild.description>

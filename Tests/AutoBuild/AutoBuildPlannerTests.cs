@@ -134,6 +134,72 @@ public sealed class AutoBuildPlannerTests
     }
 
     [Fact]
+    public void PinnedBuilderOnly_AssignsPinnedBotEvenWhenWeaker()
+    {
+        // Coordinator filters BuilderBots to the per-item pin before Evaluate.
+        var config = new AutoBuildConfig();
+        config.Entries.Add(new AutoBuildEntry("weldingtool", minCount: 1, preferredBotCharacterId: 99));
+
+        var pinnedWeaker = MakeBot(2, "Gunner", 20f, busy: false);
+
+        var result = AutoBuildPlanner.Evaluate(new AutoBuildPlanInput
+        {
+            Config = config,
+            NowSeconds = 100.0,
+            Machines = [new MachineSnapshot(200, IsFree: true, IsDeconstructor: false)],
+            Entries =
+            [
+                new EntryEvaluationInput
+                {
+                    Entry = config.Entries[0],
+                    IsCraftable = true,
+                    Requirements = [new RecipeRequirementSnapshot(["steel"], 1, 0f, 1f, false, "Steel Bar")],
+                    CandidateFabricatorIds = [200],
+                    BuilderBots = [pinnedWeaker],
+                    IngredientPool = [new IngredientCandidateSnapshot(101, "steel", 0, 100f, false, true, 5f, true)]
+                }
+            ]
+        });
+
+        result.Actions.Should().ContainSingle();
+        result.Actions[0].BotId.Should().Be(2);
+        result.Statuses[0].BestBuilderName.Should().Be("Gunner");
+        result.Statuses[0].Status.Should().Be(AutoBuildStatusCode.Building);
+    }
+
+    [Fact]
+    public void PinnedBuilderOnly_WaitsWhenPinnedBotBusy()
+    {
+        var config = new AutoBuildConfig();
+        config.Entries.Add(new AutoBuildEntry("weldingtool", minCount: 1, preferredBotCharacterId: 99));
+
+        var pinnedBusy = MakeBot(2, "Gunner", 20f, busy: true);
+
+        var result = AutoBuildPlanner.Evaluate(new AutoBuildPlanInput
+        {
+            Config = config,
+            NowSeconds = 100.0,
+            Machines = [new MachineSnapshot(200, IsFree: true, IsDeconstructor: false)],
+            Entries =
+            [
+                new EntryEvaluationInput
+                {
+                    Entry = config.Entries[0],
+                    IsCraftable = true,
+                    Requirements = [new RecipeRequirementSnapshot(["steel"], 1, 0f, 1f, false, "Steel Bar")],
+                    CandidateFabricatorIds = [200],
+                    BuilderBots = [pinnedBusy],
+                    IngredientPool = [new IngredientCandidateSnapshot(101, "steel", 0, 100f, false, true, 5f, true)]
+                }
+            ]
+        });
+
+        result.Actions.Should().BeEmpty();
+        result.Statuses[0].Status.Should().Be(AutoBuildStatusCode.WaitingForBot);
+        result.Statuses[0].StatusArg.Should().Be("Gunner");
+    }
+
+    [Fact]
     public void IngredientPreference_AndSelfConsumePrevention_AndDipBelowOtherMin()
     {
         var config = new AutoBuildConfig();

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <infotexts language="Latinamerican Spanish" nowhitespace="false" translatedname="Español Latinoamericano">
   <improvedbots.modname>Improved Bots</improvedbots.modname>
   <improvedbots.loaded>Improved Bots inicializado.</improvedbots.loaded>
@@ -47,7 +47,7 @@
   <improvedbots.autobuild.chat.building>Fabricando [itemname].</improvedbots.autobuild.chat.building>
   <improvedbots.autobuild.chat.finished>Fabricación de [itemname] lista.</improvedbots.autobuild.chat.finished>
   <improvedbots.autobuild.chat.upgrading>Fabricando [itemname] de mayor calidad.</improvedbots.autobuild.chat.upgrading>
-  <improvedbots.autobuild.col.bot>Mejor bot</improvedbots.autobuild.col.bot>
+  <improvedbots.autobuild.col.bot>Bot</improvedbots.autobuild.col.bot>
   <improvedbots.autobuild.col.counts>Sub / Eq</improvedbots.autobuild.col.counts>
   <improvedbots.autobuild.col.equipped>Eq</improvedbots.autobuild.col.equipped>
   <improvedbots.autobuild.col.item>Objeto</improvedbots.autobuild.col.item>
@@ -56,6 +56,7 @@
   <improvedbots.autobuild.col.quality>Q+</improvedbots.autobuild.col.quality>
   <improvedbots.autobuild.col.status>Estado</improvedbots.autobuild.col.status>
   <improvedbots.autobuild.editor.additem>Agregar objeto...</improvedbots.autobuild.editor.additem>
+  <improvedbots.autobuild.editor.autobot>Auto</improvedbots.autobuild.editor.autobot>
   <improvedbots.autobuild.editor.close>Cerrar</improvedbots.autobuild.editor.close>
   <improvedbots.autobuild.editor.deletepreset>Eliminar</improvedbots.autobuild.editor.deletepreset>
   <improvedbots.autobuild.editor.empty>No hay objetos configurados. Haz clic en "Agregar objeto..." para empezar.</improvedbots.autobuild.editor.empty>
@@ -94,6 +95,7 @@
   <improvedbots.autobuild.tooltip.nodeconstruct>Este objeto no se puede deconstruir.</improvedbots.autobuild.tooltip.nodeconstruct>
   <improvedbots.autobuild.tooltip.noquality>El reemplazo por calidad requiere un objeto fabricable y deconstruible con niveles de calidad.</improvedbots.autobuild.tooltip.noquality>
   <improvedbots.autobuild.tooltip.notcraftable>Este objeto no se puede fabricar (solo deconstrucción).</improvedbots.autobuild.tooltip.notcraftable>
+  <improvedbots.autobuild.tooltip.preferredbot>Auto elige al mejor bot para fabricar este objeto. Fija un bot para forzarlo.</improvedbots.autobuild.tooltip.preferredbot>
   <improvedbots.autobuild.tooltip.replacequality>Refabricar objetos de menor calidad en almacén si hay probabilidad suficiente de mejorarlos.</improvedbots.autobuild.tooltip.replacequality>
   <improvedbots.command.autobuild>Autoconstrucción...</improvedbots.command.autobuild>
   <improvedbots.command.autobuild.description>Abrir la configuración de inventario de autoconstrucción del submarino.</improvedbots.command.autobuild.description>

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <infotexts language="German" nowhitespace="false" translatedname="Deutsch">
   <improvedbots.modname>Improved Bots</improvedbots.modname>
   <improvedbots.loaded>Improved Bots initialisiert.</improvedbots.loaded>
@@ -47,7 +47,7 @@
   <improvedbots.autobuild.chat.building>Stelle [itemname] her.</improvedbots.autobuild.chat.building>
   <improvedbots.autobuild.chat.finished>[itemname] fertiggestellt.</improvedbots.autobuild.chat.finished>
   <improvedbots.autobuild.chat.upgrading>Stelle [itemname] höherer Qualität her.</improvedbots.autobuild.chat.upgrading>
-  <improvedbots.autobuild.col.bot>Bester Bot</improvedbots.autobuild.col.bot>
+  <improvedbots.autobuild.col.bot>Bot</improvedbots.autobuild.col.bot>
   <improvedbots.autobuild.col.counts>Lager / Ausg.</improvedbots.autobuild.col.counts>
   <improvedbots.autobuild.col.equipped>Ausg.</improvedbots.autobuild.col.equipped>
   <improvedbots.autobuild.col.item>Gegenstand</improvedbots.autobuild.col.item>
@@ -56,6 +56,7 @@
   <improvedbots.autobuild.col.quality>Q+</improvedbots.autobuild.col.quality>
   <improvedbots.autobuild.col.status>Status</improvedbots.autobuild.col.status>
   <improvedbots.autobuild.editor.additem>Gegenstand hinzufügen...</improvedbots.autobuild.editor.additem>
+  <improvedbots.autobuild.editor.autobot>Auto</improvedbots.autobuild.editor.autobot>
   <improvedbots.autobuild.editor.close>Schließen</improvedbots.autobuild.editor.close>
   <improvedbots.autobuild.editor.deletepreset>Löschen</improvedbots.autobuild.editor.deletepreset>
   <improvedbots.autobuild.editor.empty>Keine Gegenstände konfiguriert. Klicke auf „Gegenstand hinzufügen...“.</improvedbots.autobuild.editor.empty>
@@ -94,6 +95,7 @@
   <improvedbots.autobuild.tooltip.nodeconstruct>Dieser Gegenstand kann nicht dekonstruiert werden.</improvedbots.autobuild.tooltip.nodeconstruct>
   <improvedbots.autobuild.tooltip.noquality>Qualitätsersatz erfordert einen herstellbaren, dekonstruierbaren Gegenstand mit Qualitätsstufen.</improvedbots.autobuild.tooltip.noquality>
   <improvedbots.autobuild.tooltip.notcraftable>Nicht herstellbar (nur Dekonstruktion).</improvedbots.autobuild.tooltip.notcraftable>
+  <improvedbots.autobuild.tooltip.preferredbot>Auto wählt den besten Baubot für diesen Gegenstand. Pinne einen Bot, um ihn fest zuzuweisen.</improvedbots.autobuild.tooltip.preferredbot>
   <improvedbots.autobuild.tooltip.replacequality>Gegenstände geringerer Qualität im Lager neu herstellen, wenn die Chance ausreicht.</improvedbots.autobuild.tooltip.replacequality>
   <improvedbots.command.autobuild>Auto-Bau...</improvedbots.command.autobuild>
   <improvedbots.command.autobuild.description>U-Boot-weite Auto-Bau-Lagerkonfiguration öffnen.</improvedbots.command.autobuild.description>

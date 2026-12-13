@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <infotexts language="Polish" nowhitespace="false" translatedname="Polski">
   <improvedbots.modname>Improved Bots</improvedbots.modname>
   <improvedbots.loaded>Improved Bots uruchomiony.</improvedbots.loaded>
@@ -47,7 +47,7 @@
   <improvedbots.autobuild.chat.building>Wytwarzam: [itemname].</improvedbots.autobuild.chat.building>
   <improvedbots.autobuild.chat.finished>Ukończono wytwarzanie: [itemname].</improvedbots.autobuild.chat.finished>
   <improvedbots.autobuild.chat.upgrading>Wytwarzam w wyższej jakości: [itemname].</improvedbots.autobuild.chat.upgrading>
-  <improvedbots.autobuild.col.bot>Najlepszy bot</improvedbots.autobuild.col.bot>
+  <improvedbots.autobuild.col.bot>Bot</improvedbots.autobuild.col.bot>
   <improvedbots.autobuild.col.counts>Mag. / Wyp.</improvedbots.autobuild.col.counts>
   <improvedbots.autobuild.col.equipped>Wyp.</improvedbots.autobuild.col.equipped>
   <improvedbots.autobuild.col.item>Przedmiot</improvedbots.autobuild.col.item>
@@ -56,6 +56,7 @@
   <improvedbots.autobuild.col.quality>J+</improvedbots.autobuild.col.quality>
   <improvedbots.autobuild.col.status>Status</improvedbots.autobuild.col.status>
   <improvedbots.autobuild.editor.additem>Dodaj przedmiot...</improvedbots.autobuild.editor.additem>
+  <improvedbots.autobuild.editor.autobot>Auto</improvedbots.autobuild.editor.autobot>
   <improvedbots.autobuild.editor.close>Zamknij</improvedbots.autobuild.editor.close>
   <improvedbots.autobuild.editor.deletepreset>Usuń</improvedbots.autobuild.editor.deletepreset>
   <improvedbots.autobuild.editor.empty>Brak skonfigurowanych przedmiotów. Kliknij „Dodaj przedmiot...”, aby rozpocząć.</improvedbots.autobuild.editor.empty>
@@ -94,6 +95,7 @@
   <improvedbots.autobuild.tooltip.nodeconstruct>Tego przedmiotu nie można zdekonstruować.</improvedbots.autobuild.tooltip.nodeconstruct>
   <improvedbots.autobuild.tooltip.noquality>Wymaga przedmiotu do wytworzenia i dekonstrukcji z poziomami jakości.</improvedbots.autobuild.tooltip.noquality>
   <improvedbots.autobuild.tooltip.notcraftable>Przedmiot nie do wytworzenia (tylko dekonstrukcja).</improvedbots.autobuild.tooltip.notcraftable>
+  <improvedbots.autobuild.tooltip.preferredbot>Auto wybiera najlepszego bota do wytworzenia tego przedmiotu. Przypnij bota, aby go wymusić.</improvedbots.autobuild.tooltip.preferredbot>
   <improvedbots.autobuild.tooltip.replacequality>Wytwarzaj ponownie przedmioty niższej jakości w magazynie, gdy szansa jest wystarczająca.</improvedbots.autobuild.tooltip.replacequality>
   <improvedbots.command.autobuild>Autoprodukcja...</improvedbots.command.autobuild>
   <improvedbots.command.autobuild.description>Otwórz konfigurację autoprodukcji zapasów dla całej łodzi.</improvedbots.command.autobuild.description>

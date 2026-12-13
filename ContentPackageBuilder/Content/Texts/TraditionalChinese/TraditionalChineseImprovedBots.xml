@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <infotexts language="Traditional Chinese" nowhitespace="true" translatedname="中文(繁體)">
   <improvedbots.modname>Improved Bots</improvedbots.modname>
   <improvedbots.loaded>Improved Bots 已初始化。</improvedbots.loaded>
@@ -47,7 +47,7 @@
   <improvedbots.autobuild.chat.building>正在製造 [itemname]。</improvedbots.autobuild.chat.building>
   <improvedbots.autobuild.chat.finished>[itemname] 製造完成。</improvedbots.autobuild.chat.finished>
   <improvedbots.autobuild.chat.upgrading>正在製造更高品質的 [itemname]。</improvedbots.autobuild.chat.upgrading>
-  <improvedbots.autobuild.col.bot>最佳機器人</improvedbots.autobuild.col.bot>
+  <improvedbots.autobuild.col.bot>機器人</improvedbots.autobuild.col.bot>
   <improvedbots.autobuild.col.counts>庫存 / 攜帶</improvedbots.autobuild.col.counts>
   <improvedbots.autobuild.col.equipped>攜帶</improvedbots.autobuild.col.equipped>
   <improvedbots.autobuild.col.item>物品</improvedbots.autobuild.col.item>
@@ -56,6 +56,7 @@
   <improvedbots.autobuild.col.quality>品質+</improvedbots.autobuild.col.quality>
   <improvedbots.autobuild.col.status>狀態</improvedbots.autobuild.col.status>
   <improvedbots.autobuild.editor.additem>新增物品...</improvedbots.autobuild.editor.additem>
+  <improvedbots.autobuild.editor.autobot>自動</improvedbots.autobuild.editor.autobot>
   <improvedbots.autobuild.editor.close>關閉</improvedbots.autobuild.editor.close>
   <improvedbots.autobuild.editor.deletepreset>刪除</improvedbots.autobuild.editor.deletepreset>
   <improvedbots.autobuild.editor.empty>尚未設定物品。點擊「新增物品...」開始。</improvedbots.autobuild.editor.empty>
@@ -94,6 +95,7 @@
   <improvedbots.autobuild.tooltip.nodeconstruct>此物品無法分解。</improvedbots.autobuild.tooltip.nodeconstruct>
   <improvedbots.autobuild.tooltip.noquality>品質替換需要可製造、可分解且具品質等級的物品。</improvedbots.autobuild.tooltip.noquality>
   <improvedbots.autobuild.tooltip.notcraftable>此物品無法製造（僅分解）。</improvedbots.autobuild.tooltip.notcraftable>
+  <improvedbots.autobuild.tooltip.preferredbot>自動會為該物品選擇最佳製造機器人。固定某個機器人可強制由其製作。</improvedbots.autobuild.tooltip.preferredbot>
   <improvedbots.autobuild.tooltip.replacequality>當有足夠機率造出更高品質時，重造庫存中的低品質物品。</improvedbots.autobuild.tooltip.replacequality>
   <improvedbots.command.autobuild>自動製造...</improvedbots.command.autobuild>
   <improvedbots.command.autobuild.description>開啟潛艇自動製造庫存設定。</improvedbots.command.autobuild.description>
