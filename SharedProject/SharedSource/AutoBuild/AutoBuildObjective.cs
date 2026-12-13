@@ -15,7 +15,7 @@ namespace ImprovedBots.AutoBuild;
 /// </summary>
 public sealed class AutoBuildObjective : AIObjective
 {
-    public const float DefaultBasePriority = 15f;
+    public const float DefaultBasePriority = AutoBuildPreemptionScan.BasePriority;
     public const float PowerLossYieldSeconds = 10f;
 
     public override Identifier Identifier { get; set; } = "improvedbots.autobuild".ToIdentifier();
@@ -87,45 +87,11 @@ public sealed class AutoBuildObjective : AIObjective
         if (Character.Controlled == character) { return 0f; }
 #endif
 
-        // Idle turret preemption: elevate above turret order ONLY when the sole higher blocker
-        // is an idle, unthreatened Turret order and no other order/objective exceeds BasePriority.
-        if (objectiveManager.CurrentOrder is AIObjectiveOperateItem op &&
-            op.Component is Turret turret &&
-            AutoBuildHelpers.IsTurretIdleAndSafe(turret))
-        {
-            bool otherBlocker = false;
-            var orders = objectiveManager.CurrentOrders;
-            for (int i = 0; i < orders.Count; i++)
-            {
-                var ordObj = orders[i].Objective;
-                if (ordObj != null && ordObj != op && ordObj.Priority > DefaultBasePriority)
-                {
-                    otherBlocker = true;
-                    break;
-                }
-            }
-
-            if (!otherBlocker)
-            {
-                var objs = objectiveManager.Objectives;
-                for (int i = 0; i < objs.Count; i++)
-                {
-                    var o = objs[i];
-                    if (o != null && o != this && o is not AIObjectiveIdle && o.Priority > DefaultBasePriority)
-                    {
-                        otherBlocker = true;
-                        break;
-                    }
-                }
-            }
-
-            if (!otherBlocker)
-            {
-                return Math.Min(op.Priority + 1f, AIObjectiveManager.EmergencyObjectivePriority - 1f);
-            }
-        }
-
-        return DefaultBasePriority;
+        // Same rule as IsBotBusyForAutoBuild: stay at base priority when a real order, gear-up,
+        // repair, or other hard blocker is present. Otherwise sit just above background loadout
+        // and an idle safe turret so those can be interrupted.
+        return AutoBuildBotActivity.Scan(objectiveManager)
+            .ResolveRunPriority(AIObjectiveManager.EmergencyObjectivePriority - 1f);
     }
 
     public override void Reset()

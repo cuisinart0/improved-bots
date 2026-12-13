@@ -22,7 +22,7 @@ A **loadout** is a named collection of items that a bot tries to gather into its
 | Unassignment | Collected items are **kept**. Nothing is returned or dropped. The same applies when an entry is removed from an assigned loadout. |
 | Pre-owned items | Any matching item the bot already carries **counts** toward the loadout, wherever it came from. This includes items inside containers or tools it carries. |
 | Matching | **Exact prefab** matching. |
-| Priority | Background fetching is a normal **low-priority objective** that competes through vanilla's priority system. |
+| Priority | Background fetching is a normal **low-priority objective** (priority 20) that competes through vanilla's priority system. Auto-build crafts may interrupt it; the **Gear up** order is not interrupted. |
 | "Gear up" command | A radial command that acts like a **player order**. It overrides idle and low-priority work, but combat and self-preservation still win. It ends when the loadout is complete or nothing more can be found. |
 | Search range | **Own sub only**, plus docked shuttles/drones that belong to it. No outposts, wrecks or other subs. There is no distance cap. Nothing runs while the bot is **outside the sub**. |
 | Allowed sources | Storage containers, loose items on the floor, racks/holders built for the item, and **chargers/refillers** (battery cells, oxygen tanks). Not allowed: fabricator/deconstructor outputs, bodies, other characters, items loaded in other devices. |

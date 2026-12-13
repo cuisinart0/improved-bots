@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using ImprovedBots.AutoBuild;
 using ImprovedBots.Core.AutoBuild;
+using ImprovedBots.Loadout;
 using ImprovedBots.Scheduling;
 using Barotrauma;
 using Barotrauma.Items.Components;
@@ -100,6 +101,15 @@ internal static class AutoBuildScenarios
             TimeoutSeconds = 35f,
             RequiredSub = FabricatorSub,
             Run = BestBotIneligibilityGrace
+        });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "autobuild.preempt_loadout_background",
+            Description = "Best engineer on background loadout still crafts fuel rods; a weaker gunner does not. Gear up blocks a follow-up craft without falling back.",
+            TimeoutSeconds = 90f,
+            RequiredSub = FabricatorSub,
+            Run = PreemptLoadoutBackground
         });
 
         GameTestRegistry.Register(new GameTest
@@ -675,6 +685,133 @@ internal static class AutoBuildScenarios
             "Fabricator must not be started by the gunner during best-bot grace wait.");
     }
 
+    /// <summary>
+    /// Background loadout (priority 20) used to look like "not busy" while permanently blocking
+    /// the best builder. The engineer must craft anyway; gear up must still wait with no gunner fallback.
+    /// </summary>
+    private static IEnumerable<GameTestWait?> PreemptLoadoutBackground(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        PreserveConfig(ctx);
+        TrackCreatedItemsForCleanup(ctx, "fuelrod");
+        TrackCreatedItemsForCleanup(ctx, "clownmask");
+
+        AutoBuildRegistry.SetConfig(new AutoBuildConfig { Enabled = false });
+        AutoBuildCoordinator.OnScan();
+
+        var fab = FindFabricator(ctx, "fuelrod");
+        Character? engineer = null;
+        var getEngineer = QueueTempCrewBot(ctx, "LoadoutEngineer", fab.Item.WorldPosition, "electrical", 100f);
+        Character? gunner = null;
+        var getGunner = QueueTempCrewBot(ctx, "LoadoutGunner", fab.Item.WorldPosition, "weapons", 100f);
+        yield return GameTestWait.Until(
+            () => (engineer = getEngineer()) != null && (gunner = getGunner()) != null,
+            8f,
+            "engineer and gunner spawned");
+
+        var eng = engineer!;
+        var gun = gunner!;
+        gun.Info?.SetSkillLevel("electrical".ToIdentifier(), 15f);
+        ctx.Assert(eng.Info != null, "Engineer has no CharacterInfo for loadout assignment.");
+
+        var maskPrefab = ctx.RequireItemPrefab("clownmask");
+        var steelPrefab = ctx.RequireItemPrefab("steel");
+        var ingredientCabinets = FindAccessibleContainers(ctx, eng, steelPrefab, minEmptySlots: 6);
+        var maskCabinets = FindAccessibleContainers(ctx, eng, maskPrefab, minEmptySlots: 1);
+        var nearest = ingredientCabinets
+            .OrderBy(c => Vector2.DistanceSquared(c.Item.WorldPosition, fab.Item.WorldPosition))
+            .First();
+        var farthest = maskCabinets
+            .OrderByDescending(c => Vector2.DistanceSquared(c.Item.WorldPosition, eng.WorldPosition))
+            .FirstOrDefault(c => c != nearest) ?? maskCabinets[0];
+
+        var mask = ctx.SpawnItem("clownmask", farthest.Inventory);
+        var spawnedIngs = SpawnIngredientsForRecipe(ctx, fab, "fuelrod", nearest);
+        yield return GameTestWait.Until(
+            () => mask.IsSpawned && spawnedIngs.All(h => h.IsSpawned),
+            5f,
+            "loadout target and fuelrod ingredients spawned");
+
+        const string testId = "__gametest_autobuild_loadout_preempt";
+        int charId = LoadoutAssignments.GetCharacterKey(eng.Info!);
+        ctx.OnCleanup(() =>
+        {
+            LoadoutAssignments.SetAssigned(charId, testId, false);
+            LoadoutRegistry.Delete(testId, save: false);
+        });
+
+        var preset = new Core.Loadout.Loadout(testId, "AutoBuild Preempt");
+        preset.SetSlot(Core.Loadout.LoadoutSlot.Headgear, "clownmask");
+        LoadoutRegistry.Upsert(preset, save: false);
+        LoadoutAssignments.SetAssigned(charId, testId, true);
+        ItemIndex.Rebuild();
+
+        yield return GameTestWait.Until(() =>
+        {
+            LoadoutCoordinator.EvaluateBot(eng, isGearUp: false);
+            if (eng.AIController is not HumanAIController hai) { return false; }
+            hai.ObjectiveManager.SortObjectives();
+            return hai.ObjectiveManager.CurrentObjective is LoadoutObjective loadout &&
+                   loadout.Priority >= LoadoutObjective.BackgroundPriority - 0.1f;
+        }, 8f, "engineer is on background loadout before Auto-build");
+
+        int before = CountStorage("fuelrod".ToIdentifier());
+        var cfg = new AutoBuildConfig { Enabled = true };
+        cfg.Entries.Add(new AutoBuildEntry("fuelrod", minCount: before + 1));
+        AutoBuildRegistry.SetConfig(cfg);
+        ItemIndex.Rebuild();
+        AutoBuildCoordinator.OnScan();
+
+        ctx.Assert(
+            eng.AIController is HumanAIController engHai &&
+            engHai.ObjectiveManager.CurrentObjective is AutoBuildObjective,
+            "Engineer on background loadout must take AutoBuildObjective.");
+        var stillLoadout = (eng.AIController as HumanAIController)!.ObjectiveManager.GetObjective<LoadoutObjective>();
+        ctx.Assert(stillLoadout != null, "Loadout objective disappeared when Auto-build started.");
+        ctx.Assert(
+            stillLoadout!.CalculatePriority() >= LoadoutObjective.BackgroundPriority - 0.1f,
+            "Loadout background must still be pending while Auto-build runs.");
+        ctx.Assert(
+            AutoBuildCoordinator.GetJobForBot(gun.ID) == null &&
+            (gun.AIController as HumanAIController)?.ObjectiveManager.CurrentObjective is not AutoBuildObjective,
+            "Gunner must not craft while the better engineer is free enough to preempt loadout.");
+
+        yield return GameTestWait.Until(() => fab.IsActive && FabricatorAccess.GetUser(fab) == eng, 40f,
+            "fabricator started by the loadout-preempting engineer");
+
+        LoadoutCoordinator.EvaluateBot(eng, isGearUp: false);
+        var gearObj = (eng.AIController as HumanAIController)!.ObjectiveManager.GetObjective<LoadoutObjective>();
+        ctx.Assert(gearObj != null, "Loadout objective missing before the gear-up wait check.");
+        gearObj!.IsGearUp = true;
+        ctx.Assert(
+            gearObj.CalculatePriority() >= AIObjectiveManager.LowestOrderPriority - 0.1f,
+            "Gear up must outrank Auto-build.");
+
+        var engineerJob = AutoBuildCoordinator.GetJobForBot(eng.ID);
+        if (engineerJob != null)
+        {
+            AutoBuildCoordinator.CancelJob(engineerJob.Id, cancelFabricatorIfActive: true);
+        }
+        else
+        {
+            FabricatorAccess.CancelFabricating(fab, eng);
+        }
+
+        (eng.AIController as HumanAIController)!.ObjectiveManager.SortObjectives();
+        ctx.Assert(!fab.IsActive, "Fabricator should be idle before the gear-up rescan.");
+        ctx.Assert(
+            (eng.AIController as HumanAIController)!.ObjectiveManager.CurrentObjective is LoadoutObjective,
+            "Gear up must become the current objective.");
+        AutoBuildCoordinator.OnScan();
+        ctx.Assert(AutoBuildCoordinator.GetJobForBot(eng.ID) == null,
+            "Engineer on gear up must not be given another Auto-build job.");
+        ctx.Assert(AutoBuildCoordinator.GetJobForBot(gun.ID) == null,
+            "Gunner must not receive the craft while the better engineer is on gear up.");
+        ctx.Assert(
+            (gun.AIController as HumanAIController)?.ObjectiveManager.CurrentObjective is not AutoBuildObjective,
+            "Gunner must not take AutoBuildObjective while waiting for a gearing-up engineer.");
+    }
+
     private static IEnumerable<GameTestWait?> QualityReplaceAndRetryCap(GameTestContext ctx)
     {
         ctx.RequireRunningRound();
@@ -915,6 +1052,34 @@ internal static class AutoBuildScenarios
             .FirstOrDefault(d => d != null && !d.DeconstructItemsSimultaneously && d.InputContainer != null);
         ctx.Assert(decon != null, "No onboard normal Deconstructor found on MainSub.");
         return decon!;
+    }
+
+    private static List<ItemContainer> FindAccessibleContainers(
+        GameTestContext ctx,
+        Character bot,
+        ItemPrefab? itemToFit,
+        int minEmptySlots)
+    {
+        var matches = Item.ItemList
+            .Where(i => !i.Removed &&
+                        i.Submarine == Submarine.MainSub &&
+                        i.GetComponent<Fabricator>() == null &&
+                        i.GetComponent<Deconstructor>() == null &&
+                        !i.HasTag(Tags.DontTakeItems) &&
+                        !i.HasTag(Tags.DontTakeItemsUnlessEmergency) &&
+                        !i.HasTag("turretammosource".ToIdentifier()) &&
+                        !i.Prefab.Identifier.Value.Contains("circuitbox", StringComparison.OrdinalIgnoreCase) &&
+                        !i.Prefab.Identifier.Value.Contains("toxincabinet", StringComparison.OrdinalIgnoreCase) &&
+                        !i.Prefab.Identifier.Value.Contains("medcabinet", StringComparison.OrdinalIgnoreCase) &&
+                        i.HasAccess(bot))
+            .Select(i => i.GetComponent<ItemContainer>())
+            .Where(c => c != null &&
+                        c.Inventory.EmptySlotCount >= minEmptySlots &&
+                        (itemToFit == null || c.Inventory.CanProbablyBePut(itemToFit)))
+            .Cast<ItemContainer>()
+            .ToList();
+        ctx.Assert(matches.Count > 0, $"No accessible storage container with {minEmptySlots} slots found.");
+        return matches;
     }
 
     private static ItemContainer FindAccessibleContainer(

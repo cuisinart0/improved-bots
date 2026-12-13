@@ -479,7 +479,10 @@ public static class AutoBuildCoordinator
         {
             for (int i = 0; i < plan.Actions.Count; i++)
             {
-                DispatchAction(plan.Actions[i], now);
+                if (!DispatchAction(plan.Actions[i], now))
+                {
+                    NoteDispatchFailed(plan.Statuses, plan.Actions[i].PrefabId);
+                }
             }
         }
 
@@ -658,9 +661,7 @@ public static class AutoBuildCoordinator
         {
             job.AssignedBotId = collector.ID;
             Reservations.RefreshJob(job.Id, collector.ID, now);
-            var obj = EnsureObjective(collector, hai);
-            obj.SetJob(job.Id);
-            hai.ObjectiveManager.SortObjectives();
+            AssignObjective(hai, job);
         }
     }
 
@@ -1053,35 +1054,25 @@ public static class AutoBuildCoordinator
         if (GetJobForBot(bot.ID) != null) { return true; }
         if (bot.AIController is not HumanAIController hai) { return true; }
 
-        var current = hai.ObjectiveManager.CurrentObjective;
-        if (current == null || current is AIObjectiveIdle)
-        {
-            return false;
-        }
-
-        if (current is AIObjectiveOperateItem op &&
-            op.Component is Turret turret &&
-            hai.ObjectiveManager.CurrentOrder == op &&
-            AutoBuildHelpers.IsTurretIdleAndSafe(turret))
-        {
-            idleTurretPreemptible = true;
-            return false;
-        }
-
-        return current.Priority > AutoBuildObjective.DefaultBasePriority;
+        // Busy only when a craft could not take over (orders, gear-up, repairs, leaks, fires,
+        // combat, emergencies). Background loadout and an idle safe turret are preemptable,
+        // matching AutoBuildObjective.GetPriority.
+        var scan = AutoBuildBotActivity.Scan(hai.ObjectiveManager);
+        idleTurretPreemptible = scan.IdleTurretPriority >= 0f && !scan.HardBlocker;
+        return scan.IsGenuinelyBusy(hasActiveAutoBuildJob: false);
     }
 
-    private static void DispatchAction(PlannedAutoBuildAction action, double now)
+    private static bool DispatchAction(PlannedAutoBuildAction action, double now)
     {
         if (Entity.FindEntityByID(action.BotId) is not Character bot ||
             bot.AIController is not HumanAIController hai)
         {
-            return;
+            return false;
         }
 
         if (Entity.FindEntityByID(action.MachineItemId) is not Item machineItem || machineItem.Removed)
         {
-            return;
+            return false;
         }
 
         uint recipeHash = 0;
@@ -1091,7 +1082,7 @@ public static class AutoBuildCoordinator
             var fab = machineItem.GetComponent<Fabricator>();
             if (fab == null || !ItemPrefab.Prefabs.TryGet(action.PrefabId.ToIdentifier(), out var prefab))
             {
-                return;
+                return false;
             }
 
             var recipes = FabricatorAccess.GetRecipes(fab);
@@ -1106,7 +1097,7 @@ public static class AutoBuildCoordinator
                 recipe = AutoBuildHelpers.FindRecipeForFabricator(prefab, fab, bot, out _);
             }
 
-            if (recipe == null) { return; }
+            if (recipe == null) { return false; }
             recipeHash = recipe.RecipeHash;
             batchAmt = AutoBuildHelpers.EstimateFabricationOutputAmount(recipe, bot);
         }
@@ -1133,7 +1124,7 @@ public static class AutoBuildCoordinator
 
         if (!Reservations.TryReserveMachine(action.MachineItemId, job.Id, action.BotId, now))
         {
-            return;
+            return false;
         }
 
         var itemsToReserve = new List<ushort>(action.IngredientItemIds.Count + 2);
@@ -1144,7 +1135,7 @@ public static class AutoBuildCoordinator
         if (itemsToReserve.Count > 0 && !Reservations.TryReserveItems(itemsToReserve, job.Id, action.BotId, now))
         {
             Reservations.ReleaseJob(job.Id);
-            return;
+            return false;
         }
 
         lock (JobsLock)
@@ -1152,9 +1143,45 @@ public static class AutoBuildCoordinator
             ActiveJobs[job.Id] = job;
         }
 
-        var obj = EnsureObjective(bot, hai);
+        return AssignObjective(hai, job);
+    }
+
+    /// <summary>
+    /// Attaches the job and re-sorts. If the craft cannot become the current objective, the unstarted
+    /// job is cancelled so the bot is not left permanently busy with work that will never run.
+    /// </summary>
+    private static bool AssignObjective(HumanAIController hai, AutoBuildJob job)
+    {
+        var obj = EnsureObjective(hai.Character, hai);
         obj.SetJob(job.Id);
         hai.ObjectiveManager.SortObjectives();
+        if (hai.ObjectiveManager.CurrentObjective is AutoBuildObjective ||
+            job.FabricationStarted ||
+            job.Phase is AutoBuildJobPhase.CollectingOutput or AutoBuildJobPhase.StoringOutput)
+        {
+            return true;
+        }
+
+        CancelJob(job.Id, cancelFabricatorIfActive: false);
+        return false;
+    }
+
+    private static void NoteDispatchFailed(List<AutoBuildEntryStatus> statuses, string prefabId)
+    {
+        for (int i = 0; i < statuses.Count; i++)
+        {
+            var status = statuses[i];
+            if (status.Status is not (AutoBuildStatusCode.Building or AutoBuildStatusCode.Deconstructing))
+            {
+                continue;
+            }
+            if (!string.Equals(status.PrefabId, prefabId, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            statuses[i] = status with { Status = AutoBuildStatusCode.WaitingForBot };
+        }
     }
 
     private static void FillIngredientPool(

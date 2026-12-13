@@ -24,6 +24,12 @@ public sealed class LoadoutObjective : AIObjective
 
     public override bool KeepDivingGearOn => LoadoutCoordinator.IsWearingLoadoutDivingGear(character);
 
+    /// <summary>
+    /// Background maintenance priority. Auto-build runs one above this while a craft is assigned.
+    /// Gear up uses order priority instead and is not preempted.
+    /// </summary>
+    public const float BackgroundPriority = 20f;
+
     private bool _isGearUp;
     public bool IsGearUp
     {
@@ -126,7 +132,7 @@ public sealed class LoadoutObjective : AIObjective
 
         return IsGearUp
             ? AIObjectiveManager.LowestOrderPriority // 60: overrides idle & low-prio work, yields to combat & FindSafety (~80-100)
-            : 20f;                                   // low background priority above Idle (~10)
+            : BackgroundPriority;                    // above Idle; Auto-build may preempt this
     }
 
     protected override bool CheckObjectiveState()
