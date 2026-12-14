@@ -5,23 +5,53 @@ namespace ImprovedBots.Core.Navigation;
 
 public readonly record struct NavPoint(float X, float Y);
 
+public enum OpenWaterPlanOutcome
+{
+    ReachedGoal,
+    BudgetExhausted,
+    SearchExhausted
+}
+
+public sealed class OpenWaterPlannerScratch
+{
+    public Dictionary<(int X, int Y), bool> ClearCache { get; } = new(256);
+    public PriorityQueue<(int X, int Y), float> Open { get; } = new(256);
+    public Dictionary<(int X, int Y), (int X, int Y)> CameFrom { get; } = new(256);
+    public Dictionary<(int X, int Y), float> GScore { get; } = new(256);
+    public HashSet<(int X, int Y)> Closed { get; } = new(256);
+    public List<NavPoint> RawPoints { get; } = new(32);
+
+    public void Clear()
+    {
+        ClearCache.Clear();
+        Open.Clear();
+        CameFrom.Clear();
+        GScore.Clear();
+        Closed.Clear();
+        RawPoints.Clear();
+    }
+}
+
 public sealed class OpenWaterPathPlan
 {
     public IReadOnlyList<NavPoint> Waypoints { get; }
     public bool ReachedGoal { get; }
     public bool IsDirect { get; }
     public int ExpandedNodes { get; }
+    public OpenWaterPlanOutcome Outcome { get; }
 
     public OpenWaterPathPlan(
         IReadOnlyList<NavPoint> waypoints,
         bool reachedGoal,
         bool isDirect,
-        int expandedNodes)
+        int expandedNodes,
+        OpenWaterPlanOutcome? outcome = null)
     {
         Waypoints = waypoints;
         ReachedGoal = reachedGoal;
         IsDirect = isDirect;
         ExpandedNodes = expandedNodes;
+        Outcome = outcome ?? (reachedGoal ? OpenWaterPlanOutcome.ReachedGoal : OpenWaterPlanOutcome.BudgetExhausted);
     }
 }
 
@@ -53,7 +83,9 @@ public static class OpenWaterPathPlanner
         Func<float, float, bool> isCellClear,
         Func<float, float, float, float, bool> isSegmentClear,
         float cellSize = DefaultCellSize,
-        int maxExpandedNodes = DefaultMaxExpandedNodes)
+        int maxExpandedNodes = DefaultMaxExpandedNodes,
+        Func<float, float, float>? getCellPenalty = null,
+        OpenWaterPlannerScratch? scratch = null)
     {
         if (cellSize <= 1f) { cellSize = DefaultCellSize; }
         if (maxExpandedNodes < 16) { maxExpandedNodes = 16; }
@@ -62,7 +94,7 @@ public static class OpenWaterPathPlanner
         float startToGoalDistSq = DistSq(start.X, start.Y, goal.X, goal.Y);
         if (startToGoalDistSq <= 1f || isSegmentClear(start.X, start.Y, goal.X, goal.Y))
         {
-            return new OpenWaterPathPlan(new[] { goal }, reachedGoal: true, isDirect: true, expandedNodes: 0);
+            return new OpenWaterPathPlan(new[] { goal }, reachedGoal: true, isDirect: true, expandedNodes: 0, OpenWaterPlanOutcome.ReachedGoal);
         }
 
         // Grid anchored at start so (0, 0) is always the exact bot position.
@@ -80,7 +112,10 @@ public static class OpenWaterPathPlanner
         int minGy = Math.Min(0, goalGy) - padCells;
         int maxGy = Math.Max(0, goalGy) + padCells;
 
-        var clearCache = new Dictionary<(int X, int Y), bool>(256);
+        scratch ??= new OpenWaterPlannerScratch();
+        scratch.Clear();
+
+        var clearCache = scratch.ClearCache;
         bool IsClear((int X, int Y) c)
         {
             if (c.X == 0 && c.Y == 0) { return true; }
@@ -92,13 +127,11 @@ public static class OpenWaterPathPlanner
             return ok;
         }
 
-        var open = new PriorityQueue<(int X, int Y), float>();
-        var cameFrom = new Dictionary<(int X, int Y), (int X, int Y)>(256);
-        var gScore = new Dictionary<(int X, int Y), float>(256)
-        {
-            [startCell] = 0f
-        };
-        var closed = new HashSet<(int X, int Y)>();
+        var open = scratch.Open;
+        var cameFrom = scratch.CameFrom;
+        var gScore = scratch.GScore;
+        gScore[startCell] = 0f;
+        var closed = scratch.Closed;
 
         open.Enqueue(startCell, OctileHeuristic(0, 0, goalGx, goalGy));
 
@@ -186,7 +219,15 @@ public static class OpenWaterPathPlanner
                     continue;
                 }
 
-                float tentativeG = currentG + stepCost;
+                float penalty = 0f;
+                if (getCellPenalty != null && !nextIsGoalCell)
+                {
+                    float nwx = start.X + next.X * cellSize;
+                    float nwy = start.Y + next.Y * cellSize;
+                    penalty = MathF.Max(0f, getCellPenalty(nwx, nwy));
+                }
+
+                float tentativeG = currentG + stepCost + penalty;
                 if (!gScore.TryGetValue(next, out float existingG) || tentativeG < existingG)
                 {
                     cameFrom[next] = current;
@@ -203,23 +244,27 @@ public static class OpenWaterPathPlanner
         }
 
         bool reached = reachedCell.HasValue;
+        bool budgetExhausted = !reached && open.Count > 0 && expanded >= maxExpandedNodes;
+        OpenWaterPlanOutcome outcome;
         (int X, int Y) endCell;
         if (reached)
         {
             endCell = reachedCell!.Value;
+            outcome = OpenWaterPlanOutcome.ReachedGoal;
+        }
+        else if (budgetExhausted && closestCell != startCell && closestDistSq < startToGoalDistSq * 0.9f)
+        {
+            endCell = closestCell;
+            outcome = OpenWaterPlanOutcome.BudgetExhausted;
         }
         else
         {
-            // Accept closest fallback only if it made meaningful progress toward the goal.
-            if (closestCell == startCell || closestDistSq >= startToGoalDistSq * 0.9f)
-            {
-                return null;
-            }
-            endCell = closestCell;
+            return null;
         }
 
         // Reconstruct grid path (excluding start cell).
-        var rawPoints = new List<NavPoint>(32);
+        var rawPoints = scratch.RawPoints;
+        rawPoints.Clear();
         var cursor = endCell;
         while (cursor != startCell)
         {
@@ -244,11 +289,11 @@ public static class OpenWaterPathPlanner
 
         if (rawPoints.Count == 0)
         {
-            return new OpenWaterPathPlan(new[] { goal }, reachedGoal: reached, isDirect: true, expandedNodes: expanded);
+            return new OpenWaterPathPlan(new[] { goal }, reachedGoal: reached, isDirect: true, expandedNodes: expanded, outcome: outcome);
         }
 
         var smoothed = SmoothPath(start, rawPoints, isSegmentClear);
-        return new OpenWaterPathPlan(smoothed, reachedGoal: reached, isDirect: false, expandedNodes: expanded);
+        return new OpenWaterPathPlan(smoothed, reachedGoal: reached, isDirect: false, expandedNodes: expanded, outcome: outcome);
     }
 
     private static List<NavPoint> SmoothPath(

@@ -62,6 +62,7 @@ public sealed class LootCorpsesObjective : AIObjective
     private Character? _targetCorpse;
     private readonly HashSet<ushort> _lootedItemIds = new();
     private readonly HashSet<ushort> _skippedCorpseIds = new();
+    private readonly HashSet<ushort> _unreachableEntryGapIds = new();
     private readonly Dictionary<ushort, int> _corpseAttempts = new();
     private readonly HashSet<Submarine> _allowedSubsBuffer = new();
 
@@ -124,6 +125,7 @@ public sealed class LootCorpsesObjective : AIObjective
         {
             _exitingHomeSub = false;
             _enteringForeignSub = false;
+            _unreachableEntryGapIds.Clear();
             RemoveSubObjective(ref _findDivingGearObjective);
         }
         _openWaterNav.Reset();
@@ -781,7 +783,7 @@ public sealed class LootCorpsesObjective : AIObjective
             {
                 if (corpseInForeignSub && corpse.Submarine != null)
                 {
-                    ISpatialEntity? entryTarget = OutsideNavigationHelpers.FindBestSubEntryTarget(character, corpse.Submarine, corpse.WorldPosition);
+                    ISpatialEntity? entryTarget = OutsideNavigationHelpers.FindBestSubEntryTarget(character, corpse.Submarine, corpse.WorldPosition, _unreachableEntryGapIds);
                     if (entryTarget == null)
                     {
                         _skippedCorpseIds.Add(corpse.ID);
@@ -825,9 +827,10 @@ public sealed class LootCorpsesObjective : AIObjective
                         return;
                     }
 
+                    Vector2 entryApproachPos = OutsideNavigationHelpers.GetExteriorEntryApproachPos(entryTarget, corpse.Submarine);
                     var foreignStatus = _openWaterNav.Step(
                         character,
-                        entryTarget.WorldPosition,
+                        entryApproachPos,
                         goalAcceptanceRadius: 160f,
                         deltaTime,
                         allowScooter: LootCorpsesSettings.UseDivingScooter,
@@ -835,6 +838,12 @@ public sealed class LootCorpsesObjective : AIObjective
 
                     if (foreignStatus == OpenWaterNavStatus.Unreachable)
                     {
+                        if (entryTarget is Gap failedGap)
+                        {
+                            _unreachableEntryGapIds.Add(failedGap.ID);
+                            _openWaterNav.Reset();
+                            return;
+                        }
                         LogDiag("astar_unreachable_foreign_sub");
                         _skippedCorpseIds.Add(corpse.ID);
                         ReleaseCurrentCorpseReservation();

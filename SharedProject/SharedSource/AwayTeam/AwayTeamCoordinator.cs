@@ -608,7 +608,12 @@ public static class AwayTeamCoordinator
 
     private static void OnRoundStarted(GameSession _) => ResetAll(restoreOrders: false);
 
-    private static void OnRoundEnded(GameSession _) => ResetAll(restoreOrders: true);
+    private static void OnRoundEnded(GameSession _)
+    {
+        ResetAll(restoreOrders: true);
+        Navigation.OpenWaterNavigator.ClearStaticState();
+        Common.OutsideNavigationHelpers.ClearStaticState();
+    }
 
     private static void OnCampaignSave(CampaignMode campaign, XElement save)
     {

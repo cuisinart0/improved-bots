@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Barotrauma;
 using Barotrauma.Items.Components;
@@ -13,6 +14,16 @@ namespace ImprovedBots.Common;
 /// </summary>
 public static class OutsideNavigationHelpers
 {
+    private const double DoorNudgeCooldownSeconds = 0.75;
+
+    private static readonly Dictionary<ushort, double> LastDoorNudgeTime = new();
+    private static readonly Dictionary<Hull, List<Controller>> HullControllersCache = new();
+
+    public static void ClearStaticState()
+    {
+        LastDoorNudgeTime.Clear();
+        HullControllersCache.Clear();
+    }
     /// <summary>
     /// Finds the exterior waypoint on <paramref name="sub"/> (CurrentHull == null) closest to
     /// <paramref name="towardsWorldPos"/>, preferring true open-water exterior nodes
@@ -108,6 +119,13 @@ public static class OutsideNavigationHelpers
             return false;
         }
 
+        double now = Timing.TotalTimeUnpaused;
+        if (LastDoorNudgeTime.TryGetValue(bot.ID, out double lastTime) && now - lastTime < DoorNudgeCooldownSeconds)
+        {
+            return false;
+        }
+        LastDoorNudgeTime[bot.ID] = now;
+
         Hull hull = bot.CurrentHull;
         Door? bestDoor = null;
         float bestDoorDistSq = float.MaxValue;
@@ -143,49 +161,96 @@ public static class OutsideNavigationHelpers
             }
         }
 
-        // Wired/button-controlled airlock door: find the closest reachable button/controller in this hull.
+        // Wired/button-controlled airlock door: check direct links & connections first, then cached hull controllers.
         Controller? bestButton = null;
         float bestButtonScore = float.MaxValue;
-        foreach (Item item in Item.ItemList)
+
+        if (bestDoor.Item.linkedTo != null)
         {
-            if (item == null || item.Removed || item.CurrentHull != hull) { continue; }
-            var ctrl = item.GetComponent<Controller>();
-            if (ctrl == null) { continue; }
-            if (!bot.CanInteractWith(item)) { continue; }
-
-            float dSq = Vector2.DistanceSquared(bot.WorldPosition, item.WorldPosition);
-            if (dSq > 260f * 260f) { continue; }
-
-            bool directlyLinked = bestDoor.Item.linkedTo.Contains(item) || item.linkedTo.Contains(bestDoor.Item);
-            bool wiredToDoor = false;
-            if (!directlyLinked && item.Connections != null)
+            for (int i = 0; i < bestDoor.Item.linkedTo.Count; i++)
             {
-                for (int c = 0; c < item.Connections.Count; c++)
+                if (bestDoor.Item.linkedTo[i] is not Item linkedItem || linkedItem.Removed || linkedItem.CurrentHull != hull) { continue; }
+                var ctrl = linkedItem.GetComponent<Controller>();
+                if (ctrl == null || !bot.CanInteractWith(linkedItem)) { continue; }
+
+                float dSq = Vector2.DistanceSquared(bot.WorldPosition, linkedItem.WorldPosition);
+                if (dSq > 260f * 260f) { continue; }
+                float score = dSq * 0.1f;
+                if (score < bestButtonScore)
                 {
-                    var conn = item.Connections[c];
-                    if (conn?.Recipients == null) { continue; }
-                    for (int r = 0; r < conn.Recipients.Count; r++)
-                    {
-                        Item? targetItem = conn.Recipients[r]?.Item;
-                        if (targetItem == bestDoor.Item)
-                        {
-                            wiredToDoor = true;
-                            break;
-                        }
-                    }
-                    if (wiredToDoor) { break; }
+                    bestButton = ctrl;
+                    bestButtonScore = score;
                 }
             }
+        }
 
-            // Prefer buttons wired or linked to this exterior door, then buttons physically closest to the exterior door.
-            float doorDistSq = Vector2.DistanceSquared(item.WorldPosition, bestDoor.Item.WorldPosition);
-            if (!directlyLinked && !wiredToDoor && doorDistSq > 160f * 160f) { continue; }
-
-            float score = (directlyLinked || wiredToDoor) ? dSq * 0.1f : doorDistSq + dSq * 0.25f;
-            if (score < bestButtonScore)
+        if (bestButton == null && bestDoor.Item.Connections != null)
+        {
+            for (int c = 0; c < bestDoor.Item.Connections.Count; c++)
             {
-                bestButton = ctrl;
-                bestButtonScore = score;
+                var conn = bestDoor.Item.Connections[c];
+                if (conn?.Recipients == null) { continue; }
+                for (int r = 0; r < conn.Recipients.Count; r++)
+                {
+                    Item? senderItem = conn.Recipients[r]?.Item;
+                    if (senderItem == null || senderItem.Removed || senderItem.CurrentHull != hull) { continue; }
+                    var ctrl = senderItem.GetComponent<Controller>();
+                    if (ctrl == null || !bot.CanInteractWith(senderItem)) { continue; }
+
+                    float dSq = Vector2.DistanceSquared(bot.WorldPosition, senderItem.WorldPosition);
+                    if (dSq > 260f * 260f) { continue; }
+                    float score = dSq * 0.1f;
+                    if (score < bestButtonScore)
+                    {
+                        bestButton = ctrl;
+                        bestButtonScore = score;
+                    }
+                }
+            }
+        }
+
+        if (bestButton == null)
+        {
+            List<Controller> hullControllers = GetControllersInHull(hull);
+            for (int i = 0; i < hullControllers.Count; i++)
+            {
+                Controller ctrl = hullControllers[i];
+                Item item = ctrl.Item;
+                if (item == null || item.Removed || item.CurrentHull != hull) { continue; }
+                if (!bot.CanInteractWith(item)) { continue; }
+
+                float dSq = Vector2.DistanceSquared(bot.WorldPosition, item.WorldPosition);
+                if (dSq > 260f * 260f) { continue; }
+
+                bool directlyLinked = bestDoor.Item.linkedTo != null && (bestDoor.Item.linkedTo.Contains(item) || item.linkedTo.Contains(bestDoor.Item));
+                bool wiredToDoor = false;
+                if (!directlyLinked && item.Connections != null)
+                {
+                    for (int c = 0; c < item.Connections.Count; c++)
+                    {
+                        var conn = item.Connections[c];
+                        if (conn?.Recipients == null) { continue; }
+                        for (int r = 0; r < conn.Recipients.Count; r++)
+                        {
+                            if (conn.Recipients[r]?.Item == bestDoor.Item)
+                            {
+                                wiredToDoor = true;
+                                break;
+                            }
+                        }
+                        if (wiredToDoor) { break; }
+                    }
+                }
+
+                float doorDistSq = Vector2.DistanceSquared(item.WorldPosition, bestDoor.Item.WorldPosition);
+                if (!directlyLinked && !wiredToDoor && doorDistSq > 160f * 160f) { continue; }
+
+                float score = (directlyLinked || wiredToDoor) ? dSq * 0.1f : doorDistSq + dSq * 0.25f;
+                if (score < bestButtonScore)
+                {
+                    bestButton = ctrl;
+                    bestButtonScore = score;
+                }
             }
         }
 
@@ -198,11 +263,38 @@ public static class OutsideNavigationHelpers
         return false;
     }
 
+    private static List<Controller> GetControllersInHull(Hull hull)
+    {
+        if (HullControllersCache.TryGetValue(hull, out var cached))
+        {
+            return cached;
+        }
+
+        var list = new List<Controller>();
+        var items = Item.ItemList;
+        for (int i = 0; i < items.Count; i++)
+        {
+            Item item = items[i];
+            if (item == null || item.Removed || item.CurrentHull != hull) { continue; }
+            var ctrl = item.GetComponent<Controller>();
+            if (ctrl != null)
+            {
+                list.Add(ctrl);
+            }
+        }
+        HullControllersCache[hull] = list;
+        return list;
+    }
+
     /// <summary>
     /// Finds the best accessible exterior entry point (open hull breach or open/accessible exterior airlock)
     /// on a foreign submarine/wreck so an outside bot can swim into it before pathing through its interior.
     /// </summary>
-    public static ISpatialEntity? FindBestSubEntryTarget(Character bot, Submarine? targetSub, Vector2 targetWorldPos)
+    public static ISpatialEntity? FindBestSubEntryTarget(
+        Character bot,
+        Submarine? targetSub,
+        Vector2 targetWorldPos,
+        HashSet<ushort>? excludedGapIds = null)
     {
         if (bot == null || targetSub == null || targetSub.Removed) { return null; }
 
@@ -214,6 +306,10 @@ public static class OutsideNavigationHelpers
         foreach (Gap gap in Gap.GapList)
         {
             if (gap == null || gap.Removed || gap.Submarine != targetSub || gap.IsRoomToRoom)
+            {
+                continue;
+            }
+            if (excludedGapIds != null && excludedGapIds.Contains(gap.ID))
             {
                 continue;
             }
@@ -245,7 +341,41 @@ public static class OutsideNavigationHelpers
         if (bestOpenGap != null) { return bestOpenGap; }
         if (bestDoorGap != null) { return bestDoorGap; }
 
-        return FindNearestExteriorWaypoint(targetSub, targetWorldPos);
+        return excludedGapIds != null && excludedGapIds.Count > 0
+            ? null
+            : FindNearestExteriorWaypoint(targetSub, targetWorldPos);
+    }
+
+    /// <summary>
+    /// Computes an exterior approach position slightly outside an entry <see cref="Gap"/>
+    /// (away from its interior hull) so tightened hull-ignore radii cleanly reach the outside threshold.
+    /// </summary>
+    public static Vector2 GetExteriorEntryApproachPos(ISpatialEntity entryTarget, Submarine? targetSub)
+    {
+        if (entryTarget is Gap gap && gap.linkedTo != null)
+        {
+            Hull? interiorHull = null;
+            for (int i = 0; i < gap.linkedTo.Count; i++)
+            {
+                if (gap.linkedTo[i] is Hull h && !h.Removed)
+                {
+                    interiorHull = h;
+                    break;
+                }
+            }
+
+            if (interiorHull != null)
+            {
+                Vector2 outward = gap.WorldPosition - interiorHull.WorldPosition;
+                if (outward.LengthSquared() > 1f)
+                {
+                    outward.Normalize();
+                    return gap.WorldPosition + outward * 60f;
+                }
+            }
+        }
+
+        return entryTarget.WorldPosition;
     }
 
     /// <summary>

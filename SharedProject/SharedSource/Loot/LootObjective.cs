@@ -68,6 +68,7 @@ public sealed class LootObjective : AIObjective
     private Entity? _targetEntity;
     private readonly HashSet<ushort> _lootedItemIds = new();
     private readonly HashSet<ushort> _skippedTargetIds = new();
+    private readonly HashSet<ushort> _unreachableEntryGapIds = new();
     private readonly Dictionary<ushort, int> _targetAttempts = new();
     private readonly HashSet<Submarine> _allowedSubsBuffer = new();
 
@@ -211,6 +212,7 @@ public sealed class LootObjective : AIObjective
         {
             _exitingHomeSub = false;
             _enteringForeignSub = false;
+            _unreachableEntryGapIds.Clear();
         }
         _openWaterNav.Reset();
         if (next == LootPhase.ReturningToSub)
@@ -678,7 +680,7 @@ public sealed class LootObjective : AIObjective
             if (targetInForeignSub && targetSub != null)
             {
                 ISpatialEntity? entryTarget = OutsideNavigationHelpers.FindBestSubEntryTarget(
-                    character, targetSub, target.WorldPosition);
+                    character, targetSub, target.WorldPosition, _unreachableEntryGapIds);
                 if (entryTarget == null)
                 {
                     SkipCurrentTarget("foreign_sub_no_entry");
@@ -721,9 +723,10 @@ public sealed class LootObjective : AIObjective
                     return;
                 }
 
+                Vector2 entryApproachPos = OutsideNavigationHelpers.GetExteriorEntryApproachPos(entryTarget, targetSub);
                 var foreignStatus = _openWaterNav.Step(
                     character,
-                    entryTarget.WorldPosition,
+                    entryApproachPos,
                     goalAcceptanceRadius: 160f,
                     deltaTime,
                     allowScooter: false,
@@ -731,6 +734,12 @@ public sealed class LootObjective : AIObjective
 
                 if (foreignStatus == OpenWaterNavStatus.Unreachable)
                 {
+                    if (entryTarget is Gap failedGap)
+                    {
+                        _unreachableEntryGapIds.Add(failedGap.ID);
+                        _openWaterNav.Reset();
+                        return;
+                    }
                     SkipCurrentTarget("astar_unreachable");
                 }
                 return;
