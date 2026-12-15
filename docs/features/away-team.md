@@ -104,7 +104,7 @@ stateDiagram-v2
 ## UI & localization
 
 - **`Away team`** (`RequireHearable = false`, `RequiresTargetBot = true`): toggles membership. **`Disband away team`** (`RequiresTargetBot = false`) when team non-empty.
-- **Mod Settings:** Away Team Follow Distance only (`improvedbots.awayteam.followdistance`).
+- **Mod Settings:** Enable Away Team (`improvedbots.awayteam.enabled`, default `true`, takes effect next round; greys out child controls when disabled) and Away Team Follow Distance (`improvedbots.awayteam.followdistance`).
 - Chat on explicit join / leave / disband only (silent on control switch and follow↔hold).
 
 ## Test cases

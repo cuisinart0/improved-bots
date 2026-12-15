@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <infotexts language="Turkish" nowhitespace="false" translatedname="Türkçe">
   <improvedbots.modname>Improved Bots</improvedbots.modname>
   <improvedbots.loaded>Improved Bots başlatıldı.</improvedbots.loaded>
@@ -193,6 +193,8 @@
   <improvedbots.awayteam.badge.tooltip>Away team (click to leave)</improvedbots.awayteam.badge.tooltip>
   <improvedbots.awayteam.settings.followdistance>Away Team Follow Distance</improvedbots.awayteam.settings.followdistance>
   <improvedbots.awayteam.settings.followdistance.tooltip>Maximum distance (in meters) that away team members stay behind the leader while following.</improvedbots.awayteam.settings.followdistance.tooltip>
+  <improvedbots.awayteam.settings.enabled>Keşif Ekibini Etkinleştir</improvedbots.awayteam.settings.enabled>
+  <improvedbots.awayteam.settings.enabled.tooltip>Tek oyunculu Keşif Ekibi komutunu ve takip/bekleme davranışını etkinleştirir. Değişiklikler bir sonraki turda geçerli olur.</improvedbots.awayteam.settings.enabled.tooltip>
   <improvedbots.awayteam.chat.joined>Joining the away team.</improvedbots.awayteam.chat.joined>
   <improvedbots.awayteam.chat.left>Leaving the away team.</improvedbots.awayteam.chat.left>
   <improvedbots.awayteam.chat.disbanded>Away team disbanded.</improvedbots.awayteam.chat.disbanded>

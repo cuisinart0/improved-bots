@@ -145,7 +145,7 @@ internal static class AwayTeamVanillaPatches
 
     private static void GoToCloseEnoughPostfix(AIObjectiveGoTo __instance, ref float __result)
     {
-        if (!__instance.IsFollowOrder) { return; }
+        if (!AwayTeamSettings.Enabled || !__instance.IsFollowOrder) { return; }
 
         Character? bot = __instance.character;
         if (bot == null || bot.Removed || !bot.IsBot) { return; }
@@ -174,6 +174,12 @@ internal static class AwayTeamVanillaPatches
 
         Character? bot = __instance.character;
         if (bot == null || bot.Removed || bot.IsDead || !bot.IsBot) { return true; }
+        if (!AwayTeamSettings.Enabled)
+        {
+            AwayTeamOutsideNavigation.Reset(bot.ID);
+            return true;
+        }
+
         if (!AwayTeamCoordinator.IsMemberId(bot.ID)) { return true; }
 
         // Let mine/loot/loot-corpses own outside movement while those missions are active.

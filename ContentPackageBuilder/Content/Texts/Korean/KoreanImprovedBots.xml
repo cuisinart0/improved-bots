@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <infotexts language="Korean" nowhitespace="true" translatedname="한국어">
   <improvedbots.modname>Improved Bots</improvedbots.modname>
   <improvedbots.loaded>Improved Bots가 초기화되었습니다.</improvedbots.loaded>
@@ -193,6 +193,8 @@
   <improvedbots.awayteam.badge.tooltip>Away team (click to leave)</improvedbots.awayteam.badge.tooltip>
   <improvedbots.awayteam.settings.followdistance>Away Team Follow Distance</improvedbots.awayteam.settings.followdistance>
   <improvedbots.awayteam.settings.followdistance.tooltip>Maximum distance (in meters) that away team members stay behind the leader while following.</improvedbots.awayteam.settings.followdistance.tooltip>
+  <improvedbots.awayteam.settings.enabled>원정대 활성화</improvedbots.awayteam.settings.enabled>
+  <improvedbots.awayteam.settings.enabled.tooltip>싱글플레이어 원정대 명령과 따라오기/대기 동작을 활성화합니다. 변경 사항은 다음 라운드부터 적용됩니다.</improvedbots.awayteam.settings.enabled.tooltip>
   <improvedbots.awayteam.chat.joined>Joining the away team.</improvedbots.awayteam.chat.joined>
   <improvedbots.awayteam.chat.left>Leaving the away team.</improvedbots.awayteam.chat.left>
   <improvedbots.awayteam.chat.disbanded>Away team disbanded.</improvedbots.awayteam.chat.disbanded>

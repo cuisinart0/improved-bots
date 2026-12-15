@@ -1,5 +1,5 @@
 # Mod Settings Master Toggles (`mod-settings`)
 
-Round-latched master enable/disable toggles in **Settings → Mod Settings → ImprovedBots** for major features: **Loadout**, **Auto-Build**, **Loot / Loot Corpses** (shared toggle), and **Mine Resources** (implemented via `FeatureEnableLatch` and `FeatureGateRules` under `SharedProject/SharedSource/Core/Settings/`).
+Master enable/disable toggles in **Settings → Mod Settings → ImprovedBots** (changes take effect next round) for major features: **Loadout**, **Auto-Build**, **Loot / Loot Corpses** (shared toggle), **Mine Resources**, and **Away Team** (implemented via `FeatureEnableLatch` and `FeatureGateRules` under `SharedProject/SharedSource/Core/Settings/`).
 
 Each master toggle latches at round start so changing a setting mid-round takes effect on the next round rather than tearing down active jobs mid-mission, while changes between rounds apply immediately. When a master toggle is unchecked, its child settings in Mod Settings are greyed out (`IsAllowedToSet`), new missions/assignments are blocked, and cancel/recall commands plus cross-feature `ItemReservationManager` claims remain active so leftover work can still finish or be cancelled cleanly. Covered by unit tests in `Tests/Settings/FeatureEnableLatchTests.cs`.

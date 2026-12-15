@@ -30,7 +30,7 @@ internal static class AwayTeamMenu
             Order = 14,
             RequireHearable = false,
             RequiresTargetBot = true,
-            IsVisible = static (bot, _) => GameMain.IsSingleplayer && AwayTeamCoordinator.IsEligibleCrewMember(bot),
+            IsVisible = static (bot, _) => AwayTeamSettings.Enabled && GameMain.IsSingleplayer && AwayTeamCoordinator.IsEligibleCrewMember(bot),
             IsChecked = static (bot, _) => bot != null && AwayTeamCoordinator.IsMember(bot),
             GetDynamicDescription = BuildParentDescription,
             GetAssignmentBadge = ResolveBotBadge,
@@ -52,7 +52,7 @@ internal static class AwayTeamMenu
             Order = 15,
             RequireHearable = false,
             RequiresTargetBot = false,
-            IsVisible = static (_, _) => GameMain.IsSingleplayer && AwayTeamCoordinator.MemberCount > 0,
+            IsVisible = static (_, _) => AwayTeamSettings.Enabled && GameMain.IsSingleplayer && AwayTeamCoordinator.MemberCount > 0,
             Execute = static ctx => AwayTeamCoordinator.Disband(ctx.Issuer ?? ctx.TargetBot, speak: true)
         });
     }

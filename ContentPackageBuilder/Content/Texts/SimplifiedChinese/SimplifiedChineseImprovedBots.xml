@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <infotexts language="Simplified Chinese" nowhitespace="true" translatedname="中文(简体)">
   <improvedbots.modname>Improved Bots</improvedbots.modname>
   <improvedbots.loaded>Improved Bots 已初始化。</improvedbots.loaded>
@@ -193,6 +193,8 @@
   <improvedbots.awayteam.badge.tooltip>Away team (click to leave)</improvedbots.awayteam.badge.tooltip>
   <improvedbots.awayteam.settings.followdistance>Away Team Follow Distance</improvedbots.awayteam.settings.followdistance>
   <improvedbots.awayteam.settings.followdistance.tooltip>Maximum distance (in meters) that away team members stay behind the leader while following.</improvedbots.awayteam.settings.followdistance.tooltip>
+  <improvedbots.awayteam.settings.enabled>启用外勤队</improvedbots.awayteam.settings.enabled>
+  <improvedbots.awayteam.settings.enabled.tooltip>启用单人模式下的外勤队指令及跟随/原地待命行为。更改将在下一轮生效。</improvedbots.awayteam.settings.enabled.tooltip>
   <improvedbots.awayteam.chat.joined>Joining the away team.</improvedbots.awayteam.chat.joined>
   <improvedbots.awayteam.chat.left>Leaving the away team.</improvedbots.awayteam.chat.left>
   <improvedbots.awayteam.chat.disbanded>Away team disbanded.</improvedbots.awayteam.chat.disbanded>

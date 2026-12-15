@@ -44,7 +44,7 @@ public static class AwayTeamCoordinator
 
     public static bool HasActiveLeader => _currentLeaderId != 0 && _currentLeader is { Removed: false, IsDead: false };
 
-    public static bool IsSingleplayerActive => !GameMain.IsMultiplayer;
+    public static bool IsSingleplayerActive => !GameMain.IsMultiplayer && AwayTeamSettings.Enabled;
 
     public static void Init()
     {

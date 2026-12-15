@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <infotexts language="Japanese" nowhitespace="true" translatedname="日本語">
   <improvedbots.modname>Improved Bots</improvedbots.modname>
   <improvedbots.loaded>Improved Bots を初期化しました。</improvedbots.loaded>
@@ -193,6 +193,8 @@
   <improvedbots.awayteam.badge.tooltip>Away team (click to leave)</improvedbots.awayteam.badge.tooltip>
   <improvedbots.awayteam.settings.followdistance>Away Team Follow Distance</improvedbots.awayteam.settings.followdistance>
   <improvedbots.awayteam.settings.followdistance.tooltip>Maximum distance (in meters) that away team members stay behind the leader while following.</improvedbots.awayteam.settings.followdistance.tooltip>
+  <improvedbots.awayteam.settings.enabled>別動隊を有効化</improvedbots.awayteam.settings.enabled>
+  <improvedbots.awayteam.settings.enabled.tooltip>シングルプレイの別動隊コマンドと追従・待機動作を有効にします。変更は次のラウンドから適用されます。</improvedbots.awayteam.settings.enabled.tooltip>
   <improvedbots.awayteam.chat.joined>Joining the away team.</improvedbots.awayteam.chat.joined>
   <improvedbots.awayteam.chat.left>Leaving the away team.</improvedbots.awayteam.chat.left>
   <improvedbots.awayteam.chat.disbanded>Away team disbanded.</improvedbots.awayteam.chat.disbanded>

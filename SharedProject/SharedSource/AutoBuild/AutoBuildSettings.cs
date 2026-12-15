@@ -9,7 +9,7 @@ using Microsoft.Xna.Framework;
 namespace ImprovedBots.AutoBuild;
 
 /// <summary>
-/// Auto-build Mod Settings: round-latched master toggle and Best Bot Ineligibility Grace Period.
+/// Auto-build Mod Settings: master toggle (takes effect next round) and Best Bot Ineligibility Grace Period.
 /// Master toggle changes take effect at the start of the next round and sit above the in-window
 /// <c>AutoBuildConfig.Enabled</c> pause toggle.
 /// </summary>

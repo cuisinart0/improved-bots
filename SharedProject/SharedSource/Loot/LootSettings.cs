@@ -29,7 +29,7 @@ public static class LootSettings
     private static bool _initialized;
 
     /// <summary>
-    /// Shared master gate for Loot and Loot Corpses (round-latched).
+    /// Shared master gate for Loot and Loot Corpses (takes effect next round).
     /// </summary>
     public static bool Enabled => _enabledLatch?.Enabled ?? DefaultEnabled;
 

@@ -175,7 +175,7 @@ internal static class CrewListMissionBadges
 
     private static CrewListMissionBadge? ResolveAwayTeam(Character bot)
     {
-        if (!GameMain.IsSingleplayer || !AwayTeamCoordinator.IsMember(bot)) { return null; }
+        if (!AwayTeamSettings.Enabled || !GameMain.IsSingleplayer || !AwayTeamCoordinator.IsMember(bot)) { return null; }
 
         return new CrewListMissionBadge(
             Tag: "improvedbots.missionbadge.awayteam",

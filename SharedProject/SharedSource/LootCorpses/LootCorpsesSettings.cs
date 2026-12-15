@@ -14,7 +14,7 @@ namespace ImprovedBots.LootCorpses;
 /// </summary>
 public static class LootCorpsesSettings
 {
-    /// <summary>Shared with Loot — round-latched master gate.</summary>
+    /// <summary>Shared with Loot — master gate (takes effect next round).</summary>
     public static bool Enabled => LootSettings.Enabled;
 
     public static readonly Identifier HeaderSettingId = "improvedbots.header.lootcorpses".ToIdentifier();
