@@ -7,8 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.6] - 2026-12-19
+
 ### Fixed
-- **Performance on item-heavy submarines and outposts**: Eliminated several repeated scans causing performance issues
+- **Performance on item-heavy submarines and outposts**: Eliminated several repeated scans causing performance issues.
+- **Auto-Build teardown crash**: Prevented a `NullReferenceException` when bots are removed during round teardown / returning to the main menu.
 
 ## [0.3.5] - 2026-12-13
 
