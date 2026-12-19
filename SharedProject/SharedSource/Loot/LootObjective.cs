@@ -66,6 +66,7 @@ public sealed class LootObjective : AIObjective
     private readonly HashSet<ushort> _lootedItemIds = new();
     private readonly HashSet<ushort> _skippedTargetIds = new();
     private readonly Dictionary<ushort, int> _targetAttempts = new();
+    private readonly HashSet<Submarine> _allowedSubsBuffer = new();
 
     private AIObjectiveGoTo? _goToObjective;
     private AIObjective? _returnObjective;
@@ -138,10 +139,10 @@ public sealed class LootObjective : AIObjective
         RemoveSubObjective(ref _goToObjective);
         RemoveSubObjective(ref _oxygenGearObjective);
 
-        _homeSub = BotLootAndReturnHelpers.ResolveHomeSub(character, out var allowedSubs);
+        _homeSub = BotLootAndReturnHelpers.ResolveHomeSub(character, _allowedSubsBuffer);
         bool insideAllowedSub = character.CurrentHull != null &&
                                 character.Submarine != null &&
-                                allowedSubs.Contains(character.Submarine);
+                                _allowedSubsBuffer.Contains(character.Submarine);
 
         if (insideAllowedSub)
         {
@@ -275,10 +276,10 @@ public sealed class LootObjective : AIObjective
 
     private void ActPreparingOxygen(float deltaTime)
     {
-        _homeSub = BotLootAndReturnHelpers.ResolveHomeSub(character, out var allowedSubs);
+        _homeSub = BotLootAndReturnHelpers.ResolveHomeSub(character, _allowedSubsBuffer);
         bool insideHomeSub = character.CurrentHull != null &&
                              character.Submarine != null &&
-                             allowedSubs.Contains(character.Submarine);
+                             _allowedSubsBuffer.Contains(character.Submarine);
 
         _oxygenPrepTimer -= deltaTime;
         if (!insideHomeSub ||
@@ -318,7 +319,7 @@ public sealed class LootObjective : AIObjective
             return;
         }
 
-        _homeSub = BotLootAndReturnHelpers.ResolveHomeSub(character, out var allowedSubs);
+        _homeSub = BotLootAndReturnHelpers.ResolveHomeSub(character, _allowedSubsBuffer);
         if (_homeSub == null)
         {
             EnterIdleOrCleanup("no_home_sub");
@@ -327,7 +328,7 @@ public sealed class LootObjective : AIObjective
 
         bool insideHomeSub = character.CurrentHull != null &&
                              character.Submarine != null &&
-                             allowedSubs.Contains(character.Submarine);
+                             _allowedSubsBuffer.Contains(character.Submarine);
 
         if (!insideHomeSub && BotLootAndReturnHelpers.IsLowOxygenOrHealth(
                 character,
@@ -346,7 +347,7 @@ public sealed class LootObjective : AIObjective
 
         var snapshots = LootHelpers.GatherTargetSnapshots(
             character,
-            allowedSubs,
+            _allowedSubsBuffer,
             out var approachById,
             out _,
             out _);
@@ -422,10 +423,10 @@ public sealed class LootObjective : AIObjective
             return;
         }
 
-        _homeSub = BotLootAndReturnHelpers.ResolveHomeSub(character, out var allowedSubs);
+        _homeSub = BotLootAndReturnHelpers.ResolveHomeSub(character, _allowedSubsBuffer);
         bool insideHomeSub = character.CurrentHull != null &&
                              character.Submarine != null &&
-                             allowedSubs.Contains(character.Submarine);
+                             _allowedSubsBuffer.Contains(character.Submarine);
 
         if (!insideHomeSub && BotLootAndReturnHelpers.IsLowOxygenOrHealth(
                 character,
@@ -446,7 +447,7 @@ public sealed class LootObjective : AIObjective
             double now = Timing.TotalTimeUnpaused;
             LootCoordinator.Reservations.Renew(_targetEntity.ID, character.ID, now);
 
-            if (!IsCurrentTargetStillValid(allowedSubs, now))
+            if (!IsCurrentTargetStillValid(_allowedSubsBuffer, now))
             {
                 ReleaseCurrentTargetReservation();
                 RemoveSubObjective(ref _goToObjective);
@@ -668,8 +669,8 @@ public sealed class LootObjective : AIObjective
             return;
         }
 
-        _homeSub = BotLootAndReturnHelpers.ResolveHomeSub(character, out var allowedSubs);
-        var itemsToLoot = ResolveItemsForApproachTarget(_targetEntity, allowedSubs);
+        _homeSub = BotLootAndReturnHelpers.ResolveHomeSub(character, _allowedSubsBuffer);
+        var itemsToLoot = ResolveItemsForApproachTarget(_targetEntity, _allowedSubsBuffer);
 
         if (itemsToLoot.Count == 0)
         {
@@ -704,7 +705,7 @@ public sealed class LootObjective : AIObjective
             var placement = plan.Placements[i];
             if (!itemById.TryGetValue(placement.ItemId, out var item)) { continue; }
             if (item.Removed ||
-                LootHelpers.IsItemOnAllowedSub(item, allowedSubs) ||
+                LootHelpers.IsItemOnAllowedSub(item, _allowedSubsBuffer) ||
                 LootHelpers.IsOwnedByLivingCharacter(item))
             {
                 continue;
@@ -746,13 +747,13 @@ public sealed class LootObjective : AIObjective
 
     private void ActReturningToSub()
     {
-        _homeSub = BotLootAndReturnHelpers.ResolveHomeSub(character, out var allowedSubs);
+        _homeSub = BotLootAndReturnHelpers.ResolveHomeSub(character, _allowedSubsBuffer);
         if (character.CurrentHull != null &&
             character.Submarine != null &&
-            allowedSubs.Contains(character.Submarine))
+            _allowedSubsBuffer.Contains(character.Submarine))
         {
             RemoveSubObjective(ref _returnObjective);
-            DecidePostReturnPhase(allowedSubs);
+            DecidePostReturnPhase(_allowedSubsBuffer);
             return;
         }
 

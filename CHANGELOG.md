@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Per-frame and per-AI-tick allocations**: Eliminated `Character.HeldItems` iterator allocations in Loadout/Auto-Build hand checks, bypassed `Submarine.GetDockedBorders` LINQ allocations when undocked or docked only to outposts, guarded repeated `TryAddSubObjective` / `NavigateTo` lambda allocations in `LoadoutObjective` and `AutoBuildObjective`, reused per-objective submarine/ingredient buffers, and walked bot inventories directly in `GetTotalOxygenRatio`.
+
 ## [0.3.6] - 2026-12-19
 
 ### Fixed

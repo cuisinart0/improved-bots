@@ -23,6 +23,9 @@ public static class LootCorpsesHelpers
     public static Submarine? ResolveHomeSub(Character bot, out HashSet<Submarine> allowedSubs) =>
         BotLootAndReturnHelpers.ResolveHomeSub(bot, out allowedSubs);
 
+    public static Submarine? ResolveHomeSub(Character bot, HashSet<Submarine> allowedSubsBuffer) =>
+        BotLootAndReturnHelpers.ResolveHomeSub(bot, allowedSubsBuffer);
+
     public static WorldBounds GetSubWorldBounds(Submarine sub) =>
         BotLootAndReturnHelpers.GetSubWorldBounds(sub);
 

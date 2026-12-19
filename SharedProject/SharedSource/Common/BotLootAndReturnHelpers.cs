@@ -25,23 +25,53 @@ public static class BotLootAndReturnHelpers
 
     public static Submarine? ResolveHomeSub(Character bot, out HashSet<Submarine> allowedSubs)
     {
-        allowedSubs = LoadoutHelpers.GetAllowedSubmarines(bot);
-        if (bot.Submarine != null && allowedSubs.Contains(bot.Submarine))
+        allowedSubs = new HashSet<Submarine>();
+        return ResolveHomeSub(bot, allowedSubs);
+    }
+
+    public static Submarine? ResolveHomeSub(Character bot, HashSet<Submarine> allowedSubsBuffer)
+    {
+        LoadoutHelpers.FillAllowedSubmarines(bot, allowedSubsBuffer);
+        if (bot.Submarine != null && allowedSubsBuffer.Contains(bot.Submarine))
         {
             return bot.Submarine;
         }
 
-        if (Submarine.MainSub != null && allowedSubs.Contains(Submarine.MainSub))
+        if (Submarine.MainSub != null && allowedSubsBuffer.Contains(Submarine.MainSub))
         {
             return Submarine.MainSub;
         }
 
-        return allowedSubs.FirstOrDefault() ?? Submarine.MainSub;
+        foreach (var sub in allowedSubsBuffer)
+        {
+            return sub;
+        }
+
+        return Submarine.MainSub;
+    }
+
+    public static Rectangle GetDockedBordersIgnoreOutposts(Submarine sub)
+    {
+        var ports = sub.ConnectedDockingPorts;
+        if (ports == null || ports.Count == 0)
+        {
+            return sub.Borders;
+        }
+
+        foreach (var kvp in ports)
+        {
+            if (kvp.Key != null && !kvp.Key.Info.IsOutpost)
+            {
+                return sub.GetDockedBorders(ignoreOutposts: true);
+            }
+        }
+
+        return sub.Borders;
     }
 
     public static WorldBounds GetSubWorldBounds(Submarine sub)
     {
-        Rectangle borders = sub.GetDockedBorders(ignoreOutposts: true);
+        Rectangle borders = GetDockedBordersIgnoreOutposts(sub);
         float minX = sub.WorldPosition.X + borders.X;
         float maxX = minX + borders.Width;
         float minY = sub.WorldPosition.Y + borders.Y - borders.Height;
@@ -437,28 +467,73 @@ public static class BotLootAndReturnHelpers
 
     public static float GetTotalOxygenRatio(Character bot)
     {
-        if (bot?.Inventory == null) { return 0f; }
+        return bot?.Inventory == null ? 0f : SumOxygenInInventory(bot.Inventory, depth: 0);
+    }
 
-        float totalOxygenRatio = 0f;
-        var suit = bot.Inventory.FindEquippedItemByTag(Tags.HeavyDivingGear);
-        if (suit?.OwnInventory != null)
+    private static float SumOxygenInInventory(Inventory? inv, int depth)
+    {
+        if (inv == null || depth > 4) { return 0f; }
+
+        float total = 0f;
+        int leftHandSlot = -1;
+        Item? rightHandItem = null;
+        if (depth == 0 && inv is CharacterInventory charInv)
         {
-            foreach (Item contained in suit.OwnInventory.AllItems)
+            leftHandSlot = charInv.FindLimbSlot(InvSlotType.LeftHand);
+            rightHandItem = charInv.GetItemInLimbSlot(InvSlotType.RightHand);
+        }
+
+        for (int i = 0; i < inv.Capacity; i++)
+        {
+            var items = inv.GetItemsAt(i);
+            if (items is IReadOnlyList<Item> slotItems)
             {
-                if (contained.HasTag(Tags.OxygenSource) && contained.Condition > 0f)
+                for (int j = 0; j < slotItems.Count; j++)
                 {
-                    totalOxygenRatio += contained.ConditionPercentage / 100f;
+                    var item = slotItems[j];
+                    if (item == null || item.Removed) { continue; }
+                    if (i == leftHandSlot && item == rightHandItem) { continue; }
+
+                    if (item.HasTag(Tags.OxygenSource) && item.Condition > 0f)
+                    {
+                        total += item.ConditionPercentage / 100f;
+                    }
+
+                    var ownInvs = item.OwnInventories;
+                    if (ownInvs != null)
+                    {
+                        for (int k = 0; k < ownInvs.Length; k++)
+                        {
+                            total += SumOxygenInInventory(ownInvs[k], depth + 1);
+                        }
+                    }
+                }
+            }
+            else
+            {
+                foreach (var item in items)
+                {
+                    if (item == null || item.Removed) { continue; }
+                    if (i == leftHandSlot && item == rightHandItem) { continue; }
+
+                    if (item.HasTag(Tags.OxygenSource) && item.Condition > 0f)
+                    {
+                        total += item.ConditionPercentage / 100f;
+                    }
+
+                    var ownInvs = item.OwnInventories;
+                    if (ownInvs != null)
+                    {
+                        for (int k = 0; k < ownInvs.Length; k++)
+                        {
+                            total += SumOxygenInInventory(ownInvs[k], depth + 1);
+                        }
+                    }
                 }
             }
         }
 
-        foreach (Item item in bot.Inventory.FindAllItems(it => it.HasTag(Tags.OxygenSource) && it.Condition > 0f, recursive: true))
-        {
-            if (item.ParentInventory == suit?.OwnInventory) { continue; }
-            totalOxygenRatio += item.ConditionPercentage / 100f;
-        }
-
-        return totalOxygenRatio;
+        return total;
     }
 
     public static bool IsLowOxygenOrHealth(Character bot, float minHealthPercent, float minOxygenRatio)

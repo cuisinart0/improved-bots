@@ -157,7 +157,14 @@ public static class LoadoutHelpers
     public static HashSet<Submarine> GetAllowedSubmarines(Character bot)
     {
         var result = new HashSet<Submarine>();
-        if (bot == null || bot.Removed) { return result; }
+        FillAllowedSubmarines(bot, result);
+        return result;
+    }
+
+    public static void FillAllowedSubmarines(Character? bot, HashSet<Submarine> destination)
+    {
+        destination.Clear();
+        if (bot == null || bot.Removed) { return; }
 
         Submarine? root = null;
         if (Submarine.MainSub != null &&
@@ -168,8 +175,16 @@ public static class LoadoutHelpers
         }
         else if (Submarine.MainSubs != null)
         {
-            root = Submarine.MainSubs.FirstOrDefault(s =>
-                s != null && !s.Info.IsOutpost && s.Info.IsPlayer && s.TeamID == bot.TeamID);
+            var mainSubs = Submarine.MainSubs;
+            for (int i = 0; i < mainSubs.Length; i++)
+            {
+                var s = mainSubs[i];
+                if (s != null && !s.Info.IsOutpost && s.Info.IsPlayer && s.TeamID == bot.TeamID)
+                {
+                    root = s;
+                    break;
+                }
+            }
         }
 
         if (root == null && bot.Submarine != null &&
@@ -180,9 +195,9 @@ public static class LoadoutHelpers
             root = bot.Submarine;
         }
 
-        if (root == null) { return result; }
+        if (root == null) { return; }
 
-        result.Add(root);
+        destination.Add(root);
         foreach (var connected in root.GetConnectedSubs())
         {
             if (connected != null &&
@@ -190,11 +205,9 @@ public static class LoadoutHelpers
                 connected.Info.IsPlayer &&
                 connected.TeamID == bot.TeamID)
             {
-                result.Add(connected);
+                destination.Add(connected);
             }
         }
-
-        return result;
     }
 
     public static bool HasEnemiesAboard(HashSet<Submarine> allowedSubs, Character bot)
@@ -359,6 +372,12 @@ public static class LoadoutHelpers
     public static bool ShouldSkipBot(Character? bot, bool isGearUp, out HashSet<Submarine> allowedSubs)
     {
         allowedSubs = new HashSet<Submarine>();
+        return ShouldSkipBot(bot, isGearUp, allowedSubs);
+    }
+
+    public static bool ShouldSkipBot(Character? bot, bool isGearUp, HashSet<Submarine> allowedSubsBuffer)
+    {
+        allowedSubsBuffer.Clear();
         if (bot == null || bot.Removed || !bot.IsBot || bot.IsDead || bot.IsPlayer) { return true; }
         if (bot.IsUnconscious || bot.Stun > 0f || bot.IsRagdolled || bot.IsHandcuffed) { return true; }
         if (bot.AIController is not HumanAIController) { return true; }
@@ -367,9 +386,9 @@ public static class LoadoutHelpers
         if (Character.Controlled == bot) { return true; }
 #endif
 
-        allowedSubs = GetAllowedSubmarines(bot);
-        if (bot.Submarine == null || !allowedSubs.Contains(bot.Submarine)) { return true; }
-        if (!isGearUp && HasEnemiesAboard(allowedSubs, bot)) { return true; }
+        FillAllowedSubmarines(bot, allowedSubsBuffer);
+        if (bot.Submarine == null || !allowedSubsBuffer.Contains(bot.Submarine)) { return true; }
+        if (!isGearUp && HasEnemiesAboard(allowedSubsBuffer, bot)) { return true; }
         return false;
     }
 
@@ -565,13 +584,10 @@ public static class LoadoutHelpers
     private static HashSet<ushort> GetActiveOrderProtectedItemIds(Character bot, List<Item> allOwned)
     {
         var protectedIds = new HashSet<ushort>();
-        foreach (var held in bot.HeldItems)
-        {
-            if (held != null)
-            {
-                protectedIds.Add(held.ID);
-            }
-        }
+        var right = bot.Inventory?.GetItemInLimbSlot(InvSlotType.RightHand);
+        if (right != null) { protectedIds.Add(right.ID); }
+        var left = bot.Inventory?.GetItemInLimbSlot(InvSlotType.LeftHand);
+        if (left != null) { protectedIds.Add(left.ID); }
 
         if (bot.AIController is not HumanAIController hai) { return protectedIds; }
 

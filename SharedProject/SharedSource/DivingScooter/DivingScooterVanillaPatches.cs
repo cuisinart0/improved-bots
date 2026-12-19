@@ -1,4 +1,5 @@
 using System.Linq;
+using ImprovedBots.Common;
 using ImprovedBots.Core.DivingScooter;
 using Barotrauma;
 using HarmonyLib;
@@ -68,7 +69,7 @@ internal static class DivingScooterVanillaPatches
         var sub = Submarine.MainSub;
         if (sub == null) { return false; }
 
-        Rectangle borders = sub.GetDockedBorders(ignoreOutposts: true);
+        Rectangle borders = BotLootAndReturnHelpers.GetDockedBordersIgnoreOutposts(sub);
         float minX = sub.WorldPosition.X + borders.X;
         float maxX = minX + borders.Width;
         float minY = sub.WorldPosition.Y + borders.Y - borders.Height;

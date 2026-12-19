@@ -48,6 +48,7 @@ public sealed class LoadoutObjective : AIObjective
     private Item? _targetItem;
     private AIObjectiveGoTo? _goToObjective;
     private bool _announcedGearUp;
+    private readonly HashSet<Submarine> _allowedSubsBuffer = new();
 
     public LoadoutObjective(Character character, AIObjectiveManager objectiveManager, float priorityModifier = 1f)
         : base(character, objectiveManager, priorityModifier)
@@ -156,7 +157,7 @@ public sealed class LoadoutObjective : AIObjective
             return;
         }
 
-        if (LoadoutHelpers.ShouldSkipBot(character, IsGearUp, out var allowedSubs))
+        if (LoadoutHelpers.ShouldSkipBot(character, IsGearUp, _allowedSubsBuffer))
         {
             ClearTask();
             return;
@@ -171,7 +172,7 @@ public sealed class LoadoutObjective : AIObjective
             return;
         }
 
-        if (!LoadoutHelpers.IsAllowedSource(_targetItem, character, allowedSubs))
+        if (!LoadoutHelpers.IsAllowedSource(_targetItem, character, _allowedSubsBuffer))
         {
             HandleCandidateFailed(_activeTask.PrefabId, backoff: false);
             return;
@@ -188,10 +189,22 @@ public sealed class LoadoutObjective : AIObjective
         float dist = Vector2.Distance(character.WorldPosition, rootOwner.WorldPosition);
         if (dist <= AIObjectiveGetItem.MaxReach && character.CurrentHull == targetHull)
         {
-            ExecuteTransfer(_activeTask, _targetItem, allowedSubs);
+            ExecuteTransfer(_activeTask, _targetItem, _allowedSubsBuffer);
             ClearTask();
             LoadoutCoordinator.EvaluateBot(character, IsGearUp);
             return;
+        }
+
+        if (_goToObjective != null)
+        {
+            if (!subObjectives.Contains(_goToObjective))
+            {
+                _goToObjective = null;
+            }
+            else
+            {
+                return;
+            }
         }
 
         TryAddSubObjective(
@@ -216,7 +229,8 @@ public sealed class LoadoutObjective : AIObjective
                 Entity currentOwner = _targetItem.GetRootInventoryOwner() ?? _targetItem;
                 if (Vector2.Distance(character.WorldPosition, currentOwner.WorldPosition) <= AIObjectiveGetItem.MaxReach)
                 {
-                    ExecuteTransfer(_activeTask, _targetItem, allowedSubs);
+                    LoadoutHelpers.FillAllowedSubmarines(character, _allowedSubsBuffer);
+                    ExecuteTransfer(_activeTask, _targetItem, _allowedSubsBuffer);
                 }
                 else
                 {

@@ -58,6 +58,7 @@ public sealed class LootCorpsesObjective : AIObjective
     private readonly HashSet<ushort> _lootedItemIds = new();
     private readonly HashSet<ushort> _skippedCorpseIds = new();
     private readonly Dictionary<ushort, int> _corpseAttempts = new();
+    private readonly HashSet<Submarine> _allowedSubsBuffer = new();
 
     private Item? _borrowedScooter;
     private Item? _scooterOriginContainer;
@@ -233,12 +234,12 @@ public sealed class LootCorpsesObjective : AIObjective
             return;
         }
 
-        _homeSub = LootCorpsesHelpers.ResolveHomeSub(character, out var allowedSubs);
+        _homeSub = LootCorpsesHelpers.ResolveHomeSub(character, _allowedSubsBuffer);
         if (_borrowedScooter == null)
         {
             double now = Timing.TotalTimeUnpaused;
             var bounds = _homeSub != null ? LootCorpsesHelpers.GetSubWorldBounds(_homeSub) : default;
-            Item? scooter = LootCorpsesHelpers.FindScooterToGrab(character, _homeSub, allowedSubs, bounds, now);
+            Item? scooter = LootCorpsesHelpers.FindScooterToGrab(character, _homeSub, _allowedSubsBuffer, bounds, now);
             if (scooter == null || !LoadoutCoordinator.Reservations.TryReserve(scooter.ID, character.ID, now))
             {
                 _scooterAttempted = true;
@@ -323,7 +324,7 @@ public sealed class LootCorpsesObjective : AIObjective
 
     private void ActSelectingCorpse()
     {
-        _homeSub = LootCorpsesHelpers.ResolveHomeSub(character, out var allowedSubs);
+        _homeSub = LootCorpsesHelpers.ResolveHomeSub(character, _allowedSubsBuffer);
         if (_homeSub == null)
         {
             FinishMission(LootCorpsesPhase.Aborted);
@@ -340,7 +341,7 @@ public sealed class LootCorpsesObjective : AIObjective
         LootCorpsesCoordinator.Reservations.PruneExpired(now);
 
         var bounds = LootCorpsesHelpers.GetSubWorldBounds(_homeSub);
-        var snapshots = LootCorpsesHelpers.GatherCorpseSnapshots(character, allowedSubs, out var corpseById);
+        var snapshots = LootCorpsesHelpers.GatherCorpseSnapshots(character, _allowedSubsBuffer, out var corpseById);
         var chosen = CorpseTargetSelector.SelectNearest(
             snapshots,
             character.WorldPosition.X,
@@ -367,7 +368,7 @@ public sealed class LootCorpsesObjective : AIObjective
             return;
         }
 
-        if (character.CurrentHull != null && allowedSubs.Contains(character.Submarine!))
+        if (character.CurrentHull != null && _allowedSubsBuffer.Contains(character.Submarine!))
         {
             if (_lootedItemIds.Count > 0 ||
                 LootCorpsesHelpers.HasRemovableDivingSuit(character) ||
@@ -413,8 +414,8 @@ public sealed class LootCorpsesObjective : AIObjective
                 return;
             }
 
-            _homeSub = LootCorpsesHelpers.ResolveHomeSub(character, out var allowedSubs);
-            if (_homeSub == null || !LootCorpsesHelpers.IsEligibleCorpseCharacter(_targetCorpse, character, allowedSubs))
+            _homeSub = LootCorpsesHelpers.ResolveHomeSub(character, _allowedSubsBuffer);
+            if (_homeSub == null || !LootCorpsesHelpers.IsEligibleCorpseCharacter(_targetCorpse, character, _allowedSubsBuffer))
             {
                 ReleaseCurrentCorpseReservation();
                 RemoveSubObjective(ref _goToObjective);
@@ -705,10 +706,10 @@ public sealed class LootCorpsesObjective : AIObjective
 
     private void ActReturningToSub()
     {
-        _homeSub = LootCorpsesHelpers.ResolveHomeSub(character, out var allowedSubs);
+        _homeSub = LootCorpsesHelpers.ResolveHomeSub(character, _allowedSubsBuffer);
         if (character.CurrentHull != null &&
             character.Submarine != null &&
-            allowedSubs.Contains(character.Submarine))
+            _allowedSubsBuffer.Contains(character.Submarine))
         {
             RemoveSubObjective(ref _returnObjective);
             TransitionTo(LootCorpsesPhase.StowingDivingSuit, "returned_to_sub");
@@ -738,8 +739,8 @@ public sealed class LootCorpsesObjective : AIObjective
 
     private void ActMovingToDryHull()
     {
-        _homeSub = LootCorpsesHelpers.ResolveHomeSub(character, out var allowedSubs);
-        if (character.CurrentHull == null || character.Submarine == null || !allowedSubs.Contains(character.Submarine))
+        _homeSub = LootCorpsesHelpers.ResolveHomeSub(character, _allowedSubsBuffer);
+        if (character.CurrentHull == null || character.Submarine == null || !_allowedSubsBuffer.Contains(character.Submarine))
         {
             RemoveSubObjective(ref _goToObjective);
             Phase = LootCorpsesPhase.ReturningToSub;

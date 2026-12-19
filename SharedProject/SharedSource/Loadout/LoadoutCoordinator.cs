@@ -367,14 +367,15 @@ public static class LoadoutCoordinator
     public static bool IsHoldingLoadoutItem(Character bot)
     {
         if (bot?.Inventory == null || bot.Info == null) { return false; }
-        foreach (var held in bot.HeldItems)
+
+        var right = bot.Inventory.GetItemInLimbSlot(InvSlotType.RightHand);
+        if (right != null && IsItemProtectedByLoadout(bot, right))
         {
-            if (held != null && IsItemProtectedByLoadout(bot, held))
-            {
-                return true;
-            }
+            return true;
         }
-        return false;
+
+        var left = bot.Inventory.GetItemInLimbSlot(InvSlotType.LeftHand);
+        return left != null && left != right && IsItemProtectedByLoadout(bot, left);
     }
 
     private static void OnRebuildItemIndex()

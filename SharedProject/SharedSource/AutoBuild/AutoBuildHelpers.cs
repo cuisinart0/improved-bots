@@ -443,6 +443,13 @@ public static class AutoBuildHelpers
     public static HashSet<Submarine> GetAllowedSubmarines(CharacterTeamType team = CharacterTeamType.Team1)
     {
         var result = new HashSet<Submarine>();
+        FillAllowedSubmarines(result, team);
+        return result;
+    }
+
+    public static void FillAllowedSubmarines(HashSet<Submarine> destination, CharacterTeamType team = CharacterTeamType.Team1)
+    {
+        destination.Clear();
         Submarine? root = null;
 
         if (Submarine.MainSub != null &&
@@ -453,13 +460,21 @@ public static class AutoBuildHelpers
         }
         else if (Submarine.MainSubs != null)
         {
-            root = Submarine.MainSubs.FirstOrDefault(s =>
-                s != null && !s.Info.IsOutpost && s.Info.IsPlayer && s.TeamID == team);
+            var mainSubs = Submarine.MainSubs;
+            for (int i = 0; i < mainSubs.Length; i++)
+            {
+                var s = mainSubs[i];
+                if (s != null && !s.Info.IsOutpost && s.Info.IsPlayer && s.TeamID == team)
+                {
+                    root = s;
+                    break;
+                }
+            }
         }
 
-        if (root == null) { return result; }
+        if (root == null) { return; }
 
-        result.Add(root);
+        destination.Add(root);
         foreach (var connected in root.GetConnectedSubs())
         {
             if (connected != null &&
@@ -467,11 +482,9 @@ public static class AutoBuildHelpers
                 connected.Info.IsPlayer &&
                 connected.TeamID == team)
             {
-                result.Add(connected);
+                destination.Add(connected);
             }
         }
-
-        return result;
     }
 
     /// <param name="allowZeroCondition">
