@@ -129,6 +129,14 @@ public static class AutoBuildCoordinator
         }
     }
 
+    public static bool HasActiveJobs()
+    {
+        lock (JobsLock)
+        {
+            return ActiveJobs.Count > 0;
+        }
+    }
+
     public static AutoBuildJob? GetJob(Guid jobId)
     {
         lock (JobsLock)
@@ -337,14 +345,18 @@ public static class AutoBuildCoordinator
         {
             UnreachableUntil.Clear();
         }
+        UpdateScheduler.Wake(ThreatTaskId);
         UpdateScheduler.Wake(ScanTaskId);
     }
 
     private static void OnRoundStarted(GameSession _)
     {
         ClearAllRuntimeState();
-        ItemIndex.Rebuild();
-        UpdateScheduler.Wake(ScanTaskId);
+        if (AutoBuildRegistry.HasEntries())
+        {
+            UpdateScheduler.Wake(ThreatTaskId);
+            UpdateScheduler.Wake(ScanTaskId);
+        }
     }
 
     private static void OnRoundEnded(GameSession _)
@@ -376,8 +388,18 @@ public static class AutoBuildCoordinator
 
     private static void OnThreatScan()
     {
-        var allowedSubs = AutoBuildHelpers.GetAllowedSubmarines();
-        bool changed = AutoBuildHelpers.RefreshTurretThreats(allowedSubs);
+        bool hasWork = AutoBuildRegistry.HasEntries() || HasActiveJobs();
+        bool hasReactorRestore = AutoBuildHelpers.HasPendingReactorManualRestore;
+        if (!hasWork && !hasReactorRestore) { return; }
+
+        bool changed = false;
+        if (hasWork)
+        {
+            var allowedSubs = AutoBuildHelpers.GetAllowedSubmarines();
+            changed = AutoBuildHelpers.RefreshTurretThreats(allowedSubs);
+        }
+
+        if (!changed && !hasReactorRestore) { return; }
 
         // 0.5 s: restore reactor manual control once the bot reselects the panel after a craft.
         var chars = Character.CharacterList;
@@ -385,7 +407,10 @@ public static class AutoBuildCoordinator
         {
             var c = chars[i];
             if (c == null || c.Removed || !c.IsBot || c.IsDead) { continue; }
-            AutoBuildHelpers.TryRestoreReactorManualControl(c);
+            if (hasReactorRestore)
+            {
+                AutoBuildHelpers.TryRestoreReactorManualControl(c);
+            }
             if (changed &&
                 c.AIController is HumanAIController hai &&
                 hai.ObjectiveManager.CurrentObjective is AutoBuildObjective)
@@ -400,12 +425,17 @@ public static class AutoBuildCoordinator
     {
         if (!UpdateScheduler.IsScopeActive(TaskScope.InRound | TaskScope.Authority)) { return; }
 
+        bool hasEntries = AutoBuildRegistry.HasEntries();
+        bool hasActiveJobs = HasActiveJobs();
+        if (!hasEntries && !hasActiveJobs)
+        {
+            AutoBuildNetworking.PublishStatusSnapshots(Array.Empty<AutoBuildEntryStatus>());
+            return;
+        }
+
         double now = Timing.TotalTimeUnpaused;
         double minRebuildAge = _scanTask != null ? Math.Min(1.5, _scanTask.Interval * 0.75) : 1.5;
-        if (ItemIndex.Version == 0 || now - ItemIndex.LastRebuildTime > minRebuildAge)
-        {
-            ItemIndex.Rebuild();
-        }
+        ItemIndex.EnsureFresh(minRebuildAge);
 
         Reservations.PruneExpired(now);
 

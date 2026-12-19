@@ -396,11 +396,7 @@ public static class LootCorpsesHelpers
     {
         if (bot == null || bot.Removed || allowedSubs.Count == 0) { return null; }
 
-        if (ItemIndex.Version == 0)
-        {
-            ItemIndex.Rebuild();
-        }
-
+        ItemIndex.EnsureFresh(2.0);
         var indexed = ItemIndex.FindByTag(Tags.Scooter);
         if (indexed.Count == 0)
         {
@@ -460,8 +456,10 @@ public static class LootCorpsesHelpers
         ItemContainer? best = null;
         float bestDistSq = float.MaxValue;
 
-        foreach (Item item in Item.ItemList)
+        var containers = Item.ContainerItems;
+        for (int i = 0; i < containers.Count; i++)
         {
+            var item = containers[i];
             if (item == null || item.Removed || item.Submarine == null || !allowedSubs.Contains(item.Submarine)) { continue; }
             if (preferredHull != null && item.CurrentHull != preferredHull) { continue; }
             if (!item.IsInteractable(bot) || !item.HasAccess(bot) || item.HasTag(Tags.DontTakeItems)) { continue; }

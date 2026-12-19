@@ -102,6 +102,7 @@ public static class AutoDeconstructCoordinator
             var allowedSubs = GetAllowedSubs();
             if (allowedSubs.Count == 0) { return; }
 
+            ItemIndex.EnsureFresh(AutoDeconstructConfig.ScanIntervalSeconds * 0.75);
             var candidates = CollectEligibleItems(allowedSubs, deconstructAmmo, deconstructCrates);
 
             // Unmark any item we previously marked that is no longer eligible (e.g. refilled, filled, or setting disabled).

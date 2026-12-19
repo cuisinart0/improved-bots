@@ -28,6 +28,9 @@ public static class AutoBuildHelpers
 
     private static readonly object ThreatLock = new();
     private static readonly Dictionary<ushort, bool> TurretThreatenedByItemId = new();
+    private static readonly List<(Item Item, Turret Turret)> CachedOnboardTurrets = new();
+    private static readonly HashSet<Submarine> CachedTurretSubs = new();
+    private static bool _turretCacheValid;
     private static bool _anyEnemiesAboard;
 
     public static bool AnyEnemiesAboard
@@ -50,6 +53,9 @@ public static class AutoBuildHelpers
         lock (ThreatLock)
         {
             TurretThreatenedByItemId.Clear();
+            CachedOnboardTurrets.Clear();
+            CachedTurretSubs.Clear();
+            _turretCacheValid = false;
             _anyEnemiesAboard = false;
         }
         ClearReactorManualRestore();
@@ -610,10 +616,12 @@ public static class AutoBuildHelpers
         var list = new List<Fabricator>();
         if (allowedSubs.Count == 0) { return list; }
 
-        var items = Item.ItemList;
-        for (int i = 0; i < items.Count; i++)
+        // Fabricators always have OwnInventories (InputContainer/OutputContainer), so Item.ContainerItems
+        // avoids scanning thousands of wires, lights, walls, tools, and consumables in Item.ItemList.
+        var containers = Item.ContainerItems;
+        for (int i = 0; i < containers.Count; i++)
         {
-            var item = items[i];
+            var item = containers[i];
             if (item == null || item.Removed || item.Condition <= 0f || item.IsClaimedByBallastFlora) { continue; }
             if (item.Submarine == null || !allowedSubs.Contains(item.Submarine)) { continue; }
             var fab = item.GetComponent<Fabricator>();
@@ -629,10 +637,11 @@ public static class AutoBuildHelpers
         var list = new List<Deconstructor>();
         if (allowedSubs.Count == 0) { return list; }
 
-        var items = Item.ItemList;
-        for (int i = 0; i < items.Count; i++)
+        // Deconstructors always have OwnInventories, so scan Item.ContainerItems instead of Item.ItemList.
+        var containers = Item.ContainerItems;
+        for (int i = 0; i < containers.Count; i++)
         {
-            var item = items[i];
+            var item = containers[i];
             if (item == null || item.Removed || item.Condition <= 0f || item.IsClaimedByBallastFlora) { continue; }
             if (item.Submarine == null || !allowedSubs.Contains(item.Submarine)) { continue; }
             var decon = item.GetComponent<Deconstructor>();
@@ -690,13 +699,11 @@ public static class AutoBuildHelpers
         var newMap = new Dictionary<ushort, bool>();
         if (allowedSubs.Count > 0)
         {
-            var items = Item.ItemList;
-            for (int i = 0; i < items.Count; i++)
+            var turrets = GetOrRefreshOnboardTurrets(allowedSubs);
+            for (int i = 0; i < turrets.Count; i++)
             {
-                var item = items[i];
+                var (item, turret) = turrets[i];
                 if (item == null || item.Removed || item.Submarine == null || !allowedSubs.Contains(item.Submarine)) { continue; }
-                var turret = item.GetComponent<Turret>();
-                if (turret == null) { continue; }
 
                 float range = Math.Max(turret.AIRange, 2500f);
                 float rangeSq = range * range;
@@ -763,6 +770,64 @@ public static class AutoBuildHelpers
         return anyChanged;
     }
 
+    private static List<(Item Item, Turret Turret)> GetOrRefreshOnboardTurrets(HashSet<Submarine> allowedSubs)
+    {
+        lock (ThreatLock)
+        {
+            bool needsRefresh = !_turretCacheValid || CachedTurretSubs.Count != allowedSubs.Count;
+            if (!needsRefresh)
+            {
+                foreach (var sub in allowedSubs)
+                {
+                    if (!CachedTurretSubs.Contains(sub))
+                    {
+                        needsRefresh = true;
+                        break;
+                    }
+                }
+            }
+
+            if (!needsRefresh)
+            {
+                for (int i = 0; i < CachedOnboardTurrets.Count; i++)
+                {
+                    var item = CachedOnboardTurrets[i].Item;
+                    if (item == null || item.Removed || item.Submarine == null || !allowedSubs.Contains(item.Submarine))
+                    {
+                        needsRefresh = true;
+                        break;
+                    }
+                }
+            }
+
+            if (needsRefresh)
+            {
+                CachedOnboardTurrets.Clear();
+                CachedTurretSubs.Clear();
+                foreach (var sub in allowedSubs)
+                {
+                    CachedTurretSubs.Add(sub);
+                }
+
+                var items = Item.ItemList;
+                for (int i = 0; i < items.Count; i++)
+                {
+                    var item = items[i];
+                    if (item == null || item.Removed || item.Submarine == null || !allowedSubs.Contains(item.Submarine)) { continue; }
+                    var turret = item.GetComponent<Turret>();
+                    if (turret != null)
+                    {
+                        CachedOnboardTurrets.Add((item, turret));
+                    }
+                }
+
+                _turretCacheValid = true;
+            }
+
+            return CachedOnboardTurrets;
+        }
+    }
+
     public static bool IsTurretIdleAndSafe(Turret? turret)
     {
         if (turret == null || turret.Item == null || turret.Item.Removed) { return false; }
@@ -821,6 +886,17 @@ public static class AutoBuildHelpers
     private static readonly object ReactorRestoreLock = new();
     // BotId -> reactor Item.ID that should return to manual (AutoTemp off) after the craft.
     private static readonly Dictionary<ushort, ushort> PendingReactorManualRestore = new();
+
+    public static bool HasPendingReactorManualRestore
+    {
+        get
+        {
+            lock (ReactorRestoreLock)
+            {
+                return PendingReactorManualRestore.Count > 0;
+            }
+        }
+    }
 
     /// <summary>
     /// Vanilla turns AutoTemp on when an AI leaves the reactor only if they deselect while still

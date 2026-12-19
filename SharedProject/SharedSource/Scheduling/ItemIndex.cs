@@ -22,10 +22,44 @@ public static class ItemIndex
         int Quality,
         float ConditionPercentage);
 
+    private static readonly Identifier AmmoBoxTag = "ammobox".ToIdentifier();
+
+    private sealed class IndexBuffer
+    {
+        public readonly Dictionary<Identifier, List<IndexedItem>> ByPrefab = new();
+        public readonly Dictionary<Identifier, List<IndexedItem>> ByTag = new();
+
+        public void ClearContentsRetainingBuckets()
+        {
+            foreach (var list in ByPrefab.Values)
+            {
+                list.Clear();
+            }
+            foreach (var list in ByTag.Values)
+            {
+                list.Clear();
+            }
+        }
+
+        public void ResetAll()
+        {
+            ByPrefab.Clear();
+            ByTag.Clear();
+        }
+    }
+
     private static readonly object SyncRoot = new();
-    private static readonly Dictionary<Identifier, List<IndexedItem>> ByPrefab = new();
-    private static readonly Dictionary<Identifier, List<IndexedItem>> ByTag = new();
+    private static IndexBuffer _front = new();
+    private static IndexBuffer _back = new();
     private static HashSet<ushort> _previousIds = new();
+    private static HashSet<ushort> _currentIds = new();
+    private static readonly HashSet<Identifier> PendingNewPrefabs = new();
+    private static readonly Identifier[] TrackedTags =
+    {
+        AmmoBoxTag,
+        Tags.Crate,
+        Tags.Scooter
+    };
 
     /// <summary>Monotonically incremented each time <see cref="Rebuild"/> completes.</summary>
     public static int Version { get; private set; }
@@ -39,23 +73,67 @@ public static class ItemIndex
     /// <summary>Tags of items that appeared since the previous <see cref="Rebuild"/>.</summary>
     public static HashSet<Identifier> NewlyAppearedTags { get; } = new();
 
-    /// <summary>Rebuilds the index from <see cref="Item.ItemList"/>.</summary>
+    /// <summary>
+    /// Rebuilds the index only if it has never been built or is older than <paramref name="maxAgeSeconds"/>.
+    /// Returns true if a rebuild occurred.
+    /// </summary>
+    public static bool EnsureFresh(double maxAgeSeconds)
+    {
+        double now = Timing.TotalTimeUnpaused;
+        lock (SyncRoot)
+        {
+            if (Version > 0 && now >= LastRebuildTime && (now - LastRebuildTime) < maxAgeSeconds)
+            {
+                return false;
+            }
+        }
+
+        Rebuild();
+        return true;
+    }
+
+    /// <summary>
+    /// Drains all newly appeared prefab identifiers accumulated since the last call into <paramref name="destination"/>.
+    /// </summary>
+    public static bool ConsumePendingNewPrefabs(List<string> destination)
+    {
+        destination.Clear();
+        lock (SyncRoot)
+        {
+            if (PendingNewPrefabs.Count == 0) { return false; }
+            foreach (var id in PendingNewPrefabs)
+            {
+                destination.Add(id.Value);
+            }
+            PendingNewPrefabs.Clear();
+            return destination.Count > 0;
+        }
+    }
+
+    /// <summary>Rebuilds the index from <see cref="Item.ItemList"/> for player-relevant submarines.</summary>
     public static void Rebuild()
     {
         lock (SyncRoot)
         {
-            ByPrefab.Clear();
-            ByTag.Clear();
+            _back.ClearContentsRetainingBuckets();
             NewlyAppearedPrefabs.Clear();
             NewlyAppearedTags.Clear();
+            _currentIds.Clear();
 
-            var currentIds = new HashSet<ushort>();
+            bool hadPrevious = _previousIds.Count > 0;
+            var mainSub = Submarine.MainSub;
             var items = Item.ItemList;
 
             for (int i = 0; i < items.Count; i++)
             {
                 var item = items[i];
-                if (item == null || item.Removed || item.Submarine == null) { continue; }
+                if (item == null || item.Removed) { continue; }
+
+                var sub = item.Submarine;
+                if (sub == null) { continue; }
+                // Skip outposts, wrecks, ruins, beacon stations, and AI-controlled enemy subs.
+                if (sub != mainSub && (!sub.Info.IsPlayer || sub.Info.IsOutpost)) { continue; }
+
                 if (item.Prefab == null || item.Prefab.Identifier.IsEmpty) { continue; }
 
                 // Skip structural/non-pickable fixtures from the general pickable item index.
@@ -68,7 +146,7 @@ public static class ItemIndex
 
                 var indexed = new IndexedItem(
                     Item: item,
-                    Submarine: item.Submarine,
+                    Submarine: sub,
                     Hull: hull,
                     Container: item.Container,
                     RootOwner: rootOwner,
@@ -76,19 +154,22 @@ public static class ItemIndex
                     Quality: item.Quality,
                     ConditionPercentage: item.ConditionPercentage);
 
-                AddToBucket(ByPrefab, item.Prefab.Identifier, indexed);
+                var prefabId = item.Prefab.Identifier;
+                AddToBucket(_back.ByPrefab, prefabId, indexed);
 
-                bool isNew = currentIds.Add(item.ID) && _previousIds.Count > 0 && !_previousIds.Contains(item.ID);
+                bool isNew = _currentIds.Add(item.ID) && hadPrevious && !_previousIds.Contains(item.ID);
                 if (isNew)
                 {
-                    NewlyAppearedPrefabs.Add(item.Prefab.Identifier);
+                    NewlyAppearedPrefabs.Add(prefabId);
+                    PendingNewPrefabs.Add(prefabId);
                 }
 
-                var itemTags = item.GetTags();
-                foreach (var tag in itemTags)
+                // Only index tags actually queried by mod features (avoids inserting tens of thousands of generic tags like "smallitem").
+                for (int t = 0; t < TrackedTags.Length; t++)
                 {
-                    if (tag.IsEmpty) { continue; }
-                    AddToBucket(ByTag, tag, indexed);
+                    var tag = TrackedTags[t];
+                    if (!item.HasTag(tag)) { continue; }
+                    AddToBucket(_back.ByTag, tag, indexed);
                     if (isNew)
                     {
                         NewlyAppearedTags.Add(tag);
@@ -96,7 +177,8 @@ public static class ItemIndex
                 }
             }
 
-            _previousIds = currentIds;
+            (_front, _back) = (_back, _front);
+            (_previousIds, _currentIds) = (_currentIds, _previousIds);
             Version++;
             LastRebuildTime = Timing.TotalTimeUnpaused;
         }
@@ -107,8 +189,8 @@ public static class ItemIndex
         if (prefabId.IsEmpty) { return Array.Empty<IndexedItem>(); }
         lock (SyncRoot)
         {
-            return ByPrefab.TryGetValue(prefabId, out var list)
-                ? list.ToArray()
+            return _front.ByPrefab.TryGetValue(prefabId, out var list) && list.Count > 0
+                ? list
                 : Array.Empty<IndexedItem>();
         }
     }
@@ -118,8 +200,8 @@ public static class ItemIndex
         if (tag.IsEmpty) { return Array.Empty<IndexedItem>(); }
         lock (SyncRoot)
         {
-            return ByTag.TryGetValue(tag, out var list)
-                ? list.ToArray()
+            return _front.ByTag.TryGetValue(tag, out var list) && list.Count > 0
+                ? list
                 : Array.Empty<IndexedItem>();
         }
     }
@@ -128,11 +210,13 @@ public static class ItemIndex
     {
         lock (SyncRoot)
         {
-            ByPrefab.Clear();
-            ByTag.Clear();
+            _front.ResetAll();
+            _back.ResetAll();
             _previousIds.Clear();
+            _currentIds.Clear();
             NewlyAppearedPrefabs.Clear();
             NewlyAppearedTags.Clear();
+            PendingNewPrefabs.Clear();
             Version = 0;
             LastRebuildTime = 0.0;
         }

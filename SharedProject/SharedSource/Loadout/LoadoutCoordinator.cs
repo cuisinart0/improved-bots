@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using ImprovedBots.AutoBuild;
+using ImprovedBots.AutoDeconstruct;
 using ImprovedBots.Core.Loadout;
 using ImprovedBots.Loot;
 using ImprovedBots.LootCorpses;
@@ -26,8 +27,10 @@ public static class LoadoutCoordinator
 
     private static readonly object DesiredCacheLock = new();
     private static readonly Dictionary<ushort, HashSet<ushort>> DesiredCache = new();
+    private static readonly List<string> NewPrefabsBuffer = new();
 
     private static IDisposable? _indexHandle;
+    private static ScheduledTask? _indexTask;
     private static IDisposable? _scanHandle;
     private static bool _initialized;
 
@@ -38,13 +41,14 @@ public static class LoadoutCoordinator
 
         LoadoutVanillaPatches.Apply();
 
-        _indexHandle = UpdateScheduler.Register(new ScheduledTask
+        _indexTask = new ScheduledTask
         {
             Id = IndexTaskId,
             Interval = ScanIntervalSeconds,
             Scope = TaskScope.InRound | TaskScope.Authority,
             Run = _ => OnRebuildItemIndex()
-        });
+        };
+        _indexHandle = UpdateScheduler.Register(_indexTask);
 
         _scanHandle = UpdateScheduler.RegisterPerCharacter(new CharacterTask
         {
@@ -68,6 +72,7 @@ public static class LoadoutCoordinator
 
         _indexHandle?.Dispose();
         _indexHandle = null;
+        _indexTask = null;
         _scanHandle?.Dispose();
         _scanHandle = null;
 
@@ -335,10 +340,24 @@ public static class LoadoutCoordinator
 
     private static void OnRebuildItemIndex()
     {
-        ItemIndex.Rebuild();
-        if (ItemIndex.NewlyAppearedPrefabs.Count > 0)
+        bool hasLoadouts = LoadoutAssignments.HasAny();
+        bool anyConsumerActive =
+            hasLoadouts ||
+            AutoBuildRegistry.HasEntries() ||
+            AutoBuildCoordinator.HasActiveJobs() ||
+            AutoDeconstructSettings.DeconstructEmptyAmmoBoxes ||
+            AutoDeconstructSettings.DeconstructDeliveryCrates;
+
+        if (!anyConsumerActive)
         {
-            Backoff.ClearBackoffForMatches(ItemIndex.NewlyAppearedPrefabs.Select(id => id.Value));
+            return;
+        }
+
+        double minRebuildAge = _indexTask != null ? Math.Min(1.5, _indexTask.Interval * 0.75) : 1.5;
+        ItemIndex.EnsureFresh(minRebuildAge);
+        if (hasLoadouts && ItemIndex.ConsumePendingNewPrefabs(NewPrefabsBuffer))
+        {
+            Backoff.ClearBackoffForMatches(NewPrefabsBuffer);
             UpdateScheduler.Wake(ScanTaskId);
         }
     }
@@ -380,8 +399,12 @@ public static class LoadoutCoordinator
         Reservations.Clear();
         Backoff.ResetRound();
         ClearDesiredCache();
-        ItemIndex.Rebuild();
-        UpdateScheduler.Wake(ScanTaskId);
+        ItemIndex.Clear();
+        if (LoadoutAssignments.HasAny())
+        {
+            UpdateScheduler.Wake(IndexTaskId);
+            UpdateScheduler.Wake(ScanTaskId);
+        }
     }
 
     private static void OnRoundEnded(GameSession _)

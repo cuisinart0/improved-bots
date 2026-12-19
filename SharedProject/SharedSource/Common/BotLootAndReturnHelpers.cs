@@ -576,9 +576,11 @@ public static class BotLootAndReturnHelpers
         Item? bestAny = null;
         float bestAnyDistSq = float.MaxValue;
 
-        foreach (Item item in Item.ItemList)
+        var containers = Item.ContainerItems;
+        for (int i = 0; i < containers.Count; i++)
         {
-            if (item.Removed || item.Submarine == null || !allowedSubs.Contains(item.Submarine)) { continue; }
+            var item = containers[i];
+            if (item == null || item.Removed || item.Submarine == null || !allowedSubs.Contains(item.Submarine)) { continue; }
             if (!item.IsInteractable(bot) || !item.HasAccess(bot)) { continue; }
             if (!IsSafeToStowSuitHull(item.CurrentHull, bot)) { continue; }
 

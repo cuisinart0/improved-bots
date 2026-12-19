@@ -60,6 +60,14 @@ public static class LoadoutAssignments
     /// </summary>
     public static int GetCharacterKey(CharacterInfo info) => info.GetIdentifierUsingOriginalName();
 
+    public static bool HasAny()
+    {
+        lock (SyncRoot)
+        {
+            return Map.Count > 0;
+        }
+    }
+
     public static bool Has(Character? character)
     {
         if (character?.Info == null) { return false; }

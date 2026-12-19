@@ -91,6 +91,15 @@ public static class AutoBuildRegistry
         ConfigChanged?.Invoke();
     }
 
+    public static bool HasEntries()
+    {
+        lock (SyncRoot)
+        {
+            EnsureInitializedLocked();
+            return _activeConfig.Entries.Count > 0;
+        }
+    }
+
     public static AutoBuildConfig GetConfig()
     {
         lock (SyncRoot)
