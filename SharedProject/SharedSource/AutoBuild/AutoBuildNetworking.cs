@@ -199,42 +199,75 @@ public static class AutoBuildNetworking
 
     public static void PublishStatusSnapshots(IReadOnlyList<AutoBuildEntryStatus> statuses)
     {
-        var converted = new List<AutoBuildEntryStatusSnapshot>(statuses.Count);
-        for (int i = 0; i < statuses.Count; i++)
-        {
-            var s = statuses[i];
-            converted.Add(new AutoBuildEntryStatusSnapshot(
-                s.PrefabId,
-                s.StorageCount,
-                s.EquippedCount,
-                s.BestBuilderName,
-                s.BestBuilderQuality,
-                s.BestDeconstructorName,
-                s.Status,
-                s.StatusArg,
-                s.BatchAmount));
-        }
-
-        string statusXml = SerializeStatusesToXml(converted);
         bool changed;
+#if SERVER
+        string? statusXml = null;
+#endif
+
         lock (StatusLock)
         {
-            LatestStatuses.Clear();
-            LatestStatuses.AddRange(converted);
-            changed = !string.Equals(_lastStatusXml, statusXml, StringComparison.Ordinal);
-            _lastStatusXml = statusXml;
-        }
-
-        if (changed)
-        {
-            StatusUpdated?.Invoke();
-#if SERVER
-            if (GameMain.Server != null)
+            changed = !AreStatusesEqual(LatestStatuses, statuses);
+            if (!changed)
             {
-                Plugin.GameNetwork.Broadcast(PluginNetHeader.AutoBuildSyncStatus, new NetAutoBuildSyncStatus(statusXml));
+                return;
             }
+
+            LatestStatuses.Clear();
+            for (int i = 0; i < statuses.Count; i++)
+            {
+                var s = statuses[i];
+                LatestStatuses.Add(new AutoBuildEntryStatusSnapshot(
+                    s.PrefabId,
+                    s.StorageCount,
+                    s.EquippedCount,
+                    s.BestBuilderName,
+                    s.BestBuilderQuality,
+                    s.BestDeconstructorName,
+                    s.Status,
+                    s.StatusArg,
+                    s.BatchAmount));
+            }
+
+#if SERVER
+            statusXml = SerializeStatusesToXml(LatestStatuses);
+            _lastStatusXml = statusXml;
 #endif
         }
+
+        StatusUpdated?.Invoke();
+#if SERVER
+        if (GameMain.Server != null && statusXml != null)
+        {
+            Plugin.GameNetwork.Broadcast(PluginNetHeader.AutoBuildSyncStatus, new NetAutoBuildSyncStatus(statusXml));
+        }
+#endif
+    }
+
+    private static bool AreStatusesEqual(
+        List<AutoBuildEntryStatusSnapshot> existing,
+        IReadOnlyList<AutoBuildEntryStatus> incoming)
+    {
+        if (existing.Count != incoming.Count) { return false; }
+
+        for (int i = 0; i < existing.Count; i++)
+        {
+            var a = existing[i];
+            var b = incoming[i];
+            if (a.StorageCount != b.StorageCount ||
+                a.EquippedCount != b.EquippedCount ||
+                a.Status != b.Status ||
+                a.BatchAmount != b.BatchAmount ||
+                a.BestBuilderQuality != b.BestBuilderQuality ||
+                !string.Equals(a.PrefabId, b.PrefabId, StringComparison.Ordinal) ||
+                !string.Equals(a.BestBuilderName, b.BestBuilderName, StringComparison.Ordinal) ||
+                !string.Equals(a.BestDeconstructorName, b.BestDeconstructorName, StringComparison.Ordinal) ||
+                !string.Equals(a.StatusArg, b.StatusArg, StringComparison.Ordinal))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
 #if CLIENT

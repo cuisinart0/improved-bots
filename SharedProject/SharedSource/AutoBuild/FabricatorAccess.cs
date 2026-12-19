@@ -36,6 +36,24 @@ internal static class FabricatorAccess
         "GetRequiredTime",
         new[] { typeof(FabricationRecipe), typeof(Character) });
 
+    private static readonly Func<Fabricator, FabricationRecipe, Character, float>? GetRequiredTimeDelegate =
+        CreateGetRequiredTimeDelegate();
+
+    private static Func<Fabricator, FabricationRecipe, Character, float>? CreateGetRequiredTimeDelegate()
+    {
+        if (GetRequiredTimeMethod == null) { return null; }
+        try
+        {
+            return (Func<Fabricator, FabricationRecipe, Character, float>)Delegate.CreateDelegate(
+                typeof(Func<Fabricator, FabricationRecipe, Character, float>),
+                GetRequiredTimeMethod);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
     private static readonly FieldInfo? TurretCurrentTargetField = AccessTools.Field(typeof(Turret), "currentTarget");
     private static readonly FieldInfo? TurretCurrentChargeTimeField = AccessTools.Field(typeof(Turret), "currentChargeTime");
 
@@ -79,9 +97,27 @@ internal static class FabricatorAccess
 
     public static float GetRequiredTime(Fabricator fabricator, FabricationRecipe recipe, Character user)
     {
-        if (fabricator == null || recipe == null || user == null || GetRequiredTimeMethod == null)
+        if (fabricator == null || recipe == null || user == null)
         {
             return recipe?.RequiredTime ?? 10f;
+        }
+
+        if (GetRequiredTimeDelegate != null)
+        {
+            try
+            {
+                float f = GetRequiredTimeDelegate(fabricator, recipe, user);
+                return float.IsFinite(f) ? f : recipe.RequiredTime;
+            }
+            catch
+            {
+                return recipe.RequiredTime;
+            }
+        }
+
+        if (GetRequiredTimeMethod == null)
+        {
+            return recipe.RequiredTime;
         }
 
         try

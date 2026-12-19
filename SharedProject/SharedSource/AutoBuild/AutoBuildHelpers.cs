@@ -23,8 +23,14 @@ public static class AutoBuildHelpers
         bool SupportsQuality,
         int DefaultBatchAmount);
 
+    private readonly record struct TalentBonusInfo(
+        bool HasFabricatedAmount,
+        bool HasAllyFabricatedAmount,
+        float DeconstructBonus);
+
     private static readonly object CacheLock = new();
     private static readonly Dictionary<Identifier, PrefabCapabilities> PrefabCache = new();
+    private static readonly Dictionary<Identifier, TalentBonusInfo> TalentBonusCache = new();
 
     private static readonly object ThreatLock = new();
     private static readonly Dictionary<ushort, bool> TurretThreatenedByItemId = new();
@@ -49,6 +55,7 @@ public static class AutoBuildHelpers
         lock (CacheLock)
         {
             PrefabCache.Clear();
+            TalentBonusCache.Clear();
         }
         lock (ThreatLock)
         {
@@ -308,32 +315,94 @@ public static class AutoBuildHelpers
         return min;
     }
 
-    public static int EstimateFabricationOutputAmount(FabricationRecipe recipe, Character bot)
+    private static TalentBonusInfo GetTalentBonusInfo(TalentPrefab? prefab)
     {
-        if (recipe == null || bot == null) { return 1; }
-        int amount = Math.Max(1, recipe.Amount);
-        int bonus = 0;
+        if (prefab == null || prefab.Identifier.IsEmpty)
+        {
+            return default;
+        }
 
+        lock (CacheLock)
+        {
+            if (TalentBonusCache.TryGetValue(prefab.Identifier, out var cached))
+            {
+                return cached;
+            }
+        }
+
+        bool fabAmount = false;
+        bool allyFabAmount = false;
+        float deconBonus = 0f;
+
+        var el = prefab.ConfigElement;
+        if (el != null)
+        {
+            string raw = el.ToString();
+            fabAmount = raw.Contains("OnItemFabricatedAmount", StringComparison.OrdinalIgnoreCase);
+            allyFabAmount = raw.Contains("OnAllyItemFabricatedAmount", StringComparison.OrdinalIgnoreCase);
+            if (raw.Contains("OnItemDeconstructedMaterial", StringComparison.OrdinalIgnoreCase))
+            {
+                deconBonus = 1f;
+            }
+            else if (raw.Contains("OnItemDeconstructed", StringComparison.OrdinalIgnoreCase))
+            {
+                deconBonus = 0.25f;
+            }
+        }
+
+        var info = new TalentBonusInfo(fabAmount, allyFabAmount, deconBonus);
+        lock (CacheLock)
+        {
+            TalentBonusCache[prefab.Identifier] = info;
+        }
+        return info;
+    }
+
+    public static int ComputeSelfFabricatedAmountBonus(Character bot)
+    {
+        if (bot == null || bot.Removed) { return 0; }
+        int bonus = 0;
         foreach (var talent in bot.CharacterTalents)
         {
-            var el = talent.Prefab?.ConfigElement;
-            if (el == null) { continue; }
-            string raw = el.ToString();
-            if (raw.Contains("OnItemFabricatedAmount", StringComparison.OrdinalIgnoreCase))
+            if (GetTalentBonusInfo(talent.Prefab).HasFabricatedAmount)
             {
                 bonus++;
             }
         }
+        return bonus;
+    }
+
+    public static int ComputeTeamAllyFabricatedAmountBonus(CharacterTeamType team)
+    {
+        int bonus = 0;
+        var chars = Character.CharacterList;
+        for (int i = 0; i < chars.Count; i++)
+        {
+            var crew = chars[i];
+            if (crew == null || crew.Removed || crew.IsDead || crew.TeamID != team) { continue; }
+            foreach (var talent in crew.CharacterTalents)
+            {
+                if (GetTalentBonusInfo(talent.Prefab).HasAllyFabricatedAmount)
+                {
+                    bonus++;
+                }
+            }
+        }
+        return bonus;
+    }
+
+    public static int EstimateFabricationOutputAmount(FabricationRecipe recipe, Character bot)
+    {
+        if (recipe == null || bot == null) { return 1; }
+        int amount = Math.Max(1, recipe.Amount);
+        int bonus = ComputeSelfFabricatedAmountBonus(bot);
 
         foreach (var crew in Character.GetFriendlyCrew(bot))
         {
             if (crew == null || crew.Removed) { continue; }
             foreach (var talent in crew.CharacterTalents)
             {
-                var el = talent.Prefab?.ConfigElement;
-                if (el == null) { continue; }
-                string raw = el.ToString();
-                if (raw.Contains("OnAllyItemFabricatedAmount", StringComparison.OrdinalIgnoreCase))
+                if (GetTalentBonusInfo(talent.Prefab).HasAllyFabricatedAmount)
                 {
                     bonus++;
                 }
@@ -343,24 +412,14 @@ public static class AutoBuildHelpers
         return amount + bonus;
     }
 
-    public static float ComputeDeconstructorBonusScore(ItemPrefab prefab, Character bot)
+    public static float ComputeDeconstructorBonusScore(ItemPrefab? prefab, Character bot)
     {
-        if (bot == null || bot.Removed || prefab == null) { return 0f; }
+        if (bot == null || bot.Removed) { return 0f; }
 
         float score = 0f;
         foreach (var talent in bot.CharacterTalents)
         {
-            var el = talent.Prefab?.ConfigElement;
-            if (el == null) { continue; }
-            string raw = el.ToString();
-            if (raw.Contains("OnItemDeconstructedMaterial", StringComparison.OrdinalIgnoreCase))
-            {
-                score += 1f;
-            }
-            else if (raw.Contains("OnItemDeconstructed", StringComparison.OrdinalIgnoreCase))
-            {
-                score += 0.25f;
-            }
+            score += GetTalentBonusInfo(talent.Prefab).DeconstructBonus;
         }
 
         return score;
@@ -427,7 +486,7 @@ public static class AutoBuildHelpers
         if (item.Illegitimate || item.HasBallastFloraInHull) { return false; }
         if (AutoBuildEntry.IsForbiddenPrefabId(item.Prefab.Identifier.Value)) { return false; }
         if (Item.DeconstructItems.Contains(item)) { return false; }
-        if (item.GetComponents<Pickable>().All(p => !p.CanBePicked || p.IsAttached)) { return false; }
+        if (!LoadoutHelpers.HasUnattachedPickable(item)) { return false; }
 
         Entity? rootOwner = item.GetRootInventoryOwner();
         if (rootOwner is Character) { return false; }
@@ -453,7 +512,22 @@ public static class AutoBuildHelpers
         Item item,
         Character bot,
         Fabricator? targetFabricator,
-        HashSet<Submarine> allowedSubs)
+        HashSet<Submarine> allowedSubs) =>
+        IsAllowedIngredientItem(
+            item,
+            bot,
+            targetFabricator,
+            targetFabInventories: null,
+            allowedSubs,
+            enemyHulls: null);
+
+    public static bool IsAllowedIngredientItem(
+        Item item,
+        Character bot,
+        Fabricator? targetFabricator,
+        HashSet<Inventory>? targetFabInventories,
+        HashSet<Submarine> allowedSubs,
+        HashSet<Hull>? enemyHulls)
     {
         if (item == null || item.Removed || item.Prefab == null) { return false; }
         // Allow 0% items: recycle recipes require spent/near-spent inputs (fuel rods, tanks, ammo).
@@ -462,13 +536,25 @@ public static class AutoBuildHelpers
         if (item.Illegitimate || item.HasBallastFloraInHull) { return false; }
         if (AutoBuildEntry.IsForbiddenPrefabId(item.Prefab.Identifier.Value)) { return false; }
         if (Item.DeconstructItems.Contains(item)) { return false; }
-        if (item.GetComponents<Pickable>().All(p => !p.CanBePicked || p.IsAttached)) { return false; }
+        if (!LoadoutHelpers.HasUnattachedPickable(item)) { return false; }
         if (!item.HasAccess(bot)) { return false; }
 
         Entity? rootOwner = item.GetRootInventoryOwner();
         if (rootOwner is Character) { return false; }
 
-        bool inTargetFabOrLinked = IsInFabricatorInputOrLinked(item, targetFabricator);
+        Hull? hull = (rootOwner as Item)?.CurrentHull ?? item.CurrentHull;
+        if (enemyHulls != null)
+        {
+            if (hull != null && enemyHulls.Contains(hull)) { return false; }
+        }
+        else if (LoadoutHelpers.HullHasEnemy(hull, bot))
+        {
+            return false;
+        }
+
+        bool inTargetFabOrLinked = targetFabInventories != null
+            ? item.ParentInventory != null && targetFabInventories.Contains(item.ParentInventory)
+            : IsInFabricatorInputOrLinked(item, targetFabricator);
         bool inDeconstructorOutput = IsInOnboardDeconstructorOutput(item, allowedSubs);
 
         if (!inTargetFabOrLinked && !inDeconstructorOutput)
@@ -490,13 +576,32 @@ public static class AutoBuildHelpers
             }
         }
 
-        Hull? hull = (rootOwner as Item)?.CurrentHull ?? item.CurrentHull;
-        if (LoadoutHelpers.IsHullHazardous(hull, bot) || LoadoutHelpers.HullHasEnemy(hull, bot))
+        if (LoadoutHelpers.IsHullHazardous(hull, bot))
         {
             return false;
         }
 
         return true;
+    }
+
+    public static HashSet<Inventory> BuildFabricatorInputAndLinkedInventories(Fabricator? fabricator)
+    {
+        var result = new HashSet<Inventory>();
+        if (fabricator == null) { return result; }
+        if (fabricator.InputContainer?.Inventory != null)
+        {
+            result.Add(fabricator.InputContainer.Inventory);
+        }
+
+        foreach (MapEntity linked in fabricator.Item.linkedTo)
+        {
+            if (linked is Item linkedItem &&
+                linkedItem.GetComponent<ItemContainer>() is { Inventory: not null } container)
+            {
+                result.Add(container.Inventory);
+            }
+        }
+        return result;
     }
 
     public static bool IsInFabricatorInputOrLinked(Item item, Fabricator? fabricator)
@@ -535,9 +640,12 @@ public static class AutoBuildHelpers
         if (item == null || item.Removed) { return false; }
         if (item.OwnInventory == null || item.OwnInventory.IsEmpty()) { return true; }
 
-        foreach (var container in item.GetComponents<ItemContainer>())
+        var components = item.Components;
+        for (int i = 0; i < components.Count; i++)
         {
-            if (container?.Inventory == null || !container.RemoveContainedItemsOnDeconstruct)
+            if (components[i] is not ItemContainer container ||
+                container.Inventory == null ||
+                !container.RemoveContainedItemsOnDeconstruct)
             {
                 continue;
             }
@@ -562,6 +670,47 @@ public static class AutoBuildHelpers
 
         var pickable = contained.GetComponent<Pickable>();
         return pickable == null || !pickable.CanBePicked;
+    }
+
+    public static void BuildEquippedCountsByPrefab(
+        CharacterTeamType team,
+        double nowSeconds,
+        Dictionary<Identifier, int> destination)
+    {
+        destination.Clear();
+        var chars = Character.CharacterList;
+        for (int i = 0; i < chars.Count; i++)
+        {
+            var c = chars[i];
+            if (c == null || c.Removed || c.IsDead || c.TeamID != team || c.Inventory == null) { continue; }
+            foreach (var item in c.Inventory.FindAllItems(recursive: true))
+            {
+                if (item != null && !item.Removed && item.ConditionPercentage > 0f &&
+                    item.Prefab != null &&
+                    !AutoBuildCoordinator.Reservations.IsItemReservedByAnyJob(item.ID, nowSeconds))
+                {
+                    var id = item.Prefab.Identifier;
+                    destination[id] = destination.TryGetValue(id, out int prev) ? prev + 1 : 1;
+                }
+            }
+        }
+    }
+
+    public static void CollectEnemyHullsForTeam(CharacterTeamType team, HashSet<Hull> destination)
+    {
+        destination.Clear();
+        var chars = Character.CharacterList;
+        for (int i = 0; i < chars.Count; i++)
+        {
+            var c = chars[i];
+            if (c == null || c.Removed || c.IsDead || c.IsUnconscious || c.IsHandcuffed) { continue; }
+            var hull = c.CurrentHull;
+            if (hull == null) { continue; }
+            if (c.TeamID != team && !Character.IsOnFriendlyTeam(team, c.TeamID))
+            {
+                destination.Add(hull);
+            }
+        }
     }
 
     public static int CountEquippedByLivingCrew(Identifier prefabId, CharacterTeamType team, double? nowSeconds = null)
@@ -1033,8 +1182,18 @@ public static class AutoBuildHelpers
             return true;
         }
 
-        foreach (var comp in container.Components)
+        var comps = container.Components;
+        for (int i = 0; i < comps.Count; i++)
         {
+            var comp = comps[i];
+            if (comp is ItemContainer or LightComponent or Pickable or Holdable or Repairable or ConnectionPanel)
+            {
+                continue;
+            }
+            if (comp is Fabricator or Deconstructor or ReactorBase or Turret or RangedWeapon or RepairTool)
+            {
+                return true;
+            }
             if (DisallowedComponentTypeNames.Contains(comp.GetType().Name))
             {
                 return true;

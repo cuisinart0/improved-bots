@@ -665,6 +665,7 @@ public static class AutoBuildPlanner
 
         var usedInRecipe = new HashSet<ushort>();
         var missingParts = new List<string>();
+        var candidates = new List<IngredientCandidateSnapshot>();
 
         for (int r = 0; r < requirements.Count; r++)
         {
@@ -673,22 +674,37 @@ public static class AutoBuildPlanner
             int found = 0;
             bool allowsRecycleSelf = AllowsRecycleSelfConsume(req, targetPrefabId);
 
-            var candidates = pool
-                .Where(c =>
-                    c.IsAvailable &&
-                    !claimedItems.Contains(c.ItemId) &&
-                    !usedInRecipe.Contains(c.ItemId) &&
-                    (!excludedItemId.HasValue || c.ItemId != excludedItemId.Value) &&
-                    (allowsRecycleSelf ||
-                     !string.Equals(c.PrefabId, targetPrefabId, StringComparison.OrdinalIgnoreCase)) &&
-                    req.AcceptablePrefabIds.Any(p => string.Equals(p, c.PrefabId, StringComparison.OrdinalIgnoreCase)) &&
-                    IsConditionSuitable(req, c.ConditionPercentage))
-                .OrderByDescending(c => c.IsInTargetFabricatorOrLinked)
-                .ThenBy(c => c.Quality)
-                .ThenBy(c => c.ConditionPercentage)
-                .ThenByDescending(c => c.IsEmptyContainer)
-                .ThenBy(c => c.Distance)
-                .ToList();
+            candidates.Clear();
+            for (int pIdx = 0; pIdx < pool.Count; pIdx++)
+            {
+                var c = pool[pIdx];
+                if (!c.IsAvailable ||
+                    claimedItems.Contains(c.ItemId) ||
+                    usedInRecipe.Contains(c.ItemId) ||
+                    (excludedItemId.HasValue && c.ItemId == excludedItemId.Value))
+                {
+                    continue;
+                }
+
+                if (!allowsRecycleSelf &&
+                    string.Equals(c.PrefabId, targetPrefabId, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                if (!IsAcceptablePrefab(req.AcceptablePrefabIds, c.PrefabId) ||
+                    !IsConditionSuitable(req, c.ConditionPercentage))
+                {
+                    continue;
+                }
+
+                candidates.Add(c);
+            }
+
+            if (candidates.Count > 1)
+            {
+                candidates.Sort(CompareIngredientCandidates);
+            }
 
             for (int c = 0; c < candidates.Count && found < needed; c++)
             {
@@ -712,6 +728,31 @@ public static class AutoBuildPlanner
         }
 
         return true;
+    }
+
+    private static bool IsAcceptablePrefab(IReadOnlyList<string> acceptableIds, string prefabId)
+    {
+        for (int i = 0; i < acceptableIds.Count; i++)
+        {
+            if (string.Equals(acceptableIds[i], prefabId, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static int CompareIngredientCandidates(IngredientCandidateSnapshot a, IngredientCandidateSnapshot b)
+    {
+        int cmp = b.IsInTargetFabricatorOrLinked.CompareTo(a.IsInTargetFabricatorOrLinked);
+        if (cmp != 0) { return cmp; }
+        cmp = a.Quality.CompareTo(b.Quality);
+        if (cmp != 0) { return cmp; }
+        cmp = a.ConditionPercentage.CompareTo(b.ConditionPercentage);
+        if (cmp != 0) { return cmp; }
+        cmp = b.IsEmptyContainer.CompareTo(a.IsEmptyContainer);
+        if (cmp != 0) { return cmp; }
+        return a.Distance.CompareTo(b.Distance);
     }
 
     /// <summary>
