@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.7] - 2026-12-19
+
 ### Fixed
 - **Per-frame and per-AI-tick allocations**: Eliminated `Character.HeldItems` iterator allocations in Loadout/Auto-Build hand checks, bypassed `Submarine.GetDockedBorders` LINQ allocations when undocked or docked only to outposts, guarded repeated `TryAddSubObjective` / `NavigateTo` lambda allocations in `LoadoutObjective` and `AutoBuildObjective`, reused per-objective submarine/ingredient buffers, and walked bot inventories directly in `GetTotalOxygenRatio`.
 - **Periodic scan, planner, and recipe allocations**: Reused scratch buffers in `RefreshTurretThreats`, `AutoDeconstructCoordinator.Tick`, and `LootCoordinator.OnTick`, cached Loot crew key strings and Auto-Build recipe requirement snapshots, replaced LINQ sorting/scanning in `LoadoutPlanner` and `LoadoutCoordinator` with indexed loops, and avoided `Item.AllowedSlots` enumerator boxing.
