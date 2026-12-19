@@ -870,6 +870,22 @@ public sealed class AutoBuildObjective : AIObjective
     private static bool RequiresTwoHands(Item item)
     {
         bool hasTwoHanded = false;
+        if (item.AllowedSlots is HashSet<InvSlotType> slotSet)
+        {
+            foreach (var allowed in slotSet)
+            {
+                if (allowed == InvSlotType.Any)
+                {
+                    return false;
+                }
+                if (allowed == (InvSlotType.LeftHand | InvSlotType.RightHand))
+                {
+                    hasTwoHanded = true;
+                }
+            }
+            return hasTwoHanded;
+        }
+
         foreach (var allowed in item.AllowedSlots)
         {
             if (allowed == InvSlotType.Any)

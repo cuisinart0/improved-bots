@@ -31,9 +31,11 @@ public static class AutoBuildHelpers
     private static readonly object CacheLock = new();
     private static readonly Dictionary<Identifier, PrefabCapabilities> PrefabCache = new();
     private static readonly Dictionary<Identifier, TalentBonusInfo> TalentBonusCache = new();
+    private static readonly Dictionary<uint, List<RecipeRequirementSnapshot>> RequirementSnapshotsCache = new();
 
     private static readonly object ThreatLock = new();
     private static readonly Dictionary<ushort, bool> TurretThreatenedByItemId = new();
+    private static readonly Dictionary<ushort, bool> ScratchThreatMap = new();
     private static readonly List<(Item Item, Turret Turret)> CachedOnboardTurrets = new();
     private static readonly HashSet<Submarine> CachedTurretSubs = new();
     private static bool _turretCacheValid;
@@ -56,10 +58,12 @@ public static class AutoBuildHelpers
         {
             PrefabCache.Clear();
             TalentBonusCache.Clear();
+            RequirementSnapshotsCache.Clear();
         }
         lock (ThreatLock)
         {
             TurretThreatenedByItemId.Clear();
+            ScratchThreatMap.Clear();
             CachedOnboardTurrets.Clear();
             CachedTurretSubs.Clear();
             _turretCacheValid = false;
@@ -213,6 +217,7 @@ public static class AutoBuildHelpers
         Func<FabricationRecipe, bool>? canSatisfyIngredients)
     {
         if (unlocked == null || unlocked.Count == 0) { return null; }
+        if (unlocked.Count == 1) { return unlocked[0]; }
 
         var ordered = unlocked
             .OrderByDescending(IsRecycleRecipe)
@@ -235,11 +240,19 @@ public static class AutoBuildHelpers
         return ordered[0];
     }
 
-    public static List<RecipeRequirementSnapshot> BuildRequirementSnapshots(FabricationRecipe recipe)
+    public static List<RecipeRequirementSnapshot> BuildRequirementSnapshots(FabricationRecipe? recipe)
     {
-        var requirements = new List<RecipeRequirementSnapshot>();
-        if (recipe == null) { return requirements; }
+        if (recipe == null) { return new List<RecipeRequirementSnapshot>(0); }
 
+        lock (CacheLock)
+        {
+            if (RequirementSnapshotsCache.TryGetValue(recipe.RecipeHash, out var cached))
+            {
+                return cached;
+            }
+        }
+
+        var requirements = new List<RecipeRequirementSnapshot>(recipe.RequiredItems.Length);
         foreach (var req in recipe.RequiredItems)
         {
             var acceptable = req.ItemPrefabs.Select(p => p.Identifier.Value.ToLowerInvariant()).ToList();
@@ -253,6 +266,10 @@ public static class AutoBuildHelpers
                 label));
         }
 
+        lock (CacheLock)
+        {
+            RequirementSnapshotsCache[recipe.RecipeHash] = requirements;
+        }
         return requirements;
     }
 
@@ -858,7 +875,8 @@ public static class AutoBuildHelpers
             }
         }
 
-        var newMap = new Dictionary<ushort, bool>();
+        var newMap = ScratchThreatMap;
+        newMap.Clear();
         if (allowedSubs.Count > 0)
         {
             var turrets = GetOrRefreshOnboardTurrets(allowedSubs);

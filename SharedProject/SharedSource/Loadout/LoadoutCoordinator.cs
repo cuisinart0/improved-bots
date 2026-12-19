@@ -118,7 +118,7 @@ public static class LoadoutCoordinator
     {
         if (bot == null || bot.Removed || bot.AIController is not HumanAIController hai) { return; }
 
-        var existingObj = hai.ObjectiveManager.Objectives.OfType<LoadoutObjective>().FirstOrDefault();
+        var existingObj = FindLoadoutObjective(hai.ObjectiveManager);
         bool effectiveGearUp = isGearUp || (existingObj?.IsGearUp == true);
 
         if (!effectiveGearUp && (LootCorpsesCoordinator.IsBotLooting(bot) || LootCoordinator.IsBotActivelyLooting(bot)))
@@ -249,7 +249,7 @@ public static class LoadoutCoordinator
 
         if (bot.AIController is HumanAIController hai)
         {
-            var obj = hai.ObjectiveManager.Objectives.OfType<LoadoutObjective>().FirstOrDefault();
+            var obj = FindLoadoutObjective(hai.ObjectiveManager);
             if (obj != null)
             {
                 obj.ClearTask();
@@ -417,7 +417,7 @@ public static class LoadoutCoordinator
                 InvalidateDesiredCache(bot.ID);
                 if (!LoadoutAssignments.Has(bot) && bot.AIController is HumanAIController hai)
                 {
-                    var obj = hai.ObjectiveManager.Objectives.OfType<LoadoutObjective>().FirstOrDefault();
+                    var obj = FindLoadoutObjective(hai.ObjectiveManager);
                     if (obj != null)
                     {
                         obj.ClearTask();
@@ -455,9 +455,22 @@ public static class LoadoutCoordinator
         ItemIndex.Clear();
     }
 
+    private static LoadoutObjective? FindLoadoutObjective(AIObjectiveManager manager)
+    {
+        var objectives = manager.Objectives;
+        for (int i = 0; i < objectives.Count; i++)
+        {
+            if (objectives[i] is LoadoutObjective lo)
+            {
+                return lo;
+            }
+        }
+        return null;
+    }
+
     private static LoadoutObjective EnsureObjective(Character bot, HumanAIController hai, bool isGearUp)
     {
-        var existing = hai.ObjectiveManager.Objectives.OfType<LoadoutObjective>().FirstOrDefault();
+        var existing = FindLoadoutObjective(hai.ObjectiveManager);
         if (existing != null)
         {
             if (isGearUp) { existing.IsGearUp = true; }

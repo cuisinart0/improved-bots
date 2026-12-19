@@ -34,6 +34,7 @@ public static class AutoBuildCoordinator
     private static readonly Dictionary<(ushort BotId, ushort EntityId), double> UnreachableUntil = new();
     private static readonly Dictionary<Identifier, int> EquippedCountsBuffer = new();
     private static readonly HashSet<Hull> EnemyHullsBuffer = new();
+    private static readonly HashSet<Submarine> ThreatScanSubsBuffer = new();
 
     private sealed class ScanContext
     {
@@ -417,8 +418,8 @@ public static class AutoBuildCoordinator
         bool changed = false;
         if (hasWork)
         {
-            var allowedSubs = AutoBuildHelpers.GetAllowedSubmarines();
-            changed = AutoBuildHelpers.RefreshTurretThreats(allowedSubs);
+            AutoBuildHelpers.FillAllowedSubmarines(ThreatScanSubsBuffer);
+            changed = AutoBuildHelpers.RefreshTurretThreats(ThreatScanSubsBuffer);
         }
 
         if (!changed && !hasReactorRestore) { return; }

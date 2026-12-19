@@ -74,24 +74,31 @@ public static class LootHelpers
 
     public static HashSet<Submarine> GetPlayerAllowedSubmarines(Character? actor)
     {
+        var subs = new HashSet<Submarine>();
+        FillPlayerAllowedSubmarines(actor, subs);
+        return subs;
+    }
+
+    public static void FillPlayerAllowedSubmarines(Character? actor, HashSet<Submarine> destination)
+    {
         if (actor != null && !actor.Removed)
         {
-            return LoadoutHelpers.GetAllowedSubmarines(actor);
+            LoadoutHelpers.FillAllowedSubmarines(actor, destination);
+            return;
         }
 
-        var subs = new HashSet<Submarine>();
+        destination.Clear();
         if (Submarine.MainSub != null)
         {
-            subs.Add(Submarine.MainSub);
+            destination.Add(Submarine.MainSub);
             foreach (var docked in Submarine.MainSub.GetConnectedSubs())
             {
                 if (docked != null && docked.TeamID == Submarine.MainSub.TeamID && !docked.Info.IsOutpost)
                 {
-                    subs.Add(docked);
+                    destination.Add(docked);
                 }
             }
         }
-        return subs;
     }
 
     /// <summary>

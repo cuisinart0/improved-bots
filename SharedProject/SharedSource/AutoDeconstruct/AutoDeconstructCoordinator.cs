@@ -20,6 +20,11 @@ public static class AutoDeconstructCoordinator
     private static readonly object StateLock = new();
     private static readonly HashSet<ushort> AutoMarkedItemIds = new();
     private static readonly HashSet<ushort> StoreDeliveryCrateIds = new();
+    private static readonly HashSet<Submarine> AllowedSubsBuffer = new();
+    private static readonly List<Item> CandidatesBuffer = new();
+    private static readonly HashSet<ushort> SeenIdsBuffer = new();
+    private static readonly HashSet<ushort> CandidateIdsBuffer = new();
+    private static readonly List<ushort> ScratchIdBuffer = new();
 
     private static IDisposable? _scheduledTask;
     private static bool _initialized;
@@ -99,33 +104,33 @@ public static class AutoDeconstructCoordinator
                 return;
             }
 
-            var allowedSubs = GetAllowedSubs();
-            if (allowedSubs.Count == 0) { return; }
+            FillAllowedSubs(AllowedSubsBuffer);
+            if (AllowedSubsBuffer.Count == 0) { return; }
 
             ItemIndex.EnsureFresh(AutoDeconstructConfig.ScanIntervalSeconds * 0.75);
-            var candidates = CollectEligibleItems(allowedSubs, deconstructAmmo, deconstructCrates);
+            CollectEligibleItems(AllowedSubsBuffer, deconstructAmmo, deconstructCrates, CandidatesBuffer);
 
             // Unmark any item we previously marked that is no longer eligible (e.g. refilled, filled, or setting disabled).
             if (AutoMarkedItemIds.Count > 0)
             {
-                var candidateIds = new HashSet<ushort>(candidates.Count);
-                for (int i = 0; i < candidates.Count; i++)
+                CandidateIdsBuffer.Clear();
+                for (int i = 0; i < CandidatesBuffer.Count; i++)
                 {
-                    candidateIds.Add(candidates[i].ID);
+                    CandidateIdsBuffer.Add(CandidatesBuffer[i].ID);
                 }
 
-                var toUnmark = new List<ushort>();
+                ScratchIdBuffer.Clear();
                 foreach (ushort id in AutoMarkedItemIds)
                 {
-                    if (!candidateIds.Contains(id))
+                    if (!CandidateIdsBuffer.Contains(id))
                     {
-                        toUnmark.Add(id);
+                        ScratchIdBuffer.Add(id);
                     }
                 }
 
-                for (int i = 0; i < toUnmark.Count; i++)
+                for (int i = 0; i < ScratchIdBuffer.Count; i++)
                 {
-                    ushort id = toUnmark[i];
+                    ushort id = ScratchIdBuffer[i];
                     AutoMarkedItemIds.Remove(id);
                     if (Entity.FindEntityByID(id) is Item item && !item.Removed)
                     {
@@ -134,12 +139,12 @@ public static class AutoDeconstructCoordinator
                 }
             }
 
-            if (candidates.Count == 0) { return; }
+            if (CandidatesBuffer.Count == 0) { return; }
 
             // Mark eligible items so vanilla cleanup/deconstruct orders handle them (and won't put them back on shelves).
-            for (int i = 0; i < candidates.Count; i++)
+            for (int i = 0; i < CandidatesBuffer.Count; i++)
             {
-                var item = candidates[i];
+                var item = CandidatesBuffer[i];
                 if (Item.DeconstructItems.Add(item))
                 {
                     AutoMarkedItemIds.Add(item.ID);
@@ -152,35 +157,35 @@ public static class AutoDeconstructCoordinator
     {
         if (AutoMarkedItemIds.Count > 0)
         {
-            var deadIds = new List<ushort>();
+            ScratchIdBuffer.Clear();
             foreach (ushort id in AutoMarkedItemIds)
             {
                 if (Entity.FindEntityByID(id) is not Item it || it.Removed)
                 {
-                    deadIds.Add(id);
+                    ScratchIdBuffer.Add(id);
                 }
             }
-            for (int i = 0; i < deadIds.Count; i++)
+            for (int i = 0; i < ScratchIdBuffer.Count; i++)
             {
-                AutoMarkedItemIds.Remove(deadIds[i]);
+                AutoMarkedItemIds.Remove(ScratchIdBuffer[i]);
             }
         }
 
         if (StoreDeliveryCrateIds.Count > 0)
         {
-            var deadIds = new List<ushort>();
+            ScratchIdBuffer.Clear();
             foreach (ushort id in StoreDeliveryCrateIds)
             {
                 if (Entity.FindEntityByID(id) is not Item it ||
                     it.Removed ||
                     (it.GetRootInventoryOwner() is Character owner && !owner.IsBot))
                 {
-                    deadIds.Add(id);
+                    ScratchIdBuffer.Add(id);
                 }
             }
-            for (int i = 0; i < deadIds.Count; i++)
+            for (int i = 0; i < ScratchIdBuffer.Count; i++)
             {
-                StoreDeliveryCrateIds.Remove(deadIds[i]);
+                StoreDeliveryCrateIds.Remove(ScratchIdBuffer[i]);
             }
         }
     }
@@ -199,30 +204,31 @@ public static class AutoDeconstructCoordinator
         AutoMarkedItemIds.Clear();
     }
 
-    private static HashSet<Submarine> GetAllowedSubs()
+    private static void FillAllowedSubs(HashSet<Submarine> destination)
     {
-        var result = new HashSet<Submarine>();
+        destination.Clear();
         var mainSub = Submarine.MainSub;
-        if (mainSub == null) { return result; }
+        if (mainSub == null) { return; }
 
-        result.Add(mainSub);
+        destination.Add(mainSub);
         foreach (var connected in mainSub.GetConnectedSubs())
         {
             if (connected != null && connected.TeamID == mainSub.TeamID)
             {
-                result.Add(connected);
+                destination.Add(connected);
             }
         }
-        return result;
     }
 
-    private static List<Item> CollectEligibleItems(
+    private static void CollectEligibleItems(
         HashSet<Submarine> allowedSubs,
         bool deconstructAmmo,
-        bool deconstructCrates)
+        bool deconstructCrates,
+        List<Item> results)
     {
-        var results = new List<Item>();
-        var seenIds = new HashSet<ushort>();
+        results.Clear();
+        SeenIdsBuffer.Clear();
+        var seenIds = SeenIdsBuffer;
 
         if (deconstructAmmo)
         {
@@ -259,8 +265,6 @@ public static class AutoDeconstructCoordinator
                 }
             }
         }
-
-        return results;
     }
 
     private static bool IsEmptyAmmoBox(Item item) =>

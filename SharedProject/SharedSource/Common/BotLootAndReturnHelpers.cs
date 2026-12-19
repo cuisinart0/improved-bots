@@ -91,15 +91,32 @@ public static class BotLootAndReturnHelpers
 
         bool hasBothHands = false;
         bool hasSingleHand = false;
-        foreach (var slot in item.AllowedSlots)
+        if (item.AllowedSlots is HashSet<InvSlotType> slotSet)
         {
-            if (slot.HasFlag(CharacterInventory.HandSlots))
+            foreach (var slot in slotSet)
             {
-                hasBothHands = true;
+                if (slot.HasFlag(CharacterInventory.HandSlots))
+                {
+                    hasBothHands = true;
+                }
+                else if (slot is InvSlotType.LeftHand or InvSlotType.RightHand or InvSlotType.Any)
+                {
+                    hasSingleHand = true;
+                }
             }
-            else if (slot is InvSlotType.LeftHand or InvSlotType.RightHand or InvSlotType.Any)
+        }
+        else
+        {
+            foreach (var slot in item.AllowedSlots)
             {
-                hasSingleHand = true;
+                if (slot.HasFlag(CharacterInventory.HandSlots))
+                {
+                    hasBothHands = true;
+                }
+                else if (slot is InvSlotType.LeftHand or InvSlotType.RightHand or InvSlotType.Any)
+                {
+                    hasSingleHand = true;
+                }
             }
         }
 
@@ -109,6 +126,18 @@ public static class BotLootAndReturnHelpers
     public static bool FitsInSingleHand(Item item)
     {
         if (item == null || item.Removed) { return false; }
+        if (item.AllowedSlots is HashSet<InvSlotType> slotSet)
+        {
+            foreach (var slot in slotSet)
+            {
+                if (slot is InvSlotType.LeftHand or InvSlotType.RightHand or InvSlotType.Any)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         foreach (var slot in item.AllowedSlots)
         {
             if (slot is InvSlotType.LeftHand or InvSlotType.RightHand or InvSlotType.Any)

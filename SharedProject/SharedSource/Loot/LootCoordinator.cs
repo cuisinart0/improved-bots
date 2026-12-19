@@ -26,6 +26,8 @@ public static class LootCoordinator
     private static readonly object StateLock = new();
     private static readonly Dictionary<ushort, LootObjective> ObjectivesByBotId = new();
     private static readonly HashSet<ushort> TrackedLootItemIds = new();
+    private static readonly HashSet<Submarine> TickAllowedSubsBuffer = new();
+    private static readonly Dictionary<int, string> CrewKeyCache = new();
 
     private static IDisposable? _tickHandle;
     private static bool _initialized;
@@ -83,10 +85,20 @@ public static class LootCoordinator
         RosterChanged = null;
     }
 
-    public static string? GetCrewKey(CharacterInfo? info) =>
-        info == null
-            ? null
-            : info.GetIdentifierUsingOriginalName().ToString(CultureInfo.InvariantCulture);
+    public static string? GetCrewKey(CharacterInfo? info)
+    {
+        if (info == null) { return null; }
+        int id = info.GetIdentifierUsingOriginalName();
+        lock (StateLock)
+        {
+            if (!CrewKeyCache.TryGetValue(id, out string? key))
+            {
+                key = id.ToString(CultureInfo.InvariantCulture);
+                CrewKeyCache[id] = key;
+            }
+            return key;
+        }
+    }
 
     public static string? GetCrewKey(Character? character) => GetCrewKey(character?.Info);
 
@@ -452,8 +464,8 @@ public static class LootCoordinator
 
         if (TaggedLootRegistry.Count > 0)
         {
-            var allowedSubs = LootHelpers.GetPlayerAllowedSubmarines(null);
-            if (TaggedLootRegistry.PruneInvalid(allowedSubs))
+            LootHelpers.FillPlayerAllowedSubmarines(null, TickAllowedSubsBuffer);
+            if (TaggedLootRegistry.PruneInvalid(TickAllowedSubsBuffer))
             {
                 BroadcastTaggedItemsIfServer();
             }
@@ -485,7 +497,7 @@ public static class LootCoordinator
 
             if (obj == null || obj.Phase == LootPhase.Completed || obj.Abandon)
             {
-                Submarine? homeSub = BotLootAndReturnHelpers.ResolveHomeSub(bot, out _);
+                Submarine? homeSub = BotLootAndReturnHelpers.ResolveHomeSub(bot, TickAllowedSubsBuffer);
                 obj = new LootObjective(bot, null, homeSub, hai.ObjectiveManager);
                 lock (StateLock)
                 {
@@ -500,8 +512,8 @@ public static class LootCoordinator
 
             if (obj.Phase == LootPhase.Idle && !obj.DrainingOnUnassign && obj.CanWakeFromIdle && TaggedLootRegistry.Count > 0)
             {
-                Submarine? homeSub = BotLootAndReturnHelpers.ResolveHomeSub(bot, out var allowedSubs);
-                if (homeSub != null && LootHelpers.HasAnyTaggedLootInRange(bot, allowedSubs, homeSub))
+                Submarine? homeSub = BotLootAndReturnHelpers.ResolveHomeSub(bot, TickAllowedSubsBuffer);
+                if (homeSub != null && LootHelpers.HasAnyTaggedLootInRange(bot, TickAllowedSubsBuffer, homeSub))
                 {
                     obj.WakeUpForTaggedLoot();
                 }
@@ -525,6 +537,7 @@ public static class LootCoordinator
             toCancel = ObjectivesByBotId.Values.ToList();
             ObjectivesByBotId.Clear();
             TrackedLootItemIds.Clear();
+            CrewKeyCache.Clear();
         }
 
         for (int i = 0; i < toCancel.Count; i++)

@@ -559,7 +559,7 @@ public static class LoadoutHelpers
             var item = allItems[i];
             if (item == null || item.Removed || item.Prefab == null) { continue; }
 
-            string prefabId = item.Prefab.Identifier.Value.ToLowerInvariant();
+            string prefabId = item.Prefab.Identifier.Value;
             LoadoutSlot? equippedSlot = directSlotsByItem.TryGetValue(item.ID, out var slot) ? slot : null;
 
             bool isBatOrOxy = IsBatteryOrOxygen(item);
@@ -614,7 +614,7 @@ public static class LoadoutHelpers
                 {
                     protectedIds.Add(item.ID);
                 }
-                else if ((orderId.Contains("fight") || orderId.Contains("weapons")) && (item.HasTag(Tags.Weapon) || item.Components.Any(c => c.GetType().Name is "RangedWeapon" or "MeleeWeapon")))
+                else if ((orderId.Contains("fight") || orderId.Contains("weapons")) && (item.HasTag(Tags.Weapon) || HasWeaponComponent(item)))
                 {
                     protectedIds.Add(item.ID);
                 }
@@ -626,5 +626,19 @@ public static class LoadoutHelpers
         }
 
         return protectedIds;
+    }
+
+    private static bool HasWeaponComponent(Item item)
+    {
+        var comps = item.Components;
+        for (int i = 0; i < comps.Count; i++)
+        {
+            string name = comps[i].GetType().Name;
+            if (name is "RangedWeapon" or "MeleeWeapon")
+            {
+                return true;
+            }
+        }
+        return false;
     }
 }

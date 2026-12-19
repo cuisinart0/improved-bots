@@ -141,18 +141,15 @@ public static class LoadoutPlanner
                 continue;
             }
 
-            var bestSource = RankCandidates(
-                    targetPrefab,
-                    getCandidates(targetPrefab))
-                .FirstOrDefault();
+            var bestSource = FindBestCandidate(targetPrefab, getCandidates(targetPrefab));
 
-            if (bestSource.ItemId != 0)
+            if (bestSource.HasValue)
             {
                 nextWearableMissingOrEquip ??= new LoadoutTaskPlan(
                     LoadoutNeedKind.WearableMissing,
                     slot,
                     targetPrefab,
-                    bestSource.ItemId,
+                    bestSource.Value.ItemId,
                     null,
                     1);
             }
@@ -180,18 +177,15 @@ public static class LoadoutPlanner
             {
                 if (isInBackoff == null || !isInBackoff(entry.PrefabId))
                 {
-                    var bestSource = RankCandidates(
-                            entry.PrefabId,
-                            getCandidates(entry.PrefabId))
-                        .FirstOrDefault();
+                    var bestSource = FindBestCandidate(entry.PrefabId, getCandidates(entry.PrefabId));
 
-                    if (bestSource.ItemId != 0)
+                    if (bestSource.HasValue)
                     {
                         nextGeneralMissing ??= new LoadoutTaskPlan(
                             LoadoutNeedKind.GeneralMissing,
                             null,
                             entry.PrefabId,
-                            bestSource.ItemId,
+                            bestSource.Value.ItemId,
                             null,
                             missingCount);
                     }
@@ -216,19 +210,18 @@ public static class LoadoutPlanner
                     }
 
                     float minAcceptable = Math.Max(MinReplacementChargePercent, owned.ConditionPercentage + MinChargeGainPercent);
-                    var replacement = RankCandidates(
-                            entry.PrefabId,
-                            getCandidates(entry.PrefabId),
-                            minConditionExclusive: minAcceptable - 0.01f)
-                        .FirstOrDefault();
+                    var replacement = FindBestCandidate(
+                        entry.PrefabId,
+                        getCandidates(entry.PrefabId),
+                        minConditionExclusive: minAcceptable - 0.01f);
 
-                    if (replacement.ItemId != 0)
+                    if (replacement.HasValue)
                     {
                         nextDepletedSwap = new LoadoutTaskPlan(
                             LoadoutNeedKind.DepletedConsumableSwap,
                             null,
                             entry.PrefabId,
-                            replacement.ItemId,
+                            replacement.Value.ItemId,
                             owned.ItemId,
                             0);
                         break;
@@ -239,10 +232,17 @@ public static class LoadoutPlanner
             // Check strictly higher-quality upgrade for any claimed owned item.
             if (nextGeneralUpgrade == null && matchedOwned.Count > 0)
             {
-                var lowestOwned = matchedOwned
-                    .OrderBy(o => o.Quality)
-                    .ThenBy(o => o.ConditionPercentage)
-                    .First();
+                var lowestOwned = matchedOwned[0];
+                for (int j = 1; j < matchedOwned.Count; j++)
+                {
+                    var candidateOwned = matchedOwned[j];
+                    if (candidateOwned.Quality < lowestOwned.Quality ||
+                        (candidateOwned.Quality == lowestOwned.Quality &&
+                         candidateOwned.ConditionPercentage < lowestOwned.ConditionPercentage))
+                    {
+                        lowestOwned = candidateOwned;
+                    }
+                }
 
                 var upgrade = FindBestUpgrade(entry.PrefabId, lowestOwned.Quality, getCandidates);
                 if (upgrade != null)
@@ -355,14 +355,53 @@ public static class LoadoutPlanner
         int currentQuality,
         Func<string, IReadOnlyList<SourceCandidate>> getCandidates)
     {
-        var best = RankCandidates(
-                targetPrefabId,
-                getCandidates(targetPrefabId),
-                minConditionExclusive: 0f,
-                minQualityExclusive: currentQuality)
-            .FirstOrDefault();
+        return FindBestCandidate(
+            targetPrefabId,
+            getCandidates(targetPrefabId),
+            minConditionExclusive: 0f,
+            minQualityExclusive: currentQuality);
+    }
 
-        return best.ItemId != 0 ? best : null;
+    private static SourceCandidate? FindBestCandidate(
+        string targetPrefabId,
+        IReadOnlyList<SourceCandidate>? rawCandidates,
+        float minConditionExclusive = 0f,
+        int minQualityExclusive = int.MinValue)
+    {
+        if (rawCandidates == null || rawCandidates.Count == 0) { return null; }
+
+        SourceCandidate? best = null;
+        for (int i = 0; i < rawCandidates.Count; i++)
+        {
+            var c = rawCandidates[i];
+            if (c.ItemId == 0 ||
+                !c.IsAvailable ||
+                c.ConditionPercentage <= minConditionExclusive ||
+                c.Quality <= minQualityExclusive ||
+                !string.Equals(targetPrefabId, c.PrefabId, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            if (best == null || IsBetterSourceCandidate(c, best.Value))
+            {
+                best = c;
+            }
+        }
+        return best;
+    }
+
+    private static bool IsBetterSourceCandidate(in SourceCandidate candidate, in SourceCandidate currentBest)
+    {
+        if (candidate.Quality != currentBest.Quality)
+        {
+            return candidate.Quality > currentBest.Quality;
+        }
+        if (candidate.ConditionPercentage != currentBest.ConditionPercentage)
+        {
+            return candidate.ConditionPercentage > currentBest.ConditionPercentage;
+        }
+        return candidate.Distance < currentBest.Distance;
     }
 
     private static ItemSnapshot? FindWornMatch(
