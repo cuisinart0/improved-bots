@@ -279,7 +279,7 @@ public static class AutoBuildPlanner
 
                 if (job.IsPostFabrication) { continue; }
 
-            if (job.Kind == AutoBuildActionKind.Build)
+                if (job.Kind == AutoBuildActionKind.Build)
                 {
                     inFlightBuildUnits += Math.Max(1, job.BatchOutputAmount);
                     activeBuildOrReplaceJob ??= job;
