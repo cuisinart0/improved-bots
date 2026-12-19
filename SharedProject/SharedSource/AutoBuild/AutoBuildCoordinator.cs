@@ -318,7 +318,7 @@ public static class AutoBuildCoordinator
         if (bot.AIController is HumanAIController hai)
         {
             var obj = hai.ObjectiveManager.Objectives.OfType<AutoBuildObjective>().FirstOrDefault();
-            obj?.ClearJob();
+            obj?.ClearJob(resort: false);
         }
     }
 

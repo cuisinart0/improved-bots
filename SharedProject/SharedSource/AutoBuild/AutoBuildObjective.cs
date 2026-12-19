@@ -54,7 +54,7 @@ public sealed class AutoBuildObjective : AIObjective
         }
     }
 
-    public void ClearJob()
+    public void ClearJob(bool resort = true)
     {
         ActiveJobId = null;
         _goToObjective = null;
@@ -63,8 +63,15 @@ public sealed class AutoBuildObjective : AIObjective
         _targetStoreContainer = null;
         _ignoredContainers.Clear();
         _needBothHands = false;
-        // Drop back to the standing Operate Reactor / turret order promptly.
-        objectiveManager.SortObjectives();
+        // Drop back to the standing Operate Reactor / turret order promptly, but never sort
+        // objectives while the bot is dead/being removed or after GameSession teardown (e.g. mainmenu),
+        // where vanilla AIObjective.IsIgnoredAtOutpost() dereferences GameMain.GameSession.
+        if (resort &&
+            GameMain.GameSession?.IsRunning == true &&
+            character != null && !character.Removed && !character.IsDead)
+        {
+            objectiveManager.SortObjectives();
+        }
     }
 
     protected override float GetPriority()
