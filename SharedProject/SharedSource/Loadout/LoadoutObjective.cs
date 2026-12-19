@@ -115,9 +115,9 @@ public sealed class LoadoutObjective : AIObjective
             return 0f;
         }
 
-        if (LoadoutHelpers.ShouldSkipBot(character, IsGearUp, out var allowedSubs))
+        if (LoadoutHelpers.ShouldSkipBotFast(character, IsGearUp, out bool outsideAllowedSub))
         {
-            if (character.Submarine == null || !allowedSubs.Contains(character.Submarine))
+            if (outsideAllowedSub)
             {
                 ClearTask();
                 IsGearUp = false;

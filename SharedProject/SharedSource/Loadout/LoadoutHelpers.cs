@@ -215,6 +215,25 @@ public static class LoadoutHelpers
         return false;
     }
 
+    public static void CollectEnemyHulls(Character bot, HashSet<Hull> destination)
+    {
+        destination.Clear();
+        if (bot == null) { return; }
+
+        var chars = Character.CharacterList;
+        for (int i = 0; i < chars.Count; i++)
+        {
+            var other = chars[i];
+            if (other == null || other.Removed || other.IsDead || other.IsUnconscious || other.IsHandcuffed) { continue; }
+            var hull = other.CurrentHull;
+            if (hull == null) { continue; }
+            if (!Character.IsOnFriendlyTeam(bot, other))
+            {
+                destination.Add(hull);
+            }
+        }
+    }
+
     public static bool HullHasEnemy(Hull? hull, Character bot)
     {
         if (hull == null) { return false; }
@@ -225,6 +244,111 @@ public static class LoadoutHelpers
             if (other == null || other.Removed || other.IsDead || other.IsUnconscious || other.IsHandcuffed) { continue; }
             if (other.CurrentHull != hull) { continue; }
             if (!Character.IsOnFriendlyTeam(bot, other))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Allocation-free check used by <see cref="LoadoutObjective.GetPriority"/>.
+    /// Sets <paramref name="outsideAllowedSub"/> when the bot has left its allowed submarine(s).
+    /// </summary>
+    public static bool ShouldSkipBotFast(Character? bot, bool isGearUp, out bool outsideAllowedSub)
+    {
+        outsideAllowedSub = false;
+        if (bot == null || bot.Removed || !bot.IsBot || bot.IsDead || bot.IsPlayer) { return true; }
+        if (bot.IsUnconscious || bot.Stun > 0f || bot.IsRagdolled || bot.IsHandcuffed) { return true; }
+        if (bot.AIController is not HumanAIController) { return true; }
+
+#if CLIENT
+        if (Character.Controlled == bot) { return true; }
+#endif
+
+        if (!IsBotOnAllowedSub(bot, out Submarine? root))
+        {
+            outsideAllowedSub = true;
+            return true;
+        }
+
+        if (!isGearUp && root != null && HasEnemiesAboardFast(root, bot))
+        {
+            return true;
+        }
+
+        return false;
+    }
+
+    private static bool IsBotOnAllowedSub(Character bot, out Submarine? root)
+    {
+        root = null;
+        var botSub = bot.Submarine;
+        if (botSub == null) { return false; }
+
+        if (Submarine.MainSub != null &&
+            !Submarine.MainSub.Info.IsOutpost &&
+            Submarine.MainSub.TeamID == bot.TeamID)
+        {
+            root = Submarine.MainSub;
+        }
+        else if (Submarine.MainSubs != null)
+        {
+            var mainSubs = Submarine.MainSubs;
+            for (int i = 0; i < mainSubs.Length; i++)
+            {
+                var s = mainSubs[i];
+                if (s != null && !s.Info.IsOutpost && s.Info.IsPlayer && s.TeamID == bot.TeamID)
+                {
+                    root = s;
+                    break;
+                }
+            }
+        }
+
+        if (root == null &&
+            !botSub.Info.IsOutpost &&
+            botSub.Info.IsPlayer &&
+            botSub.TeamID == bot.TeamID)
+        {
+            root = botSub;
+        }
+
+        if (root == null) { return false; }
+        if (botSub == root) { return true; }
+        if (botSub.Info.IsOutpost || !botSub.Info.IsPlayer || botSub.TeamID != bot.TeamID) { return false; }
+
+        foreach (var connected in root.GetConnectedSubs())
+        {
+            if (connected == botSub) { return true; }
+        }
+        return false;
+    }
+
+    private static bool HasEnemiesAboardFast(Submarine root, Character bot)
+    {
+        var chars = Character.CharacterList;
+        for (int i = 0; i < chars.Count; i++)
+        {
+            var other = chars[i];
+            if (other == null || other.Removed || other.IsDead || other.IsUnconscious || other.IsHandcuffed) { continue; }
+            var otherSub = other.Submarine;
+            if (otherSub == null) { continue; }
+
+            bool onAllowedSub = otherSub == root;
+            if (!onAllowedSub && !otherSub.Info.IsOutpost && otherSub.Info.IsPlayer && otherSub.TeamID == bot.TeamID)
+            {
+                foreach (var connected in root.GetConnectedSubs())
+                {
+                    if (connected == otherSub)
+                    {
+                        onAllowedSub = true;
+                        break;
+                    }
+                }
+            }
+
+            if (onAllowedSub && !Character.IsOnFriendlyTeam(bot, other))
             {
                 return true;
             }
@@ -281,6 +405,22 @@ public static class LoadoutHelpers
         return false;
     }
 
+    /// <summary>
+    /// Allocation-free check for whether <paramref name="item"/> has at least one pickable, unattached <see cref="Pickable"/> component.
+    /// </summary>
+    public static bool HasUnattachedPickable(Item item)
+    {
+        var components = item.Components;
+        for (int i = 0; i < components.Count; i++)
+        {
+            if (components[i] is Pickable p && p.CanBePicked && !p.IsAttached)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public static bool IsAllowedSource(Item item, Character bot, HashSet<Submarine> allowedSubs)
     {
         if (item == null || item.Removed || item.Prefab == null) { return false; }
@@ -289,7 +429,7 @@ public static class LoadoutHelpers
         if (Core.Loadout.Loadout.IsForbiddenPrefabId(item.Prefab.Identifier.Value)) { return false; }
         if (Item.DeconstructItems.Contains(item)) { return false; }
 
-        if (item.GetComponents<Pickable>().All(p => !p.CanBePicked || p.IsAttached)) { return false; }
+        if (!HasUnattachedPickable(item)) { return false; }
         if (!item.HasAccess(bot)) { return false; }
 
         Entity? rootOwner = item.GetRootInventoryOwner();
@@ -350,8 +490,18 @@ public static class LoadoutHelpers
             return true;
         }
 
-        foreach (var comp in container.Components)
+        var comps = container.Components;
+        for (int i = 0; i < comps.Count; i++)
         {
+            var comp = comps[i];
+            if (comp is ItemContainer or LightComponent or Pickable or Holdable or Repairable or ConnectionPanel)
+            {
+                continue;
+            }
+            if (comp is Fabricator or Deconstructor or ReactorBase or Turret or RangedWeapon or RepairTool)
+            {
+                return true;
+            }
             if (DisallowedComponentTypeNames.Contains(comp.GetType().Name))
             {
                 return true;

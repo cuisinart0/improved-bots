@@ -27,11 +27,14 @@ public static class LoadoutCoordinator
 
     private static readonly object DesiredCacheLock = new();
     private static readonly Dictionary<ushort, HashSet<ushort>> DesiredCache = new();
+    private static readonly Dictionary<ushort, double> LastInventoryWakeTime = new();
     private static readonly List<string> NewPrefabsBuffer = new();
+    private static readonly HashSet<Hull> EnemyHullsBuffer = new();
 
     private static IDisposable? _indexHandle;
     private static ScheduledTask? _indexTask;
     private static IDisposable? _scanHandle;
+    private static CharacterTask? _scanTask;
     private static bool _initialized;
 
     public static void Init()
@@ -50,14 +53,15 @@ public static class LoadoutCoordinator
         };
         _indexHandle = UpdateScheduler.Register(_indexTask);
 
-        _scanHandle = UpdateScheduler.RegisterPerCharacter(new CharacterTask
+        _scanTask = new CharacterTask
         {
             Id = ScanTaskId,
             Interval = ScanIntervalSeconds,
             Scope = TaskScope.InRound | TaskScope.Authority,
             Filter = c => !c.Removed && c.IsBot && !c.IsDead && LoadoutAssignments.Has(c),
             Run = (character, _) => EvaluateBot(character, isGearUp: false)
-        });
+        };
+        _scanHandle = UpdateScheduler.RegisterPerCharacter(_scanTask);
 
         LoadoutNetworking.GearUpRequested += TriggerGearUp;
         LoadoutNetworking.AuthorityStateChanged += OnAuthorityStateChanged;
@@ -75,6 +79,7 @@ public static class LoadoutCoordinator
         _indexTask = null;
         _scanHandle?.Dispose();
         _scanHandle = null;
+        _scanTask = null;
 
         LoadoutNetworking.GearUpRequested -= TriggerGearUp;
         LoadoutNetworking.AuthorityStateChanged -= OnAuthorityStateChanged;
@@ -150,13 +155,14 @@ public static class LoadoutCoordinator
 
         double now = Timing.TotalTimeUnpaused;
         Reservations.PruneExpired(now);
+        LoadoutHelpers.CollectEnemyHulls(bot, EnemyHullsBuffer);
 
         var ownedSnapshots = LoadoutHelpers.BuildInventorySnapshots(bot);
 
         var plan = LoadoutPlanner.Plan(
             effective,
             ownedSnapshots,
-            prefabId => GatherCandidates(bot, prefabId, allowedSubs, now),
+            prefabId => GatherCandidates(bot, prefabId, allowedSubs, EnemyHullsBuffer, now),
             prefabId => !effectiveGearUp && Backoff.IsInBackoff(bot.ID, prefabId, now));
 
         lock (DesiredCacheLock)
@@ -252,6 +258,38 @@ public static class LoadoutCoordinator
         }
     }
 
+    public static void OnBotInventoryChanged(Character bot)
+    {
+        if (bot == null || bot.Removed) { return; }
+
+        InvalidateDesiredCache(bot.ID);
+
+        // Debounce inventory-driven wakes so rapid cleanup/hauling pickup-drop loops don't trigger
+        // a full loadout evaluation on every single frame.
+        double now = Timing.TotalTimeUnpaused;
+        double minWakeGap = _scanTask != null ? Math.Min(0.5, _scanTask.Interval * 0.5) : 0.5;
+        bool shouldWake;
+        lock (DesiredCacheLock)
+        {
+            if (LastInventoryWakeTime.TryGetValue(bot.ID, out double last) &&
+                now >= last &&
+                (now - last) < minWakeGap)
+            {
+                shouldWake = false;
+            }
+            else
+            {
+                LastInventoryWakeTime[bot.ID] = now;
+                shouldWake = true;
+            }
+        }
+
+        if (shouldWake)
+        {
+            UpdateScheduler.Wake(ScanTaskId, bot);
+        }
+    }
+
     public static void InvalidateDesiredCache(ushort botId)
     {
         lock (DesiredCacheLock)
@@ -265,6 +303,7 @@ public static class LoadoutCoordinator
         lock (DesiredCacheLock)
         {
             DesiredCache.Clear();
+            LastInventoryWakeTime.Clear();
         }
     }
 
@@ -436,6 +475,7 @@ public static class LoadoutCoordinator
         Character bot,
         string prefabId,
         HashSet<Submarine> allowedSubs,
+        HashSet<Hull> enemyHulls,
         double now)
     {
         var list = new List<SourceCandidate>();
@@ -447,8 +487,9 @@ public static class LoadoutCoordinator
             var entry = entries[i];
             var item = entry.Item;
             if (!seenItemIds.Add(item.ID)) { continue; }
+            if (entry.Hull != null && enemyHulls.Contains(entry.Hull)) { continue; }
             if (!LoadoutHelpers.IsAllowedSource(item, bot, allowedSubs)) { continue; }
-            if (LoadoutHelpers.IsHullHazardous(entry.Hull, bot) || LoadoutHelpers.HullHasEnemy(entry.Hull, bot)) { continue; }
+            if (LoadoutHelpers.IsHullHazardous(entry.Hull, bot)) { continue; }
 
             bool available = !Reservations.IsReservedByOther(item.ID, bot.ID, now) &&
                              !AutoBuildCoordinator.IsItemReservedByOther(item.ID, bot.ID, now);
@@ -456,7 +497,7 @@ public static class LoadoutCoordinator
 
             list.Add(new SourceCandidate(
                 ItemId: item.ID,
-                PrefabId: item.Prefab.Identifier.Value.ToLowerInvariant(),
+                PrefabId: prefabId,
                 Quality: entry.Quality,
                 ConditionPercentage: entry.ConditionPercentage,
                 Distance: distance,

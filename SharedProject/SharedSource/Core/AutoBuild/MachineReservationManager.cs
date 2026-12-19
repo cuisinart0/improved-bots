@@ -27,8 +27,9 @@ public sealed class MachineReservationManager
     {
         lock (_sync)
         {
-            PruneExpiredLocked(nowSeconds);
-            if (_machines.TryGetValue(machineId, out var existing) && existing.JobId != jobId)
+            if (_machines.TryGetValue(machineId, out var existing) &&
+                existing.ExpiresAt > nowSeconds &&
+                existing.JobId != jobId)
             {
                 return false;
             }
@@ -47,8 +48,9 @@ public sealed class MachineReservationManager
     {
         lock (_sync)
         {
-            PruneExpiredLocked(nowSeconds);
-            if (_items.TryGetValue(itemId, out var existing) && existing.JobId != jobId)
+            if (_items.TryGetValue(itemId, out var existing) &&
+                existing.ExpiresAt > nowSeconds &&
+                existing.JobId != jobId)
             {
                 return false;
             }
@@ -67,11 +69,11 @@ public sealed class MachineReservationManager
     {
         lock (_sync)
         {
-            PruneExpiredLocked(nowSeconds);
-
             for (int i = 0; i < itemIds.Count; i++)
             {
-                if (_items.TryGetValue(itemIds[i], out var existing) && existing.JobId != jobId)
+                if (_items.TryGetValue(itemIds[i], out var existing) &&
+                    existing.ExpiresAt > nowSeconds &&
+                    existing.JobId != jobId)
                 {
                     return false;
                 }
@@ -141,8 +143,13 @@ public sealed class MachineReservationManager
     {
         lock (_sync)
         {
-            PruneExpiredLocked(nowSeconds);
-            return _machines.ContainsKey(machineId);
+            if (!_machines.TryGetValue(machineId, out var existing)) { return false; }
+            if (existing.ExpiresAt <= nowSeconds)
+            {
+                _machines.Remove(machineId);
+                return false;
+            }
+            return true;
         }
     }
 
@@ -150,8 +157,13 @@ public sealed class MachineReservationManager
     {
         lock (_sync)
         {
-            PruneExpiredLocked(nowSeconds);
-            return _machines.TryGetValue(machineId, out var existing) && existing.JobId != jobId;
+            if (!_machines.TryGetValue(machineId, out var existing)) { return false; }
+            if (existing.ExpiresAt <= nowSeconds)
+            {
+                _machines.Remove(machineId);
+                return false;
+            }
+            return existing.JobId != jobId;
         }
     }
 
@@ -159,9 +171,13 @@ public sealed class MachineReservationManager
     {
         lock (_sync)
         {
-            PruneExpiredLocked(nowSeconds);
-            return _items.TryGetValue(itemId, out var existing) &&
-                   (!existing.BotId.HasValue || existing.BotId.Value != requesterBotId);
+            if (!_items.TryGetValue(itemId, out var existing)) { return false; }
+            if (existing.ExpiresAt <= nowSeconds)
+            {
+                _items.Remove(itemId);
+                return false;
+            }
+            return !existing.BotId.HasValue || existing.BotId.Value != requesterBotId;
         }
     }
 
@@ -169,8 +185,13 @@ public sealed class MachineReservationManager
     {
         lock (_sync)
         {
-            PruneExpiredLocked(nowSeconds);
-            return _items.TryGetValue(itemId, out var existing) && existing.JobId != jobId;
+            if (!_items.TryGetValue(itemId, out var existing)) { return false; }
+            if (existing.ExpiresAt <= nowSeconds)
+            {
+                _items.Remove(itemId);
+                return false;
+            }
+            return existing.JobId != jobId;
         }
     }
 
@@ -178,8 +199,13 @@ public sealed class MachineReservationManager
     {
         lock (_sync)
         {
-            PruneExpiredLocked(nowSeconds);
-            return _items.ContainsKey(itemId);
+            if (!_items.TryGetValue(itemId, out var existing)) { return false; }
+            if (existing.ExpiresAt <= nowSeconds)
+            {
+                _items.Remove(itemId);
+                return false;
+            }
+            return true;
         }
     }
 

@@ -81,15 +81,8 @@ internal static class LoadoutVanillaPatches
             _harmony.Patch(removeCharacter, prefix: new HarmonyMethod(typeof(LoadoutVanillaPatches), nameof(CharacterRemovePrefix)));
         }
 
-        var putItem = AccessTools.Method(
-            typeof(Inventory),
-            "PutItem",
-            new[] { typeof(Item), typeof(int), typeof(Character), typeof(bool), typeof(bool), typeof(bool) });
-        if (putItem != null)
-        {
-            _harmony.Patch(putItem, postfix: new HarmonyMethod(typeof(LoadoutVanillaPatches), nameof(InventoryChangedPostfix)));
-        }
-
+        // Patch only CharacterInventory (not base Inventory) so container/machine/turret item moves
+        // never invoke this postfix and CharacterInventory overrides never fire twice.
         var charPutItem = AccessTools.Method(
             typeof(CharacterInventory),
             "PutItem",
@@ -99,13 +92,10 @@ internal static class LoadoutVanillaPatches
             _harmony.Patch(charPutItem, postfix: new HarmonyMethod(typeof(LoadoutVanillaPatches), nameof(InventoryChangedPostfix)));
         }
 
-        var removeItem = AccessTools.Method(typeof(Inventory), nameof(Inventory.RemoveItem), new[] { typeof(Item) });
-        if (removeItem != null)
-        {
-            _harmony.Patch(removeItem, postfix: new HarmonyMethod(typeof(LoadoutVanillaPatches), nameof(InventoryChangedPostfix)));
-        }
-
-        var charRemoveItem = AccessTools.Method(typeof(CharacterInventory), nameof(CharacterInventory.RemoveItem), new[] { typeof(Item) });
+        var charRemoveItem = AccessTools.Method(
+            typeof(CharacterInventory),
+            nameof(CharacterInventory.RemoveItem),
+            new[] { typeof(Item), typeof(bool) });
         if (charRemoveItem != null)
         {
             _harmony.Patch(charRemoveItem, postfix: new HarmonyMethod(typeof(LoadoutVanillaPatches), nameof(InventoryChangedPostfix)));
@@ -213,14 +203,13 @@ internal static class LoadoutVanillaPatches
         }
     }
 
-    private static void InventoryChangedPostfix(Inventory __instance)
+    private static void InventoryChangedPostfix(CharacterInventory __instance)
     {
         if (!UpdateScheduler.IsScopeActive(TaskScope.InRound | TaskScope.Authority)) { return; }
-        if (__instance is CharacterInventory ci && ci.Owner is Character c &&
+        if (__instance?.Owner is Character c &&
             !c.Removed && c.IsBot && LoadoutAssignments.Has(c))
         {
-            LoadoutCoordinator.InvalidateDesiredCache(c.ID);
-            UpdateScheduler.Wake(LoadoutCoordinator.ScanTaskId, c);
+            LoadoutCoordinator.OnBotInventoryChanged(c);
         }
     }
 }

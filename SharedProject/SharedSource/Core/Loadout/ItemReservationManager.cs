@@ -13,13 +13,15 @@ public sealed class ItemReservationManager
 
     private readonly object _sync = new();
     private readonly Dictionary<ushort, Reservation> _byItem = new();
+    private readonly List<ushort> _pruneBuffer = new();
 
     public bool TryReserve(ushort itemId, ushort botId, double nowSeconds, double ttlSeconds = DefaultTtlSeconds)
     {
         lock (_sync)
         {
-            PruneExpiredLocked(nowSeconds);
-            if (_byItem.TryGetValue(itemId, out var existing) && existing.BotId != botId)
+            if (_byItem.TryGetValue(itemId, out var existing) &&
+                existing.ExpiresAt > nowSeconds &&
+                existing.BotId != botId)
             {
                 return false;
             }
@@ -33,8 +35,18 @@ public sealed class ItemReservationManager
     {
         lock (_sync)
         {
-            PruneExpiredLocked(nowSeconds);
-            return _byItem.TryGetValue(itemId, out var existing) && existing.BotId != botId;
+            if (!_byItem.TryGetValue(itemId, out var existing))
+            {
+                return false;
+            }
+
+            if (existing.ExpiresAt <= nowSeconds)
+            {
+                _byItem.Remove(itemId);
+                return false;
+            }
+
+            return existing.BotId != botId;
         }
     }
 
@@ -53,17 +65,18 @@ public sealed class ItemReservationManager
     {
         lock (_sync)
         {
-            var toRemove = new List<ushort>();
+            if (_byItem.Count == 0) { return; }
+            _pruneBuffer.Clear();
             foreach (var kvp in _byItem)
             {
                 if (kvp.Value.BotId == botId)
                 {
-                    toRemove.Add(kvp.Key);
+                    _pruneBuffer.Add(kvp.Key);
                 }
             }
-            for (int i = 0; i < toRemove.Count; i++)
+            for (int i = 0; i < _pruneBuffer.Count; i++)
             {
-                _byItem.Remove(toRemove[i]);
+                _byItem.Remove(_pruneBuffer[i]);
             }
         }
     }
@@ -87,17 +100,17 @@ public sealed class ItemReservationManager
     private void PruneExpiredLocked(double nowSeconds)
     {
         if (_byItem.Count == 0) { return; }
-        var expired = new List<ushort>();
+        _pruneBuffer.Clear();
         foreach (var kvp in _byItem)
         {
             if (kvp.Value.ExpiresAt <= nowSeconds)
             {
-                expired.Add(kvp.Key);
+                _pruneBuffer.Add(kvp.Key);
             }
         }
-        for (int i = 0; i < expired.Count; i++)
+        for (int i = 0; i < _pruneBuffer.Count; i++)
         {
-            _byItem.Remove(expired[i]);
+            _byItem.Remove(_pruneBuffer[i]);
         }
     }
 }

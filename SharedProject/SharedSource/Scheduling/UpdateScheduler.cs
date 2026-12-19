@@ -20,6 +20,8 @@ public static class UpdateScheduler
     private static readonly Dictionary<string, double> LastErrorLogTime = new(StringComparer.Ordinal);
     private static readonly List<ushort> PruneBuffer = new();
 
+    private static GlobalEntry[] _globalsSnapshot = Array.Empty<GlobalEntry>();
+    private static CharacterEntry[] _charactersSnapshot = Array.Empty<CharacterEntry>();
     private static bool _initialized;
     private static double _totalElapsedSeconds;
 
@@ -66,6 +68,7 @@ public static class UpdateScheduler
             lock (SyncRoot)
             {
                 GlobalTasks.Remove(this);
+                _globalsSnapshot = GlobalTasks.Count > 0 ? GlobalTasks.ToArray() : Array.Empty<GlobalEntry>();
             }
         }
     }
@@ -108,6 +111,7 @@ public static class UpdateScheduler
             {
                 CharacterTasks.Remove(this);
                 States.Clear();
+                _charactersSnapshot = CharacterTasks.Count > 0 ? CharacterTasks.ToArray() : Array.Empty<CharacterEntry>();
             }
         }
     }
@@ -134,11 +138,13 @@ public static class UpdateScheduler
             wasInitialized = _initialized;
             _initialized = false;
             GlobalTasks.Clear();
+            _globalsSnapshot = Array.Empty<GlobalEntry>();
             foreach (var entry in CharacterTasks)
             {
                 entry.States.Clear();
             }
             CharacterTasks.Clear();
+            _charactersSnapshot = Array.Empty<CharacterEntry>();
             LastErrorLogTime.Clear();
         }
 
@@ -169,6 +175,7 @@ public static class UpdateScheduler
         {
             GlobalTasks.RemoveAll(e => string.Equals(e.Task.Id, task.Id, StringComparison.Ordinal));
             GlobalTasks.Add(entry);
+            _globalsSnapshot = GlobalTasks.ToArray();
         }
         return entry;
     }
@@ -187,6 +194,7 @@ public static class UpdateScheduler
         {
             CharacterTasks.RemoveAll(e => string.Equals(e.Task.Id, task.Id, StringComparison.Ordinal));
             CharacterTasks.Add(entry);
+            _charactersSnapshot = CharacterTasks.ToArray();
         }
         return entry;
     }
@@ -342,8 +350,8 @@ public static class UpdateScheduler
         {
             if (!_initialized) { return; }
             _totalElapsedSeconds += deltaTime;
-            globalsSnapshot = GlobalTasks.ToArray();
-            charactersSnapshot = CharacterTasks.ToArray();
+            globalsSnapshot = _globalsSnapshot;
+            charactersSnapshot = _charactersSnapshot;
         }
 
         foreach (var entry in globalsSnapshot)

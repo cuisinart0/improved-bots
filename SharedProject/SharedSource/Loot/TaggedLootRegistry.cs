@@ -14,6 +14,8 @@ public static class TaggedLootRegistry
 {
     private static readonly object StateLock = new();
     private static readonly HashSet<ushort> TaggedIds = new();
+    private static ushort[] _cachedSnapshot = Array.Empty<ushort>();
+    private static bool _snapshotDirty;
 
     public static event Action? Changed;
 
@@ -50,6 +52,7 @@ public static class TaggedLootRegistry
         lock (StateLock)
         {
             added = TaggedIds.Add(itemId);
+            if (added) { _snapshotDirty = true; }
         }
         if (added)
         {
@@ -65,6 +68,7 @@ public static class TaggedLootRegistry
         lock (StateLock)
         {
             removed = TaggedIds.Remove(itemId);
+            if (removed) { _snapshotDirty = true; }
         }
         if (removed)
         {
@@ -84,6 +88,7 @@ public static class TaggedLootRegistry
                 bool changed = tag ? TaggedIds.Add(id) : TaggedIds.Remove(id);
                 if (changed) { anyChanged = true; }
             }
+            if (anyChanged) { _snapshotDirty = true; }
         }
 
         if (anyChanged)
@@ -105,6 +110,7 @@ public static class TaggedLootRegistry
                     TaggedIds.Add(id);
                 }
             }
+            _snapshotDirty = true;
         }
         Changed?.Invoke();
     }
@@ -113,7 +119,12 @@ public static class TaggedLootRegistry
     {
         lock (StateLock)
         {
-            return TaggedIds.ToArray();
+            if (_snapshotDirty)
+            {
+                _cachedSnapshot = TaggedIds.Count > 0 ? TaggedIds.ToArray() : Array.Empty<ushort>();
+                _snapshotDirty = false;
+            }
+            return _cachedSnapshot;
         }
     }
 
@@ -160,6 +171,7 @@ public static class TaggedLootRegistry
                     anyRemoved = true;
                 }
             }
+            if (anyRemoved) { _snapshotDirty = true; }
         }
 
         if (anyRemoved)
@@ -176,6 +188,8 @@ public static class TaggedLootRegistry
         {
             hadItems = TaggedIds.Count > 0;
             TaggedIds.Clear();
+            _cachedSnapshot = Array.Empty<ushort>();
+            _snapshotDirty = false;
         }
         if (hadItems)
         {

@@ -17,6 +17,7 @@ public static class LoadoutAssignments
 
     private static readonly object SyncRoot = new();
     private static readonly Dictionary<int, List<string>> Map = new();
+    private static readonly Dictionary<int, EffectiveLoadout> ResolvedCache = new();
     private static bool _hooksRegistered;
 
     public static event Action<int?>? Changed;
@@ -26,6 +27,7 @@ public static class LoadoutAssignments
         if (_hooksRegistered) { return; }
         _hooksRegistered = true;
 
+        LoadoutRegistry.Changed += OnRegistryChanged;
         Plugin.HookService.RegisterHook<PluginCampaignLoadDelegate>(OnCampaignLoad);
         Plugin.HookService.RegisterHook<PluginCampaignSaveDelegate>(OnCampaignSave);
         Plugin.HookService.RegisterHook<PluginRoundEndedDelegate>(OnRoundEnded);
@@ -36,6 +38,7 @@ public static class LoadoutAssignments
         if (_hooksRegistered)
         {
             _hooksRegistered = false;
+            LoadoutRegistry.Changed -= OnRegistryChanged;
             try
             {
                 Plugin.HookService.DeregisterHook<PluginCampaignLoadDelegate>(OnCampaignLoad);
@@ -51,8 +54,17 @@ public static class LoadoutAssignments
         lock (SyncRoot)
         {
             Map.Clear();
+            ResolvedCache.Clear();
         }
         Changed = null;
+    }
+
+    private static void OnRegistryChanged()
+    {
+        lock (SyncRoot)
+        {
+            ResolvedCache.Clear();
+        }
     }
 
     /// <summary>
@@ -71,7 +83,11 @@ public static class LoadoutAssignments
     public static bool Has(Character? character)
     {
         if (character?.Info == null) { return false; }
-        return GetAssignedIds(character.Info).Count > 0;
+        int charId = GetCharacterKey(character.Info);
+        lock (SyncRoot)
+        {
+            return Map.TryGetValue(charId, out var list) && list.Count > 0;
+        }
     }
 
     public static IReadOnlyList<string> GetAssignedIds(Character? character) =>
@@ -106,19 +122,41 @@ public static class LoadoutAssignments
     public static EffectiveLoadout ResolveFor(CharacterInfo? info)
     {
         if (info == null) { return EffectiveLoadout.Empty; }
-        var ids = GetAssignedIds(info);
-        if (ids.Count == 0) { return EffectiveLoadout.Empty; }
+        int charId = GetCharacterKey(info);
 
-        var presets = new List<Core.Loadout.Loadout>(ids.Count);
-        foreach (var id in ids)
+        string[]? ids = null;
+        lock (SyncRoot)
         {
-            var preset = LoadoutRegistry.GetById(id);
+            if (ResolvedCache.TryGetValue(charId, out var cached))
+            {
+                return cached;
+            }
+            if (!Map.TryGetValue(charId, out var list) || list.Count == 0)
+            {
+                return EffectiveLoadout.Empty;
+            }
+            ids = list.ToArray();
+        }
+
+        var presets = new List<Core.Loadout.Loadout>(ids.Length);
+        for (int i = 0; i < ids.Length; i++)
+        {
+            var preset = LoadoutRegistry.GetById(ids[i]);
             if (preset != null)
             {
                 presets.Add(preset);
             }
         }
-        return LoadoutResolver.Resolve(presets);
+        var resolved = LoadoutResolver.Resolve(presets);
+
+        lock (SyncRoot)
+        {
+            if (Map.TryGetValue(charId, out var current) && current.Count > 0)
+            {
+                ResolvedCache[charId] = resolved;
+            }
+        }
+        return resolved;
     }
 
     public static void Assign(CharacterInfo info, string loadoutId) =>
@@ -159,6 +197,10 @@ public static class LoadoutAssignments
                     }
                 }
             }
+            if (changed)
+            {
+                ResolvedCache.Remove(charInfoId);
+            }
         }
 
         if (changed)
@@ -173,6 +215,10 @@ public static class LoadoutAssignments
         lock (SyncRoot)
         {
             removed = Map.Remove(charInfoId);
+            if (removed)
+            {
+                ResolvedCache.Remove(charInfoId);
+            }
         }
         if (removed)
         {
@@ -203,6 +249,10 @@ public static class LoadoutAssignments
             {
                 Map.Remove(key);
             }
+            if (anyRemoved)
+            {
+                ResolvedCache.Clear();
+            }
         }
 
         if (anyRemoved)
@@ -216,6 +266,7 @@ public static class LoadoutAssignments
         lock (SyncRoot)
         {
             Map.Clear();
+            ResolvedCache.Clear();
             if (newMap != null)
             {
                 foreach (var kvp in newMap)
@@ -235,6 +286,7 @@ public static class LoadoutAssignments
         lock (SyncRoot)
         {
             Map.Clear();
+            ResolvedCache.Clear();
         }
         Changed?.Invoke(null);
     }
@@ -268,6 +320,7 @@ public static class LoadoutAssignments
             foreach (int id in toRemove)
             {
                 Map.Remove(id);
+                ResolvedCache.Remove(id);
                 anyRemoved = true;
             }
         }
