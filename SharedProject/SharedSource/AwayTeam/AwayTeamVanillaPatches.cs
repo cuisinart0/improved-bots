@@ -50,8 +50,7 @@ internal static class AwayTeamVanillaPatches
         {
             _harmony.Patch(
                 goToAct,
-                prefix: new HarmonyMethod(typeof(AwayTeamVanillaPatches), nameof(GoToActPrefix)),
-                postfix: new HarmonyMethod(typeof(AwayTeamVanillaPatches), nameof(GoToActPostfix)));
+                prefix: new HarmonyMethod(typeof(AwayTeamVanillaPatches), nameof(GoToActPrefix)));
         }
 
         var setOrder = AccessTools.Method(
@@ -197,14 +196,6 @@ internal static class AwayTeamVanillaPatches
         }
 
         return true;
-    }
-
-    private static void GoToActPostfix(AIObjectiveGoTo __instance, float deltaTime)
-    {
-        // Separation for outside follow is applied in the prefix when OpenWaterNav handles the frame.
-        // No-op postfix kept so Harmony registration stays stable if we add interior tweaks later.
-        _ = __instance;
-        _ = deltaTime;
     }
 
     private static void ApplyOpenWaterSeparation(Character bot, float deltaTime)

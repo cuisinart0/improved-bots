@@ -1,3 +1,5 @@
+using ImprovedBots.Common;
+using ImprovedBots.Navigation;
 using Barotrauma;
 #if CLIENT
 using Barotrauma.Networking;
@@ -145,6 +147,8 @@ internal static class MineResourcesVanillaPatches
     private static void ClientQuitPostfix()
     {
         MineResourcesNetworking.ResetClientSession();
+        OutsideNavigationHelpers.ClearStaticState();
+        OpenWaterNavigator.ClearStaticState();
     }
 #endif
 }

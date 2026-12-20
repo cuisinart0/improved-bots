@@ -23,6 +23,7 @@ public static class ItemIndex
         float ConditionPercentage);
 
     private static readonly Identifier AmmoBoxTag = "ammobox".ToIdentifier();
+    private static readonly Identifier CuttingEquipmentTag = "cuttingequipment".ToIdentifier();
 
     private sealed class IndexBuffer
     {
@@ -58,7 +59,9 @@ public static class ItemIndex
     {
         AmmoBoxTag,
         Tags.Crate,
-        Tags.Scooter
+        Tags.Scooter,
+        Tags.OxygenSource,
+        CuttingEquipmentTag
     };
 
     /// <summary>Monotonically incremented each time <see cref="Rebuild"/> completes.</summary>

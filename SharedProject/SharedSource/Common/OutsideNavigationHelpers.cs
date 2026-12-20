@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using Barotrauma;
 using Barotrauma.Items.Components;
 using Microsoft.Xna.Framework;
@@ -16,13 +15,23 @@ public static class OutsideNavigationHelpers
 {
     private const double DoorNudgeCooldownSeconds = 0.75;
 
+    private readonly record struct ExteriorWaypointEntry(WayPoint Wp, bool IsOpenExterior, bool ConnectsToInterior);
+
     private static readonly Dictionary<ushort, double> LastDoorNudgeTime = new();
     private static readonly Dictionary<Hull, List<Controller>> HullControllersCache = new();
+    private static readonly Dictionary<Submarine, List<ExteriorWaypointEntry>> ExteriorWaypointsCache = new();
+    private static readonly Dictionary<Submarine, List<Gap>> ExteriorGapsCache = new();
+    private static int _cachedExteriorWaypointsCount = -1;
+    private static int _cachedExteriorGapsCount = -1;
 
     public static void ClearStaticState()
     {
         LastDoorNudgeTime.Clear();
         HullControllersCache.Clear();
+        ExteriorWaypointsCache.Clear();
+        ExteriorGapsCache.Clear();
+        _cachedExteriorWaypointsCount = -1;
+        _cachedExteriorGapsCount = -1;
     }
     /// <summary>
     /// Finds the exterior waypoint on <paramref name="sub"/> (CurrentHull == null) closest to
@@ -34,6 +43,7 @@ public static class OutsideNavigationHelpers
     {
         if (sub == null || sub.Removed) { return null; }
 
+        List<ExteriorWaypointEntry> entries = GetOrBuildExteriorWaypoints(sub);
         WayPoint? bestOpenConnected = null;
         float bestOpenConnectedDistSq = float.MaxValue;
         WayPoint? bestOpenAny = null;
@@ -43,15 +53,63 @@ public static class OutsideNavigationHelpers
         WayPoint? bestAny = null;
         float bestAnyDistSq = float.MaxValue;
 
-        foreach (WayPoint wp in WayPoint.WayPointList)
+        for (int i = 0; i < entries.Count; i++)
         {
+            ExteriorWaypointEntry entry = entries[i];
+            WayPoint wp = entry.Wp;
+            if (wp.Removed) { continue; }
+
+            float distSq = Vector2.DistanceSquared(wp.WorldPosition, towardsWorldPos);
+            if (entry.IsOpenExterior && entry.ConnectsToInterior && distSq < bestOpenConnectedDistSq)
+            {
+                bestOpenConnected = wp;
+                bestOpenConnectedDistSq = distSq;
+            }
+            if (entry.IsOpenExterior && distSq < bestOpenAnyDistSq)
+            {
+                bestOpenAny = wp;
+                bestOpenAnyDistSq = distSq;
+            }
+            if (entry.ConnectsToInterior && distSq < bestConnectedDistSq)
+            {
+                bestConnected = wp;
+                bestConnectedDistSq = distSq;
+            }
+            if (distSq < bestAnyDistSq)
+            {
+                bestAny = wp;
+                bestAnyDistSq = distSq;
+            }
+        }
+
+        return bestOpenConnected ?? bestOpenAny ?? bestConnected ?? bestAny;
+    }
+
+    private static List<ExteriorWaypointEntry> GetOrBuildExteriorWaypoints(Submarine sub)
+    {
+        int totalWaypoints = WayPoint.WayPointList.Count;
+        if (_cachedExteriorWaypointsCount != totalWaypoints)
+        {
+            ExteriorWaypointsCache.Clear();
+            _cachedExteriorWaypointsCount = totalWaypoints;
+        }
+
+        if (ExteriorWaypointsCache.TryGetValue(sub, out var cached))
+        {
+            return cached;
+        }
+
+        var list = new List<ExteriorWaypointEntry>();
+        var allWaypoints = WayPoint.WayPointList;
+        for (int w = 0; w < allWaypoints.Count; w++)
+        {
+            WayPoint wp = allWaypoints[w];
             if (wp == null || wp.Removed || wp.Submarine != sub || wp.CurrentHull != null)
             {
                 continue;
             }
             if (wp.SpawnType != SpawnType.Path) { continue; }
 
-            float distSq = Vector2.DistanceSquared(wp.WorldPosition, towardsWorldPos);
             bool isOpenExterior = wp.ConnectedGap == null && wp.ConnectedDoor == null;
             bool connectsToInterior = false;
 
@@ -81,29 +139,11 @@ public static class OutsideNavigationHelpers
                 }
             }
 
-            if (isOpenExterior && connectsToInterior && distSq < bestOpenConnectedDistSq)
-            {
-                bestOpenConnected = wp;
-                bestOpenConnectedDistSq = distSq;
-            }
-            if (isOpenExterior && distSq < bestOpenAnyDistSq)
-            {
-                bestOpenAny = wp;
-                bestOpenAnyDistSq = distSq;
-            }
-            if (connectsToInterior && distSq < bestConnectedDistSq)
-            {
-                bestConnected = wp;
-                bestConnectedDistSq = distSq;
-            }
-            if (distSq < bestAnyDistSq)
-            {
-                bestAny = wp;
-                bestAnyDistSq = distSq;
-            }
+            list.Add(new ExteriorWaypointEntry(wp, isOpenExterior, connectsToInterior));
         }
 
-        return bestOpenConnected ?? bestOpenAny ?? bestConnected ?? bestAny;
+        ExteriorWaypointsCache[sub] = list;
+        return list;
     }
 
     /// <summary>
@@ -111,9 +151,8 @@ public static class OutsideNavigationHelpers
     /// supporting both integrated door buttons and separate wired airlock button controllers.
     /// Used as a recovery nudge if <see cref="IndoorsSteeringManager"/> finishes its path before opening the outer door.
     /// </summary>
-    public static bool TryOpenNearbyExteriorDoor(Character bot, out string? detail)
+    public static bool TryOpenNearbyExteriorDoor(Character bot)
     {
-        detail = null;
         if (bot == null || bot.Removed || bot.CurrentHull == null || bot.BothHandsDisabled)
         {
             return false;
@@ -156,7 +195,6 @@ public static class OutsideNavigationHelpers
         {
             if (bestDoor.Item.TryInteract(bot, ignoreRequiredItems: false, forceSelectKey: true))
             {
-                detail = $"integrated_door={bestDoor.Item.ID}";
                 return true;
             }
         }
@@ -256,7 +294,6 @@ public static class OutsideNavigationHelpers
 
         if (bestButton != null && bestButton.Item.TryInteract(bot, ignoreRequiredItems: false, forceSelectKey: true))
         {
-            detail = $"button={bestButton.Item.ID},door={bestDoor.Item.ID}";
             return true;
         }
 
@@ -298,17 +335,16 @@ public static class OutsideNavigationHelpers
     {
         if (bot == null || targetSub == null || targetSub.Removed) { return null; }
 
+        List<Gap> subGaps = GetOrBuildExteriorGaps(targetSub);
         Gap? bestOpenGap = null;
         float bestOpenGapScore = float.MaxValue;
         Gap? bestDoorGap = null;
         float bestDoorGapScore = float.MaxValue;
 
-        foreach (Gap gap in Gap.GapList)
+        for (int i = 0; i < subGaps.Count; i++)
         {
-            if (gap == null || gap.Removed || gap.Submarine != targetSub || gap.IsRoomToRoom)
-            {
-                continue;
-            }
+            Gap gap = subGaps[i];
+            if (gap.Removed) { continue; }
             if (excludedGapIds != null && excludedGapIds.Contains(gap.ID))
             {
                 continue;
@@ -344,6 +380,36 @@ public static class OutsideNavigationHelpers
         return excludedGapIds != null && excludedGapIds.Count > 0
             ? null
             : FindNearestExteriorWaypoint(targetSub, targetWorldPos);
+    }
+
+    private static List<Gap> GetOrBuildExteriorGaps(Submarine targetSub)
+    {
+        int totalGaps = Gap.GapList.Count;
+        if (_cachedExteriorGapsCount != totalGaps)
+        {
+            ExteriorGapsCache.Clear();
+            _cachedExteriorGapsCount = totalGaps;
+        }
+
+        if (ExteriorGapsCache.TryGetValue(targetSub, out var cached))
+        {
+            return cached;
+        }
+
+        var list = new List<Gap>();
+        var allGaps = Gap.GapList;
+        for (int i = 0; i < allGaps.Count; i++)
+        {
+            Gap gap = allGaps[i];
+            if (gap == null || gap.Removed || gap.Submarine != targetSub || gap.IsRoomToRoom)
+            {
+                continue;
+            }
+            list.Add(gap);
+        }
+
+        ExteriorGapsCache[targetSub] = list;
+        return list;
     }
 
     /// <summary>
@@ -392,9 +458,22 @@ public static class OutsideNavigationHelpers
     {
         if (forceDirectAirlockReturn && preferredTarget != null)
         {
-            Hull? targetHull = preferredTarget.GetHulls(alsoFromConnectedSubs: false)
-                    .FirstOrDefault(h => h != null && BotLootAndReturnHelpers.IsDrySafeHull(h, character))
-                ?? preferredTarget.GetHulls(alsoFromConnectedSubs: false).FirstOrDefault(h => h != null);
+            Hull? dryHull = null;
+            Hull? anyHull = null;
+            var allHulls = Hull.HullList;
+            for (int i = 0; i < allHulls.Count; i++)
+            {
+                Hull h = allHulls[i];
+                if (h == null || h.Submarine != preferredTarget) { continue; }
+                anyHull ??= h;
+                if (BotLootAndReturnHelpers.IsDrySafeHull(h, character))
+                {
+                    dryHull = h;
+                    break;
+                }
+            }
+
+            Hull? targetHull = dryHull ?? anyHull;
             if (targetHull != null)
             {
                 return new AIObjectiveGoTo(targetHull, character, objectiveManager)

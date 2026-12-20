@@ -47,6 +47,8 @@ internal static class HudEditorButtons
     private static bool? _lastCanManage;
     private static bool? _lastShowLoadouts;
     private static bool? _lastShowAutoBuild;
+    private static GUIComponent.ComponentState? _lastLoadoutsState;
+    private static GUIComponent.ComponentState? _lastAutoBuildState;
     private static int _lastOffsetX = -1;
 
     private static RichString? _cachedLoadoutsTooltip;
@@ -152,12 +154,16 @@ internal static class HudEditorButtons
             _loadoutsButton.IgnoreLayoutGroups = !showLoadouts;
             _loadoutsButton.Enabled = canManage;
             _loadoutsButton.Selected = LoadoutEditor.IsOpen;
-            _loadoutsIcon.Sprite = ResolveStateSprite(
-                _loadoutsButton.State,
-                LoadoutsNoneIcon,
-                LoadoutsHoverIcon,
-                LoadoutsPressedIcon,
-                LoadoutsSelectedIcon);
+            if (_lastLoadoutsState != _loadoutsButton.State)
+            {
+                _lastLoadoutsState = _loadoutsButton.State;
+                _loadoutsIcon.Sprite = ResolveStateSprite(
+                    _loadoutsButton.State,
+                    LoadoutsNoneIcon,
+                    LoadoutsHoverIcon,
+                    LoadoutsPressedIcon,
+                    LoadoutsSelectedIcon);
+            }
             if (permissionChanged)
             {
                 _loadoutsButton.ToolTip = (canManage ? _cachedLoadoutsTooltip : _cachedDisabledTooltip) ?? RichString.Rich(string.Empty);
@@ -174,12 +180,16 @@ internal static class HudEditorButtons
             _autoBuildButton.IgnoreLayoutGroups = !showAutoBuild;
             _autoBuildButton.Enabled = canManage;
             _autoBuildButton.Selected = AutoBuildEditor.IsOpen;
-            _autoBuildIcon.Sprite = ResolveStateSprite(
-                _autoBuildButton.State,
-                AutoBuildNoneIcon,
-                AutoBuildHoverIcon,
-                AutoBuildPressedIcon,
-                AutoBuildSelectedIcon);
+            if (_lastAutoBuildState != _autoBuildButton.State)
+            {
+                _lastAutoBuildState = _autoBuildButton.State;
+                _autoBuildIcon.Sprite = ResolveStateSprite(
+                    _autoBuildButton.State,
+                    AutoBuildNoneIcon,
+                    AutoBuildHoverIcon,
+                    AutoBuildPressedIcon,
+                    AutoBuildSelectedIcon);
+            }
             if (permissionChanged)
             {
                 _autoBuildButton.ToolTip = (canManage ? _cachedAutoBuildTooltip : _cachedDisabledTooltip) ?? RichString.Rich(string.Empty);
@@ -300,9 +310,11 @@ internal static class HudEditorButtons
 
         if (session.TopLeftButtonGroup is { } topLeftGroup)
         {
-            foreach (GUIComponent child in topLeftGroup.Children)
+            var rt = topLeftGroup.RectTransform;
+            for (int i = 0; i < rt.CountChildren; i++)
             {
-                if (!child.Visible || child.IgnoreLayoutGroups || child.Rect.Width <= 0) { continue; }
+                var child = rt.GetChild(i).GUIComponent;
+                if (child == null || !child.Visible || child.IgnoreLayoutGroups || child.Rect.Width <= 0) { continue; }
                 if (child.Rect.Right > maxRight)
                 {
                     maxRight = child.Rect.Right;
@@ -353,6 +365,8 @@ internal static class HudEditorButtons
         _lastCanManage = null;
         _lastShowLoadouts = null;
         _lastShowAutoBuild = null;
+        _lastLoadoutsState = null;
+        _lastAutoBuildState = null;
         _lastOffsetX = -1;
         _cachedLoadoutsTooltip = null;
         _cachedAutoBuildTooltip = null;

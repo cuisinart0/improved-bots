@@ -59,4 +59,12 @@ public sealed class AwayTeamRoster
         !string.IsNullOrEmpty(identifier) && _members.Remove(identifier);
 
     public void Clear() => _members.Clear();
+
+    public void CopyMembersTo(List<string> destination)
+    {
+        foreach (string member in _members)
+        {
+            destination.Add(member);
+        }
+    }
 }

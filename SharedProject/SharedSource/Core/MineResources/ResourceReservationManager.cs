@@ -13,6 +13,7 @@ public sealed class ResourceReservationManager
 
     private readonly object _lock = new();
     private readonly Dictionary<ushort, Reservation> _reservations = new();
+    private readonly List<ushort> _pruneBuffer = new();
 
     public bool TryReserve(ushort itemId, ushort botId, double now, double ttl = DefaultTtlSeconds)
     {
@@ -75,18 +76,20 @@ public sealed class ResourceReservationManager
     {
         lock (_lock)
         {
-            var toRemove = new List<ushort>();
+            if (_reservations.Count == 0) { return; }
+
+            _pruneBuffer.Clear();
             foreach (var (itemId, reservation) in _reservations)
             {
                 if (reservation.BotId == botId)
                 {
-                    toRemove.Add(itemId);
+                    _pruneBuffer.Add(itemId);
                 }
             }
 
-            for (int i = 0; i < toRemove.Count; i++)
+            for (int i = 0; i < _pruneBuffer.Count; i++)
             {
-                _reservations.Remove(toRemove[i]);
+                _reservations.Remove(_pruneBuffer[i]);
             }
         }
     }
@@ -95,18 +98,20 @@ public sealed class ResourceReservationManager
     {
         lock (_lock)
         {
-            var toRemove = new List<ushort>();
+            if (_reservations.Count == 0) { return; }
+
+            _pruneBuffer.Clear();
             foreach (var (itemId, reservation) in _reservations)
             {
                 if (reservation.ExpiresAt <= now)
                 {
-                    toRemove.Add(itemId);
+                    _pruneBuffer.Add(itemId);
                 }
             }
 
-            for (int i = 0; i < toRemove.Count; i++)
+            for (int i = 0; i < _pruneBuffer.Count; i++)
             {
-                _reservations.Remove(toRemove[i]);
+                _reservations.Remove(_pruneBuffer[i]);
             }
         }
     }

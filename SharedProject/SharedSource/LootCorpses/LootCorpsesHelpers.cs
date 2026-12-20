@@ -329,18 +329,41 @@ public static class LootCorpsesHelpers
 
     public static float GetScooterBestBatteryPercent(Item? scooter)
     {
-        if (scooter?.OwnInventory == null) { return 0f; }
+        var inv = scooter?.OwnInventory;
+        if (inv == null) { return 0f; }
 
         float best = 0f;
-        foreach (Item contained in scooter.OwnInventory.AllItems)
+        for (int i = 0; i < inv.Capacity; i++)
         {
-            if (contained != null &&
-                !contained.Removed &&
-                contained.HasTag(Tags.MobileBattery) &&
-                contained.Condition > 0f &&
-                contained.ConditionPercentage > best)
+            var items = inv.GetItemsAt(i);
+            if (items is IReadOnlyList<Item> slotItems)
             {
-                best = contained.ConditionPercentage;
+                for (int j = 0; j < slotItems.Count; j++)
+                {
+                    var contained = slotItems[j];
+                    if (contained != null &&
+                        !contained.Removed &&
+                        contained.HasTag(Tags.MobileBattery) &&
+                        contained.Condition > 0f &&
+                        contained.ConditionPercentage > best)
+                    {
+                        best = contained.ConditionPercentage;
+                    }
+                }
+            }
+            else
+            {
+                foreach (Item contained in items)
+                {
+                    if (contained != null &&
+                        !contained.Removed &&
+                        contained.HasTag(Tags.MobileBattery) &&
+                        contained.Condition > 0f &&
+                        contained.ConditionPercentage > best)
+                    {
+                        best = contained.ConditionPercentage;
+                    }
+                }
             }
         }
         return best;

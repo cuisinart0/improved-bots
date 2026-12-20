@@ -24,6 +24,8 @@ public static class MineResourcesCoordinator
     private static readonly Dictionary<ushort, MineResourcesObjective> ActiveMissions = new();
     private static readonly HashSet<ushort> ActiveBotIds = new();
     private static readonly HashSet<ushort> TrackedMinedItemIds = new();
+    private static volatile int _activeBotCount;
+    private static volatile int _trackedMinedItemCount;
     private static bool _initialized;
 
     public static void Init()
@@ -66,6 +68,8 @@ public static class MineResourcesCoordinator
         }
 #endif
 
+        if (_activeBotCount == 0) { return false; }
+
         lock (StateLock)
         {
             return ActiveBotIds.Contains(bot.ID);
@@ -74,7 +78,7 @@ public static class MineResourcesCoordinator
 
     public static bool IsBotMiningOutside(Character? bot)
     {
-        if (bot == null || bot.Removed) { return false; }
+        if (bot == null || bot.Removed || _activeBotCount == 0) { return false; }
 
         lock (StateLock)
         {
@@ -84,6 +88,8 @@ public static class MineResourcesCoordinator
 
     public static bool IsTrackedMinedItem(ushort itemId)
     {
+        if (_trackedMinedItemCount == 0) { return false; }
+
         lock (StateLock)
         {
             return TrackedMinedItemIds.Contains(itemId);
@@ -95,6 +101,7 @@ public static class MineResourcesCoordinator
         lock (StateLock)
         {
             TrackedMinedItemIds.Add(itemId);
+            _trackedMinedItemCount = TrackedMinedItemIds.Count;
         }
     }
 
@@ -281,6 +288,7 @@ public static class MineResourcesCoordinator
         {
             ActiveMissions[bot.ID] = objective;
             ActiveBotIds.Add(bot.ID);
+            _activeBotCount = ActiveBotIds.Count;
         }
 
         hai.ObjectiveManager.AddObjective(objective);
@@ -333,7 +341,7 @@ public static class MineResourcesCoordinator
         }
     }
 
-    public static void OnMissionFinished(Character bot, IReadOnlyCollection<ushort> missionItemIds)
+    public static void OnMissionFinished(Character bot, HashSet<ushort> missionItemIds)
     {
         bool removed = false;
         lock (StateLock)
@@ -342,12 +350,14 @@ public static class MineResourcesCoordinator
             {
                 removed = ActiveMissions.Remove(bot.ID);
                 ActiveBotIds.Remove(bot.ID);
+                _activeBotCount = ActiveBotIds.Count;
             }
 
             foreach (ushort id in missionItemIds)
             {
                 TrackedMinedItemIds.Remove(id);
             }
+            _trackedMinedItemCount = TrackedMinedItemIds.Count;
         }
 
         if (removed)
@@ -387,6 +397,8 @@ public static class MineResourcesCoordinator
             ActiveMissions.Clear();
             ActiveBotIds.Clear();
             TrackedMinedItemIds.Clear();
+            _activeBotCount = 0;
+            _trackedMinedItemCount = 0;
         }
         Reservations.Clear();
     }

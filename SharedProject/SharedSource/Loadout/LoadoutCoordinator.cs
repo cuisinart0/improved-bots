@@ -125,7 +125,7 @@ public static class LoadoutCoordinator
         if (bot == null || bot.Removed || bot.IsDead) { return false; }
         if (bot.AIController is not HumanAIController hai) { return false; }
 
-        var obj = hai.ObjectiveManager.Objectives.OfType<LoadoutObjective>().FirstOrDefault();
+        var obj = FindLoadoutObjective(hai.ObjectiveManager);
         return obj != null && obj.IsGearUp && !obj.Abandon;
     }
 

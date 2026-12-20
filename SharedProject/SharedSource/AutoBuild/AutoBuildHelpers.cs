@@ -686,7 +686,7 @@ public static class AutoBuildHelpers
                 // or 0% ammo boxes in a turret loader) for recycle/refill recipes.
                 bool isSpentShellInDevice = allowZeroCondition &&
                     item.ConditionPercentage <= 0f &&
-                    (container.GetComponent<Reactor>() != null || container.HasTag("turretammosource".ToIdentifier()));
+                    (container.GetComponent<Reactor>() != null || container.HasTag(TurretAmmoSourceTag));
 
                 if (!isSpentShellInDevice && IsDisallowedStorageContainer(container)) { return false; }
             }
@@ -945,9 +945,18 @@ public static class AutoBuildHelpers
 #if CLIENT
         if (Character.Controlled == bot) { return false; }
         var crewManager = GameMain.GameSession?.CrewManager;
-        if (crewManager != null && !crewManager.GetCharacters().Contains(bot))
+        if (crewManager != null)
         {
-            return false;
+            bool inCrew = false;
+            foreach (var c in crewManager.GetCharacters())
+            {
+                if (c == bot)
+                {
+                    inCrew = true;
+                    break;
+                }
+            }
+            if (!inCrew) { return false; }
         }
 #endif
         return bot.TeamID == CharacterTeamType.Team1;
@@ -1294,6 +1303,8 @@ public static class AutoBuildHelpers
         "Sonar",
         "StatusHUD"
     };
+
+    private static readonly Identifier TurretAmmoSourceTag = "turretammosource".ToIdentifier();
 
     private static bool IsDisallowedStorageContainer(Item container)
     {

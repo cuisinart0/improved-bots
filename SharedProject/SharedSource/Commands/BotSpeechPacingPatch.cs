@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Reflection;
 using Barotrauma;
 using Barotrauma.Networking;
 using HarmonyLib;
@@ -27,8 +26,12 @@ internal static class BotSpeechPacingPatch
     private static readonly object StateLock = new();
     private static readonly Dictionary<ushort, double> LastScheduledSpeakTime = new();
 
-    private static readonly FieldInfo? ChatQueueField =
-        AccessTools.Field(typeof(Character), "aiChatMessageQueue");
+#pragma warning disable BHA0006
+    private static readonly AccessTools.FieldRef<Character, List<AIChatMessage>>? ChatQueueRef =
+        AccessTools.Field(typeof(Character), "aiChatMessageQueue") != null
+            ? AccessTools.FieldRefAccess<Character, List<AIChatMessage>>("aiChatMessageQueue")
+            : null;
+#pragma warning restore BHA0006
 
     public static void Apply()
     {
@@ -103,7 +106,7 @@ internal static class BotSpeechPacingPatch
             return false;
         }
 
-        if (ChatQueueField != null && ChatQueueField.GetValue(__instance) is List<AIChatMessage> queue)
+        if (ChatQueueRef != null && ChatQueueRef(__instance) is List<AIChatMessage> queue)
         {
             __state = queue.Count;
         }
@@ -112,12 +115,12 @@ internal static class BotSpeechPacingPatch
 
     private static void SpeakPostfix(Character __instance, int __state)
     {
-        if (__state < 0 || __instance == null || __instance.IsPlayer || __instance.Removed || ChatQueueField == null)
+        if (__state < 0 || __instance == null || __instance.IsPlayer || __instance.Removed || ChatQueueRef == null)
         {
             return;
         }
 
-        if (ChatQueueField.GetValue(__instance) is not List<AIChatMessage> queue || queue.Count <= __state)
+        if (ChatQueueRef(__instance) is not List<AIChatMessage> queue || queue.Count <= __state)
         {
             // Message was deduplicated or skipped by Character.Speak; leave timing untouched.
             return;

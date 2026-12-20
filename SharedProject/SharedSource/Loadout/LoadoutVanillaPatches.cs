@@ -128,14 +128,19 @@ internal static class LoadoutVanillaPatches
             item.ID,
             character.ID,
             Timing.TotalTimeUnpaused);
-        bool protectedByLoadout =
-            LoadoutAssignments.Has(character) &&
-            LoadoutCoordinator.IsItemProtectedByLoadout(character, item);
+        if (reservedByOther)
+        {
+            __result = false;
+            return;
+        }
 
-        if (FeatureGateRules.ShouldBlockCleanupForLoadoutPath(
-                LoadoutSettings.Enabled,
-                reservedByOther,
-                protectedByLoadout))
+        if (!FeatureGateRules.ShouldRunLoadoutBehavior(LoadoutSettings.Enabled))
+        {
+            return;
+        }
+
+        if (LoadoutAssignments.Has(character) &&
+            LoadoutCoordinator.IsItemProtectedByLoadout(character, item))
         {
             __result = false;
         }

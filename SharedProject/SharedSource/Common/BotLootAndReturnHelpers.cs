@@ -253,6 +253,38 @@ public static class BotLootAndReturnHelpers
                !container.CanBeContained(wrenchPrefab, slotIndex);
     }
 
+    public static bool TryCreateCandidateItem(
+        Item? item,
+        out LootCandidateItem candidate,
+        Func<Item, bool>? allowZeroConditionPredicate = null)
+    {
+        if (item == null || item.Removed || item.Prefab == null)
+        {
+            candidate = default;
+            return false;
+        }
+
+        float maxHealth = Math.Max(1f, item.MaxCondition);
+        float condRatio = Math.Clamp(item.Condition / maxHealth, 0f, 1f);
+        bool isIdCard = LoadoutHelpers.IsIdCard(item.Prefab);
+        bool isUnstorable = IsUnstorableOrBulky(item);
+        bool allowZero = allowZeroConditionPredicate != null && allowZeroConditionPredicate(item);
+
+        candidate = new LootCandidateItem(
+            item.ID,
+            item.Prefab.Identifier.Value,
+            item.Quality,
+            condRatio,
+            item.Prefab.GetMaxStackSize(item.ParentInventory),
+            isIdCard,
+            isUnstorable,
+            item.AllowedSlots.Contains(InvSlotType.Any),
+            FitsInSingleHand: FitsInSingleHand(item),
+            RequiresBothHands: RequiresBothHands(item),
+            AllowZeroCondition: allowZero);
+        return true;
+    }
+
     public static List<LootCandidateItem> ToCandidateItems(
         IReadOnlyList<Item> items,
         Func<Item, bool>? allowZeroConditionPredicate = null)
@@ -260,27 +292,10 @@ public static class BotLootAndReturnHelpers
         var list = new List<LootCandidateItem>(items.Count);
         for (int i = 0; i < items.Count; i++)
         {
-            var item = items[i];
-            if (item == null || item.Removed || item.Prefab == null) { continue; }
-
-            float maxHealth = Math.Max(1f, item.MaxCondition);
-            float condRatio = Math.Clamp(item.Condition / maxHealth, 0f, 1f);
-            bool isIdCard = LoadoutHelpers.IsIdCard(item.Prefab);
-            bool isUnstorable = IsUnstorableOrBulky(item);
-            bool allowZero = allowZeroConditionPredicate != null && allowZeroConditionPredicate(item);
-
-            list.Add(new LootCandidateItem(
-                item.ID,
-                item.Prefab.Identifier.Value,
-                item.Quality,
-                condRatio,
-                item.Prefab.GetMaxStackSize(item.ParentInventory),
-                isIdCard,
-                isUnstorable,
-                item.AllowedSlots.Contains(InvSlotType.Any),
-                FitsInSingleHand: FitsInSingleHand(item),
-                RequiresBothHands: RequiresBothHands(item),
-                AllowZeroCondition: allowZero));
+            if (TryCreateCandidateItem(items[i], out var candidate, allowZeroConditionPredicate))
+            {
+                list.Add(candidate);
+            }
         }
         return list;
     }

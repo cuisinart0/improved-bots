@@ -10,7 +10,7 @@ namespace ImprovedBots.Client.Commands;
 /// </summary>
 internal static class ExtendedCommandIconCache
 {
-    private static readonly Dictionary<ExtendedCommandIcon, Sprite> Cache = new();
+    private static readonly Dictionary<ExtendedCommandIcon, Sprite?> Cache = new();
     private static string? _modRootDir;
 
     public static Sprite? GetSprite(ExtendedCommandIcon icon)
@@ -23,7 +23,11 @@ internal static class ExtendedCommandIconCache
         }
 
         var path = icon.IsVanillaPath ? icon.RelativePath : ResolveModPath(icon.RelativePath);
-        if (string.IsNullOrWhiteSpace(path)) { return null; }
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            Cache[icon] = null;
+            return null;
+        }
 
         try
         {
@@ -34,6 +38,7 @@ internal static class ExtendedCommandIconCache
         catch (Exception ex)
         {
             Plugin.DebugConsole.NewMessage($"[ImprovedBots] Failed to load command icon '{path}': {ex.Message}", Microsoft.Xna.Framework.Color.Orange);
+            Cache[icon] = null;
             return null;
         }
     }
@@ -42,6 +47,7 @@ internal static class ExtendedCommandIconCache
     {
         foreach (var sprite in Cache.Values)
         {
+            if (sprite == null) { continue; }
             try
             {
                 sprite.Remove();

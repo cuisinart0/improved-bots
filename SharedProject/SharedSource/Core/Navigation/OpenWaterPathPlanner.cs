@@ -20,6 +20,7 @@ public sealed class OpenWaterPlannerScratch
     public Dictionary<(int X, int Y), float> GScore { get; } = new(256);
     public HashSet<(int X, int Y)> Closed { get; } = new(256);
     public List<NavPoint> RawPoints { get; } = new(32);
+    public List<NavPoint> SmoothedPoints { get; } = new(16);
 
     public void Clear()
     {
@@ -29,6 +30,7 @@ public sealed class OpenWaterPlannerScratch
         GScore.Clear();
         Closed.Clear();
         RawPoints.Clear();
+        SmoothedPoints.Clear();
     }
 }
 
@@ -292,23 +294,27 @@ public static class OpenWaterPathPlanner
             return new OpenWaterPathPlan(new[] { goal }, reachedGoal: reached, isDirect: true, expandedNodes: expanded, outcome: outcome);
         }
 
-        var smoothed = SmoothPath(start, rawPoints, isSegmentClear);
+        var smoothed = SmoothPath(start, rawPoints, isSegmentClear, scratch.SmoothedPoints);
         return new OpenWaterPathPlan(smoothed, reachedGoal: reached, isDirect: false, expandedNodes: expanded, outcome: outcome);
     }
+
+    private const int SmoothLookaheadWindow = 20;
 
     private static List<NavPoint> SmoothPath(
         NavPoint start,
         List<NavPoint> rawPoints,
-        Func<float, float, float, float, bool> isSegmentClear)
+        Func<float, float, float, float, bool> isSegmentClear,
+        List<NavPoint> buffer)
     {
-        var result = new List<NavPoint>(Math.Min(rawPoints.Count, 16));
+        buffer.Clear();
         NavPoint anchor = start;
         int idx = 0;
 
         while (idx < rawPoints.Count)
         {
             int furthest = idx;
-            for (int probe = rawPoints.Count - 1; probe > idx; probe--)
+            int maxProbe = Math.Min(rawPoints.Count - 1, idx + SmoothLookaheadWindow);
+            for (int probe = maxProbe; probe > idx; probe--)
             {
                 if (isSegmentClear(anchor.X, anchor.Y, rawPoints[probe].X, rawPoints[probe].Y))
                 {
@@ -318,12 +324,12 @@ public static class OpenWaterPathPlanner
             }
 
             NavPoint chosen = rawPoints[furthest];
-            result.Add(chosen);
+            buffer.Add(chosen);
             anchor = chosen;
             idx = furthest + 1;
         }
 
-        return result;
+        return new List<NavPoint>(buffer);
     }
 
     private static float OctileHeuristic(int ax, int ay, int bx, int by)

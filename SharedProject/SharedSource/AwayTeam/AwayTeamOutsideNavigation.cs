@@ -14,11 +14,22 @@ namespace ImprovedBots.AwayTeam;
 /// </summary>
 internal static class AwayTeamOutsideNavigation
 {
-    private static readonly Dictionary<ushort, OpenWaterNavigator> Navigators = new();
+    private sealed class BotNavState
+    {
+        public readonly OpenWaterNavigator Navigator = new();
+        public float CanBreakCooldown;
+        public bool CachedCanBreak;
+    }
+
+    private static readonly Dictionary<ushort, BotNavState> Navigators = new();
 
     public static void ClearAll() => Navigators.Clear();
 
-    public static void Reset(ushort botId) => Navigators.Remove(botId);
+    public static void Reset(ushort botId)
+    {
+        if (Navigators.Count == 0) { return; }
+        Navigators.Remove(botId);
+    }
 
     /// <summary>
     /// Returns true when this adapter fully handled the frame (caller should skip vanilla Act).
@@ -36,7 +47,7 @@ internal static class AwayTeamOutsideNavigation
 
             if (chasingOutside)
             {
-                OutsideNavigationHelpers.TryOpenNearbyExteriorDoor(bot, out _);
+                OutsideNavigationHelpers.TryOpenNearbyExteriorDoor(bot);
             }
 
             Reset(bot.ID);
@@ -55,17 +66,28 @@ internal static class AwayTeamOutsideNavigation
             }
         }
 
-        if (!Navigators.TryGetValue(bot.ID, out var nav))
+        if (!Navigators.TryGetValue(bot.ID, out var state))
         {
-            nav = new OpenWaterNavigator();
-            Navigators[bot.ID] = nav;
+            state = new BotNavState();
+            Navigators[bot.ID] = state;
         }
 
         bool hasScooter = MineResourcesHelpers.FindEquippedNonPocketableScooter(bot) != null;
-        bool canBreak = MineResourcesHelpers.HasUsablePlasmaCutter(bot) && !hasScooter;
+        bool canBreak = false;
+        if (!hasScooter)
+        {
+            state.CanBreakCooldown -= deltaTime;
+            if (state.CanBreakCooldown <= 0f)
+            {
+                state.CachedCanBreak = MineResourcesHelpers.HasUsablePlasmaCutter(bot);
+                state.CanBreakCooldown = 0.75f;
+            }
+            canBreak = state.CachedCanBreak;
+        }
+
         float accept = goTo.CloseEnough > 0f ? goTo.CloseEnough : 150f;
 
-        var status = nav.Step(
+        var status = state.Navigator.Step(
             bot,
             goal,
             goalAcceptanceRadius: accept,
@@ -75,7 +97,7 @@ internal static class AwayTeamOutsideNavigation
 
         if (status == OpenWaterNavStatus.BreakObstacle)
         {
-            nav.CutPendingObstacle(bot, deltaTime);
+            state.Navigator.CutPendingObstacle(bot, deltaTime);
         }
 
         return true;

@@ -31,6 +31,8 @@ internal static class AutoBuildEditor
     private static AutoBuildConfig _config = new();
     private static string? _selectedPresetId;
     private static bool _escapeHookRegistered;
+    private static List<PickerCandidate>? _cachedPickerCatalog;
+    private static int _cachedPickerPrefabCount = -1;
 
     public static bool IsOpen => _window != null;
 
@@ -349,11 +351,86 @@ internal static class AutoBuildEditor
 
     private readonly record struct PickerCandidate(
         ItemPrefab Prefab,
+        string PrefabId,
         FabricationRecipe? Recipe,
         uint RecipeHash,
+        string EntryKey,
+        bool IsDefaultRecipe,
         string DisplayName,
         string IngredientsSummary,
-        bool IsCraftable);
+        bool IsCraftable,
+        bool SupportsQualityReplace);
+
+    private static List<PickerCandidate> GetOrBuildPickerCatalog()
+    {
+        int prefabCount = ItemPrefab.Prefabs.Count();
+        if (_cachedPickerCatalog != null && _cachedPickerPrefabCount == prefabCount)
+        {
+            return _cachedPickerCatalog;
+        }
+
+        var catalog = new List<PickerCandidate>();
+        foreach (var prefab in ItemPrefab.Prefabs)
+        {
+            if (!AutoBuildHelpers.IsEligibleForPicker(prefab)) { continue; }
+            string prefabId = AutoBuildEntry.NormalizeId(prefab.Identifier.Value);
+            var caps = AutoBuildHelpers.GetPrefabCapabilities(prefab);
+            bool supportsQualityReplace = caps.SupportsQuality && caps.CanNormalDeconstruct;
+            var recipes = AutoBuildHelpers.GetEligibleRecipes(prefab);
+
+            if (recipes.Count > 0)
+            {
+                for (int rIdx = 0; rIdx < recipes.Count; rIdx++)
+                {
+                    var recipe = recipes[rIdx];
+                    string entryKey = AutoBuildEntry.BuildEntryKey(prefabId, recipe.RecipeHash);
+                    string displayName = !string.IsNullOrWhiteSpace(recipe.DisplayName.Value)
+                        ? recipe.DisplayName.Value
+                        : prefab.Name.Value;
+                    if (recipe.Amount > 1)
+                    {
+                        displayName = $"{displayName} (×{recipe.Amount})";
+                    }
+
+                    catalog.Add(new PickerCandidate(
+                        Prefab: prefab,
+                        PrefabId: prefabId,
+                        Recipe: recipe,
+                        RecipeHash: recipe.RecipeHash,
+                        EntryKey: entryKey,
+                        IsDefaultRecipe: rIdx == 0,
+                        DisplayName: displayName,
+                        IngredientsSummary: AutoBuildHelpers.FormatRecipeIngredientsSummary(recipe),
+                        IsCraftable: true,
+                        SupportsQualityReplace: supportsQualityReplace));
+                }
+            }
+            else
+            {
+                catalog.Add(new PickerCandidate(
+                    Prefab: prefab,
+                    PrefabId: prefabId,
+                    Recipe: null,
+                    RecipeHash: 0,
+                    EntryKey: prefabId,
+                    IsDefaultRecipe: true,
+                    DisplayName: prefab.Name.Value,
+                    IngredientsSummary: string.Empty,
+                    IsCraftable: false,
+                    SupportsQualityReplace: supportsQualityReplace));
+            }
+        }
+
+        catalog.Sort(static (a, b) =>
+        {
+            int cmp = StringComparer.OrdinalIgnoreCase.Compare(a.DisplayName, b.DisplayName);
+            return cmp != 0 ? cmp : StringComparer.OrdinalIgnoreCase.Compare(a.IngredientsSummary, b.IngredientsSummary);
+        });
+
+        _cachedPickerCatalog = catalog;
+        _cachedPickerPrefabCount = prefabCount;
+        return catalog;
+    }
 
     private static void BuildColumnHeaders(GUILayoutGroup parent)
     {
@@ -1346,56 +1423,15 @@ internal static class AutoBuildEditor
             _config.Entries.Where(e => e.RecipeHash == 0).Select(e => e.PrefabId),
             StringComparer.OrdinalIgnoreCase);
 
-        var candidates = new List<PickerCandidate>();
-        foreach (var prefab in ItemPrefab.Prefabs)
+        var catalog = GetOrBuildPickerCatalog();
+        var candidates = new List<PickerCandidate>(catalog.Count);
+        for (int i = 0; i < catalog.Count; i++)
         {
-            if (!AutoBuildHelpers.IsEligibleForPicker(prefab)) { continue; }
-            string prefabId = AutoBuildEntry.NormalizeId(prefab.Identifier.Value);
-            var recipes = AutoBuildHelpers.GetEligibleRecipes(prefab);
-
-            if (recipes.Count > 0)
-            {
-                for (int rIdx = 0; rIdx < recipes.Count; rIdx++)
-                {
-                    var recipe = recipes[rIdx];
-                    string entryKey = AutoBuildEntry.BuildEntryKey(prefabId, recipe.RecipeHash);
-                    if (existingKeys.Contains(entryKey)) { continue; }
-                    if (rIdx == 0 && existingDefaultPrefabs.Contains(prefabId)) { continue; }
-
-                    string displayName = !string.IsNullOrWhiteSpace(recipe.DisplayName.Value)
-                        ? recipe.DisplayName.Value
-                        : prefab.Name.Value;
-                    if (recipe.Amount > 1)
-                    {
-                        displayName = $"{displayName} (×{recipe.Amount})";
-                    }
-
-                    candidates.Add(new PickerCandidate(
-                        Prefab: prefab,
-                        Recipe: recipe,
-                        RecipeHash: recipe.RecipeHash,
-                        DisplayName: displayName,
-                        IngredientsSummary: AutoBuildHelpers.FormatRecipeIngredientsSummary(recipe),
-                        IsCraftable: true));
-                }
-            }
-            else
-            {
-                if (existingKeys.Contains(prefabId)) { continue; }
-                candidates.Add(new PickerCandidate(
-                    Prefab: prefab,
-                    Recipe: null,
-                    RecipeHash: 0,
-                    DisplayName: prefab.Name.Value,
-                    IngredientsSummary: string.Empty,
-                    IsCraftable: false));
-            }
+            var cand = catalog[i];
+            if (existingKeys.Contains(cand.EntryKey)) { continue; }
+            if (cand.IsCraftable && cand.IsDefaultRecipe && existingDefaultPrefabs.Contains(cand.PrefabId)) { continue; }
+            candidates.Add(cand);
         }
-
-        candidates = candidates
-            .OrderBy(c => c.DisplayName, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(c => c.IngredientsSummary, StringComparer.OrdinalIgnoreCase)
-            .ToList();
 
         var modal = new GUIMessageBox(
             Localization.Get("improvedbots.autobuild.editor.additem", "Add item..."),
@@ -1435,7 +1471,6 @@ internal static class AutoBuildEditor
             foreach (var cand in filtered)
             {
                 var prefab = cand.Prefab;
-                var caps = AutoBuildHelpers.GetPrefabCapabilities(prefab);
                 string tooltipText = cand.IsCraftable && !string.IsNullOrEmpty(cand.IngredientsSummary)
                     ? $"{cand.DisplayName}\n{cand.IngredientsSummary}"
                     : cand.DisplayName;
@@ -1454,7 +1489,7 @@ internal static class AutoBuildEditor
                             includeEquipped: false,
                             replaceLowerQuality: false,
                             recipeHash: cand.RecipeHash);
-                        newEntry.Normalize(cand.IsCraftable, caps.SupportsQuality && caps.CanNormalDeconstruct);
+                        newEntry.Normalize(cand.IsCraftable, cand.SupportsQualityReplace);
                         _config.AddOrUpdateEntry(newEntry);
                         CommitConfig();
                         ClosePicker();

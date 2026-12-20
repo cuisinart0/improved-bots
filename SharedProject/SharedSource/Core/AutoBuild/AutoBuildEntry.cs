@@ -31,11 +31,29 @@ public sealed class AutoBuildEntry
     /// </summary>
     public int? PreferredBotCharacterId { get; set; }
 
+    private string? _cachedEntryKey;
+    private string? _cachedKeyPrefabId;
+    private uint _cachedKeyRecipeHash;
+
     /// <summary>
     /// Unique rule key combining <see cref="PrefabId"/> and <see cref="RecipeHash"/> so multiple
     /// recipe variants of the same item (e.g. Fuel Rod vs Recycle Fuel Rod) can coexist in a config.
     /// </summary>
-    public string EntryKey => BuildEntryKey(PrefabId, RecipeHash);
+    public string EntryKey
+    {
+        get
+        {
+            if (_cachedEntryKey == null ||
+                !string.Equals(_cachedKeyPrefabId, PrefabId, StringComparison.Ordinal) ||
+                _cachedKeyRecipeHash != RecipeHash)
+            {
+                _cachedKeyPrefabId = PrefabId;
+                _cachedKeyRecipeHash = RecipeHash;
+                _cachedEntryKey = BuildEntryKey(PrefabId, RecipeHash);
+            }
+            return _cachedEntryKey;
+        }
+    }
 
     public AutoBuildEntry()
     {

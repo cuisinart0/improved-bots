@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
+using System.Linq.Expressions;
 using ImprovedBots.Core.LootCorpses;
 using ImprovedBots.Core.Looting;
 using ImprovedBots.Core.MineResources;
@@ -10,7 +9,6 @@ using ImprovedBots.LootCorpses;
 using ImprovedBots.Scheduling;
 using Barotrauma;
 using Barotrauma.Items.Components;
-using HarmonyLib;
 using Microsoft.Xna.Framework;
 
 namespace ImprovedBots.MineResources;
@@ -25,18 +23,31 @@ public static class MineResourcesHelpers
     public static readonly Identifier PlantTag = "plant".ToIdentifier();
     public static readonly Identifier CuttingEquipmentTag = "cuttingequipment".ToIdentifier();
     public static readonly Identifier WeldingToolFuelTag = "weldingtoolfuel".ToIdentifier();
+    private static readonly List<InvSlotType> HandSlots = new() { InvSlotType.RightHand, InvSlotType.LeftHand };
 
     private static readonly Type? LevelResourceType =
         typeof(ItemComponent).Assembly.GetType("Barotrauma.Items.Components.LevelResource");
 
-    private static readonly PropertyInfo? LevelResourceAttachedProp =
-        LevelResourceType != null ? AccessTools.Property(LevelResourceType, "Attached") : null;
+    private static readonly Func<ItemComponent, bool>? LevelResourceAttachedGetter =
+        BuildPropertyGetter<bool>(LevelResourceType, "Attached");
 
-    private static readonly PropertyInfo? LevelResourceDeattachDurationProp =
-        LevelResourceType != null ? AccessTools.Property(LevelResourceType, "DeattachDuration") : null;
+    private static readonly Func<ItemComponent, float>? LevelResourceDeattachDurationGetter =
+        BuildPropertyGetter<float>(LevelResourceType, "DeattachDuration");
 
-    private static readonly PropertyInfo? LevelResourceDeattachTimerProp =
-        LevelResourceType != null ? AccessTools.Property(LevelResourceType, "DeattachTimer") : null;
+    private static readonly Func<ItemComponent, float>? LevelResourceDeattachTimerGetter =
+        BuildPropertyGetter<float>(LevelResourceType, "DeattachTimer");
+
+    private static Func<ItemComponent, T>? BuildPropertyGetter<T>(Type? targetType, string propName)
+    {
+        if (targetType == null) { return null; }
+        var prop = targetType.GetProperty(propName);
+        if (prop == null) { return null; }
+
+        var param = Expression.Parameter(typeof(ItemComponent), "c");
+        var cast = Expression.Convert(param, targetType);
+        var access = Expression.Property(cast, prop);
+        return Expression.Lambda<Func<ItemComponent, T>>(access, param).Compile();
+    }
 
     public static ItemComponent? GetLevelResourceComponent(Item? item)
     {
@@ -58,9 +69,9 @@ public static class MineResourcesHelpers
     public static bool IsLevelResourceAttached(Item? item)
     {
         var lr = GetLevelResourceComponent(item);
-        if (lr != null && LevelResourceAttachedProp != null)
+        if (lr != null && LevelResourceAttachedGetter != null)
         {
-            return (bool)(LevelResourceAttachedProp.GetValue(lr) ?? false);
+            return LevelResourceAttachedGetter(lr);
         }
 
         return item?.GetComponent<Holdable>()?.Attached ?? false;
@@ -69,31 +80,25 @@ public static class MineResourcesHelpers
     public static float GetDeattachTimer(Item? item)
     {
         var lr = GetLevelResourceComponent(item);
-        if (lr != null && LevelResourceDeattachTimerProp != null)
-        {
-            return (float)(LevelResourceDeattachTimerProp.GetValue(lr) ?? 0f);
-        }
-
-        return 0f;
+        return lr != null && LevelResourceDeattachTimerGetter != null
+            ? LevelResourceDeattachTimerGetter(lr)
+            : 0f;
     }
 
-    private static float GetDeattachDuration(ItemComponent levelResource)
-    {
-        if (LevelResourceDeattachDurationProp != null)
-        {
-            return (float)(LevelResourceDeattachDurationProp.GetValue(levelResource) ?? 1f);
-        }
-
-        return 1f;
-    }
+    private static float GetDeattachDuration(ItemComponent levelResource) =>
+        LevelResourceDeattachDurationGetter != null
+            ? LevelResourceDeattachDurationGetter(levelResource)
+            : 1f;
 
     public static Pickable? GetHandPickablePlant(Item? item)
     {
         if (item == null || item.Removed) { return null; }
 
-        foreach (var pickable in item.GetComponents<Pickable>())
+        var components = item.Components;
+        for (int i = 0; i < components.Count; i++)
         {
-            if (pickable.CanBePicked &&
+            if (components[i] is Pickable pickable &&
+                pickable.CanBePicked &&
                 float.IsFinite(pickable.PickingTime) &&
                 pickable.PickingTime < float.MaxValue)
             {
@@ -111,11 +116,22 @@ public static class MineResourcesHelpers
             return false;
         }
 
-        return GetLevelResourceComponent(item) != null && IsLevelResourceAttached(item);
+        var lr = GetLevelResourceComponent(item);
+        return lr != null && LevelResourceAttachedGetter != null && LevelResourceAttachedGetter(lr);
     }
 
     public static bool IsEligibleResourceItem(Item? item, Character bot, bool includePlants)
     {
+        return TryBuildResourceSnapshot(item, bot, includePlants, out _);
+    }
+
+    private static bool TryBuildResourceSnapshot(
+        Item? item,
+        Character bot,
+        bool includePlants,
+        out ResourceCandidateSnapshot snapshot)
+    {
+        snapshot = default;
         if (item == null || item.Removed || item.Submarine != null || item.ParentInventory != null)
         {
             return false;
@@ -132,12 +148,31 @@ public static class MineResourcesHelpers
         {
             if (!includePlants) { return false; }
             var pickable = GetHandPickablePlant(item);
-            return pickable != null && (levelResource != null || pickable.IsAttached);
+            if (pickable == null || (levelResource == null && !pickable.IsAttached))
+            {
+                return false;
+            }
+
+            snapshot = new ResourceCandidateSnapshot(
+                item.ID,
+                item.WorldPosition.X,
+                item.WorldPosition.Y,
+                RequiresPlasmaCutter: false,
+                IsPlant: true,
+                IsInsideSubOrOutpost: false);
+            return true;
         }
 
-        if (item.HasTag(OreTag) && levelResource != null)
+        if (item.HasTag(OreTag) && levelResource != null && float.IsFinite(GetDeattachDuration(levelResource)))
         {
-            return float.IsFinite(GetDeattachDuration(levelResource));
+            snapshot = new ResourceCandidateSnapshot(
+                item.ID,
+                item.WorldPosition.X,
+                item.WorldPosition.Y,
+                RequiresPlasmaCutter: LevelResourceAttachedGetter != null && LevelResourceAttachedGetter(levelResource),
+                IsPlant: false,
+                IsInsideSubOrOutpost: false);
+            return true;
         }
 
         return false;
@@ -150,27 +185,31 @@ public static class MineResourcesHelpers
     {
         var snapshots = new List<ResourceCandidateSnapshot>();
         itemById = new Dictionary<ushort, Item>();
+        GatherResourceSnapshots(bot, includePlants, snapshots, itemById);
+        return snapshots;
+    }
+
+    public static void GatherResourceSnapshots(
+        Character bot,
+        bool includePlants,
+        List<ResourceCandidateSnapshot> snapshots,
+        Dictionary<ushort, Item> itemById)
+    {
+        snapshots.Clear();
+        itemById.Clear();
 
         var allItems = Item.ItemList;
         for (int i = 0; i < allItems.Count; i++)
         {
             var item = allItems[i];
-            if (!IsEligibleResourceItem(item, bot, includePlants))
+            if (!TryBuildResourceSnapshot(item, bot, includePlants, out var snapshot))
             {
                 continue;
             }
 
             itemById[item.ID] = item;
-            snapshots.Add(new ResourceCandidateSnapshot(
-                item.ID,
-                item.WorldPosition.X,
-                item.WorldPosition.Y,
-                RequiresPlasmaCutter: RequiresPlasmaCutter(item),
-                IsPlant: item.HasTag(PlantTag),
-                IsInsideSubOrOutpost: item.Submarine != null || item.CurrentHull != null));
+            snapshots.Add(snapshot);
         }
-
-        return snapshots;
     }
 
     public static bool IsPlasmaCutterItem(Item? item)
@@ -187,18 +226,41 @@ public static class MineResourcesHelpers
     {
         if (!IsPlasmaCutterItem(cutter) || cutter!.OwnInventory == null) { return false; }
 
+        var inv = cutter.OwnInventory;
         bool hasOxygen = false;
-        foreach (Item contained in cutter.OwnInventory.AllItems)
+        for (int i = 0; i < inv.Capacity; i++)
         {
-            if (contained == null || contained.Removed) { continue; }
-            if (contained.HasTag(WeldingToolFuelTag) && contained.Condition > 0f)
+            var items = inv.GetItemsAt(i);
+            if (items is IReadOnlyList<Item> slotItems)
             {
-                // Never fire a plasma cutter loaded with welding fuel (it explodes).
-                return false;
+                for (int j = 0; j < slotItems.Count; j++)
+                {
+                    var contained = slotItems[j];
+                    if (contained == null || contained.Removed) { continue; }
+                    if (contained.HasTag(WeldingToolFuelTag) && contained.Condition > 0f)
+                    {
+                        return false;
+                    }
+                    if (contained.HasTag(Tags.OxygenSource) && contained.Condition > 0f)
+                    {
+                        hasOxygen = true;
+                    }
+                }
             }
-            if (contained.HasTag(Tags.OxygenSource) && contained.Condition > 0f)
+            else
             {
-                hasOxygen = true;
+                foreach (Item contained in items)
+                {
+                    if (contained == null || contained.Removed) { continue; }
+                    if (contained.HasTag(WeldingToolFuelTag) && contained.Condition > 0f)
+                    {
+                        return false;
+                    }
+                    if (contained.HasTag(Tags.OxygenSource) && contained.Condition > 0f)
+                    {
+                        hasOxygen = true;
+                    }
+                }
             }
         }
 
@@ -210,28 +272,186 @@ public static class MineResourcesHelpers
         if (bot?.Inventory == null) { return null; }
 
         Item? fallbackUnfueled = null;
-        foreach (Item item in bot.Inventory.FindAllItems(IsPlasmaCutterItem, recursive: true))
+        Item? fueled = FindPlasmaCutterRecursive(bot.Inventory, ref fallbackUnfueled, depth: 0);
+        if (fueled != null) { return fueled; }
+        return requireFueled ? null : fallbackUnfueled;
+    }
+
+    private static Item? FindPlasmaCutterRecursive(Inventory inv, ref Item? fallbackUnfueled, int depth)
+    {
+        if (depth > 4) { return null; }
+
+        int leftHandSlot = -1;
+        Item? rightHandItem = null;
+        if (depth == 0 && inv is CharacterInventory charInv)
         {
-            if (IsCutterFueled(item))
-            {
-                return item;
-            }
-            fallbackUnfueled ??= item;
+            leftHandSlot = charInv.FindLimbSlot(InvSlotType.LeftHand);
+            rightHandItem = charInv.GetItemInLimbSlot(InvSlotType.RightHand);
         }
 
-        return requireFueled ? null : fallbackUnfueled;
+        for (int i = 0; i < inv.Capacity; i++)
+        {
+            var items = inv.GetItemsAt(i);
+            if (items is IReadOnlyList<Item> slotItems)
+            {
+                for (int j = 0; j < slotItems.Count; j++)
+                {
+                    var item = slotItems[j];
+                    if (item == null || item.Removed) { continue; }
+                    if (i == leftHandSlot && item == rightHandItem) { continue; }
+
+                    if (IsPlasmaCutterItem(item))
+                    {
+                        if (IsCutterFueled(item)) { return item; }
+                        fallbackUnfueled ??= item;
+                    }
+
+                    var ownInvs = item.OwnInventories;
+                    if (ownInvs != null)
+                    {
+                        for (int k = 0; k < ownInvs.Length; k++)
+                        {
+                            var found = FindPlasmaCutterRecursive(ownInvs[k], ref fallbackUnfueled, depth + 1);
+                            if (found != null) { return found; }
+                        }
+                    }
+                }
+            }
+            else
+            {
+                foreach (var item in items)
+                {
+                    if (item == null || item.Removed) { continue; }
+                    if (i == leftHandSlot && item == rightHandItem) { continue; }
+
+                    if (IsPlasmaCutterItem(item))
+                    {
+                        if (IsCutterFueled(item)) { return item; }
+                        fallbackUnfueled ??= item;
+                    }
+
+                    var ownInvs = item.OwnInventories;
+                    if (ownInvs != null)
+                    {
+                        for (int k = 0; k < ownInvs.Length; k++)
+                        {
+                            var found = FindPlasmaCutterRecursive(ownInvs[k], ref fallbackUnfueled, depth + 1);
+                            if (found != null) { return found; }
+                        }
+                    }
+                }
+            }
+        }
+
+        return null;
     }
 
     public static bool HasUsablePlasmaCutter(Character? bot)
     {
-        if (bot == null || bot.Removed) { return false; }
-        if (FindPlasmaCutterInInventory(bot, requireFueled: true) != null)
+        if (bot?.Inventory == null || bot.Removed) { return false; }
+
+        Item? wornSuit = bot.Inventory.FindEquippedItemByTag(Tags.HeavyDivingGear);
+        bool hasUnfueledCutter = false;
+        bool hasSpareOxygen = false;
+        return ScanForUsablePlasmaCutter(
+            bot.Inventory,
+            wornSuit?.OwnInventory,
+            ref hasUnfueledCutter,
+            ref hasSpareOxygen,
+            depth: 0);
+    }
+
+    private static bool ScanForUsablePlasmaCutter(
+        Inventory inv,
+        Inventory? wornSuitInv,
+        ref bool hasUnfueledCutter,
+        ref bool hasSpareOxygen,
+        int depth)
+    {
+        if (depth > 4) { return false; }
+
+        int leftHandSlot = -1;
+        Item? rightHandItem = null;
+        if (depth == 0 && inv is CharacterInventory charInv)
         {
-            return true;
+            leftHandSlot = charInv.FindLimbSlot(InvSlotType.LeftHand);
+            rightHandItem = charInv.GetItemInLimbSlot(InvSlotType.RightHand);
         }
 
-        Item? unfueled = FindPlasmaCutterInInventory(bot, requireFueled: false);
-        return unfueled != null && FindSpareOxygenTankInInventory(bot) != null;
+        for (int i = 0; i < inv.Capacity; i++)
+        {
+            var items = inv.GetItemsAt(i);
+            if (items is IReadOnlyList<Item> slotItems)
+            {
+                for (int j = 0; j < slotItems.Count; j++)
+                {
+                    var item = slotItems[j];
+                    if (item == null || item.Removed) { continue; }
+                    if (i == leftHandSlot && item == rightHandItem) { continue; }
+
+                    if (CheckItemForUsableCutter(item, inv, wornSuitInv, ref hasUnfueledCutter, ref hasSpareOxygen, depth))
+                    {
+                        return true;
+                    }
+                }
+            }
+            else
+            {
+                foreach (var item in items)
+                {
+                    if (item == null || item.Removed) { continue; }
+                    if (i == leftHandSlot && item == rightHandItem) { continue; }
+
+                    if (CheckItemForUsableCutter(item, inv, wornSuitInv, ref hasUnfueledCutter, ref hasSpareOxygen, depth))
+                    {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private static bool CheckItemForUsableCutter(
+        Item item,
+        Inventory parentInv,
+        Inventory? wornSuitInv,
+        ref bool hasUnfueledCutter,
+        ref bool hasSpareOxygen,
+        int depth)
+    {
+        if (IsPlasmaCutterItem(item))
+        {
+            if (IsCutterFueled(item)) { return true; }
+            hasUnfueledCutter = true;
+            if (hasSpareOxygen) { return true; }
+            // Do not treat oxygen tanks inside a plasma cutter as spare oxygen.
+            return false;
+        }
+
+        if (!hasSpareOxygen &&
+            item.HasTag(Tags.OxygenSource) &&
+            item.Condition > 0f &&
+            parentInv != wornSuitInv)
+        {
+            hasSpareOxygen = true;
+            if (hasUnfueledCutter) { return true; }
+        }
+
+        var ownInvs = item.OwnInventories;
+        if (ownInvs != null)
+        {
+            for (int k = 0; k < ownInvs.Length; k++)
+            {
+                if (ScanForUsablePlasmaCutter(ownInvs[k], wornSuitInv, ref hasUnfueledCutter, ref hasSpareOxygen, depth + 1))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -245,19 +465,69 @@ public static class MineResourcesHelpers
         Item? best = null;
         float bestCondition = 0f;
 
-        foreach (Item item in bot.Inventory.FindAllItems(
-                     static it => it != null && !it.Removed && it.HasTag(Tags.OxygenSource) && it.Condition > 0f,
-                     recursive: true))
-        {
-            if (wornSuit?.OwnInventory != null && item.ParentInventory == wornSuit.OwnInventory)
-            {
-                continue;
-            }
-            if (item.ParentInventory?.Owner is Item ownerItem && IsPlasmaCutterItem(ownerItem))
-            {
-                continue;
-            }
+        FindSpareOxygenRecursive(bot.Inventory, wornSuit?.OwnInventory, ref best, ref bestCondition, depth: 0);
+        return best;
+    }
 
+    private static void FindSpareOxygenRecursive(
+        Inventory inv,
+        Inventory? wornSuitInv,
+        ref Item? best,
+        ref float bestCondition,
+        int depth)
+    {
+        if (depth > 4) { return; }
+
+        int leftHandSlot = -1;
+        Item? rightHandItem = null;
+        if (depth == 0 && inv is CharacterInventory charInv)
+        {
+            leftHandSlot = charInv.FindLimbSlot(InvSlotType.LeftHand);
+            rightHandItem = charInv.GetItemInLimbSlot(InvSlotType.RightHand);
+        }
+
+        for (int i = 0; i < inv.Capacity; i++)
+        {
+            var items = inv.GetItemsAt(i);
+            if (items is IReadOnlyList<Item> slotItems)
+            {
+                for (int j = 0; j < slotItems.Count; j++)
+                {
+                    var item = slotItems[j];
+                    if (item == null || item.Removed) { continue; }
+                    if (i == leftHandSlot && item == rightHandItem) { continue; }
+
+                    CheckItemForSpareOxygen(item, inv, wornSuitInv, ref best, ref bestCondition, depth);
+                }
+            }
+            else
+            {
+                foreach (var item in items)
+                {
+                    if (item == null || item.Removed) { continue; }
+                    if (i == leftHandSlot && item == rightHandItem) { continue; }
+
+                    CheckItemForSpareOxygen(item, inv, wornSuitInv, ref best, ref bestCondition, depth);
+                }
+            }
+        }
+    }
+
+    private static void CheckItemForSpareOxygen(
+        Item item,
+        Inventory parentInv,
+        Inventory? wornSuitInv,
+        ref Item? best,
+        ref float bestCondition,
+        int depth)
+    {
+        if (IsPlasmaCutterItem(item))
+        {
+            return;
+        }
+
+        if (item.HasTag(Tags.OxygenSource) && item.Condition > 0f && parentInv != wornSuitInv)
+        {
             if (item.ConditionPercentage > bestCondition)
             {
                 best = item;
@@ -265,7 +535,14 @@ public static class MineResourcesHelpers
             }
         }
 
-        return best;
+        var ownInvs = item.OwnInventories;
+        if (ownInvs != null)
+        {
+            for (int k = 0; k < ownInvs.Length; k++)
+            {
+                FindSpareOxygenRecursive(ownInvs[k], wornSuitInv, ref best, ref bestCondition, depth + 1);
+            }
+        }
     }
 
     public static bool TryRefuelCutterFromInventory(Character bot, Item cutter)
@@ -277,18 +554,21 @@ public static class MineResourcesHelpers
         if (spareTank == null) { return false; }
 
         // Remove any empty or unsafe tank currently inside the cutter first.
-        var existing = cutter.OwnInventory.AllItems.ToList();
-        for (int i = 0; i < existing.Count; i++)
+        var cutterInv = cutter.OwnInventory;
+        for (int i = 0; i < cutterInv.Capacity; i++)
         {
-            var tank = existing[i];
-            if (tank == null || tank.Removed) { continue; }
-            if (!bot.Inventory.TryPutItem(tank, bot, CharacterInventory.AnySlot, createNetworkEvent: true))
+            while (cutterInv.GetItemAt(i) is Item tank)
             {
-                tank.Drop(bot);
+                if (tank.Removed) { break; }
+                if (!bot.Inventory.TryPutItem(tank, bot, CharacterInventory.AnySlot, createNetworkEvent: true))
+                {
+                    tank.Drop(bot);
+                }
+                if (cutterInv.GetItemAt(i) == tank) { break; }
             }
         }
 
-        return cutter.OwnInventory.TryPutItem(spareTank, bot, createNetworkEvent: true) && IsCutterFueled(cutter);
+        return cutterInv.TryPutItem(spareTank, bot, createNetworkEvent: true) && IsCutterFueled(cutter);
     }
 
     /// <summary>
@@ -299,17 +579,8 @@ public static class MineResourcesHelpers
     {
         if (bot == null || bot.Removed || allowedSubs.Count == 0) { return null; }
 
-        if (ItemIndex.Version == 0)
-        {
-            ItemIndex.Rebuild();
-        }
-
+        ItemIndex.EnsureFresh(2.0);
         var indexed = ItemIndex.FindByTag(Tags.OxygenSource);
-        if (indexed.Count == 0)
-        {
-            ItemIndex.Rebuild();
-            indexed = ItemIndex.FindByTag(Tags.OxygenSource);
-        }
 
         Item? bestFull = null;
         float bestFullDistSq = float.MaxValue;
@@ -353,17 +624,8 @@ public static class MineResourcesHelpers
     {
         if (bot == null || bot.Removed || allowedSubs.Count == 0) { return null; }
 
-        if (ItemIndex.Version == 0)
-        {
-            ItemIndex.Rebuild();
-        }
-
+        ItemIndex.EnsureFresh(2.0);
         var indexed = ItemIndex.FindByTag(CuttingEquipmentTag);
-        if (indexed.Count == 0)
-        {
-            ItemIndex.Rebuild();
-            indexed = ItemIndex.FindByTag(CuttingEquipmentTag);
-        }
 
         Item? bestFueled = null;
         float bestFueledDistSq = float.MaxValue;
@@ -459,15 +721,14 @@ public static class MineResourcesHelpers
             return true;
         }
 
-        var handSlots = new List<InvSlotType> { InvSlotType.RightHand, InvSlotType.LeftHand };
-        if (bot.Inventory.TryPutItem(cutter, bot, handSlots, createNetworkEvent: true))
+        if (bot.Inventory.TryPutItem(cutter, bot, HandSlots, createNetworkEvent: true))
         {
             return true;
         }
 
         // If hands are occupied by a pocketable item (e.g. underwater scooter), stow it first and retry.
         TryStowPocketableHandItems(bot);
-        return bot.Inventory.TryPutItem(cutter, bot, handSlots, createNetworkEvent: true);
+        return bot.Inventory.TryPutItem(cutter, bot, HandSlots, createNetworkEvent: true);
     }
 
     public static bool TryReequipParkedScooter(Character bot, Item scooter)
@@ -483,8 +744,7 @@ public static class MineResourcesHelpers
         // the cargo scooter's own cargo slots can safely hold the plasma cutter.
         TryStowPocketableHandItems(bot, fallbackContainerItem: scooter);
 
-        var handSlots = new List<InvSlotType> { InvSlotType.RightHand, InvSlotType.LeftHand };
-        return bot.Inventory.TryPutItem(scooter, bot, handSlots, createNetworkEvent: true);
+        return bot.Inventory.TryPutItem(scooter, bot, HandSlots, createNetworkEvent: true);
     }
 
     public static bool HasAnySpaceForItems(Character bot, IReadOnlyList<Item> candidates)

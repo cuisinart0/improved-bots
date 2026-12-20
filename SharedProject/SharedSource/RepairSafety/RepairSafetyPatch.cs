@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using ImprovedBots.Core.RepairSafety;
-using ImprovedBots.Diagnostics;
 using Barotrauma;
 using Barotrauma.Items.Components;
 using Barotrauma.Plugins;
@@ -30,7 +28,14 @@ internal static class RepairSafetyPatch
     /// repeating the "too injured to risk repairing" chat warning. Prevents all repair-warning spam.
     /// </summary>
     private static readonly Dictionary<ushort, float> WarnedUntilVitalityExceeds = new();
-    private static readonly Dictionary<(ushort BotId, ushort ItemId), double> LastLogTime = new();
+    private static readonly Dictionary<(ushort BotId, ushort ItemId), CachedRiskAssessment> RiskCache = new();
+    private static readonly List<(ushort BotId, ushort ItemId)> RiskPruneBuffer = new();
+    private const double RiskCacheTtlSeconds = 0.5;
+
+    private readonly record struct CachedRiskAssessment(
+        RepairRiskAssessment Assessment,
+        double ExpiresAt,
+        float Vitality);
 
     internal readonly record struct RepairRiskAssessment(
         bool ShouldBlock,
@@ -62,6 +67,22 @@ internal static class RepairSafetyPatch
                 prefix: new HarmonyMethod(typeof(RepairSafetyPatch), nameof(RepairItemActPrefix)));
         }
 
+        var characterKillMethod = AccessTools.Method(typeof(Character), nameof(Character.Kill));
+        if (characterKillMethod != null)
+        {
+            _harmony.Patch(
+                characterKillMethod,
+                postfix: new HarmonyMethod(typeof(RepairSafetyPatch), nameof(CharacterKillOrRemovePostfix)));
+        }
+
+        var characterRemoveMethod = AccessTools.Method(typeof(Character), nameof(Character.Remove));
+        if (characterRemoveMethod != null)
+        {
+            _harmony.Patch(
+                characterRemoveMethod,
+                prefix: new HarmonyMethod(typeof(RepairSafetyPatch), nameof(CharacterKillOrRemovePostfix)));
+        }
+
         if (!_roundEndHookRegistered)
         {
             Plugin.HookService.RegisterHook<PluginRoundEndedDelegate>(OnRoundEnded);
@@ -88,13 +109,34 @@ internal static class RepairSafetyPatch
         }
 
         WarnedUntilVitalityExceeds.Clear();
-        LastLogTime.Clear();
+        RiskCache.Clear();
     }
 
     private static void OnRoundEnded(GameSession _)
     {
         WarnedUntilVitalityExceeds.Clear();
-        LastLogTime.Clear();
+        RiskCache.Clear();
+    }
+
+    private static void CharacterKillOrRemovePostfix(Character __instance)
+    {
+        if (__instance == null || !__instance.IsBot) { return; }
+        ushort botId = __instance.ID;
+        WarnedUntilVitalityExceeds.Remove(botId);
+
+        if (RiskCache.Count == 0) { return; }
+        RiskPruneBuffer.Clear();
+        foreach (var key in RiskCache.Keys)
+        {
+            if (key.BotId == botId)
+            {
+                RiskPruneBuffer.Add(key);
+            }
+        }
+        for (int i = 0; i < RiskPruneBuffer.Count; i++)
+        {
+            RiskCache.Remove(RiskPruneBuffer[i]);
+        }
     }
 
     private static void RepairItemsIsValidTargetPostfix(AIObjectiveRepairItems __instance, Item item, ref bool __result)
@@ -116,7 +158,7 @@ internal static class RepairSafetyPatch
             WarnedUntilVitalityExceeds.Remove(bot.ID);
         }
 
-        var assessment = EvaluateRepairRisk(bot, item);
+        var assessment = GetCachedOrEvaluateRepairRisk(bot, item);
         if (!assessment.ShouldBlock)
         {
             return;
@@ -126,7 +168,7 @@ internal static class RepairSafetyPatch
 
         // Only speak if the bot is actively ordered to repair (avoid idle chatter)
         bool isOrder = __instance.objectiveManager?.IsOrder(__instance) == true;
-        MaybeWarnAndLog(bot, __instance.objectiveManager, item, assessment, speak: isOrder, source: "IsValidTarget");
+        MaybeWarn(bot, item, assessment, speak: isOrder);
     }
 
     private static bool RepairItemActPrefix(AIObjectiveRepairItem __instance)
@@ -154,7 +196,7 @@ internal static class RepairSafetyPatch
             return true;
         }
 
-        var assessment = EvaluateRepairRisk(bot, item);
+        var assessment = GetCachedOrEvaluateRepairRisk(bot, item);
         if (!assessment.ShouldBlock)
         {
             return true;
@@ -171,8 +213,24 @@ internal static class RepairSafetyPatch
         __instance.Abandon = true;
 
         bool isOrder = __instance.objectiveManager?.HasOrder<AIObjectiveRepairItems>() == true;
-        MaybeWarnAndLog(bot, __instance.objectiveManager, item, assessment, speak: isOrder, source: "Act");
+        MaybeWarn(bot, item, assessment, speak: isOrder);
         return false;
+    }
+
+    private static RepairRiskAssessment GetCachedOrEvaluateRepairRisk(Character bot, Item item)
+    {
+        double now = Timing.TotalTimeUnpaused;
+        var key = (bot.ID, item.ID);
+        if (RiskCache.TryGetValue(key, out var cached) &&
+            now < cached.ExpiresAt &&
+            MathF.Abs(cached.Vitality - bot.Vitality) < 1f)
+        {
+            return cached.Assessment;
+        }
+
+        var assessment = EvaluateRepairRisk(bot, item);
+        RiskCache[key] = new CachedRiskAssessment(assessment, now + RiskCacheTtlSeconds, bot.Vitality);
+        return assessment;
     }
 
     internal static RepairRiskAssessment EvaluateRepairRisk(Character bot, Item item)
@@ -198,12 +256,6 @@ internal static class RepairSafetyPatch
                 continue;
             }
 
-            Item? bestTool = FindBestRepairTool(bot, repairable);
-            if (bestTool?.Prefab.CannotRepairFail == true)
-            {
-                continue;
-            }
-
             // Mirror Repairable.CheckCharacterSuccess: unpowered electrical devices and shut-down reactors cannot shock.
             if (IsUnpoweredElectricalDevice(item, repairable))
             {
@@ -212,6 +264,12 @@ internal static class RepairSafetyPatch
 
             float degree = repairable.RepairDegreeOfSuccess(bot, repairable.RequiredSkills);
             if (degree >= RepairSafetyConfig.GuaranteedSuccessDegree)
+            {
+                continue;
+            }
+
+            Item? bestTool = FindBestRepairTool(bot, repairable);
+            if (bestTool?.Prefab.CannotRepairFail == true)
             {
                 continue;
             }
@@ -290,32 +348,54 @@ internal static class RepairSafetyPatch
 
     private static Item? FindBestRepairTool(Character bot, Repairable repairable)
     {
-        if (bot.Inventory == null) { return null; }
+        var inv = bot.Inventory;
+        if (inv == null) { return null; }
 
         Item? best = null;
         // Prefer currently held tools (exact match to Repairable.GetBestRepairItem), fall back to inventory
-        foreach (var held in bot.HeldItems)
+        Item? right = inv.GetItemInLimbSlot(InvSlotType.RightHand);
+        if (right != null && !right.Removed && MatchesRequiredRepairItem(repairable, right))
         {
-            if (held == null || held.Removed) { continue; }
-            if (MatchesRequiredRepairItem(repairable, held))
+            best = right;
+        }
+
+        Item? left = inv.GetItemInLimbSlot(InvSlotType.LeftHand);
+        if (left != null && !left.Removed && left != right && MatchesRequiredRepairItem(repairable, left))
+        {
+            if (best == null || left.Quality > best.Quality)
             {
-                if (best == null || held.Quality > best.Quality)
-                {
-                    best = held;
-                }
+                best = left;
             }
         }
 
         if (best != null) { return best; }
 
-        foreach (var invItem in bot.Inventory.AllItems)
+        int leftHandSlot = inv.FindLimbSlot(InvSlotType.LeftHand);
+        for (int i = 0; i < inv.Capacity; i++)
         {
-            if (invItem == null || invItem.Removed) { continue; }
-            if (MatchesRequiredRepairItem(repairable, invItem))
+            if (i == leftHandSlot) { continue; }
+            var items = inv.GetItemsAt(i);
+            if (items is IReadOnlyList<Item> slotItems)
             {
-                if (best == null || invItem.Quality > best.Quality)
+                for (int j = 0; j < slotItems.Count; j++)
                 {
-                    best = invItem;
+                    var invItem = slotItems[j];
+                    if (invItem == null || invItem.Removed) { continue; }
+                    if (MatchesRequiredRepairItem(repairable, invItem) && (best == null || invItem.Quality > best.Quality))
+                    {
+                        best = invItem;
+                    }
+                }
+            }
+            else
+            {
+                foreach (var invItem in items)
+                {
+                    if (invItem == null || invItem.Removed) { continue; }
+                    if (MatchesRequiredRepairItem(repairable, invItem) && (best == null || invItem.Quality > best.Quality))
+                    {
+                        best = invItem;
+                    }
                 }
             }
         }
@@ -533,33 +613,12 @@ internal static class RepairSafetyPatch
         return Math.Max(0f, decrease);
     }
 
-    private static void MaybeWarnAndLog(
+    private static void MaybeWarn(
         Character bot,
-        AIObjectiveManager? objectiveManager,
         Item item,
         RepairRiskAssessment assessment,
-        bool speak,
-        string source)
+        bool speak)
     {
-        double now = Timing.TotalTime;
-        var logKey = (bot.ID, item.ID);
-        if (!LastLogTime.TryGetValue(logKey, out double lastLog) ||
-            now - lastLog >= RepairSafetyConfig.WarningCooldownSeconds)
-        {
-            LastLogTime[logKey] = now;
-            MissionDiagnosticsLog.Write(
-                bot,
-                objectiveManager,
-                "repair-safety",
-                source,
-                "blocked",
-                $"item={item.Name}(#{item.ID}); " +
-                $"estFailLoss={assessment.EstimatedFailVitalityLoss:0.0}; " +
-                $"projectedHp={assessment.ProjectedVitality:0.0}; " +
-                $"floor={assessment.SafetyFloor:0.0}; " +
-                $"degreeOfSuccess={assessment.DegreeOfSuccess:0.00}");
-        }
-
         if (!speak || !bot.IsOnPlayerTeam)
         {
             return;

@@ -549,9 +549,10 @@ internal static class AwayTeamScenarios
 
         var getBandage1 = ctx.SpawnItem("antibleeding1", doctor.Inventory);
         var getBandage2 = ctx.SpawnItem("antibleeding1", doctor.Inventory);
-        var getMorphine = ctx.SpawnItem("antidama1", doctor.Inventory);
+        var getMorphine1 = ctx.SpawnItem("antidama1", doctor.Inventory);
+        var getMorphine2 = ctx.SpawnItem("antidama1", doctor.Inventory);
         yield return GameTestWait.Until(
-            () => getBandage1.Value != null && getBandage2.Value != null && getMorphine.Value != null,
+            () => getBandage1.Value != null && getBandage2.Value != null && getMorphine1.Value != null && getMorphine2.Value != null,
             10f,
             "spawn medical supplies in doctor inventory");
 
@@ -569,11 +570,8 @@ internal static class AwayTeamScenarios
 
         var bleedingPrefab = AfflictionPrefab.Prefabs["bleeding".ToIdentifier()];
         var lacerationsPrefab = AfflictionPrefab.Prefabs["lacerations".ToIdentifier()];
-        patient.AddDamage(
-            patient.WorldPosition,
-            [bleedingPrefab.Instantiate(30f), lacerationsPrefab.Instantiate(60f)],
-            stun: 0f,
-            playSound: false);
+        patient.CharacterHealth.ApplyAffliction(patient.AnimController.MainLimb, bleedingPrefab.Instantiate(25f));
+        patient.CharacterHealth.ApplyAffliction(patient.AnimController.MainLimb, lacerationsPrefab.Instantiate(45f));
 
         float injuredVitality = AIObjectiveRescueAll.GetVitalityFactor(patient);
         ctx.Assert(injuredVitality < 40f, $"Expected injured patient vitality factor < 40, got {injuredVitality:F1}");
@@ -1135,11 +1133,8 @@ internal static class AwayTeamScenarios
         // Same injury profile as awayteam.doctor_heals_member so RescueAll finishes to a stable vitality band.
         var bleedingPrefab = AfflictionPrefab.Prefabs["bleeding".ToIdentifier()];
         var lacerationsPrefab = AfflictionPrefab.Prefabs["lacerations".ToIdentifier()];
-        secA.AddDamage(
-            secA.WorldPosition,
-            [bleedingPrefab.Instantiate(30f), lacerationsPrefab.Instantiate(60f)],
-            stun: 0f,
-            playSound: false);
+        secA.CharacterHealth.ApplyAffliction(secA.AnimController.MainLimb, bleedingPrefab.Instantiate(30f));
+        secA.CharacterHealth.ApplyAffliction(secA.AnimController.MainLimb, lacerationsPrefab.Instantiate(60f));
 
         float injuredVitality = AIObjectiveRescueAll.GetVitalityFactor(secA);
         ctx.Assert(injuredVitality < 40f, $"Expected injured security vitality factor < 40, got {injuredVitality:F1}");

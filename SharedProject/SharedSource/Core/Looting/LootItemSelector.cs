@@ -202,6 +202,30 @@ public static class LootItemSelector
         return false;
     }
 
+    public static bool CanSingleItemFit(
+        in LootCandidateItem item,
+        IReadOnlyList<BotSlotState> slots,
+        bool allowHandSlots = false)
+    {
+        if (!IsLootableItem(in item, allowHandSlots)) { return false; }
+
+        if (allowHandSlots && item.RequiresBothHands)
+        {
+            return TryFindEmptyHandPair(in item, slots, out _, out _);
+        }
+
+        for (int j = 0; j < slots.Count; j++)
+        {
+            var slot = slots[j];
+            if (CanStackIntoSlot(in item, slot) || CanPlaceInEmptySlot(in item, slot, allowHandSlots))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public static bool CanAnyItemFit(
         IReadOnlyList<LootCandidateItem> items,
         IReadOnlyList<BotSlotState> slots,
@@ -210,24 +234,9 @@ public static class LootItemSelector
         for (int i = 0; i < items.Count; i++)
         {
             var item = items[i];
-            if (!IsLootableItem(in item, allowHandSlots)) { continue; }
-
-            if (allowHandSlots && item.RequiresBothHands)
+            if (CanSingleItemFit(in item, slots, allowHandSlots))
             {
-                if (TryFindEmptyHandPair(in item, slots, out _, out _))
-                {
-                    return true;
-                }
-                continue;
-            }
-
-            for (int j = 0; j < slots.Count; j++)
-            {
-                var slot = slots[j];
-                if (CanStackIntoSlot(in item, slot) || CanPlaceInEmptySlot(in item, slot, allowHandSlots))
-                {
-                    return true;
-                }
+                return true;
             }
         }
 

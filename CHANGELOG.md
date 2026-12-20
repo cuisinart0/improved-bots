@@ -22,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 - Removed the `DEBUG`-only **Say Hello** command from the Extended Commands menu.
+- Removed `MissionDiagnosticsLog` file logging from mission objectives, repair safety, and UI badges.
+
+### Fixed
+- **0.4.x Performance Audit**: Eliminated per-frame and per-AI-tick allocations, reflection, and redundant world/inventory scans across Open-Water Navigation, Mine Resources, Away Team, Repair Safety, Loot/Loot Corpses, Loadout cleanup, Auto-Build, HUD editor buttons, and Crew-List Mission Badges; indexed oxygen tanks and plasma cutters in `ItemIndex` and capped per-frame A* replanning and smoothing lookahead.
 
 ## [0.3.7] - 2026-12-19
 

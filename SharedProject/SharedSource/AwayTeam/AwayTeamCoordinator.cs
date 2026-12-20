@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Xml.Linq;
 using ImprovedBots.AutoBuild;
 using ImprovedBots.Core.AwayTeam;
@@ -90,10 +91,14 @@ public static class AwayTeamCoordinator
         RosterChanged = null;
     }
 
+    private static readonly ConditionalWeakTable<CharacterInfo, string> CrewKeyCache = new();
+
     public static string? GetCrewKey(CharacterInfo? info) =>
         info == null
             ? null
-            : info.GetIdentifierUsingOriginalName().ToString(CultureInfo.InvariantCulture);
+            : CrewKeyCache.GetValue(
+                info,
+                static ci => ci.GetIdentifierUsingOriginalName().ToString(CultureInfo.InvariantCulture));
 
     public static string? GetCrewKey(Character? character) => GetCrewKey(character?.Info);
 
@@ -119,7 +124,7 @@ public static class AwayTeamCoordinator
 
     public static bool IsMember(Character? character)
     {
-        if (character == null) { return false; }
+        if (character == null || Roster.Count == 0) { return false; }
         if (MemberBotIds.Contains(character.ID)) { return true; }
         string? key = GetCrewKey(character);
         return key != null && Roster.Contains(key);
@@ -257,7 +262,7 @@ public static class AwayTeamCoordinator
 
     public static bool RemoveMember(Character? character, bool restoreOrders, bool speak = false)
     {
-        if (character == null) { return false; }
+        if (character == null || Roster.Count == 0) { return false; }
         string? crewKey = GetCrewKey(character);
         if (string.IsNullOrEmpty(crewKey) || !Roster.Remove(crewKey))
         {
@@ -284,10 +289,7 @@ public static class AwayTeamCoordinator
         Character? chosenSpeaker = speaker;
 
         DisbandScratch.Clear();
-        foreach (string key in Roster.Members)
-        {
-            DisbandScratch.Add(key);
-        }
+        Roster.CopyMembersTo(DisbandScratch);
 
         Roster.Clear();
 
@@ -327,7 +329,7 @@ public static class AwayTeamCoordinator
 
     public static void OnCharacterInfoRemoved(CharacterInfo? info)
     {
-        if (info == null) { return; }
+        if (info == null || Roster.Count == 0) { return; }
         string? crewKey = GetCrewKey(info);
         if (string.IsNullOrEmpty(crewKey) || !Roster.Remove(crewKey))
         {
@@ -342,7 +344,7 @@ public static class AwayTeamCoordinator
 
     public static void OnManualVanillaOrderIssued(Character? character)
     {
-        if (AwayTeamOrders.IsIssuingInternalOrder || character == null) { return; }
+        if (AwayTeamOrders.IsIssuingInternalOrder || character == null || Roster.Count == 0) { return; }
         if (!IsMember(character)) { return; }
 
         RemoveMember(character, restoreOrders: false, speak: false);
@@ -411,6 +413,7 @@ public static class AwayTeamCoordinator
             ushort deadId = PruneScratch[i];
             AppliedPlans.Remove(deadId);
             HoldTargetsByBotId.Remove(deadId);
+            AwayTeamOutsideNavigation.Reset(deadId);
         }
 
         FollowSlotByBotId.Clear();
@@ -538,6 +541,14 @@ public static class AwayTeamCoordinator
 
     private static Character? FindCrewCharacterByKey(string crewKey)
     {
+        foreach (var member in MemberCharactersById.Values)
+        {
+            if (member?.Info != null && GetCrewKey(member.Info) == crewKey)
+            {
+                return member;
+            }
+        }
+
         var chars = Character.CharacterList;
         for (int i = 0; i < chars.Count; i++)
         {
@@ -576,6 +587,7 @@ public static class AwayTeamCoordinator
         FollowSlotByBotId.Clear();
         HoldTargetsByBotId.Clear();
         AppliedPlans.Clear();
+        AwayTeamOutsideNavigation.ClearAll();
         _currentLeaderId = 0;
         _currentLeader = null;
     }
@@ -585,10 +597,7 @@ public static class AwayTeamCoordinator
         if (Roster.Count > 0)
         {
             DisbandScratch.Clear();
-            foreach (string key in Roster.Members)
-            {
-                DisbandScratch.Add(key);
-            }
+            Roster.CopyMembersTo(DisbandScratch);
 
             Roster.Clear();
             for (int i = 0; i < DisbandScratch.Count; i++)

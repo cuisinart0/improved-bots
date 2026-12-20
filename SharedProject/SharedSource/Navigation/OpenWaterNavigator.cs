@@ -70,10 +70,18 @@ internal sealed class BreakableObstacleTarget
             if (LevelObject != null)
             {
                 if (LevelObject.Health <= 0f) { return false; }
-                if (LevelObject.Triggers != null && LevelObject.Triggers.Count > 0 &&
-                    LevelObject.Triggers.All(static t => t.IsTriggered))
+                if (LevelObject.Triggers != null && LevelObject.Triggers.Count > 0)
                 {
-                    return false;
+                    bool allTriggered = true;
+                    for (int i = 0; i < LevelObject.Triggers.Count; i++)
+                    {
+                        if (!LevelObject.Triggers[i].IsTriggered)
+                        {
+                            allTriggered = false;
+                            break;
+                        }
+                    }
+                    if (allTriggered) { return false; }
                 }
                 return true;
             }
@@ -145,14 +153,99 @@ internal sealed class OpenWaterNavigator
     private bool _usingScooter;
     private bool _usedFineGrid;
     private readonly List<CaveHazardZone> _hazards = new();
+    private bool _hasSoftHazards;
     private readonly OpenWaterPlannerScratch _scratch = new();
     private readonly Dictionary<object, double> _blacklistedObstacles = new();
+    private readonly HashSet<Body> _blacklistedWallBodies = new();
+    private readonly List<object> _expiredObstaclesBuffer = new();
     private bool _suppressBreakthroughForGoal;
     private float _cutSweepPhase;
     private float _cutSweepOffset;
     private float _cutBarrelOffsetSmoothed;
     private float _cutNoProgressTimer;
     private float _cutLastHealth = -1f;
+    private float _pocketScooterLookupCooldown;
+
+    private bool _filterIgnoreGoalSub;
+    private Submarine? _filterGoalSub;
+    private bool _filterIgnoreDestructibles;
+    private BreakableObstacleTarget? _filterObstacle;
+    private readonly Predicate<Fixture> _fixtureFilterDelegate;
+    private readonly Predicate<Fixture> _ignoringObstacleFilterDelegate;
+
+    private Vector2 _passStart;
+    private Vector2 _passGoal;
+    private Submarine? _passIgnoreHullForGoalSub;
+    private float _passClearanceRadius;
+    private float _passCorridorHalfWidth;
+    private bool _passIgnoreDestructibles;
+    private readonly Func<float, float, bool> _passIsCellClearDelegate;
+    private readonly Func<float, float, float, float, bool> _passIsSegmentClearDelegate;
+    private readonly Func<float, float, float> _passGetCellPenaltyDelegate;
+
+    public OpenWaterNavigator()
+    {
+        _fixtureFilterDelegate = FixtureFilterCallback;
+        _ignoringObstacleFilterDelegate = IgnoringObstacleFilterCallback;
+        _passIsCellClearDelegate = PassIsCellClear;
+        _passIsSegmentClearDelegate = PassIsSegmentClear;
+        _passGetCellPenaltyDelegate = PassGetCellPenalty;
+    }
+
+    private bool PassIsCellClear(float wx, float wy) =>
+        IsCellClear(wx, wy, _passStart, _passIgnoreHullForGoalSub, _passGoal, _passClearanceRadius, _passIgnoreDestructibles);
+
+    private bool PassIsSegmentClear(float x0, float y0, float x1, float y1) =>
+        IsCorridorClear(x0, y0, x1, y1, _passStart, _passIgnoreHullForGoalSub, _passGoal, _passCorridorHalfWidth, _passIgnoreDestructibles);
+
+    private float PassGetCellPenalty(float wx, float wy) =>
+        GetSoftHazardPenalty(wx, wy, _passClearanceRadius);
+
+    private bool FixtureFilterCallback(Fixture fixture)
+    {
+        object? ud = fixture?.Body?.UserData;
+        if (_filterIgnoreGoalSub && ud is SubmarineBody subBody && subBody.Submarine == _filterGoalSub)
+        {
+            return false;
+        }
+        if (_filterIgnoreDestructibles)
+        {
+            if (ud is VoronoiCell { IsDestructible: true } cell)
+            {
+                if (_blacklistedWallBodies.Count > 0 && cell.Body != null && _blacklistedWallBodies.Contains(cell.Body))
+                {
+                    return true;
+                }
+                return false;
+            }
+            if (ud is LevelObject lvlObj && lvlObj.Prefab != null && lvlObj.Prefab.TakeLevelWallDamage && lvlObj.Health > 0f)
+            {
+                if (IsObstacleBlacklisted(null, lvlObj))
+                {
+                    return true;
+                }
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private bool IgnoringObstacleFilterCallback(Fixture fixture)
+    {
+        var obs = _filterObstacle;
+        if (obs == null) { return true; }
+
+        object? ud = fixture?.Body?.UserData;
+        if (obs.Wall != null && ud is VoronoiCell cell && cell.Body == obs.Wall.Body)
+        {
+            return false;
+        }
+        if (obs.LevelObject != null && ReferenceEquals(ud, obs.LevelObject))
+        {
+            return false;
+        }
+        return true;
+    }
 
     public static void ClearStaticState()
     {
@@ -169,7 +262,8 @@ internal sealed class OpenWaterNavigator
             _replansThisFrame = 0;
         }
 
-        if (_replansThisFrame < MaxReplansPerFrame || !hasActivePlan)
+        int limit = hasActivePlan ? MaxReplansPerFrame : MaxReplansPerFrame + 1;
+        if (_replansThisFrame < limit)
         {
             _replansThisFrame++;
             return true;
@@ -178,8 +272,36 @@ internal sealed class OpenWaterNavigator
         return false;
     }
 
+    private enum PlanInfoKind : byte
+    {
+        None = 0,
+        Coarse,
+        Fine,
+        Breakthrough,
+        BreakthroughKeep,
+        FinePartial,
+        Failed
+    }
+
     public BreakableObstacleTarget? PendingObstacle { get; private set; }
-    public string LastPlanInfo { get; private set; } = string.Empty;
+    private PlanInfoKind _lastPlanKind;
+    private int _lastPlanCoarseExp;
+    private int _lastPlanFineExp;
+    private int _lastPlanBreakExp;
+    private int _lastPlanHazardCount;
+    private Vector2 _lastPlanGoal;
+    private BreakableObstacleTarget? _lastPlanObstacle;
+
+    public string LastPlanInfo => _lastPlanKind switch
+    {
+        PlanInfoKind.Coarse => $"coarse(exp={_lastPlanCoarseExp},haz={_lastPlanHazardCount},reached=True)",
+        PlanInfoKind.Fine => $"fine(exp={_lastPlanFineExp},haz={_lastPlanHazardCount},reached=True)",
+        PlanInfoKind.Breakthrough => $"breakthrough(exp={_lastPlanBreakExp},obs={_lastPlanObstacle?.Describe()})",
+        PlanInfoKind.BreakthroughKeep => $"breakthroughKeep({_lastPlanObstacle?.Describe()})",
+        PlanInfoKind.FinePartial => $"finePartial(exp={_lastPlanFineExp},haz={_lastPlanHazardCount})",
+        PlanInfoKind.Failed => $"failed(coarseExp={_lastPlanCoarseExp},fineExp={_lastPlanFineExp},haz={_lastPlanHazardCount},goal=({_lastPlanGoal.X:F0},{_lastPlanGoal.Y:F0}))",
+        _ => string.Empty
+    };
     public bool HasActivePlan => _plan != null && _waypointIndex < _plan.Waypoints.Count;
 
     public void Reset()
@@ -199,10 +321,14 @@ internal sealed class OpenWaterNavigator
         _usingScooter = false;
         _usedFineGrid = false;
         _hazards.Clear();
+        _hasSoftHazards = false;
         _blacklistedObstacles.Clear();
+        _blacklistedWallBodies.Clear();
+        _pocketScooterLookupCooldown = 0f;
         _suppressBreakthroughForGoal = false;
         ClearPendingObstacle();
-        LastPlanInfo = string.Empty;
+        _lastPlanKind = PlanInfoKind.None;
+        _lastPlanObstacle = null;
     }
 
     public void ClearPendingObstacle()
@@ -261,6 +387,8 @@ internal sealed class OpenWaterNavigator
         {
             return OpenWaterNavStatus.Moving;
         }
+
+        _pocketScooterLookupCooldown = Math.Max(0f, _pocketScooterLookupCooldown - deltaTime);
 
         Vector2 botPos = bot.WorldPosition;
         if (!_replanStaggerInitialized)
@@ -500,7 +628,19 @@ internal sealed class OpenWaterNavigator
             return ObstacleCutResult.Destroyed;
         }
 
-        Item? cutter = MineResourcesHelpers.FindPlasmaCutterInInventory(bot, requireFueled: true);
+        Item? cutter = null;
+        var inv = bot.Inventory;
+        if (inv != null)
+        {
+            Item? right = inv.GetItemInLimbSlot(InvSlotType.RightHand);
+            if (MineResourcesHelpers.IsCutterFueled(right)) { cutter = right; }
+            else
+            {
+                Item? left = inv.GetItemInLimbSlot(InvSlotType.LeftHand);
+                if (MineResourcesHelpers.IsCutterFueled(left)) { cutter = left; }
+            }
+        }
+        cutter ??= MineResourcesHelpers.FindPlasmaCutterInInventory(bot, requireFueled: true);
         if (cutter == null)
         {
             Item? unfueled = MineResourcesHelpers.FindPlasmaCutterInInventory(bot, requireFueled: false);
@@ -656,6 +796,10 @@ internal sealed class OpenWaterNavigator
             if (key != null)
             {
                 _blacklistedObstacles[key] = Timing.TotalTimeUnpaused + ObstacleBlacklistSeconds;
+                if (obs.Wall?.Body != null)
+                {
+                    _blacklistedWallBodies.Add(obs.Wall.Body);
+                }
             }
             ClearPendingObstacle();
             _plan = null;
@@ -678,41 +822,58 @@ internal sealed class OpenWaterNavigator
             PendingObstacle != null && PendingObstacle.IsAlive ? PendingObstacle : null;
         ClearPendingObstacle();
 
+        _passStart = start;
+        _passGoal = goal;
+        _passIgnoreHullForGoalSub = ignoreHullForGoalSub;
+        Func<float, float, float>? penaltyFunc = _hasSoftHazards ? _passGetCellPenaltyDelegate : null;
+
         // Pass 1: Fast coarse 150 px A* avoiding all cave terrain, subs, and hard cave hazards (soft hazards penalized).
+        _passClearanceRadius = SwimmerClearanceRadius;
+        _passCorridorHalfWidth = CorridorHalfWidth;
+        _passIgnoreDestructibles = false;
         var coarse = OpenWaterPathPlanner.Plan(
             new NavPoint(start.X, start.Y),
             new NavPoint(goal.X, goal.Y),
             goalAcceptanceRadius,
-            isCellClear: (wx, wy) => IsCellClear(wx, wy, start, ignoreHullForGoalSub, goal, SwimmerClearanceRadius, ignoreDestructibles: false),
-            isSegmentClear: (x0, y0, x1, y1) => IsCorridorClear(x0, y0, x1, y1, start, ignoreHullForGoalSub, goal, CorridorHalfWidth, ignoreDestructibles: false),
+            isCellClear: _passIsCellClearDelegate,
+            isSegmentClear: _passIsSegmentClearDelegate,
             cellSize: CellSize,
             maxExpandedNodes: OpenWaterPathPlanner.DefaultMaxExpandedNodes,
-            getCellPenalty: (wx, wy) => GetSoftHazardPenalty(wx, wy, SwimmerClearanceRadius),
+            getCellPenalty: penaltyFunc,
             scratch: _scratch);
 
         if (coarse != null && coarse.ReachedGoal)
         {
             _usedFineGrid = false;
-            LastPlanInfo = $"coarse(exp={coarse.ExpandedNodes},haz={_hazards.Count},reached=True)";
+            _lastPlanKind = PlanInfoKind.Coarse;
+            _lastPlanCoarseExp = coarse.ExpandedNodes;
+            _lastPlanHazardCount = _hazards.Count;
+            _lastPlanObstacle = null;
             return coarse;
         }
 
         // Pass 2: Fine 75 px squeeze A* still avoiding hard cave hazards (soft hazards penalized).
+        _passClearanceRadius = FineSwimmerClearanceRadius;
+        _passCorridorHalfWidth = FineCorridorHalfWidth;
+        _passIgnoreDestructibles = false;
         var fine = OpenWaterPathPlanner.Plan(
             new NavPoint(start.X, start.Y),
             new NavPoint(goal.X, goal.Y),
             goalAcceptanceRadius,
-            isCellClear: (wx, wy) => IsCellClear(wx, wy, start, ignoreHullForGoalSub, goal, FineSwimmerClearanceRadius, ignoreDestructibles: false),
-            isSegmentClear: (x0, y0, x1, y1) => IsCorridorClear(x0, y0, x1, y1, start, ignoreHullForGoalSub, goal, FineCorridorHalfWidth, ignoreDestructibles: false),
+            isCellClear: _passIsCellClearDelegate,
+            isSegmentClear: _passIsSegmentClearDelegate,
             cellSize: FineCellSize,
             maxExpandedNodes: FineMaxExpandedNodes,
-            getCellPenalty: (wx, wy) => GetSoftHazardPenalty(wx, wy, FineSwimmerClearanceRadius),
+            getCellPenalty: penaltyFunc,
             scratch: _scratch);
 
         if (fine != null && fine.ReachedGoal)
         {
             _usedFineGrid = true;
-            LastPlanInfo = $"fine(exp={fine.ExpandedNodes},haz={_hazards.Count},reached=True)";
+            _lastPlanKind = PlanInfoKind.Fine;
+            _lastPlanFineExp = fine.ExpandedNodes;
+            _lastPlanHazardCount = _hazards.Count;
+            _lastPlanObstacle = null;
             return fine;
         }
 
@@ -720,15 +881,18 @@ internal sealed class OpenWaterNavigator
         // destructible ice wall or breakable spike, route up to the first blocking obstacle to cut it open.
         if (canBreakObstacles)
         {
+            _passClearanceRadius = FineSwimmerClearanceRadius;
+            _passCorridorHalfWidth = FineCorridorHalfWidth;
+            _passIgnoreDestructibles = true;
             var breakthrough = OpenWaterPathPlanner.Plan(
                 new NavPoint(start.X, start.Y),
                 new NavPoint(goal.X, goal.Y),
                 goalAcceptanceRadius,
-                isCellClear: (wx, wy) => IsCellClear(wx, wy, start, ignoreHullForGoalSub, goal, FineSwimmerClearanceRadius, ignoreDestructibles: true),
-                isSegmentClear: (x0, y0, x1, y1) => IsCorridorClear(x0, y0, x1, y1, start, ignoreHullForGoalSub, goal, FineCorridorHalfWidth, ignoreDestructibles: true),
+                isCellClear: _passIsCellClearDelegate,
+                isSegmentClear: _passIsSegmentClearDelegate,
                 cellSize: FineCellSize,
                 maxExpandedNodes: FineMaxExpandedNodes,
-                getCellPenalty: (wx, wy) => GetSoftHazardPenalty(wx, wy, FineSwimmerClearanceRadius),
+                getCellPenalty: penaltyFunc,
                 scratch: _scratch);
 
             if (breakthrough != null && breakthrough.ReachedGoal)
@@ -738,7 +902,9 @@ internal sealed class OpenWaterNavigator
                 {
                     PendingObstacle = obstacle;
                     _usedFineGrid = true;
-                    LastPlanInfo = $"breakthrough(exp={breakthrough.ExpandedNodes},obs={obstacle.Describe()})";
+                    _lastPlanKind = PlanInfoKind.Breakthrough;
+                    _lastPlanBreakExp = breakthrough.ExpandedNodes;
+                    _lastPlanObstacle = obstacle;
                     return new OpenWaterPathPlan(approachWaypoints, reachedGoal: true, isDirect: false, expandedNodes: breakthrough.ExpandedNodes, OpenWaterPlanOutcome.ReachedGoal);
                 }
             }
@@ -749,7 +915,8 @@ internal sealed class OpenWaterNavigator
             {
                 PendingObstacle = previousObstacle;
                 _usedFineGrid = true;
-                LastPlanInfo = $"breakthroughKeep({previousObstacle.Describe()})";
+                _lastPlanKind = PlanInfoKind.BreakthroughKeep;
+                _lastPlanObstacle = previousObstacle;
                 Vector2 keepPos = previousObstacle.HitWorldPos;
                 Vector2 dir = start - keepPos;
                 float len = dir.Length();
@@ -768,12 +935,20 @@ internal sealed class OpenWaterNavigator
         if (fine != null && coarse == null)
         {
             _usedFineGrid = true;
-            LastPlanInfo = $"finePartial(exp={fine.ExpandedNodes},haz={_hazards.Count})";
+            _lastPlanKind = PlanInfoKind.FinePartial;
+            _lastPlanFineExp = fine.ExpandedNodes;
+            _lastPlanHazardCount = _hazards.Count;
+            _lastPlanObstacle = null;
             return fine;
         }
 
         _usedFineGrid = false;
-        LastPlanInfo = $"failed(coarseExp={coarse?.ExpandedNodes ?? -1},fineExp={fine?.ExpandedNodes ?? -1},haz={_hazards.Count},goal=({goal.X:F0},{goal.Y:F0}))";
+        _lastPlanKind = PlanInfoKind.Failed;
+        _lastPlanCoarseExp = coarse?.ExpandedNodes ?? -1;
+        _lastPlanFineExp = fine?.ExpandedNodes ?? -1;
+        _lastPlanHazardCount = _hazards.Count;
+        _lastPlanGoal = goal;
+        _lastPlanObstacle = null;
         return coarse;
     }
 
@@ -850,7 +1025,16 @@ internal sealed class OpenWaterNavigator
 
         if (hit?.UserData is VoronoiCell { IsDestructible: true } cell)
         {
-            var wall = Level.Loaded.ExtraWalls.Find(w => w.Body == cell.Body) as DestructibleLevelWall;
+            DestructibleLevelWall? wall = null;
+            var extraWalls = Level.Loaded.ExtraWalls;
+            for (int i = 0; i < extraWalls.Count; i++)
+            {
+                if (extraWalls[i].Body == cell.Body)
+                {
+                    wall = extraWalls[i] as DestructibleLevelWall;
+                    break;
+                }
+            }
             if (wall != null && !wall.Destroyed && wall.Health > 0f && !IsObstacleBlacklisted(wall, null))
             {
                 Vector2 hitWorld = ConvertUnits.ToDisplayUnits(Submarine.LastPickedPosition);
@@ -859,7 +1043,18 @@ internal sealed class OpenWaterNavigator
         }
         else if (hit?.UserData is LevelObject lvlObj && lvlObj.Prefab != null && lvlObj.Prefab.TakeLevelWallDamage && lvlObj.Health > 0f && !IsObstacleBlacklisted(null, lvlObj))
         {
-            float radius = lvlObj.Triggers?.Max(static t => t.ColliderRadius) ?? 120f;
+            float radius = 120f;
+            if (lvlObj.Triggers != null && lvlObj.Triggers.Count > 0)
+            {
+                radius = float.MinValue;
+                for (int i = 0; i < lvlObj.Triggers.Count; i++)
+                {
+                    if (lvlObj.Triggers[i].ColliderRadius > radius)
+                    {
+                        radius = lvlObj.Triggers[i].ColliderRadius;
+                    }
+                }
+            }
             float standoff = Math.Max(radius + 65f, 175f);
             return new BreakableObstacleTarget(lvlObj.WorldPosition, radius, standoff, wall: null, lvlObj);
         }
@@ -896,6 +1091,7 @@ internal sealed class OpenWaterNavigator
     private void CollectNearbyHazards(Vector2 start, Vector2 goal)
     {
         _hazards.Clear();
+        _hasSoftHazards = false;
         var lom = Level.Loaded?.LevelObjectManager;
         if (lom == null) { return; }
 
@@ -923,6 +1119,7 @@ internal sealed class OpenWaterNavigator
 
                 if (!IsHazardousTrigger(obj, trigger, out bool isSoftHazard)) { continue; }
 
+                if (isSoftHazard) { _hasSoftHazards = true; }
                 _hazards.Add(new CaveHazardZone(
                     trigger.WorldPosition,
                     trigger.ColliderRadius,
@@ -1129,7 +1326,7 @@ internal sealed class OpenWaterNavigator
         }
     }
 
-    private static Item? FindOrEquipChargedScooter(Character bot)
+    private Item? FindOrEquipChargedScooter(Character bot)
     {
         var inv = bot.Inventory;
         if (inv == null) { return null; }
@@ -1140,6 +1337,12 @@ internal sealed class OpenWaterNavigator
         Item? left = inv.GetItemInLimbSlot(InvSlotType.LeftHand);
         if (IsChargedScooter(left)) { return left; }
 
+        if (_pocketScooterLookupCooldown > 0f)
+        {
+            return null;
+        }
+        _pocketScooterLookupCooldown = 0.75f;
+
         if ((right != null && !right.AllowedSlots.Contains(InvSlotType.Any)) ||
             (left != null && !left.AllowedSlots.Contains(InvSlotType.Any)))
         {
@@ -1147,13 +1350,34 @@ internal sealed class OpenWaterNavigator
         }
 
         Item? pocketScooter = null;
-        foreach (Item item in inv.AllItems)
+        int leftHandSlot = inv.FindLimbSlot(InvSlotType.LeftHand);
+        for (int i = 0; i < inv.Capacity; i++)
         {
-            if (IsChargedScooter(item))
+            if (i == leftHandSlot) { continue; }
+            var items = inv.GetItemsAt(i);
+            if (items is IReadOnlyList<Item> slotItems)
             {
-                pocketScooter = item;
-                break;
+                for (int j = 0; j < slotItems.Count; j++)
+                {
+                    if (IsChargedScooter(slotItems[j]))
+                    {
+                        pocketScooter = slotItems[j];
+                        break;
+                    }
+                }
             }
+            else
+            {
+                foreach (Item item in items)
+                {
+                    if (IsChargedScooter(item))
+                    {
+                        pocketScooter = item;
+                        break;
+                    }
+                }
+            }
+            if (pocketScooter != null) { break; }
         }
         if (pocketScooter == null) { return null; }
 
@@ -1297,24 +1521,11 @@ internal sealed class OpenWaterNavigator
             allowInsideFixture: true) == null;
     }
 
-    private static bool IsLineClearIgnoringObstacle(Vector2 aWorld, Vector2 bWorld, BreakableObstacleTarget obstacle)
+    private bool IsLineClearIgnoringObstacle(Vector2 aWorld, Vector2 bWorld, BreakableObstacleTarget obstacle)
     {
         Vector2 aSim = ConvertUnits.ToSimUnits(aWorld);
         Vector2 bSim = ConvertUnits.ToSimUnits(bWorld);
-
-        Predicate<Fixture> filter = fixture =>
-        {
-            object? ud = fixture?.Body?.UserData;
-            if (obstacle.Wall != null && ud is VoronoiCell cell && cell.Body == obstacle.Wall.Body)
-            {
-                return false;
-            }
-            if (obstacle.LevelObject != null && ReferenceEquals(ud, obstacle.LevelObject))
-            {
-                return false;
-            }
-            return true;
-        };
+        _filterObstacle = obstacle;
 
         return Submarine.PickBody(
             aSim,
@@ -1322,7 +1533,7 @@ internal sealed class OpenWaterNavigator
             ignoredBodies: null,
             collisionCategory: ObstacleCategories,
             ignoreSensors: true,
-            customPredicate: filter,
+            customPredicate: _ignoringObstacleFilterDelegate,
             allowInsideFixture: false) == null;
     }
 
@@ -1346,58 +1557,31 @@ internal sealed class OpenWaterNavigator
             return null;
         }
 
-        return fixture =>
-        {
-            object? ud = fixture?.Body?.UserData;
-            if (ignoreGoalSub && ud is SubmarineBody subBody && subBody.Submarine == ignoreHullForGoalSub)
-            {
-                return false;
-            }
-            if (ignoreDestructibles)
-            {
-                if (ud is VoronoiCell { IsDestructible: true } cell)
-                {
-                    if (_blacklistedObstacles.Count > 0 && Level.Loaded != null)
-                    {
-                        var wall = Level.Loaded.ExtraWalls.Find(w => w.Body == cell.Body) as DestructibleLevelWall;
-                        if (wall != null && IsObstacleBlacklisted(wall, null))
-                        {
-                            return true;
-                        }
-                    }
-                    return false;
-                }
-                if (ud is LevelObject lvlObj && lvlObj.Prefab != null && lvlObj.Prefab.TakeLevelWallDamage && lvlObj.Health > 0f)
-                {
-                    if (IsObstacleBlacklisted(null, lvlObj))
-                    {
-                        return true;
-                    }
-                    return false;
-                }
-            }
-            return true;
-        };
+        _filterIgnoreGoalSub = ignoreGoalSub;
+        _filterGoalSub = ignoreHullForGoalSub;
+        _filterIgnoreDestructibles = ignoreDestructibles;
+        return _fixtureFilterDelegate;
     }
 
     private void PruneExpiredBlacklistedObstacles()
     {
         if (_blacklistedObstacles.Count == 0) { return; }
         double now = Timing.TotalTimeUnpaused;
-        List<object>? expired = null;
+        _expiredObstaclesBuffer.Clear();
         foreach (var kvp in _blacklistedObstacles)
         {
             if (now >= kvp.Value)
             {
-                expired ??= new List<object>();
-                expired.Add(kvp.Key);
+                _expiredObstaclesBuffer.Add(kvp.Key);
             }
         }
-        if (expired != null)
+        for (int i = 0; i < _expiredObstaclesBuffer.Count; i++)
         {
-            for (int i = 0; i < expired.Count; i++)
+            object key = _expiredObstaclesBuffer[i];
+            _blacklistedObstacles.Remove(key);
+            if (key is DestructibleLevelWall wall && wall.Body != null)
             {
-                _blacklistedObstacles.Remove(expired[i]);
+                _blacklistedWallBodies.Remove(wall.Body);
             }
         }
     }

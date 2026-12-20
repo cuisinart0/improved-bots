@@ -1,11 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using Barotrauma;
+using Barotrauma.Networking;
+using Barotrauma.Plugins;
+using HarmonyLib;
 using ImprovedBots.Client.Commands;
 using ImprovedBots.Commands;
-using ImprovedBots.Diagnostics;
-using Barotrauma;
-using HarmonyLib;
 using Microsoft.Xna.Framework;
 
 namespace ImprovedBots.Client.UI;
@@ -28,6 +29,7 @@ internal sealed class CrewListMissionBadgeProvider
 {
     public required string Id { get; init; }
     public int Order { get; init; }
+    public Func<Character, bool>? IsBusy { get; init; }
     public required Func<Character, CrewListMissionBadge?> Resolve { get; init; }
 }
 
@@ -38,27 +40,65 @@ internal sealed class CrewListMissionBadgeProvider
 /// </summary>
 internal static class CrewListMissionBadgeManager
 {
+    private sealed class BotBadgeState
+    {
+        public string? ActiveProviderId;
+        public string? ActiveTag;
+        public GUIComponent? Row;
+        public GUIFrame? ObjectiveFrame;
+        public GUIImage? BadgeImage;
+        public Action<Character>? OnCancel;
+    }
+
     private static readonly FieldInfo? CrewListField =
         AccessTools.Field(typeof(CrewManager), "crewList");
 
-    private static readonly MethodInfo? DisableOrderHighlightMethod =
-        AccessTools.Method(typeof(CrewManager), "DisableOrderHighlight", new[] { typeof(GUIComponent) });
+    private static readonly Action<CrewManager, GUIComponent>? DisableOrderHighlightDelegate =
+        CreateOpenAction<CrewManager, GUIComponent>(
+            AccessTools.Method(typeof(CrewManager), "DisableOrderHighlight", new[] { typeof(GUIComponent) }));
 
-    private static readonly MethodInfo? GetObjectiveIconParentMethod =
-        AccessTools.Method(typeof(CrewManager), "GetObjectiveIconParent", new[] { typeof(GUIComponent) });
+    private static readonly Func<CrewManager, GUIComponent, GUIComponent?>? GetObjectiveIconParentDelegate =
+        CreateOpenFunc<CrewManager, GUIComponent, GUIComponent?>(
+            AccessTools.Method(typeof(CrewManager), "GetObjectiveIconParent", new[] { typeof(GUIComponent) }));
 
     private static readonly List<CrewListMissionBadgeProvider> Providers = new();
     private static readonly HashSet<string> KnownTags = new(StringComparer.Ordinal);
+    private static readonly Dictionary<ushort, BotBadgeState> BotStates = new();
 
     private static Harmony? _harmony;
-    private static bool _loggedError;
+    private static bool _roundEndHookRegistered;
+
+    private static Action<T1, T2>? CreateOpenAction<T1, T2>(MethodInfo? method)
+    {
+        if (method == null) { return null; }
+        try
+        {
+            return (Action<T1, T2>)Delegate.CreateDelegate(typeof(Action<T1, T2>), method);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static Func<T1, T2, TResult>? CreateOpenFunc<T1, T2, TResult>(MethodInfo? method)
+    {
+        if (method == null) { return null; }
+        try
+        {
+            return (Func<T1, T2, TResult>)Delegate.CreateDelegate(typeof(Func<T1, T2, TResult>), method);
+        }
+        catch
+        {
+            return null;
+        }
+    }
 
     public static void Apply()
     {
         if (_harmony != null) { return; }
 
         _harmony = new Harmony("improvedbots.crewlist.missionbadge");
-        _loggedError = false;
 
         var updateMethod = AccessTools.Method(typeof(CrewManager), "Update", new[] { typeof(float) });
         if (updateMethod != null)
@@ -90,22 +130,46 @@ internal static class CrewListMissionBadgeManager
                 prefix: new HarmonyMethod(typeof(CrewListMissionBadgeManager), nameof(SuppressVanillaObjectiveIconPrefix)));
         }
 
-        MissionDiagnosticsLog.Write(
-            null,
-            null,
-            "ui",
-            "CrewListMissionBadge",
-            "patch_applied",
-            $"update={updateMethod != null}; createObj={createObjIconMethod != null}; removeObj={removeObjIconMethod != null}; crewListField={CrewListField != null}");
+        var clientQuitMethod = AccessTools.Method(typeof(GameClient), nameof(GameClient.Quit));
+        if (clientQuitMethod != null)
+        {
+            _harmony.Patch(
+                clientQuitMethod,
+                postfix: new HarmonyMethod(typeof(CrewListMissionBadgeManager), nameof(ClientQuitPostfix)));
+        }
+
+        if (!_roundEndHookRegistered)
+        {
+            Plugin.HookService.RegisterHook<PluginRoundEndedDelegate>(OnRoundEnded);
+            _roundEndHookRegistered = true;
+        }
     }
 
     public static void Remove()
     {
+        if (_roundEndHookRegistered)
+        {
+            _roundEndHookRegistered = false;
+            try
+            {
+                Plugin.HookService.DeregisterHook<PluginRoundEndedDelegate>(OnRoundEnded);
+            }
+            catch
+            {
+                // Ignore during shutdown.
+            }
+        }
+
         Providers.Clear();
         KnownTags.Clear();
+        BotStates.Clear();
         _harmony?.UnpatchSelf();
         _harmony = null;
     }
+
+    private static void OnRoundEnded(GameSession _) => BotStates.Clear();
+
+    private static void ClientQuitPostfix() => BotStates.Clear();
 
     public static void RegisterProvider(CrewListMissionBadgeProvider provider)
     {
@@ -129,23 +193,25 @@ internal static class CrewListMissionBadgeManager
     public static bool IsBotBusy(Character? bot)
     {
         if (bot == null || bot.Removed || bot.IsDead || bot.IsPlayer) { return false; }
-        return TryResolveBadge(bot, out _);
+        return TryFindActiveProvider(bot) != null;
     }
 
-    private static bool TryResolveBadge(Character bot, out CrewListMissionBadge badge)
+    private static CrewListMissionBadgeProvider? TryFindActiveProvider(Character bot)
     {
         for (int i = 0; i < Providers.Count; i++)
         {
-            var resolved = Providers[i].Resolve(bot);
-            if (resolved.HasValue)
+            var provider = Providers[i];
+            if (provider.IsBusy != null)
             {
-                badge = resolved.Value;
-                return true;
+                if (provider.IsBusy(bot)) { return provider; }
+            }
+            else if (provider.Resolve(bot).HasValue)
+            {
+                return provider;
             }
         }
 
-        badge = default;
-        return false;
+        return null;
     }
 
     private static bool SuppressVanillaObjectiveIconPrefix(GUIComponent? characterComponent)
@@ -168,22 +234,61 @@ internal static class CrewListMissionBadgeManager
             var crewList = CrewListField.GetValue(__instance) as GUIListBox;
             if (crewList?.Content == null) { return; }
 
-            foreach (GUIComponent row in crewList.Content.Children)
+            var contentRt = crewList.Content.RectTransform;
+            for (int r = 0; r < contentRt.CountChildren; r++)
             {
+                GUIComponent? row = contentRt.GetChild(r).GUIComponent;
                 // On multiplayer clients bot.AIController is null, so bot.IsBot is false —
                 // check !bot.IsPlayer instead (matching Barotrauma's CrewManager.CreateObjectiveIcon).
                 if (row?.UserData is not Character bot || bot.IsPlayer) { continue; }
 
                 bool alive = !bot.Removed && !bot.IsDead;
-                if (!alive || !TryResolveBadge(bot, out var badge))
+                CrewListMissionBadgeProvider? activeProvider = alive ? TryFindActiveProvider(bot) : null;
+
+                if (activeProvider == null)
                 {
-                    var existingFrame = GetObjectiveFrame(__instance, row);
-                    if (existingFrame != null)
+                    if (BotStates.TryGetValue(bot.ID, out var existingState) && existingState.ActiveProviderId != null)
                     {
-                        ClearOurBadgeIfPresent(existingFrame);
+                        var existingFrame = existingState.Row == row && existingState.ObjectiveFrame != null
+                            ? existingState.ObjectiveFrame
+                            : GetObjectiveFrame(__instance, row);
+                        if (existingFrame != null)
+                        {
+                            ClearOurBadgeIfPresent(existingFrame);
+                        }
+                        existingState.ActiveProviderId = null;
+                        existingState.ActiveTag = null;
+                        existingState.ObjectiveFrame = null;
+                        existingState.BadgeImage = null;
+                        existingState.OnCancel = null;
                     }
                     continue;
                 }
+
+                if (!BotStates.TryGetValue(bot.ID, out var state))
+                {
+                    state = new BotBadgeState();
+                    BotStates[bot.ID] = state;
+                }
+
+                // Steady-state fast path: same provider & same valid UI widgets -> zero tree walks, zero allocations.
+                if (string.Equals(state.ActiveProviderId, activeProvider.Id, StringComparison.Ordinal) &&
+                    state.Row == row &&
+                    state.ObjectiveFrame is { Visible: true, Parent: not null } &&
+                    state.BadgeImage is { Parent: not null })
+                {
+                    if (state.OnCancel != null &&
+                        GUI.MouseOn == state.BadgeImage &&
+                        PlayerInput.PrimaryMouseButtonClicked())
+                    {
+                        state.OnCancel(bot);
+                    }
+                    continue;
+                }
+
+                CrewListMissionBadge? resolvedBadge = activeProvider.Resolve(bot);
+                if (!resolvedBadge.HasValue) { continue; }
+                CrewListMissionBadge badge = resolvedBadge.Value;
 
                 KnownTags.Add(badge.Tag);
 
@@ -191,13 +296,20 @@ internal static class CrewListMissionBadgeManager
                 if (objectiveFrame == null) { continue; }
 
                 // Dim vanilla order glows so it's immediately clear the bot is on an ImprovedBots mission.
-                DisableOrderHighlightMethod?.Invoke(__instance, new object[] { row });
+                DisableOrderHighlightDelegate?.Invoke(__instance, row);
 
-                GUIComponent? existing = objectiveFrame.GetChildByUserData(badge.Tag);
-                if (existing != null && objectiveFrame.Visible)
+                GUIComponent? existing = FindChildByUserData(objectiveFrame, badge.Tag);
+                if (existing is GUIImage existingImg && objectiveFrame.Visible)
                 {
+                    state.ActiveProviderId = activeProvider.Id;
+                    state.ActiveTag = badge.Tag;
+                    state.Row = row;
+                    state.ObjectiveFrame = objectiveFrame;
+                    state.BadgeImage = existingImg;
+                    state.OnCancel = badge.OnCancel;
+
                     if (badge.OnCancel != null &&
-                        GUI.MouseOn == existing &&
+                        GUI.MouseOn == existingImg &&
                         PlayerInput.PrimaryMouseButtonClicked())
                     {
                         badge.OnCancel(bot);
@@ -243,22 +355,17 @@ internal static class CrewListMissionBadgeManager
                 objectiveFrame.Visible = true;
                 objectiveFrame.RectTransform.RecalculateChildren(true);
 
-                MissionDiagnosticsLog.Write(
-                    bot,
-                    null,
-                    "ui",
-                    "MissionBadge",
-                    "badge_shown",
-                    $"tag={badge.Tag}; rowRect={row.Rect}; objRect={objectiveFrame.Rect}; imgRect={img.Rect}");
+                state.ActiveProviderId = activeProvider.Id;
+                state.ActiveTag = badge.Tag;
+                state.Row = row;
+                state.ObjectiveFrame = objectiveFrame;
+                state.BadgeImage = img;
+                state.OnCancel = badge.OnCancel;
             }
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            if (!_loggedError)
-            {
-                _loggedError = true;
-                MissionDiagnosticsLog.Write(null, null, "ui", "CrewListMissionBadge", "badge_error", ex.ToString());
-            }
+            // Ignore transient UI errors during crew-list rebuilds.
         }
     }
 
@@ -272,7 +379,8 @@ internal static class CrewListMissionBadgeManager
 
         // On multiplayer clients, AddCharacterToCrewList skips creating "objectiveicon" when
         // character.IsBot is false (because AIController is server-only). Create it inside "extraicons".
-        var extraIcons = row.GetChild<GUILayoutGroup>()?.GetChildByUserData("extraicons") as GUIFrame;
+        var layoutGroup = FindChildOfType<GUILayoutGroup>(row);
+        var extraIcons = layoutGroup != null ? FindChildByUserData(layoutGroup, "extraicons") as GUIFrame : null;
         if (extraIcons == null) { return null; }
 
         return new GUIFrame(
@@ -287,26 +395,55 @@ internal static class CrewListMissionBadgeManager
 
     private static GUIFrame? GetObjectiveFrame(CrewManager crewManager, GUIComponent row)
     {
-        if (GetObjectiveIconParentMethod != null)
+        if (GetObjectiveIconParentDelegate != null)
         {
-            return GetObjectiveIconParentMethod.Invoke(crewManager, new object[] { row }) as GUIFrame;
+            return GetObjectiveIconParentDelegate(crewManager, row) as GUIFrame;
         }
 
-        return row.GetChild<GUILayoutGroup>()
-            ?.GetChildByUserData("extraicons")
-            ?.GetChildByUserData("objectiveicon") as GUIFrame;
+        var layoutGroup = FindChildOfType<GUILayoutGroup>(row);
+        var extraIcons = layoutGroup != null ? FindChildByUserData(layoutGroup, "extraicons") : null;
+        return extraIcons != null ? FindChildByUserData(extraIcons, "objectiveicon") as GUIFrame : null;
     }
 
     private static void ClearOurBadgeIfPresent(GUIFrame objectiveFrame)
     {
-        foreach (string tag in KnownTags)
+        var rt = objectiveFrame.RectTransform;
+        for (int i = 0; i < rt.CountChildren; i++)
         {
-            if (objectiveFrame.GetChildByUserData(tag) != null)
+            var child = rt.GetChild(i).GUIComponent;
+            if (child?.UserData is string tag && KnownTags.Contains(tag))
             {
                 objectiveFrame.ClearChildren();
                 objectiveFrame.Visible = false;
                 return;
             }
         }
+    }
+
+    private static T? FindChildOfType<T>(GUIComponent parent) where T : GUIComponent
+    {
+        var rt = parent.RectTransform;
+        for (int i = 0; i < rt.CountChildren; i++)
+        {
+            if (rt.GetChild(i).GUIComponent is T typed)
+            {
+                return typed;
+            }
+        }
+        return null;
+    }
+
+    private static GUIComponent? FindChildByUserData(GUIComponent parent, string userData)
+    {
+        var rt = parent.RectTransform;
+        for (int i = 0; i < rt.CountChildren; i++)
+        {
+            var child = rt.GetChild(i).GUIComponent;
+            if (child?.UserData is string s && string.Equals(s, userData, StringComparison.Ordinal))
+            {
+                return child;
+            }
+        }
+        return null;
     }
 }
