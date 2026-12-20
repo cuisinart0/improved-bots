@@ -87,6 +87,15 @@ internal static class AutoBuildScenarios
 
         GameTestRegistry.Register(new GameTest
         {
+            Name = "autobuild.pinned_recipe_variant",
+            Description = "When an entry pins a specific RecipeHash (from-scratch fuelrod), Auto-build strictly uses that variant even when recycle inputs are also available.",
+            TimeoutSeconds = 55f,
+            RequiredSub = FabricatorSub,
+            Run = PinnedRecipeVariant
+        });
+
+        GameTestRegistry.Register(new GameTest
+        {
             Name = "autobuild.best_bot_not_gunner",
             Description = "Fuel rods are fabricated by the high-electrical engineer, not a low-electrical gunner on an idle turret; waits when the engineer is busy.",
             TimeoutSeconds = 70f,
@@ -609,6 +618,88 @@ internal static class AutoBuildScenarios
                       i != null && i.Prefab.Identifier == "fuelrod".ToIdentifier()) ?? false),
             35f,
             "recycle craft produced a usable fuelrod");
+    }
+
+    /// <summary>
+    /// Verifies that pinning a specific <see cref="AutoBuildEntry.RecipeHash"/> strictly selects
+    /// that recipe variant (from-scratch fuelrod) even when recycle inputs are also available.
+    /// </summary>
+    private static IEnumerable<GameTestWait?> PinnedRecipeVariant(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        PreserveConfig(ctx);
+        TrackCreatedItemsForCleanup(ctx, "fuelrod");
+        TrackCreatedItemsForCleanup(ctx, "uranium");
+        TrackCreatedItemsForCleanup(ctx, "steel");
+        TrackCreatedItemsForCleanup(ctx, "lead");
+
+        var fab = FindFabricator(ctx, "fuelrod");
+        var fuelPrefab = ctx.RequireItemPrefab("fuelrod");
+        AutoBuildHelpers.CollectRecipesForFabricator(fuelPrefab, fab, checker: null, out var unlocked, out _);
+        var recycle = unlocked.FirstOrDefault(AutoBuildHelpers.IsRecycleRecipe);
+        var fromScratch = unlocked.FirstOrDefault(r => !AutoBuildHelpers.IsRecycleRecipe(r));
+        ctx.Assert(recycle != null, "fuelrod must expose a recycle fabricator recipe.");
+        ctx.Assert(fromScratch != null, "fuelrod must expose a from-scratch fabricator recipe.");
+        ctx.Assert(
+            recycle!.RecipeHash != fromScratch!.RecipeHash,
+            "Recycle and from-scratch fuelrod recipes must be distinct.");
+
+        Character? bot = null;
+        var getBot = QueueTempCrewBot(ctx, "RodCrafter", fab.Item.WorldPosition, "electrical", 60f);
+        yield return GameTestWait.Until(() => (bot = getBot()) != null, 5f, "bot spawned");
+
+        // Both recipes must be satisfiable: recycle (spent rod + uranium) and from-scratch (uranium + steel + lead).
+        var container = FindAccessibleContainer(ctx, bot!, fuelPrefab, fab.Item.WorldPosition, minEmptySlots: 5);
+        var spent = SpawnInContainer(ctx, "fuelrod", container);
+        var uranium = SpawnInContainer(ctx, "uranium", container);
+        var steel = SpawnInContainer(ctx, "steel", container);
+        var lead = SpawnInContainer(ctx, "lead", container);
+        yield return GameTestWait.Until(
+            () => spent.IsSpawned && uranium.IsSpawned && steel.IsSpawned && lead.IsSpawned,
+            5f,
+            "recycle + from-scratch ingredients spawned");
+        spent.Value!.Condition = 0f;
+        ctx.Assert(spent.Value.ConditionPercentage <= 0f, "Spent fuelrod must be at 0% condition.");
+
+        int before = CountStorage("fuelrod".ToIdentifier());
+        var cfg = new AutoBuildConfig { Enabled = true };
+        cfg.Entries.Add(new AutoBuildEntry("fuelrod", minCount: before + 1, recipeHash: fromScratch.RecipeHash));
+        AutoBuildRegistry.SetConfig(cfg);
+        ItemIndex.Rebuild();
+        UpdateScheduler.Wake(AutoBuildCoordinator.ScanTaskId);
+
+        yield return GameTestWait.Until(
+            () =>
+            {
+                var job = AutoBuildCoordinator.GetJobForBot(bot!.ID);
+                return job != null &&
+                       string.Equals(job.PrefabId, "fuelrod", StringComparison.OrdinalIgnoreCase) &&
+                       job.RecipeHash == fromScratch.RecipeHash;
+            },
+            20f,
+            "Auto-build job selected the pinned from-scratch fuelrod recipe despite recycle inputs");
+
+        var assigned = AutoBuildCoordinator.GetJobForBot(bot!.ID);
+        ctx.Assert(
+            assigned != null && assigned.RecipeHash != recycle.RecipeHash,
+            "Assigned job must not override pinned RecipeHash with the recycle recipe.");
+        ctx.Assert(
+            !assigned!.ReservedIngredientIds.Contains(spent.Value.ID),
+            "Pinned from-scratch job must not reserve the spent fuelrod.");
+
+        yield return GameTestWait.Until(() => fab.IsActive, 30f, "fabricator started pinned from-scratch craft");
+
+        var activeRecipe = FabricatorAccess.GetFabricatedItem(fab);
+        ctx.Assert(
+            activeRecipe != null && activeRecipe.RecipeHash == fromScratch.RecipeHash,
+            "Fabricator must be running the pinned from-scratch recipe.");
+
+        yield return GameTestWait.Until(
+            () => CountStorage("fuelrod".ToIdentifier()) >= before + 1 ||
+                  (fab.OutputContainer?.Inventory.AllItems.Any(i =>
+                      i != null && i.Prefab.Identifier == "fuelrod".ToIdentifier()) ?? false),
+            35f,
+            "pinned from-scratch craft produced a usable fuelrod");
     }
 
     /// <summary>

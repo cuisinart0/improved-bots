@@ -654,7 +654,7 @@ public static class AutoBuildPlanner
             TargetOldItemQuality: targetOldItem?.Quality ?? 0,
             TargetDeconstructItemId: null,
             BotCapabilitySignature: builder.CapabilitySignature,
-            RecipeHash: eval.SelectedRecipeHash);
+            RecipeHash: eval.SelectedRecipeHash != 0 ? eval.SelectedRecipeHash : eval.Entry.RecipeHash);
 
         statusCode = AutoBuildStatusCode.Building;
         statusArg = builder.BotName;

@@ -497,7 +497,7 @@ internal static class AutoBuildEditor
         return GUIStyle.SmallFont.MeasureString(text).X;
     }
 
-    private static void AddHeader(GUILayoutGroup parent, int widthPx, int heightPx, string text, Alignment align)
+    private static void AddHeader(GUILayoutGroup parent, int widthPx, int heightPx, string text, Alignment align, string? tooltip = null)
     {
         new GUITextBlock(
             new RectTransform(new Point(widthPx, heightPx), parent.RectTransform, isFixedSize: true),

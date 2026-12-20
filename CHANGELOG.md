@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Mine Resources**: Order bots from the Extended Commands menu to suit up, optionally grab an underwater scooter, swim outside via open-water A* navigation (avoiding caves/ice/hazards), and mine nearby ores and plants within a configurable radius.
+- **Away Team**: Singleplayer Away Team feature for assigning crew bots to accompany the player on away missions.
+- **Repair Safety**: Configurable Mod Setting (enabled by default, with configurable minimum post-failure health margin) that blocks bots from attempting risky repairs when a single failure would incapacitate or kill them.
+- **Mod Settings Master Toggles**: Round-latched enable/disable toggles in Mod Settings for Loadout, Auto-Build, Loot / Loot Corpses, and Mine Resources (taking effect next round and greying out child settings when disabled).
+- **Auto-Build Recipe Variants**: Support for selecting and pinning specific fabrication recipe variants (`RecipeHash`) per Auto-Build entry (coexisting with automatic recycle-recipe preference for unpinned entries).
+- **Unified Crew-List Mission Badges & Bot Speech Pacing**: Shared crew-list mission badge (`MissionIcon.png`) indicating active bot tasks (Auto-Build, Gear Up, Loot, Loot Corpses, Mine Resources) with click-to-cancel, plus bot speech pacing to reduce chat spam.
+
+### Changed
+- **Open-Water Navigation**: Ported exterior bot swimming (Loot, Loot Corpses, Mine Resources) to `OpenWaterNavigator` with A* pathfinding and ice/cave avoidance, removing the obsolete Underwater Scooter near-sub range hack and its settings.
+
+### Removed
+- Removed the `DEBUG`-only **Say Hello** command from the Extended Commands menu.
+
 ## [0.3.7] - 2026-12-19
 
 ### Fixed

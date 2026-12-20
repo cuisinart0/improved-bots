@@ -42,7 +42,7 @@ public static class RepairRiskEvaluator
     {
         float safeMaxVitality = maxVitality > 0f && !float.IsNaN(maxVitality) ? maxVitality : 100f;
         float clampedPercent = RepairSafetyConfig.ClampMinPostFailureHealthPercent(minPostFailureHealthPercent);
-        safetyFloor = safeMaxVitality * (clampedPercent / 100f);
+        safetyFloor = (safeMaxVitality * clampedPercent) / 100f;
         projectedVitality = currentVitality;
 
         // If skill meets or exceeds the requirement (DegreeOfSuccess >= 0.5), Barotrauma's roll
