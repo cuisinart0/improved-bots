@@ -116,10 +116,6 @@
   <improvedbots.permission.managebots.required>需要「管理天賦」權限。</improvedbots.permission.managebots.required>
   <improvedbots.lootcorpses.settings.usescooter>攜帶水下助推器</improvedbots.lootcorpses.settings.usescooter>
   <improvedbots.lootcorpses.settings.usescooter.tooltip>啟用後，機器人在游出潛艇搜刮屍體前會先拿取一個可用的有電水下助推器（若身上尚無水下助推器），並在完成後將其放回原處。</improvedbots.lootcorpses.settings.usescooter.tooltip>
-  <improvedbots.scooter.settings.restrictnearsub>限制機器人在潛艇附近使用水下助推器</improvedbots.scooter.settings.restrictnearsub>
-  <improvedbots.scooter.settings.restrictnearsub.tooltip>防止機器人在距離潛艇設定範圍內使用水下助推器，以免卡在船體上。</improvedbots.scooter.settings.restrictnearsub.tooltip>
-  <improvedbots.scooter.settings.mindistance>機器人水下助推器最小距離</improvedbots.scooter.settings.mindistance>
-  <improvedbots.scooter.settings.mindistance.tooltip>允許機器人使用水下助推器前距離潛艇的最小距離（公尺）。</improvedbots.scooter.settings.mindistance.tooltip>
   <improvedbots.autodeconstruct.settings.emptyammoboxes>自動分解空彈藥箱</improvedbots.autodeconstruct.settings.emptyammoboxes>
   <improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>啟用後，空的砲塔彈藥箱會自動標記為待分解，以便擁有「分解物品」指令的機器人前去分解。</improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>
   <improvedbots.autodeconstruct.settings.deliverycrates>自動分解送貨箱</improvedbots.autodeconstruct.settings.deliverycrates>
@@ -141,7 +137,6 @@
   <improvedbots.loot.chat.nodivinggear>沒有潛水服和氧氣，無法出艙搜刮。</improvedbots.loot.chat.nodivinggear>
   <improvedbots.settings.header.loot>搜刮</improvedbots.settings.header.loot>
   <improvedbots.settings.header.lootcorpses>搜刮屍體</improvedbots.settings.header.lootcorpses>
-  <improvedbots.settings.header.divingscooter>水下助推器安全</improvedbots.settings.header.divingscooter>
   <improvedbots.autobuild.settings.bestbotgrace>自動製造最佳機器人暫不可用寬限期</improvedbots.autobuild.settings.bestbotgrace>
   <improvedbots.autobuild.settings.bestbotgrace.tooltip>當最佳製造機器人暫時不可用（暈眩、離開潛艇等）時，在改派其他機器人前等待的秒數。設為 0 則立即改派。</improvedbots.autobuild.settings.bestbotgrace.tooltip>
   <improvedbots.settings.header.autobuild>自動製造</improvedbots.settings.header.autobuild>

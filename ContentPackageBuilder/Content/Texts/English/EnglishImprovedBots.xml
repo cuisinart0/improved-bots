@@ -116,10 +116,6 @@
   <improvedbots.permission.managebots.required>Requires the "Manage talents" permission.</improvedbots.permission.managebots.required>
   <improvedbots.lootcorpses.settings.usescooter>Grab Underwater Scooter</improvedbots.lootcorpses.settings.usescooter>
   <improvedbots.lootcorpses.settings.usescooter.tooltip>If enabled, bots will grab an available charged underwater scooter before swimming out to loot corpses (if they do not already carry one) and return it to its original location when done.</improvedbots.lootcorpses.settings.usescooter.tooltip>
-  <improvedbots.scooter.settings.restrictnearsub>Restrict Bot Underwater Scooters Near Sub</improvedbots.scooter.settings.restrictnearsub>
-  <improvedbots.scooter.settings.restrictnearsub.tooltip>Prevents bots from using underwater scooters while within the configured distance of the submarine so they don't get stuck against the hull.</improvedbots.scooter.settings.restrictnearsub.tooltip>
-  <improvedbots.scooter.settings.mindistance>Bot Underwater Scooter Min Distance</improvedbots.scooter.settings.mindistance>
-  <improvedbots.scooter.settings.mindistance.tooltip>Minimum distance from the submarine (in meters) before bots are allowed to use underwater scooters.</improvedbots.scooter.settings.mindistance.tooltip>
   <improvedbots.autodeconstruct.settings.emptyammoboxes>Auto-Deconstruct Empty Ammo Boxes</improvedbots.autodeconstruct.settings.emptyammoboxes>
   <improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>When enabled, empty turret ammo boxes are automatically marked for deconstruction so bots with the "Deconstruct items" order will deconstruct them.</improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>
   <improvedbots.autodeconstruct.settings.deliverycrates>Auto-Deconstruct Delivery Crates</improvedbots.autodeconstruct.settings.deliverycrates>
@@ -141,7 +137,6 @@
   <improvedbots.loot.chat.nodivinggear>Cannot go outside to loot without a diving suit and oxygen.</improvedbots.loot.chat.nodivinggear>
   <improvedbots.settings.header.loot>Loot</improvedbots.settings.header.loot>
   <improvedbots.settings.header.lootcorpses>Loot Corpses</improvedbots.settings.header.lootcorpses>
-  <improvedbots.settings.header.divingscooter>Underwater Scooter Safety</improvedbots.settings.header.divingscooter>
   <improvedbots.autobuild.settings.bestbotgrace>Auto-Build Best Bot Ineligibility Grace Period</improvedbots.autobuild.settings.bestbotgrace>
   <improvedbots.autobuild.settings.bestbotgrace.tooltip>When the best builder bot becomes temporarily ineligible (stunned, outside the sub, etc.), wait this many seconds before assigning a weaker bot. Set to 0 to fall back immediately.</improvedbots.autobuild.settings.bestbotgrace.tooltip>
   <improvedbots.settings.header.autobuild>Auto-Build</improvedbots.settings.header.autobuild>

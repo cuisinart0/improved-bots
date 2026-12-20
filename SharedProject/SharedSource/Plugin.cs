@@ -4,7 +4,6 @@ using System.Reflection;
 using ImprovedBots.AutoBuild;
 using ImprovedBots.AutoDeconstruct;
 using ImprovedBots.Commands;
-using ImprovedBots.DivingScooter;
 using ImprovedBots.Loadout;
 using ImprovedBots.Loot;
 using ImprovedBots.LootCorpses;
@@ -123,8 +122,6 @@ public partial class Plugin : IBarotraumaPlugin
         MineResourcesSettings.Init();
         MineResourcesNetworking.Init();
         MineResourcesCoordinator.Init();
-        DivingScooterSettings.Init();
-        DivingScooterVanillaPatches.Apply();
         RepairSafetySettings.Init();
         RepairSafetyPatch.Apply();
         BotSpeechPacingPatch.Apply();
@@ -156,8 +153,6 @@ public partial class Plugin : IBarotraumaPlugin
         BotSpeechPacingPatch.Remove();
         RepairSafetyPatch.Remove();
         RepairSafetySettings.Dispose();
-        DivingScooterVanillaPatches.Remove();
-        DivingScooterSettings.Dispose();
         MineResourcesCoordinator.Dispose();
         MineResourcesNetworking.Dispose();
         MineResourcesSettings.Dispose();

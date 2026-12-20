@@ -116,10 +116,6 @@
   <improvedbots.permission.managebots.required>Requiere el permiso «Gestionar talentos».</improvedbots.permission.managebots.required>
   <improvedbots.lootcorpses.settings.usescooter>Coger moto submarina</improvedbots.lootcorpses.settings.usescooter>
   <improvedbots.lootcorpses.settings.usescooter.tooltip>Si está activado, los bots cogerán una moto submarina cargada disponible antes de salir a saquear cadáveres (si aún no llevan una) y la devolverán a su ubicación original al terminar.</improvedbots.lootcorpses.settings.usescooter.tooltip>
-  <improvedbots.scooter.settings.restrictnearsub>Restringir motos submarinas de bots cerca del submarino</improvedbots.scooter.settings.restrictnearsub>
-  <improvedbots.scooter.settings.restrictnearsub.tooltip>Impide que los bots usen motos submarinas dentro de la distancia configurada del submarino para que no se queden atascados contra el casco.</improvedbots.scooter.settings.restrictnearsub.tooltip>
-  <improvedbots.scooter.settings.mindistance>Distancia mínima de la moto submarina de bots</improvedbots.scooter.settings.mindistance>
-  <improvedbots.scooter.settings.mindistance.tooltip>Distancia mínima desde el submarino (en metros) antes de que los bots puedan usar motos submarinas.</improvedbots.scooter.settings.mindistance.tooltip>
   <improvedbots.autodeconstruct.settings.emptyammoboxes>Deconstruir automáticamente cajas de munición vacías</improvedbots.autodeconstruct.settings.emptyammoboxes>
   <improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>Si está activado, las cajas de munición de torreta vacías se marcan automáticamente para deconstrucción para que los bots con la orden «Deconstruir objetos» las deconstruyan.</improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>
   <improvedbots.autodeconstruct.settings.deliverycrates>Deconstruir automáticamente cajas de entrega</improvedbots.autodeconstruct.settings.deliverycrates>
@@ -141,7 +137,6 @@
   <improvedbots.loot.chat.nodivinggear>No puedo salir a saquear sin un traje de buceo y oxígeno.</improvedbots.loot.chat.nodivinggear>
   <improvedbots.settings.header.loot>Saquear</improvedbots.settings.header.loot>
   <improvedbots.settings.header.lootcorpses>Saquear cadáveres</improvedbots.settings.header.lootcorpses>
-  <improvedbots.settings.header.divingscooter>Seguridad de la moto submarina</improvedbots.settings.header.divingscooter>
   <improvedbots.autobuild.settings.bestbotgrace>Periodo de gracia por no disponibilidad del mejor bot (Autoconstrucción)</improvedbots.autobuild.settings.bestbotgrace>
   <improvedbots.autobuild.settings.bestbotgrace.tooltip>Cuando el mejor bot de fabricación no está disponible temporalmente (aturdido, fuera del submarino, etc.), espera esta cantidad de segundos antes de asignar a un bot menos cualificado. Pon 0 para reasignar de inmediato.</improvedbots.autobuild.settings.bestbotgrace.tooltip>
   <improvedbots.settings.header.autobuild>Autoconstrucción</improvedbots.settings.header.autobuild>

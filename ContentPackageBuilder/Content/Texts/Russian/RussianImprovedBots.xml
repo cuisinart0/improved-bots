@@ -116,10 +116,6 @@
   <improvedbots.permission.managebots.required>Требуется разрешение «Управление талантами».</improvedbots.permission.managebots.required>
   <improvedbots.lootcorpses.settings.usescooter>Брать подводный скутер</improvedbots.lootcorpses.settings.usescooter>
   <improvedbots.lootcorpses.settings.usescooter.tooltip>Если включено, боты будут брать доступный заряженный подводный скутер перед выходом за добычей с трупов (если у них ещё нет подводного скутера) и возвращать его на прежнее место по завершении.</improvedbots.lootcorpses.settings.usescooter.tooltip>
-  <improvedbots.scooter.settings.restrictnearsub>Ограничить подводные скутеры ботов у подлодки</improvedbots.scooter.settings.restrictnearsub>
-  <improvedbots.scooter.settings.restrictnearsub.tooltip>Запрещает ботам использовать подводные скутеры в пределах заданной дистанции от подлодки, чтобы они не застревали у корпуса.</improvedbots.scooter.settings.restrictnearsub.tooltip>
-  <improvedbots.scooter.settings.mindistance>Мин. дистанция подводного скутера ботов</improvedbots.scooter.settings.mindistance>
-  <improvedbots.scooter.settings.mindistance.tooltip>Минимальная дистанция от подлодки (в метрах), с которой ботам разрешено использовать подводные скутеры.</improvedbots.scooter.settings.mindistance.tooltip>
   <improvedbots.autodeconstruct.settings.emptyammoboxes>Автоматически разбирать пустые ящики для боеприпасов</improvedbots.autodeconstruct.settings.emptyammoboxes>
   <improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>Если включено, пустые ящики с боеприпасами турелей автоматически помечаются для разборки, чтобы боты с приказом «Разобрать предметы» разобрали их.</improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip>
   <improvedbots.autodeconstruct.settings.deliverycrates>Автоматически разбирать ящики доставки</improvedbots.autodeconstruct.settings.deliverycrates>
@@ -141,7 +137,6 @@
   <improvedbots.loot.chat.nodivinggear>Не могу выйти за добычей без скафандра и кислорода.</improvedbots.loot.chat.nodivinggear>
   <improvedbots.settings.header.loot>Сбор добычи</improvedbots.settings.header.loot>
   <improvedbots.settings.header.lootcorpses>Обыск трупов</improvedbots.settings.header.lootcorpses>
-  <improvedbots.settings.header.divingscooter>Безопасность подводных скутеров</improvedbots.settings.header.divingscooter>
   <improvedbots.autobuild.settings.bestbotgrace>Период ожидания при временной недоступности лучшего бота (Автопроизводство)</improvedbots.autobuild.settings.bestbotgrace>
   <improvedbots.autobuild.settings.bestbotgrace.tooltip>Если лучший бот временно недоступен (оглушён, вне подлодки и т.п.), ждать столько секунд перед назначением более слабого. 0 = сразу переключиться.</improvedbots.autobuild.settings.bestbotgrace.tooltip>
   <improvedbots.settings.header.autobuild>Автопроизводство</improvedbots.settings.header.autobuild>

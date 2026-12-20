@@ -26,12 +26,7 @@ public sealed class LootCorpsesObjective : AIObjective
     private const float RecheckIntervalSeconds = 1.0f;
     private const float StuckTimeoutSeconds = 8.0f;
     private const float StuckProgressThreshold = 40.0f;
-    private const float ShortRangeDirectSwimDistance = 800f;
     private const float ReturnStuckTimeoutSeconds = 8.0f;
-    private const float ClearanceMargin = SubClearanceNavigator.DefaultClearanceMargin;
-    private const float ClearanceOvershoot = 120f;
-    private const float ClearanceArrivalDistance = 60f;
-    private const float OutsideGraceBeforeClearanceSeconds = 1.2f;
     private const int MaxCorpseGoToAttempts = 3;
     private const int MaxDryHullAttempts = 3;
     private const float GrabScooterTimeoutSeconds = 15f;
@@ -93,8 +88,6 @@ public sealed class LootCorpsesObjective : AIObjective
     private int _returnScooterAttempts;
     private Vector2 _lastProgressPos;
     private bool _selectedCorpseOnArrival;
-    private bool _usingOutsideDirectSwim;
-    private bool _navigatingClearanceWaypoint;
     private bool _exitingHomeSub;
     private float _airlockNudgeCooldown;
     private bool _enteringForeignSub;
@@ -123,7 +116,6 @@ public sealed class LootCorpsesObjective : AIObjective
         LootCorpsesPhase prev = Phase;
         if (next != LootCorpsesPhase.GoingToCorpse)
         {
-            _navigatingClearanceWaypoint = false;
             _exitingHomeSub = false;
             _enteringForeignSub = false;
             RemoveSubObjective(ref _findDivingGearObjective);
@@ -280,15 +272,10 @@ public sealed class LootCorpsesObjective : AIObjective
                 RemoveSubObjective(ref _goToObjective);
                 LogDiag("entered_foreign_sub_handoff_to_interior");
             }
-            if (_navigatingClearanceWaypoint)
-            {
-                _navigatingClearanceWaypoint = false;
-                RemoveSubObjective(ref _goToObjective);
-            }
         }
 
         // Barotrauma's AIObjective.TryComplete skips Act() whenever a sub-objective is active,
-        // so run critical safety, arrival, clearance, and stuck watchdogs here in Update().
+        // so run critical safety, arrival, and stuck watchdogs here in Update().
         if (Phase == LootCorpsesPhase.GoingToCorpse && _goToObjective != null)
         {
             MonitorGoingToCorpse(deltaTime);
@@ -397,7 +384,7 @@ public sealed class LootCorpsesObjective : AIObjective
             if (pathFinishedInside && _airlockNudgeCooldown <= 0f)
             {
                 _airlockNudgeCooldown = 1.5f;
-                if (LootCorpsesHelpers.TryOpenNearbyExteriorDoor(character, out string? doorDetail))
+                if (OutsideNavigationHelpers.TryOpenNearbyExteriorDoor(character, out string? doorDetail))
                 {
                     LogDiag("exit_airlock_nudge_door", doorDetail);
                 }
@@ -421,16 +408,7 @@ public sealed class LootCorpsesObjective : AIObjective
                 _stuckTimer += deltaTime;
                 if (_stuckTimer >= StuckTimeoutSeconds)
                 {
-                    if (!_usingOutsideDirectSwim)
-                    {
-                        _usingOutsideDirectSwim = true;
-                        _stuckTimer = 0f;
-                        _lastProgressPos = character.WorldPosition;
-                        LogDiag("stuck_switch_direct_swim");
-                        RemoveSubObjective(ref _goToObjective);
-                        return;
-                    }
-
+                    LogDiag("stuck_timeout");
                     _skippedCorpseIds.Add(_targetCorpse.ID);
                     ReleaseCurrentCorpseReservation();
                     RemoveSubObjective(ref _goToObjective);
@@ -652,8 +630,6 @@ public sealed class LootCorpsesObjective : AIObjective
             _stuckTimer = 0f;
             _lastProgressPos = character.WorldPosition;
             _selectedCorpseOnArrival = false;
-            _usingOutsideDirectSwim = false;
-            _navigatingClearanceWaypoint = false;
             TransitionTo(LootCorpsesPhase.GoingToCorpse, "selected_corpse");
             return;
         }
@@ -766,15 +742,6 @@ public sealed class LootCorpsesObjective : AIObjective
                 _stuckTimer += deltaTime;
                 if (_stuckTimer >= StuckTimeoutSeconds)
                 {
-                    if (!_usingOutsideDirectSwim)
-                    {
-                        _usingOutsideDirectSwim = true;
-                        _stuckTimer = 0f;
-                        _lastProgressPos = character.WorldPosition;
-                        RemoveSubObjective(ref _goToObjective);
-                        return;
-                    }
-
                     _skippedCorpseIds.Add(_targetCorpse.ID);
                     ReleaseCurrentCorpseReservation();
                     RemoveSubObjective(ref _goToObjective);
@@ -808,7 +775,7 @@ public sealed class LootCorpsesObjective : AIObjective
             {
                 if (corpseInForeignSub && corpse.Submarine != null)
                 {
-                    ISpatialEntity? entryTarget = LootCorpsesHelpers.FindBestSubEntryTarget(character, corpse.Submarine, corpse.WorldPosition);
+                    ISpatialEntity? entryTarget = OutsideNavigationHelpers.FindBestSubEntryTarget(character, corpse.Submarine, corpse.WorldPosition);
                     if (entryTarget == null)
                     {
                         _skippedCorpseIds.Add(corpse.ID);
@@ -954,7 +921,7 @@ public sealed class LootCorpsesObjective : AIObjective
             // Exit our home sub via its nearest exterior airlock waypoint so OpenWaterNavigator takes over outside.
             if (insideHomeSub && !corpseInsideHomeSub && _homeSub != null)
             {
-                WayPoint? exitWp = LootCorpsesHelpers.FindNearestExteriorWaypoint(_homeSub, corpse.WorldPosition);
+                WayPoint? exitWp = OutsideNavigationHelpers.FindNearestExteriorWaypoint(_homeSub, corpse.WorldPosition);
                 if (exitWp != null)
                 {
                     _exitingHomeSub = true;
@@ -997,7 +964,7 @@ public sealed class LootCorpsesObjective : AIObjective
             // If inside a foreign sub/wreck and target is NOT in this same sub, exit the wreck first.
             if (!insideHomeSub && character.Submarine != null && corpse.Submarine != character.Submarine)
             {
-                ISpatialEntity? wreckExit = LootCorpsesHelpers.FindBestSubEntryTarget(character, character.Submarine, corpse.WorldPosition);
+                ISpatialEntity? wreckExit = OutsideNavigationHelpers.FindBestSubEntryTarget(character, character.Submarine, corpse.WorldPosition);
                 if (wreckExit != null)
                 {
                     _exitingHomeSub = true;
@@ -1156,7 +1123,7 @@ public sealed class LootCorpsesObjective : AIObjective
                 !allowedSubs.Contains(character.Submarine) &&
                 _homeSub != null)
             {
-                ISpatialEntity? wreckExit = LootCorpsesHelpers.FindBestSubEntryTarget(character, character.Submarine, _homeSub.WorldPosition);
+                ISpatialEntity? wreckExit = OutsideNavigationHelpers.FindBestSubEntryTarget(character, character.Submarine, _homeSub.WorldPosition);
                 if (wreckExit != null)
                 {
                     LogDiag("exit_foreign_sub_return", $"foreignSub={character.Submarine.Info.Name}; exit={wreckExit}");
@@ -1187,7 +1154,7 @@ public sealed class LootCorpsesObjective : AIObjective
             // right up to the nearest exterior airlock waypoint, then hand off to AIObjectiveReturn to enter.
             if (character.CurrentHull == null && _homeSub != null)
             {
-                WayPoint? homeExitWp = LootCorpsesHelpers.FindNearestExteriorWaypoint(_homeSub, character.WorldPosition);
+                WayPoint? homeExitWp = OutsideNavigationHelpers.FindNearestExteriorWaypoint(_homeSub, character.WorldPosition);
                 if (homeExitWp != null && Vector2.Distance(character.WorldPosition, homeExitWp.WorldPosition) > 260f)
                 {
                     bool canBreak = MineResourcesHelpers.HasUsablePlasmaCutter(character) &&
@@ -1226,12 +1193,13 @@ public sealed class LootCorpsesObjective : AIObjective
             if (targetSub != null && _returnObjective == null)
             {
                 // If we're already right next to the hull/airlock, try nudging any exterior airlock door/button open.
-                LootCorpsesHelpers.TryOpenNearbyExteriorDoor(character, out _);
+                OutsideNavigationHelpers.TryOpenNearbyExteriorDoor(character, out _);
             }
 
             TryAddSubObjective(
                 ref _returnObjective,
-                () => CreateAirlockOrReturnObjective(targetSub),
+                () => OutsideNavigationHelpers.CreateAirlockOrReturnObjective(
+                    character, _issuer, objectiveManager, targetSub, _forceDirectAirlockReturn),
                 onCompleted: () =>
                 {
                     RemoveSubObjective(ref _returnObjective);
@@ -1261,29 +1229,6 @@ public sealed class LootCorpsesObjective : AIObjective
     }
 
     private bool _forceDirectAirlockReturn;
-
-    private AIObjective CreateAirlockOrReturnObjective(Submarine? preferredTarget)
-    {
-        if (_forceDirectAirlockReturn && preferredTarget != null)
-        {
-            Hull? targetHull = preferredTarget.GetHulls(alsoFromConnectedSubs: false)
-                    .FirstOrDefault(h => h != null && LootCorpsesHelpers.IsDrySafeHull(h, character))
-                ?? preferredTarget.GetHulls(alsoFromConnectedSubs: false).FirstOrDefault(h => h != null);
-            if (targetHull != null)
-            {
-                return new AIObjectiveGoTo(targetHull, character, objectiveManager)
-                {
-                    AllowGoingOutside = true,
-                    SpeakIfFails = false,
-                    requiredCondition = () => character.CurrentHull != null
-                };
-            }
-        }
-        return CreateReturnObjective(preferredTarget);
-    }
-
-    private AIObjective CreateReturnObjective(Submarine? preferredTarget) =>
-        BotLootAndReturnHelpers.CreateReturnObjective(character, _issuer, objectiveManager, preferredTarget);
 
     private void ActMovingToDryHull()
     {
