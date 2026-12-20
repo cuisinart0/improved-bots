@@ -21,7 +21,7 @@ public partial class Plugin
         CrewListMissionBadgeManager.Apply();
         CrewListMissionBadges.Apply();
         LoadoutAssignMenu.Register();
-        AutoBuildMenu.Register();
+        HudEditorButtons.Apply();
         LootCorpsesMenu.Register();
         MineResourcesMenu.Register();
         LootMenu.Register();
@@ -38,7 +38,7 @@ public partial class Plugin
         LootContextMenuPatch.Remove();
         LootCrewListBadge.Remove();
         LootMenu.Unregister();
-        AutoBuildMenu.Unregister();
+        HudEditorButtons.Remove();
         MineResourcesMenu.Unregister();
         LootCorpsesMenu.Unregister();
         LoadoutEditor.Close();

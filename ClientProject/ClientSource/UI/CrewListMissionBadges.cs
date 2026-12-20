@@ -93,7 +93,7 @@ internal static class CrewListMissionBadges
             Color: BusyColor,
             ToolTip: Localization.Get(
                 "improvedbots.command.mineresources.active.description",
-                "Currently mining resources. Click to recall this bot back to the sub."),
+                "Currently gathering resources. Click to recall this bot back to the sub."),
             OnCancel: static c =>
             {
                 if (c.Removed || c.IsDead || !MineResourcesCoordinator.IsBotMining(c)) { return; }

@@ -140,26 +140,26 @@
   <improvedbots.autobuild.settings.bestbotgrace.tooltip>최적 제작 봇이 일시적으로 작업할 수 없을 때(기절, 잠수함 이탈 등) 다른 봇에게 맡기기 전에 기다리는 시간(초)입니다. 0으로 설정하면 즉시 대체합니다.</improvedbots.autobuild.settings.bestbotgrace.tooltip>
   <improvedbots.settings.header.autobuild>자동 제작</improvedbots.settings.header.autobuild>
   <improvedbots.settings.header.autodeconstruct>자동 분해</improvedbots.settings.header.autodeconstruct>
-  <improvedbots.command.mineresources>자원 채굴</improvedbots.command.mineresources>
-  <improvedbots.command.mineresources.description>이 봇에게 잠수함 [range] m 이내의 광석과 식물을 채굴하도록 명령합니다.</improvedbots.command.mineresources.description>
-  <improvedbots.command.mineresources.active.description>현재 자원을 채굴 중입니다. 클릭하여 봇을 잠수함으로 복귀시킵니다.</improvedbots.command.mineresources.active.description>
-  <improvedbots.mineresources.settings.range>자원 채굴 범위</improvedbots.mineresources.settings.range>
-  <improvedbots.mineresources.settings.range.tooltip>봇이 광석과 식물을 채굴하기 위해 잠수함에서 벗어나는 최대 거리(미터)입니다.</improvedbots.mineresources.settings.range.tooltip>
-  <improvedbots.mineresources.settings.usescooter>잠수 스쿠터 사용 (채굴)</improvedbots.mineresources.settings.usescooter>
-  <improvedbots.mineresources.settings.usescooter.tooltip>활성화하면 봇이 채굴하러 나가기 전에 충전된 잠수 스쿠터를 챙기고 완료 후 제자리에 돌려놓습니다.</improvedbots.mineresources.settings.usescooter.tooltip>
-  <improvedbots.mineresources.settings.includeplants>채굴 시 식물 채집</improvedbots.mineresources.settings.includeplants>
-  <improvedbots.mineresources.settings.includeplants.tooltip>활성화하면 자원 채굴 명령을 받은 봇이 주변의 야생 수생 식물도 함께 채집합니다.</improvedbots.mineresources.settings.includeplants.tooltip>
-  <improvedbots.mineresources.chat.order>[bot], 근처 자원을 채굴해 와!</improvedbots.mineresources.chat.order>
-  <improvedbots.mineresources.chat.starting>근처 자원을 채굴하러 나갑니다.</improvedbots.mineresources.chat.starting>
-  <improvedbots.mineresources.chat.startingscooter>스쿠터를 챙겨 근처 자원을 채굴하러 나갑니다.</improvedbots.mineresources.chat.startingscooter>
-  <improvedbots.mineresources.chat.noresources>잠수함 [range] m 이내에 채굴할 자원이 없습니다.</improvedbots.mineresources.chat.noresources>
-  <improvedbots.mineresources.chat.nocutter>저 광석을 캐려면 산소가 든 플라즈마 절단기가 필요합니다.</improvedbots.mineresources.chat.nocutter>
+  <improvedbots.command.mineresources>자원 수집</improvedbots.command.mineresources>
+  <improvedbots.command.mineresources.description>이 봇에게 잠수함에서 [range] m 이내의 광석과 식물을 밖에서 수집하도록 지시합니다.</improvedbots.command.mineresources.description>
+  <improvedbots.command.mineresources.active.description>현재 자원을 수집 중입니다. 클릭하면 봇을 잠수함으로 복귀시킵니다.</improvedbots.command.mineresources.active.description>
+  <improvedbots.mineresources.settings.range>자원 수집 범위</improvedbots.mineresources.settings.range>
+  <improvedbots.mineresources.settings.range.tooltip>봇이 광석과 채집 가능한 식물을 수집하기 위해 헤엄쳐 나가는 잠수함으로부터의 최대 거리(미터)입니다.</improvedbots.mineresources.settings.range.tooltip>
+  <improvedbots.mineresources.settings.usescooter>수중 스쿠터 사용 (수집)</improvedbots.mineresources.settings.usescooter>
+  <improvedbots.mineresources.settings.usescooter.tooltip>활성화하면 봇이 자원 수집을 나가기 전에 충전된 수중 스쿠터를 챙기고 완료 후 제자리에 돌려놓습니다.</improvedbots.mineresources.settings.usescooter.tooltip>
+  <improvedbots.mineresources.settings.includeplants>수집 중 식물 채집</improvedbots.mineresources.settings.includeplants>
+  <improvedbots.mineresources.settings.includeplants.tooltip>활성화하면 자원 수집 명령을 받은 봇이 근처의 야생 수생 식물도 함께 채집합니다.</improvedbots.mineresources.settings.includeplants.tooltip>
+  <improvedbots.mineresources.chat.order>[bot], 근처 자원을 수집해 와!</improvedbots.mineresources.chat.order>
+  <improvedbots.mineresources.chat.starting>근처 자원을 수집하러 밖으로 나갑니다.</improvedbots.mineresources.chat.starting>
+  <improvedbots.mineresources.chat.startingscooter>스쿠터를 챙겨 근처 자원을 수집하러 나갑니다.</improvedbots.mineresources.chat.startingscooter>
+  <improvedbots.mineresources.chat.noresources>잠수함에서 [range] m 이내에 수집할 자원이 없습니다.</improvedbots.mineresources.chat.noresources>
+  <improvedbots.mineresources.chat.nocutter>저 광석을 수집하려면 연료가 채워진 플라즈마 커터가 필요합니다.</improvedbots.mineresources.chat.nocutter>
   <improvedbots.mineresources.chat.cutterempty>플라즈마 절단기의 산소가 떨어져 잠수함으로 돌아갑니다.</improvedbots.mineresources.chat.cutterempty>
-  <improvedbots.mineresources.chat.inventoryfullstart>인벤토리가 가득 차서 채굴하러 갈 수 없습니다.</improvedbots.mineresources.chat.inventoryfullstart>
+  <improvedbots.mineresources.chat.inventoryfullstart>인벤토리가 가득 차서 자원을 수집하러 갈 수 없습니다.</improvedbots.mineresources.chat.inventoryfullstart>
   <improvedbots.mineresources.chat.inventoryfull>인벤토리가 가득 찼습니다. 잠수함으로 돌아갑니다.</improvedbots.mineresources.chat.inventoryfull>
-  <improvedbots.mineresources.chat.done>밖에서 채굴한 자원을 내려놓았습니다.</improvedbots.mineresources.chat.done>
+  <improvedbots.mineresources.chat.done>밖에서 수집한 자원을 내려놓았습니다.</improvedbots.mineresources.chat.done>
   <improvedbots.mineresources.chat.allcleared>근처에 접근 가능한 자원이 더 이상 없어 잠수함으로 돌아갑니다.</improvedbots.mineresources.chat.allcleared>
-  <improvedbots.mineresources.chat.nodivinggear>잠수복과 산소 없이는 채굴하러 나갈 수 없습니다.</improvedbots.mineresources.chat.nodivinggear>
+  <improvedbots.mineresources.chat.nodivinggear>잠수복과 산소 없이는 자원을 수집하러 나갈 수 없습니다.</improvedbots.mineresources.chat.nodivinggear>
   <improvedbots.mineresources.chat.lowsafety>산소가 부족하거나 다쳐서 잠수함으로 돌아갑니다.</improvedbots.mineresources.chat.lowsafety>
   <improvedbots.mineresources.chat.recalled>잠수함으로 돌아갑니다.</improvedbots.mineresources.chat.recalled>
   <improvedbots.repairsafety.settings.enabled>수리 안전 장치 (치명적 수리 방지)</improvedbots.repairsafety.settings.enabled>
@@ -168,13 +168,13 @@
   <improvedbots.repairsafety.settings.minhpmargin.tooltip>수리 실패 후 봇이 유지해야 하는 최대 체력의 최소 비율.</improvedbots.repairsafety.settings.minhpmargin.tooltip>
   <improvedbots.repairsafety.chat.toodangerous>부상이 심해서 [itemname] 수리는 너무 위험해!</improvedbots.repairsafety.chat.toodangerous>
   <improvedbots.lootcorpses.chat.toohurtstart>너무 다쳐서 밖에 나가 루팅할 수 없어!</improvedbots.lootcorpses.chat.toohurtstart>
-  <improvedbots.mineresources.chat.toohurtstart>너무 다쳐서 밖에 나가 채굴할 수 없어!</improvedbots.mineresources.chat.toohurtstart>
-  <improvedbots.settings.header.mineresources>자원 채굴</improvedbots.settings.header.mineresources>
+  <improvedbots.mineresources.chat.toohurtstart>너무 다쳐서 밖에 나가 자원을 수집할 수 없습니다!</improvedbots.mineresources.chat.toohurtstart>
+  <improvedbots.settings.header.mineresources>자원 수집</improvedbots.settings.header.mineresources>
   <improvedbots.settings.header.repairsafety>수리 안전 장치</improvedbots.settings.header.repairsafety>
   <improvedbots.loot.settings.enabled>노획 및 시체 노획 활성화</improvedbots.loot.settings.enabled>
   <improvedbots.loot.settings.enabled.tooltip>활성화하면 노획 표시/담당 배정과 시체 노획 명령이 사용됩니다. 변경 사항은 다음 라운드 시작 시 적용됩니다.</improvedbots.loot.settings.enabled.tooltip>
-  <improvedbots.mineresources.settings.enabled>자원 채굴 활성화</improvedbots.mineresources.settings.enabled>
-  <improvedbots.mineresources.settings.enabled.tooltip>활성화하면 자원 채굴 명령이 사용됩니다. 변경 사항은 다음 라운드 시작 시 적용됩니다.</improvedbots.mineresources.settings.enabled.tooltip>
+  <improvedbots.mineresources.settings.enabled>자원 수집 활성화</improvedbots.mineresources.settings.enabled>
+  <improvedbots.mineresources.settings.enabled.tooltip>활성화하면 자원 수집 명령을 사용할 수 있습니다. 변경 사항은 다음 라운드 시작 시 적용됩니다.</improvedbots.mineresources.settings.enabled.tooltip>
   <improvedbots.settings.header.loadout>로드아웃</improvedbots.settings.header.loadout>
   <improvedbots.loadout.settings.enabled>로드아웃 활성화</improvedbots.loadout.settings.enabled>
   <improvedbots.loadout.settings.enabled.tooltip>활성화하면 로드아웃 배정과 장비 준비가 사용됩니다. 변경 사항은 다음 라운드 시작 시 적용됩니다.</improvedbots.loadout.settings.enabled.tooltip>

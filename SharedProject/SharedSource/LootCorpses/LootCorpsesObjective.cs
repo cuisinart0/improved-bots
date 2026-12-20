@@ -1135,7 +1135,7 @@ public sealed class LootCorpsesObjective : AIObjective
             // If currently inside a foreign sub/wreck, exit it first via its nearest breach/airlock.
             if (character.CurrentHull != null &&
                 character.Submarine != null &&
-                !allowedSubs.Contains(character.Submarine) &&
+                !_allowedSubsBuffer.Contains(character.Submarine) &&
                 _homeSub != null)
             {
                 ISpatialEntity? wreckExit = OutsideNavigationHelpers.FindBestSubEntryTarget(character, character.Submarine, _homeSub.WorldPosition);

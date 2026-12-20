@@ -715,11 +715,6 @@ public static class AutoBuildCoordinator
                 continue;
             }
 
-            if (job.Phase == AutoBuildJobPhase.WaitingForDeconstructor && machineInvalid)
-            {
-                CancelJob(job.Id, cancelFabricatorIfActive: false);
-                continue;
-            }
             // Assigned bot left eligibility: wait a grace period for temporary cases before cancel/fallback.
             if (job.AssignedBotId.HasValue)
             {
@@ -728,7 +723,7 @@ public static class AutoBuildCoordinator
                 {
                     if (AutoBuildHelpers.IsPermanentlyUnavailable(assignedBot))
                     {
-                        if (job.FabricationStarted || job.Phase == AutoBuildJobPhase.WaitingForDeconstructor)
+                        if (job.FabricationStarted)
                         {
                             job.AssignedBotId = null;
                             job.AssignedBotIneligibleSince = null;
@@ -739,7 +734,7 @@ public static class AutoBuildCoordinator
                             continue;
                         }
                     }
-                    else if (job.FabricationStarted || job.Phase == AutoBuildJobPhase.WaitingForDeconstructor)
+                    else if (job.FabricationStarted)
                     {
                         job.AssignedBotId = null;
                         job.AssignedBotIneligibleSince = null;

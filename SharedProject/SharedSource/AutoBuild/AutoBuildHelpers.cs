@@ -626,14 +626,16 @@ public static class AutoBuildHelpers
         Item item,
         Character bot,
         Fabricator? targetFabricator,
-        HashSet<Submarine> allowedSubs) =>
+        HashSet<Submarine> allowedSubs,
+        bool allowZeroCondition = false) =>
         IsAllowedIngredientItem(
             item,
             bot,
             targetFabricator,
             targetFabInventories: null,
             allowedSubs,
-            enemyHulls: null);
+            enemyHulls: null,
+            allowZeroCondition);
 
     public static bool IsAllowedIngredientItem(
         Item item,
@@ -641,7 +643,8 @@ public static class AutoBuildHelpers
         Fabricator? targetFabricator,
         HashSet<Inventory>? targetFabInventories,
         HashSet<Submarine> allowedSubs,
-        HashSet<Hull>? enemyHulls)
+        HashSet<Hull>? enemyHulls,
+        bool allowZeroCondition = false)
     {
         if (item == null || item.Removed || item.Prefab == null) { return false; }
         // Allow 0% items: recycle recipes require spent/near-spent inputs (fuel rods, tanks, ammo).

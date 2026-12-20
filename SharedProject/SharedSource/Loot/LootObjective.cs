@@ -670,8 +670,8 @@ public sealed class LootObjective : AIObjective
 
         Entity target = _targetEntity;
         Submarine? targetSub = ResolveTargetSubmarine(target);
-        bool targetInsideHomeSub = targetSub != null && allowedSubs.Contains(targetSub);
-        bool targetInForeignSub = targetSub != null && !allowedSubs.Contains(targetSub);
+        bool targetInsideHomeSub = targetSub != null && _allowedSubsBuffer.Contains(targetSub);
+        bool targetInForeignSub = targetSub != null && !_allowedSubsBuffer.Contains(targetSub);
         float reach = GetTargetReach(target);
 
         // OUTSIDE IN OPEN WATER: unified 2D A* navigator routes around subs, wrecks, and cave walls.
@@ -1120,7 +1120,7 @@ public sealed class LootObjective : AIObjective
         // Leaving a foreign sub/wreck first.
         if (character.CurrentHull != null &&
             character.Submarine != null &&
-            !allowedSubs.Contains(character.Submarine) &&
+            !_allowedSubsBuffer.Contains(character.Submarine) &&
             _homeSub != null)
         {
             ISpatialEntity? wreckExit = OutsideNavigationHelpers.FindBestSubEntryTarget(

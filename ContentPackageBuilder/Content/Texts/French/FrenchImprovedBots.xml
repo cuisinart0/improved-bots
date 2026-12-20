@@ -141,26 +141,26 @@
   <improvedbots.autobuild.settings.bestbotgrace.tooltip>Quand le meilleur bot de fabrication devient temporairement indisponible (étourdi, hors du sous-marin, etc.), attendre ce nombre de secondes avant d'assigner un bot moins qualifié. Mettre à 0 pour basculer immédiatement.</improvedbots.autobuild.settings.bestbotgrace.tooltip>
   <improvedbots.settings.header.autobuild>Auto-fabrication</improvedbots.settings.header.autobuild>
   <improvedbots.settings.header.autodeconstruct>Désassemblage automatique</improvedbots.settings.header.autodeconstruct>
-  <improvedbots.command.mineresources>Miner des ressources</improvedbots.command.mineresources>
-  <improvedbots.command.mineresources.description>Ordonne à ce bot de sortir miner des minerais et plantes dans un rayon de [range] m du sous-marin.</improvedbots.command.mineresources.description>
-  <improvedbots.command.mineresources.active.description>Mine des ressources actuellement. Cliquez pour rappeler ce bot au sous-marin.</improvedbots.command.mineresources.active.description>
-  <improvedbots.mineresources.settings.range>Portée de minage</improvedbots.mineresources.settings.range>
-  <improvedbots.mineresources.settings.range.tooltip>Distance maximale du sous-marin (en mètres) que les bots parcourront pour miner des minerais et des plantes.</improvedbots.mineresources.settings.range.tooltip>
-  <improvedbots.mineresources.settings.usescooter>Prendre un scooter sous-marin (Minage)</improvedbots.mineresources.settings.usescooter>
-  <improvedbots.mineresources.settings.usescooter.tooltip>Si activé, les bots prendront un scooter sous-marin chargé avant de sortir miner et le reposeront une fois terminé.</improvedbots.mineresources.settings.usescooter.tooltip>
-  <improvedbots.mineresources.settings.includeplants>Récolter des plantes en minant</improvedbots.mineresources.settings.includeplants>
-  <improvedbots.mineresources.settings.includeplants.tooltip>Si activé, les bots envoyés miner récolteront aussi les plantes aquatiques sauvages à proximité.</improvedbots.mineresources.settings.includeplants.tooltip>
-  <improvedbots.mineresources.chat.order>[bot], va miner les ressources à proximité !</improvedbots.mineresources.chat.order>
-  <improvedbots.mineresources.chat.starting>Je sors miner les ressources à proximité.</improvedbots.mineresources.chat.starting>
-  <improvedbots.mineresources.chat.startingscooter>Je sors miner les ressources à proximité, je prends un scooter.</improvedbots.mineresources.chat.startingscooter>
-  <improvedbots.mineresources.chat.noresources>Aucune ressource à miner à moins de [range] m du sous-marin.</improvedbots.mineresources.chat.noresources>
-  <improvedbots.mineresources.chat.nocutter>J'ai besoin d'un découpeur plasma avec oxygène pour miner ces minerais.</improvedbots.mineresources.chat.nocutter>
+  <improvedbots.command.mineresources>Collecter des ressources</improvedbots.command.mineresources>
+  <improvedbots.command.mineresources.description>Ordonne à ce bot de sortir collecter des minerais et des plantes dans un rayon de [range] m du sous-marin.</improvedbots.command.mineresources.description>
+  <improvedbots.command.mineresources.active.description>Collecte des ressources en cours. Cliquez pour rappeler ce bot à bord.</improvedbots.command.mineresources.active.description>
+  <improvedbots.mineresources.settings.range>Portée de collecte des ressources</improvedbots.mineresources.settings.range>
+  <improvedbots.mineresources.settings.range.tooltip>Distance maximale du sous-marin (en mètres) à laquelle les bots nageront pour collecter minerais et plantes récoltables.</improvedbots.mineresources.settings.range.tooltip>
+  <improvedbots.mineresources.settings.usescooter>Prendre un scooter sous-marin (Collecte)</improvedbots.mineresources.settings.usescooter>
+  <improvedbots.mineresources.settings.usescooter.tooltip>Si activé, les bots prendront un scooter sous-marin chargé disponible avant de sortir collecter des ressources et le rangeront ensuite.</improvedbots.mineresources.settings.usescooter.tooltip>
+  <improvedbots.mineresources.settings.includeplants>Récolter les plantes pendant la collecte</improvedbots.mineresources.settings.includeplants>
+  <improvedbots.mineresources.settings.includeplants.tooltip>Si activé, les bots chargés de collecter des ressources récolteront aussi les plantes aquatiques sauvages à proximité.</improvedbots.mineresources.settings.includeplants.tooltip>
+  <improvedbots.mineresources.chat.order>[bot], va collecter les ressources à proximité !</improvedbots.mineresources.chat.order>
+  <improvedbots.mineresources.chat.starting>Je sors collecter les ressources à proximité.</improvedbots.mineresources.chat.starting>
+  <improvedbots.mineresources.chat.startingscooter>Je sors collecter les ressources à proximité, je prends un scooter.</improvedbots.mineresources.chat.startingscooter>
+  <improvedbots.mineresources.chat.noresources>Aucune ressource à collecter dans un rayon de [range] m du sous-marin.</improvedbots.mineresources.chat.noresources>
+  <improvedbots.mineresources.chat.nocutter>Il me faut un découpeur à plasma alimenté pour collecter ces minerais.</improvedbots.mineresources.chat.nocutter>
   <improvedbots.mineresources.chat.cutterempty>Mon découpeur plasma n'a plus d'oxygène, retour au sous-marin.</improvedbots.mineresources.chat.cutterempty>
-  <improvedbots.mineresources.chat.inventoryfullstart>Mon inventaire est plein, impossible d'aller miner.</improvedbots.mineresources.chat.inventoryfullstart>
+  <improvedbots.mineresources.chat.inventoryfullstart>Mon inventaire est plein, impossible de sortir collecter des ressources.</improvedbots.mineresources.chat.inventoryfullstart>
   <improvedbots.mineresources.chat.inventoryfull>Inventaire plein, retour au sous-marin.</improvedbots.mineresources.chat.inventoryfull>
-  <improvedbots.mineresources.chat.done>Ressources minées à l'extérieur déposées.</improvedbots.mineresources.chat.done>
+  <improvedbots.mineresources.chat.done>Ressources collectées à l&apos;extérieur déposées.</improvedbots.mineresources.chat.done>
   <improvedbots.mineresources.chat.allcleared>Plus aucune ressource accessible à proximité, retour au sous-marin.</improvedbots.mineresources.chat.allcleared>
-  <improvedbots.mineresources.chat.nodivinggear>Impossible de sortir miner sans combinaison de plongée et oxygène.</improvedbots.mineresources.chat.nodivinggear>
+  <improvedbots.mineresources.chat.nodivinggear>Impossible de sortir collecter des ressources sans combinaison de plongée et oxygène.</improvedbots.mineresources.chat.nodivinggear>
   <improvedbots.mineresources.chat.lowsafety>Peu d'oxygène ou blessé, retour au sous-marin.</improvedbots.mineresources.chat.lowsafety>
   <improvedbots.mineresources.chat.recalled>Retour au sous-marin.</improvedbots.mineresources.chat.recalled>
   <improvedbots.repairsafety.settings.enabled>Sécurité de Réparation (Éviter les Réparations Mortelles)</improvedbots.repairsafety.settings.enabled>
@@ -169,13 +169,13 @@
   <improvedbots.repairsafety.settings.minhpmargin.tooltip>Pourcentage minimal de santé maximale qu'un bot doit conserver après un échec de réparation.</improvedbots.repairsafety.settings.minhpmargin.tooltip>
   <improvedbots.repairsafety.chat.toodangerous>Je suis trop blessé pour risquer de réparer [itemname] !</improvedbots.repairsafety.chat.toodangerous>
   <improvedbots.lootcorpses.chat.toohurtstart>Je suis trop blessé pour sortir fouiller les corps !</improvedbots.lootcorpses.chat.toohurtstart>
-  <improvedbots.mineresources.chat.toohurtstart>Je suis trop blessé pour sortir miner !</improvedbots.mineresources.chat.toohurtstart>
-  <improvedbots.settings.header.mineresources>Miner des Ressources</improvedbots.settings.header.mineresources>
+  <improvedbots.mineresources.chat.toohurtstart>Je suis trop blessé pour sortir collecter des ressources !</improvedbots.mineresources.chat.toohurtstart>
+  <improvedbots.settings.header.mineresources>Collecter des Ressources</improvedbots.settings.header.mineresources>
   <improvedbots.settings.header.repairsafety>Sécurité de Réparation</improvedbots.settings.header.repairsafety>
   <improvedbots.loot.settings.enabled>Activer Pillage et Pillage des Cadavres</improvedbots.loot.settings.enabled>
   <improvedbots.loot.settings.enabled.tooltip>Si activé, le marquage/affectation des pilleurs et les ordres de Pillage des Cadavres sont disponibles. Les changements prennent effet au début du prochain round.</improvedbots.loot.settings.enabled.tooltip>
-  <improvedbots.mineresources.settings.enabled>Activer Miner des Ressources</improvedbots.mineresources.settings.enabled>
-  <improvedbots.mineresources.settings.enabled.tooltip>Si activé, les ordres Miner des Ressources sont disponibles. Les changements prennent effet au début du prochain round.</improvedbots.mineresources.settings.enabled.tooltip>
+  <improvedbots.mineresources.settings.enabled>Activer Collecter des ressources</improvedbots.mineresources.settings.enabled>
+  <improvedbots.mineresources.settings.enabled.tooltip>Si activé, les ordres de collecte de ressources sont disponibles. Les modifications prennent effet à la manche suivante.</improvedbots.mineresources.settings.enabled.tooltip>
   <improvedbots.settings.header.loadout>Équipements</improvedbots.settings.header.loadout>
   <improvedbots.loadout.settings.enabled>Activer les Équipements</improvedbots.loadout.settings.enabled>
   <improvedbots.loadout.settings.enabled.tooltip>Si activé, l'affectation d'équipements et S'équiper sont disponibles. Les changements prennent effet au début du prochain round.</improvedbots.loadout.settings.enabled.tooltip>

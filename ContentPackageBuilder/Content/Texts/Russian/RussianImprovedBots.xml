@@ -140,26 +140,26 @@
   <improvedbots.autobuild.settings.bestbotgrace.tooltip>Если лучший бот временно недоступен (оглушён, вне подлодки и т.п.), ждать столько секунд перед назначением более слабого. 0 = сразу переключиться.</improvedbots.autobuild.settings.bestbotgrace.tooltip>
   <improvedbots.settings.header.autobuild>Автопроизводство</improvedbots.settings.header.autobuild>
   <improvedbots.settings.header.autodeconstruct>Авторазборка</improvedbots.settings.header.autodeconstruct>
-  <improvedbots.command.mineresources>Добывать ресурсы</improvedbots.command.mineresources>
-  <improvedbots.command.mineresources.description>Приказать этому боту выплыть наружу и добывать руду и растения в радиусе [range] м от подлодки.</improvedbots.command.mineresources.description>
-  <improvedbots.command.mineresources.active.description>Сейчас добывает ресурсы. Нажмите, чтобы отозвать бота обратно на подлодку.</improvedbots.command.mineresources.active.description>
-  <improvedbots.mineresources.settings.range>Радиус добычи ресурсов</improvedbots.mineresources.settings.range>
+  <improvedbots.command.mineresources>Собрать ресурсы</improvedbots.command.mineresources>
+  <improvedbots.command.mineresources.description>Приказать боту выплыть наружу и собрать руду и растения в радиусе [range] м от подлодки.</improvedbots.command.mineresources.description>
+  <improvedbots.command.mineresources.active.description>Сейчас собирает ресурсы. Нажмите, чтобы вернуть бота на подлодку.</improvedbots.command.mineresources.active.description>
+  <improvedbots.mineresources.settings.range>Дальность сбора ресурсов</improvedbots.mineresources.settings.range>
   <improvedbots.mineresources.settings.range.tooltip>Максимальное расстояние от подлодки (в метрах), на которое боты поплывут за рудой и растениями.</improvedbots.mineresources.settings.range.tooltip>
-  <improvedbots.mineresources.settings.usescooter>Брать подводный скутер (Добыча)</improvedbots.mineresources.settings.usescooter>
-  <improvedbots.mineresources.settings.usescooter.tooltip>Если включено, боты возьмут заряженный подводный скутер перед добычей и вернут его на место после возвращения.</improvedbots.mineresources.settings.usescooter.tooltip>
-  <improvedbots.mineresources.settings.includeplants>Собирать растения при добыче</improvedbots.mineresources.settings.includeplants>
-  <improvedbots.mineresources.settings.includeplants.tooltip>Если включено, боты, отправленные на добычу, также будут собирать дикие водные растения поблизости.</improvedbots.mineresources.settings.includeplants.tooltip>
-  <improvedbots.mineresources.chat.order>[bot], отправляйся добывать ближайшие ресурсы!</improvedbots.mineresources.chat.order>
-  <improvedbots.mineresources.chat.starting>Выплываю добывать ближайшие ресурсы.</improvedbots.mineresources.chat.starting>
-  <improvedbots.mineresources.chat.startingscooter>Выплываю добывать ресурсы, беру скутер.</improvedbots.mineresources.chat.startingscooter>
-  <improvedbots.mineresources.chat.noresources>Нет ресурсов для добычи в пределах [range] м от подлодки.</improvedbots.mineresources.chat.noresources>
-  <improvedbots.mineresources.chat.nocutter>Мне нужен плазменный резак с кислородом, чтобы добыть эту руду.</improvedbots.mineresources.chat.nocutter>
+  <improvedbots.mineresources.settings.usescooter>Брать подводный скутер (Сбор)</improvedbots.mineresources.settings.usescooter>
+  <improvedbots.mineresources.settings.usescooter.tooltip>Если включено, боты возьмут заряженный подводный скутер перед выходом за ресурсами и вернут его после.</improvedbots.mineresources.settings.usescooter.tooltip>
+  <improvedbots.mineresources.settings.includeplants>Собирать растения при сборе</improvedbots.mineresources.settings.includeplants>
+  <improvedbots.mineresources.settings.includeplants.tooltip>Если включено, боты с приказом сбора ресурсов также будут собирать ближайшие дикие водные растения.</improvedbots.mineresources.settings.includeplants.tooltip>
+  <improvedbots.mineresources.chat.order>[bot], выплывай и собери ближайшие ресурсы!</improvedbots.mineresources.chat.order>
+  <improvedbots.mineresources.chat.starting>Выплываю собирать ближайшие ресурсы.</improvedbots.mineresources.chat.starting>
+  <improvedbots.mineresources.chat.startingscooter>Выплываю собирать ближайшие ресурсы, беру скутер.</improvedbots.mineresources.chat.startingscooter>
+  <improvedbots.mineresources.chat.noresources>В радиусе [range] м от подлодки нет ресурсов для сбора.</improvedbots.mineresources.chat.noresources>
+  <improvedbots.mineresources.chat.nocutter>Мне нужен заправленный плазменный резак, чтобы собрать эту руду.</improvedbots.mineresources.chat.nocutter>
   <improvedbots.mineresources.chat.cutterempty>В плазменном резаке закончился кислород, возвращаюсь на подлодку.</improvedbots.mineresources.chat.cutterempty>
-  <improvedbots.mineresources.chat.inventoryfullstart>Инвентарь полон, не могу отправиться на добычу.</improvedbots.mineresources.chat.inventoryfullstart>
+  <improvedbots.mineresources.chat.inventoryfullstart>Мой инвентарь полон, не могу плыть за ресурсами.</improvedbots.mineresources.chat.inventoryfullstart>
   <improvedbots.mineresources.chat.inventoryfull>Инвентарь полон, возвращаюсь на подлодку.</improvedbots.mineresources.chat.inventoryfull>
-  <improvedbots.mineresources.chat.done>Сложил добытые снаружи ресурсы.</improvedbots.mineresources.chat.done>
+  <improvedbots.mineresources.chat.done>Собранные снаружи ресурсы сложены.</improvedbots.mineresources.chat.done>
   <improvedbots.mineresources.chat.allcleared>Поблизости больше нет доступных ресурсов, возвращаюсь на подлодку.</improvedbots.mineresources.chat.allcleared>
-  <improvedbots.mineresources.chat.nodivinggear>Не могу выплыть на добычу без скафандра и кислорода.</improvedbots.mineresources.chat.nodivinggear>
+  <improvedbots.mineresources.chat.nodivinggear>Не могу выплыть за ресурсами без водолазного скафандра и кислорода.</improvedbots.mineresources.chat.nodivinggear>
   <improvedbots.mineresources.chat.lowsafety>Мало кислорода или ранен, возвращаюсь на подлодку.</improvedbots.mineresources.chat.lowsafety>
   <improvedbots.mineresources.chat.recalled>Возвращаюсь на подлодку.</improvedbots.mineresources.chat.recalled>
   <improvedbots.repairsafety.settings.enabled>Безопасный ремонт (Защита от гибели)</improvedbots.repairsafety.settings.enabled>
@@ -168,13 +168,13 @@
   <improvedbots.repairsafety.settings.minhpmargin.tooltip>Минимальный процент максимального здоровья, который должен остаться у бота после неудачного ремонта.</improvedbots.repairsafety.settings.minhpmargin.tooltip>
   <improvedbots.repairsafety.chat.toodangerous>Слишком ранен, чтобы рисковать ремонтом [itemname]!</improvedbots.repairsafety.chat.toodangerous>
   <improvedbots.lootcorpses.chat.toohurtstart>Я слишком ранен, чтобы выходить наружу за добычей!</improvedbots.lootcorpses.chat.toohurtstart>
-  <improvedbots.mineresources.chat.toohurtstart>Я слишком ранен, чтобы выходить наружу на добычу руды!</improvedbots.mineresources.chat.toohurtstart>
-  <improvedbots.settings.header.mineresources>Добыча ресурсов</improvedbots.settings.header.mineresources>
+  <improvedbots.mineresources.chat.toohurtstart>Я слишком ранен, чтобы плыть наружу за ресурсами!</improvedbots.mineresources.chat.toohurtstart>
+  <improvedbots.settings.header.mineresources>Сбор ресурсов</improvedbots.settings.header.mineresources>
   <improvedbots.settings.header.repairsafety>Безопасный ремонт</improvedbots.settings.header.repairsafety>
   <improvedbots.loot.settings.enabled>Включить мародёрство и обыск трупов</improvedbots.loot.settings.enabled>
   <improvedbots.loot.settings.enabled.tooltip>Если включено, доступны метки/назначение сборщиков и приказы обыска трупов. Изменения вступают в силу в начале следующего раунда.</improvedbots.loot.settings.enabled.tooltip>
-  <improvedbots.mineresources.settings.enabled>Включить добычу ресурсов</improvedbots.mineresources.settings.enabled>
-  <improvedbots.mineresources.settings.enabled.tooltip>Если включено, доступны приказы добычи ресурсов. Изменения вступают в силу в начале следующего раунда.</improvedbots.mineresources.settings.enabled.tooltip>
+  <improvedbots.mineresources.settings.enabled>Включить сбор ресурсов</improvedbots.mineresources.settings.enabled>
+  <improvedbots.mineresources.settings.enabled.tooltip>Когда включено, доступны приказы на сбор ресурсов. Изменения вступят в силу в следующем раунде.</improvedbots.mineresources.settings.enabled.tooltip>
   <improvedbots.settings.header.loadout>Снаряжение</improvedbots.settings.header.loadout>
   <improvedbots.loadout.settings.enabled>Включить снаряжение</improvedbots.loadout.settings.enabled>
   <improvedbots.loadout.settings.enabled.tooltip>Если включено, доступны назначение снаряжения и Приготовиться. Изменения вступают в силу в начале следующего раунда.</improvedbots.loadout.settings.enabled.tooltip>

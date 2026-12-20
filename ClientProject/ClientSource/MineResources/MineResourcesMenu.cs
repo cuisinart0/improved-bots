@@ -21,7 +21,7 @@ internal static class MineResourcesMenu
             Id = MineResourcesCommandId,
             NameKey = "improvedbots.command.mineresources",
             DescriptionKey = "improvedbots.command.mineresources.description",
-            FallbackName = "Mine resources",
+            FallbackName = "Gather resources",
             Icon = ExtendedCommandDefaults.MissionIcon,
             Color = ExtendedCommandDefaults.MenuColor,
             CheckedColor = Color.LightGreen,
@@ -46,7 +46,7 @@ internal static class MineResourcesMenu
         {
             return Localization.Get(
                 "improvedbots.command.mineresources.active.description",
-                "Currently mining resources. Click to recall this bot back to the sub.");
+                "Currently gathering resources. Click to recall this bot back to the sub.");
         }
 
         string range = ((int)MathF.Round(MineResourcesSettings.RangeMeters)).ToString(CultureInfo.InvariantCulture);
@@ -55,7 +55,7 @@ internal static class MineResourcesMenu
             ("[range]", range)).Value;
 
         return string.IsNullOrWhiteSpace(formatted)
-            ? $"Order this bot to go outside and mine ores and plants within {range} m of the sub."
+            ? $"Order this bot to go outside and gather ores and plants within {range} m of the sub."
             : formatted;
     }
 

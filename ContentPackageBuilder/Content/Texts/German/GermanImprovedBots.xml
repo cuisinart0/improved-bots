@@ -140,26 +140,26 @@
   <improvedbots.autobuild.settings.bestbotgrace.tooltip>Wenn der beste Bau-Bot vorübergehend nicht verfügbar ist (betäubt, außerhalb des U-Boots usw.), wird so viele Sekunden gewartet, bevor ein schwächerer Bot zugewiesen wird. Auf 0 setzen, um sofort auszuweichen.</improvedbots.autobuild.settings.bestbotgrace.tooltip>
   <improvedbots.settings.header.autobuild>Auto-Bau</improvedbots.settings.header.autobuild>
   <improvedbots.settings.header.autodeconstruct>Automatische Dekonstruktion</improvedbots.settings.header.autodeconstruct>
-  <improvedbots.command.mineresources>Ressourcen abbauen</improvedbots.command.mineresources>
-  <improvedbots.command.mineresources.description>Befiehlt diesem Bot, draußen Erze und Pflanzen im Umkreis von [range] m um das U-Boot abzubauen.</improvedbots.command.mineresources.description>
-  <improvedbots.command.mineresources.active.description>Baut derzeit Ressourcen ab. Klicken, um diesen Bot zurück zum U-Boot zu rufen.</improvedbots.command.mineresources.active.description>
-  <improvedbots.mineresources.settings.range>Abbau-Reichweite</improvedbots.mineresources.settings.range>
-  <improvedbots.mineresources.settings.range.tooltip>Maximale Entfernung vom U-Boot (in Metern), die Bots zum Abbauen von Erzen und Pflanzen schwimmen.</improvedbots.mineresources.settings.range.tooltip>
-  <improvedbots.mineresources.settings.usescooter>Tauchscooter nehmen (Abbau)</improvedbots.mineresources.settings.usescooter>
-  <improvedbots.mineresources.settings.usescooter.tooltip>Wenn aktiviert, nehmen Bots vor dem Abbauen einen geladenen Tauchscooter mit und legen ihn danach wieder zurück.</improvedbots.mineresources.settings.usescooter.tooltip>
-  <improvedbots.mineresources.settings.includeplants>Pflanzen beim Abbau ernten</improvedbots.mineresources.settings.includeplants>
-  <improvedbots.mineresources.settings.includeplants.tooltip>Wenn aktiviert, ernten Bots beim Ressourcenabbau auch nahegelegene Wasserpflanzen.</improvedbots.mineresources.settings.includeplants.tooltip>
-  <improvedbots.mineresources.chat.order>[bot], bau die Ressourcen in der Nähe ab!</improvedbots.mineresources.chat.order>
-  <improvedbots.mineresources.chat.starting>Schwimme raus, um Ressourcen in der Nähe abzubauen.</improvedbots.mineresources.chat.starting>
-  <improvedbots.mineresources.chat.startingscooter>Schwimme raus zum Ressourcenabbau und nehme einen Scooter mit.</improvedbots.mineresources.chat.startingscooter>
-  <improvedbots.mineresources.chat.noresources>Keine Ressourcen innerhalb von [range] m um das U-Boot.</improvedbots.mineresources.chat.noresources>
-  <improvedbots.mineresources.chat.nocutter>Ich brauche einen geladenen Plasmaschneider, um diese Erze abzubauen.</improvedbots.mineresources.chat.nocutter>
+  <improvedbots.command.mineresources>Ressourcen sammeln</improvedbots.command.mineresources>
+  <improvedbots.command.mineresources.description>Befiehlt diesem Bot, nach draußen zu schwimmen und Erze sowie Pflanzen im Umkreis von [range] m um das U-Boot zu sammeln.</improvedbots.command.mineresources.description>
+  <improvedbots.command.mineresources.active.description>Sammelt derzeit Ressourcen. Klicken, um diesen Bot zum U-Boot zurückzurufen.</improvedbots.command.mineresources.active.description>
+  <improvedbots.mineresources.settings.range>Sammelreichweite für Ressourcen</improvedbots.mineresources.settings.range>
+  <improvedbots.mineresources.settings.range.tooltip>Maximale Entfernung vom U-Boot (in Metern), bis zu der Bots schwimmen, um Erze und Pflanzen zu sammeln.</improvedbots.mineresources.settings.range.tooltip>
+  <improvedbots.mineresources.settings.usescooter>Tauchscooter nehmen (Sammeln)</improvedbots.mineresources.settings.usescooter>
+  <improvedbots.mineresources.settings.usescooter.tooltip>Wenn aktiviert, nehmen Bots vor dem Rausschwimmen zum Ressourcensammeln einen geladenen Tauchscooter mit und legen ihn danach zurück.</improvedbots.mineresources.settings.usescooter.tooltip>
+  <improvedbots.mineresources.settings.includeplants>Pflanzen beim Sammeln ernten</improvedbots.mineresources.settings.includeplants>
+  <improvedbots.mineresources.settings.includeplants.tooltip>Wenn aktiviert, ernten Bots mit dem Sammelbefehl auch nahegelegene wilde Wasserpflanzen.</improvedbots.mineresources.settings.includeplants.tooltip>
+  <improvedbots.mineresources.chat.order>[bot], schwimm raus und sammle Ressourcen in der Nähe!</improvedbots.mineresources.chat.order>
+  <improvedbots.mineresources.chat.starting>Ich schwimme raus, um Ressourcen in der Nähe zu sammeln.</improvedbots.mineresources.chat.starting>
+  <improvedbots.mineresources.chat.startingscooter>Ich schwimme raus, um Ressourcen zu sammeln, und nehme einen Scooter mit.</improvedbots.mineresources.chat.startingscooter>
+  <improvedbots.mineresources.chat.noresources>Keine Ressourcen zum Sammeln im Umkreis von [range] m um das U-Boot.</improvedbots.mineresources.chat.noresources>
+  <improvedbots.mineresources.chat.nocutter>Ich brauche einen geladenen Plasmaschneider, um diese Erze zu sammeln.</improvedbots.mineresources.chat.nocutter>
   <improvedbots.mineresources.chat.cutterempty>Kein Sauerstoff mehr im Plasmaschneider, kehre zum U-Boot zurück.</improvedbots.mineresources.chat.cutterempty>
-  <improvedbots.mineresources.chat.inventoryfullstart>Mein Inventar ist voll, ich kann nicht abbauen.</improvedbots.mineresources.chat.inventoryfullstart>
+  <improvedbots.mineresources.chat.inventoryfullstart>Mein Inventar ist voll, ich kann keine Ressourcen sammeln gehen.</improvedbots.mineresources.chat.inventoryfullstart>
   <improvedbots.mineresources.chat.inventoryfull>Inventar voll, kehre zum U-Boot zurück.</improvedbots.mineresources.chat.inventoryfull>
-  <improvedbots.mineresources.chat.done>Abgebaute Ressourcen von draußen abgelegt.</improvedbots.mineresources.chat.done>
+  <improvedbots.mineresources.chat.done>Gesammelte Ressourcen von draußen verstaut.</improvedbots.mineresources.chat.done>
   <improvedbots.mineresources.chat.allcleared>Keine erreichbaren Ressourcen mehr in der Nähe, kehre zum U-Boot zurück.</improvedbots.mineresources.chat.allcleared>
-  <improvedbots.mineresources.chat.nodivinggear>Kann ohne Tauchanzug und Sauerstoff nicht zum Abbau raus.</improvedbots.mineresources.chat.nodivinggear>
+  <improvedbots.mineresources.chat.nodivinggear>Ich kann ohne Taucheranzug und Sauerstoff nicht zum Sammeln nach draußen.</improvedbots.mineresources.chat.nodivinggear>
   <improvedbots.mineresources.chat.lowsafety>Wenig Sauerstoff oder verletzt, kehre zum U-Boot zurück.</improvedbots.mineresources.chat.lowsafety>
   <improvedbots.mineresources.chat.recalled>Kehre zum U-Boot zurück.</improvedbots.mineresources.chat.recalled>
   <improvedbots.repairsafety.settings.enabled>Reparatursicherheit (Tödliche Reparaturen Verhindern)</improvedbots.repairsafety.settings.enabled>
@@ -168,13 +168,13 @@
   <improvedbots.repairsafety.settings.minhpmargin.tooltip>Mindestanteil der maximalen Gesundheit, den ein Bot nach einem Reparaturfehlschlag behalten muss.</improvedbots.repairsafety.settings.minhpmargin.tooltip>
   <improvedbots.repairsafety.chat.toodangerous>Zu verletzt, um die Reparatur von [itemname] zu riskieren!</improvedbots.repairsafety.chat.toodangerous>
   <improvedbots.lootcorpses.chat.toohurtstart>Ich bin zu verletzt, um draußen zu plündern!</improvedbots.lootcorpses.chat.toohurtstart>
-  <improvedbots.mineresources.chat.toohurtstart>Ich bin zu verletzt, um draußen abzubauen!</improvedbots.mineresources.chat.toohurtstart>
-  <improvedbots.settings.header.mineresources>Ressourcen Abbauen</improvedbots.settings.header.mineresources>
+  <improvedbots.mineresources.chat.toohurtstart>Ich bin zu verletzt, um draußen Ressourcen zu sammeln!</improvedbots.mineresources.chat.toohurtstart>
+  <improvedbots.settings.header.mineresources>Ressourcen Sammeln</improvedbots.settings.header.mineresources>
   <improvedbots.settings.header.repairsafety>Reparatursicherheit</improvedbots.settings.header.repairsafety>
   <improvedbots.loot.settings.enabled>Plündern und Leichen plündern aktivieren</improvedbots.loot.settings.enabled>
   <improvedbots.loot.settings.enabled.tooltip>Wenn aktiviert, sind Markieren/Plünderer-Zuweisung und Leichen-plündern-Befehle verfügbar. Änderungen gelten ab dem Start der nächsten Runde.</improvedbots.loot.settings.enabled.tooltip>
-  <improvedbots.mineresources.settings.enabled>Ressourcen Abbauen aktivieren</improvedbots.mineresources.settings.enabled>
-  <improvedbots.mineresources.settings.enabled.tooltip>Wenn aktiviert, sind Ressourcen-Abbauen-Befehle verfügbar. Änderungen gelten ab dem Start der nächsten Runde.</improvedbots.mineresources.settings.enabled.tooltip>
+  <improvedbots.mineresources.settings.enabled>Ressourcen sammeln aktivieren</improvedbots.mineresources.settings.enabled>
+  <improvedbots.mineresources.settings.enabled.tooltip>Wenn aktiviert, stehen Befehle zum Ressourcensammeln zur Verfügung. Änderungen werden in der nächsten Runde wirksam.</improvedbots.mineresources.settings.enabled.tooltip>
   <improvedbots.settings.header.loadout>Ausrüstungen</improvedbots.settings.header.loadout>
   <improvedbots.loadout.settings.enabled>Ausrüstungen aktivieren</improvedbots.loadout.settings.enabled>
   <improvedbots.loadout.settings.enabled.tooltip>Wenn aktiviert, sind Ausrüstungszuweisung und Ausrüsten verfügbar. Änderungen gelten ab dem Start der nächsten Runde.</improvedbots.loadout.settings.enabled.tooltip>

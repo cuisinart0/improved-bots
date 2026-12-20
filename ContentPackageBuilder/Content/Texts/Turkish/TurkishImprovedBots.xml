@@ -140,26 +140,26 @@
   <improvedbots.autobuild.settings.bestbotgrace.tooltip>En iyi üretim botu geçici olarak uygun olmadığında (sersemlemiş, denizaltı dışında vb.), daha zayıf bir bota görev vermeden önce bu kadar saniye beklenir. Anında yedek bota geçmek için 0 yapın.</improvedbots.autobuild.settings.bestbotgrace.tooltip>
   <improvedbots.settings.header.autobuild>Otomatik Üretim</improvedbots.settings.header.autobuild>
   <improvedbots.settings.header.autodeconstruct>Otomatik Parçalama</improvedbots.settings.header.autodeconstruct>
-  <improvedbots.command.mineresources>Kaynak çıkar</improvedbots.command.mineresources>
-  <improvedbots.command.mineresources.description>Bu bota denizaltıdan [range] m içindeki madenleri ve bitkileri toplamasını emret.</improvedbots.command.mineresources.description>
-  <improvedbots.command.mineresources.active.description>Şu anda kaynak çıkarıyor. Botu denizaltıya geri çağırmak için tıklayın.</improvedbots.command.mineresources.active.description>
-  <improvedbots.mineresources.settings.range>Kaynak Çıkarma Menzili</improvedbots.mineresources.settings.range>
-  <improvedbots.mineresources.settings.range.tooltip>Botların maden ve bitki toplamak için denizaltıdan uzaklaşabileceği maksimum mesafe (metre).</improvedbots.mineresources.settings.range.tooltip>
-  <improvedbots.mineresources.settings.usescooter>Dalış Scooter'ı Al (Madencilik)</improvedbots.mineresources.settings.usescooter>
-  <improvedbots.mineresources.settings.usescooter.tooltip>Etkinleştirilirse botlar madenciliğe çıkmadan önce şarjlı bir dalış scooter'ı alır ve bitince yerine bırakır.</improvedbots.mineresources.settings.usescooter.tooltip>
-  <improvedbots.mineresources.settings.includeplants>Madencilikte Bitki Topla</improvedbots.mineresources.settings.includeplants>
-  <improvedbots.mineresources.settings.includeplants.tooltip>Etkinleştirilirse kaynak çıkarma emri verilen botlar yakındaki yabani su bitkilerini de toplar.</improvedbots.mineresources.settings.includeplants.tooltip>
-  <improvedbots.mineresources.chat.order>[bot], git yakındaki kaynakları çıkar!</improvedbots.mineresources.chat.order>
-  <improvedbots.mineresources.chat.starting>Yakındaki kaynakları çıkarmaya gidiyorum.</improvedbots.mineresources.chat.starting>
-  <improvedbots.mineresources.chat.startingscooter>Scooter alıp yakındaki kaynakları çıkarmaya gidiyorum.</improvedbots.mineresources.chat.startingscooter>
-  <improvedbots.mineresources.chat.noresources>Denizaltıdan [range] m içinde çıkarılacak kaynak yok.</improvedbots.mineresources.chat.noresources>
-  <improvedbots.mineresources.chat.nocutter>Bu madenleri çıkarmak için oksijenli bir plazma kesiciye ihtiyacım var.</improvedbots.mineresources.chat.nocutter>
+  <improvedbots.command.mineresources>Kaynak topla</improvedbots.command.mineresources>
+  <improvedbots.command.mineresources.description>Bu bota dışarı çıkıp denizaltının [range] m çevresindeki cevherleri ve bitkileri toplamasını emreder.</improvedbots.command.mineresources.description>
+  <improvedbots.command.mineresources.active.description>Şu anda kaynak topluyor. Bu botu denizaltıya geri çağırmak için tıklayın.</improvedbots.command.mineresources.active.description>
+  <improvedbots.mineresources.settings.range>Kaynak Toplama Menzili</improvedbots.mineresources.settings.range>
+  <improvedbots.mineresources.settings.range.tooltip>Botların cevher ve toplanabilir bitki toplamak için denizaltından yüzebileceği azami mesafe (metre).</improvedbots.mineresources.settings.range.tooltip>
+  <improvedbots.mineresources.settings.usescooter>Dalış Scooter&apos;ı Al (Toplama)</improvedbots.mineresources.settings.usescooter>
+  <improvedbots.mineresources.settings.usescooter.tooltip>Etkinleştirilirse botlar kaynak toplamaya çıkmadan önce şarjlı bir dalış scooter&apos;ı alır ve işi bitince geri koyar.</improvedbots.mineresources.settings.usescooter.tooltip>
+  <improvedbots.mineresources.settings.includeplants>Toplarken Bitkileri de Topla</improvedbots.mineresources.settings.includeplants>
+  <improvedbots.mineresources.settings.includeplants.tooltip>Etkinleştirilirse kaynak toplama emri alan botlar yakındaki yabani su bitkilerini de toplar.</improvedbots.mineresources.settings.includeplants.tooltip>
+  <improvedbots.mineresources.chat.order>[bot], git yakındaki kaynakları topla!</improvedbots.mineresources.chat.order>
+  <improvedbots.mineresources.chat.starting>Yakındaki kaynakları toplamaya çıkıyorum.</improvedbots.mineresources.chat.starting>
+  <improvedbots.mineresources.chat.startingscooter>Scooter alıp yakındaki kaynakları toplamaya çıkıyorum.</improvedbots.mineresources.chat.startingscooter>
+  <improvedbots.mineresources.chat.noresources>Denizaltının [range] m çevresinde toplanacak kaynak yok.</improvedbots.mineresources.chat.noresources>
+  <improvedbots.mineresources.chat.nocutter>O cevherleri toplamak için yakıtlı bir plazma kesiciye ihtiyacım var.</improvedbots.mineresources.chat.nocutter>
   <improvedbots.mineresources.chat.cutterempty>Plazma kesicimin oksijeni bitti, denizaltıya dönüyorum.</improvedbots.mineresources.chat.cutterempty>
-  <improvedbots.mineresources.chat.inventoryfullstart>Envanterim dolu, madenciliğe çıkamam.</improvedbots.mineresources.chat.inventoryfullstart>
+  <improvedbots.mineresources.chat.inventoryfullstart>Envanterim dolu, kaynak toplamaya çıkamam.</improvedbots.mineresources.chat.inventoryfullstart>
   <improvedbots.mineresources.chat.inventoryfull>Envanter dolu, denizaltıya dönüyorum.</improvedbots.mineresources.chat.inventoryfull>
-  <improvedbots.mineresources.chat.done>Dışarıdan çıkardığım kaynakları bıraktım.</improvedbots.mineresources.chat.done>
+  <improvedbots.mineresources.chat.done>Dışarıdan toplanan kaynaklar bırakıldı.</improvedbots.mineresources.chat.done>
   <improvedbots.mineresources.chat.allcleared>Yakında ulaşılabilir başka kaynak kalmadı, denizaltıya dönüyorum.</improvedbots.mineresources.chat.allcleared>
-  <improvedbots.mineresources.chat.nodivinggear>Dalış kıyafeti ve oksijen olmadan madencilik için dışarı çıkamam.</improvedbots.mineresources.chat.nodivinggear>
+  <improvedbots.mineresources.chat.nodivinggear>Dalış kıyafeti ve oksijen olmadan kaynak toplamaya çıkamam.</improvedbots.mineresources.chat.nodivinggear>
   <improvedbots.mineresources.chat.lowsafety>Oksijenim azaldı veya yaralandım, denizaltıya dönüyorum.</improvedbots.mineresources.chat.lowsafety>
   <improvedbots.mineresources.chat.recalled>Denizaltıya dönüyorum.</improvedbots.mineresources.chat.recalled>
   <improvedbots.repairsafety.settings.enabled>Onarım Güvenliği (Ölümcül Onarımları Önle)</improvedbots.repairsafety.settings.enabled>
@@ -168,13 +168,13 @@
   <improvedbots.repairsafety.settings.minhpmargin.tooltip>Başarısız bir onarımdan sonra botun koruması gereken en düşük maksimum can yüzdesi.</improvedbots.repairsafety.settings.minhpmargin.tooltip>
   <improvedbots.repairsafety.chat.toodangerous>[itemname] onarımını riske atamayacak kadar yaralıyım!</improvedbots.repairsafety.chat.toodangerous>
   <improvedbots.lootcorpses.chat.toohurtstart>Dışarı çıkıp yağma yapmak için fazla yaralıyım!</improvedbots.lootcorpses.chat.toohurtstart>
-  <improvedbots.mineresources.chat.toohurtstart>Dışarı çıkıp maden kazmak için fazla yaralıyım!</improvedbots.mineresources.chat.toohurtstart>
-  <improvedbots.settings.header.mineresources>Kaynak Madenciliği</improvedbots.settings.header.mineresources>
+  <improvedbots.mineresources.chat.toohurtstart>Dışarı çıkıp kaynak toplamak için fazla yaralıyım!</improvedbots.mineresources.chat.toohurtstart>
+  <improvedbots.settings.header.mineresources>Kaynak Toplama</improvedbots.settings.header.mineresources>
   <improvedbots.settings.header.repairsafety>Onarım Güvenliği</improvedbots.settings.header.repairsafety>
   <improvedbots.loot.settings.enabled>Yağma ve Ceset Yağmasını Etkinleştir</improvedbots.loot.settings.enabled>
   <improvedbots.loot.settings.enabled.tooltip>Etkinleştirildiğinde yağma işaretleme/yağmacı atama ve Ceset Yağması emirleri kullanılabilir. Değişiklikler bir sonraki turun başında geçerli olur.</improvedbots.loot.settings.enabled.tooltip>
-  <improvedbots.mineresources.settings.enabled>Kaynak Madenciliğini Etkinleştir</improvedbots.mineresources.settings.enabled>
-  <improvedbots.mineresources.settings.enabled.tooltip>Etkinleştirildiğinde Kaynak Madenciliği emirleri kullanılabilir. Değişiklikler bir sonraki turun başında geçerli olur.</improvedbots.mineresources.settings.enabled.tooltip>
+  <improvedbots.mineresources.settings.enabled>Kaynak Toplamayı Etkinleştir</improvedbots.mineresources.settings.enabled>
+  <improvedbots.mineresources.settings.enabled.tooltip>Etkinleştirildiğinde Kaynak Topla emirleri kullanılabilir olur. Değişiklikler bir sonraki turun başında geçerli olur.</improvedbots.mineresources.settings.enabled.tooltip>
   <improvedbots.settings.header.loadout>Donanımlar</improvedbots.settings.header.loadout>
   <improvedbots.loadout.settings.enabled>Donanımları Etkinleştir</improvedbots.loadout.settings.enabled>
   <improvedbots.loadout.settings.enabled.tooltip>Etkinleştirildiğinde donanım atama ve Hazırlan kullanılabilir. Değişiklikler bir sonraki turun başında geçerli olur.</improvedbots.loadout.settings.enabled.tooltip>

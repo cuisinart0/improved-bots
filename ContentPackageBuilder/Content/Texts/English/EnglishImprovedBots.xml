@@ -141,26 +141,26 @@
   <improvedbots.autobuild.settings.bestbotgrace.tooltip>When the best builder bot becomes temporarily ineligible (stunned, outside the sub, etc.), wait this many seconds before assigning a weaker bot. Set to 0 to fall back immediately.</improvedbots.autobuild.settings.bestbotgrace.tooltip>
   <improvedbots.settings.header.autobuild>Auto-Build</improvedbots.settings.header.autobuild>
   <improvedbots.settings.header.autodeconstruct>Auto-Deconstruct</improvedbots.settings.header.autodeconstruct>
-  <improvedbots.command.mineresources>Mine resources</improvedbots.command.mineresources>
-  <improvedbots.command.mineresources.description>Order this bot to go outside and mine ores and plants within [range] m of the sub.</improvedbots.command.mineresources.description>
-  <improvedbots.command.mineresources.active.description>Currently mining resources. Click to recall this bot back to the sub.</improvedbots.command.mineresources.active.description>
-  <improvedbots.mineresources.settings.range>Resource Mining Range</improvedbots.mineresources.settings.range>
-  <improvedbots.mineresources.settings.range.tooltip>Maximum distance from the submarine (in meters) that bots will swim to mine ores and harvestable plants.</improvedbots.mineresources.settings.range.tooltip>
-  <improvedbots.mineresources.settings.usescooter>Grab Diving Scooter (Mining)</improvedbots.mineresources.settings.usescooter>
-  <improvedbots.mineresources.settings.usescooter.tooltip>If enabled, bots will grab an available charged diving scooter before swimming out to mine resources and return it when done.</improvedbots.mineresources.settings.usescooter.tooltip>
-  <improvedbots.mineresources.settings.includeplants>Harvest Plants While Mining</improvedbots.mineresources.settings.includeplants>
-  <improvedbots.mineresources.settings.includeplants.tooltip>If enabled, bots ordered to mine resources will also harvest nearby wild aquatic plants.</improvedbots.mineresources.settings.includeplants.tooltip>
-  <improvedbots.mineresources.chat.order>[bot], go mine nearby resources!</improvedbots.mineresources.chat.order>
-  <improvedbots.mineresources.chat.starting>Heading out to mine nearby resources.</improvedbots.mineresources.chat.starting>
-  <improvedbots.mineresources.chat.startingscooter>Heading out to mine nearby resources, grabbing a scooter.</improvedbots.mineresources.chat.startingscooter>
-  <improvedbots.mineresources.chat.noresources>No resources to mine within [range] m of the sub.</improvedbots.mineresources.chat.noresources>
-  <improvedbots.mineresources.chat.nocutter>I need a fueled plasma cutter to mine those ores.</improvedbots.mineresources.chat.nocutter>
+  <improvedbots.command.mineresources>Gather resources</improvedbots.command.mineresources>
+  <improvedbots.command.mineresources.description>Order this bot to go outside and gather ores and plants within [range] m of the sub.</improvedbots.command.mineresources.description>
+  <improvedbots.command.mineresources.active.description>Currently gathering resources. Click to recall this bot back to the sub.</improvedbots.command.mineresources.active.description>
+  <improvedbots.mineresources.settings.range>Resource Gathering Range</improvedbots.mineresources.settings.range>
+  <improvedbots.mineresources.settings.range.tooltip>Maximum distance from the submarine (in meters) that bots will swim to gather ores and harvestable plants.</improvedbots.mineresources.settings.range.tooltip>
+  <improvedbots.mineresources.settings.usescooter>Grab Diving Scooter (Gathering)</improvedbots.mineresources.settings.usescooter>
+  <improvedbots.mineresources.settings.usescooter.tooltip>If enabled, bots will grab an available charged diving scooter before swimming out to gather resources and return it when done.</improvedbots.mineresources.settings.usescooter.tooltip>
+  <improvedbots.mineresources.settings.includeplants>Harvest Plants While Gathering</improvedbots.mineresources.settings.includeplants>
+  <improvedbots.mineresources.settings.includeplants.tooltip>If enabled, bots ordered to gather resources will also harvest nearby wild aquatic plants.</improvedbots.mineresources.settings.includeplants.tooltip>
+  <improvedbots.mineresources.chat.order>[bot], go gather nearby resources!</improvedbots.mineresources.chat.order>
+  <improvedbots.mineresources.chat.starting>Heading out to gather nearby resources.</improvedbots.mineresources.chat.starting>
+  <improvedbots.mineresources.chat.startingscooter>Heading out to gather nearby resources, grabbing a scooter.</improvedbots.mineresources.chat.startingscooter>
+  <improvedbots.mineresources.chat.noresources>No resources to gather within [range] m of the sub.</improvedbots.mineresources.chat.noresources>
+  <improvedbots.mineresources.chat.nocutter>I need a fueled plasma cutter to gather those ores.</improvedbots.mineresources.chat.nocutter>
   <improvedbots.mineresources.chat.cutterempty>My plasma cutter is out of oxygen, returning to the sub.</improvedbots.mineresources.chat.cutterempty>
-  <improvedbots.mineresources.chat.inventoryfullstart>My inventory is full, can't go mining.</improvedbots.mineresources.chat.inventoryfullstart>
+  <improvedbots.mineresources.chat.inventoryfullstart>My inventory is full, can&apos;t go gather resources.</improvedbots.mineresources.chat.inventoryfullstart>
   <improvedbots.mineresources.chat.inventoryfull>Inventory full, returning to the sub.</improvedbots.mineresources.chat.inventoryfull>
-  <improvedbots.mineresources.chat.done>Dropped off mined resources from outside.</improvedbots.mineresources.chat.done>
+  <improvedbots.mineresources.chat.done>Dropped off gathered resources from outside.</improvedbots.mineresources.chat.done>
   <improvedbots.mineresources.chat.allcleared>No more reachable resources nearby, returning to the sub.</improvedbots.mineresources.chat.allcleared>
-  <improvedbots.mineresources.chat.nodivinggear>Cannot go outside to mine without a diving suit and oxygen.</improvedbots.mineresources.chat.nodivinggear>
+  <improvedbots.mineresources.chat.nodivinggear>Cannot go outside to gather resources without a diving suit and oxygen.</improvedbots.mineresources.chat.nodivinggear>
   <improvedbots.mineresources.chat.lowsafety>Low on oxygen or hurt, returning to the sub.</improvedbots.mineresources.chat.lowsafety>
   <improvedbots.mineresources.chat.recalled>Returning to the sub.</improvedbots.mineresources.chat.recalled>
   <improvedbots.repairsafety.settings.enabled>Repair Safety (Prevent Lethal Repairs)</improvedbots.repairsafety.settings.enabled>
@@ -169,13 +169,13 @@
   <improvedbots.repairsafety.settings.minhpmargin.tooltip>Minimum percentage of max health a bot must retain after a worst-case repair failure (0% = allow as long as failure won't knock them unconscious).</improvedbots.repairsafety.settings.minhpmargin.tooltip>
   <improvedbots.repairsafety.chat.toodangerous>Too injured to risk repairing [itemname]!</improvedbots.repairsafety.chat.toodangerous>
   <improvedbots.lootcorpses.chat.toohurtstart>I'm too hurt to go outside and loot!</improvedbots.lootcorpses.chat.toohurtstart>
-  <improvedbots.mineresources.chat.toohurtstart>I'm too hurt to go outside and mine!</improvedbots.mineresources.chat.toohurtstart>
-  <improvedbots.settings.header.mineresources>Mine Resources</improvedbots.settings.header.mineresources>
+  <improvedbots.mineresources.chat.toohurtstart>I&apos;m too hurt to go outside and gather resources!</improvedbots.mineresources.chat.toohurtstart>
+  <improvedbots.settings.header.mineresources>Gather Resources</improvedbots.settings.header.mineresources>
   <improvedbots.settings.header.repairsafety>Repair Safety</improvedbots.settings.header.repairsafety>
   <improvedbots.loot.settings.enabled>Enable Loot and Loot Corpses</improvedbots.loot.settings.enabled>
   <improvedbots.loot.settings.enabled.tooltip>When enabled, Loot tagging/looter assignment and Loot Corpses orders are available. Changes take effect at the start of the next round.</improvedbots.loot.settings.enabled.tooltip>
-  <improvedbots.mineresources.settings.enabled>Enable Mine Resources</improvedbots.mineresources.settings.enabled>
-  <improvedbots.mineresources.settings.enabled.tooltip>When enabled, Mine Resources orders are available. Changes take effect at the start of the next round.</improvedbots.mineresources.settings.enabled.tooltip>
+  <improvedbots.mineresources.settings.enabled>Enable Gather Resources</improvedbots.mineresources.settings.enabled>
+  <improvedbots.mineresources.settings.enabled.tooltip>When enabled, Gather Resources orders are available. Changes take effect at the start of the next round.</improvedbots.mineresources.settings.enabled.tooltip>
   <improvedbots.settings.header.loadout>Loadouts</improvedbots.settings.header.loadout>
   <improvedbots.loadout.settings.enabled>Enable Loadouts</improvedbots.loadout.settings.enabled>
   <improvedbots.loadout.settings.enabled.tooltip>When enabled, loadout assignment and Gear up are available. Changes take effect at the start of the next round.</improvedbots.loadout.settings.enabled.tooltip>

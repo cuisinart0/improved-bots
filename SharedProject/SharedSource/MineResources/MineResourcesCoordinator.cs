@@ -156,7 +156,7 @@ public static class MineResourcesCoordinator
                 ("[bot]", bot.Name)).Value;
             if (string.IsNullOrEmpty(orderMsg))
             {
-                orderMsg = $"{bot.Name}, go mine nearby resources!";
+                orderMsg = $"{bot.Name}, go gather nearby resources!";
             }
             issuer.Speak(orderMsg, identifier: "improvedbots.mineresources.order".ToIdentifier(), minDurationBetweenSimilar: 5f);
         }
@@ -209,7 +209,7 @@ public static class MineResourcesCoordinator
         if (bot.HealthPercentage < LootCorpsesConfig.MinHealthAbortPercent)
         {
             bot.Speak(
-                Localization.Get("improvedbots.mineresources.chat.toohurtstart", "I'm too hurt to go outside and mine!"),
+                Localization.Get("improvedbots.mineresources.chat.toohurtstart", "I'm too hurt to go outside and gather resources!"),
                 delay: 1f,
                 identifier: "improvedbots.mineresources.toohurtstart".ToIdentifier(),
                 minDurationBetweenSimilar: 5f);
@@ -243,7 +243,7 @@ public static class MineResourcesCoordinator
         if (eligible.Count == 0)
         {
             bot.Speak(
-                Localization.Get("improvedbots.mineresources.chat.nocutter", "I need a fueled plasma cutter to mine those ores."),
+                Localization.Get("improvedbots.mineresources.chat.nocutter", "I need a fueled plasma cutter to gather those ores."),
                 delay: 1f,
                 identifier: "improvedbots.mineresources.nocutter".ToIdentifier(),
                 minDurationBetweenSimilar: 5f);
@@ -253,7 +253,7 @@ public static class MineResourcesCoordinator
         if (!MineResourcesHelpers.HasAnySpaceForItems(bot, eligibleItems))
         {
             bot.Speak(
-                Localization.Get("improvedbots.mineresources.chat.inventoryfullstart", "My inventory is full, can't go mining."),
+                Localization.Get("improvedbots.mineresources.chat.inventoryfullstart", "My inventory is full, can't go gather resources."),
                 delay: 1f,
                 identifier: "improvedbots.mineresources.inventoryfullstart".ToIdentifier(),
                 minDurationBetweenSimilar: 5f);
@@ -262,8 +262,8 @@ public static class MineResourcesCoordinator
 
         bool grabbingScooter = MineResourcesHelpers.FindScooterToGrabForMining(bot, homeSub, allowedSubs, now) != null;
         string startMessage = grabbingScooter
-            ? Localization.Get("improvedbots.mineresources.chat.startingscooter", "Heading out to mine nearby resources, grabbing a scooter.")
-            : Localization.Get("improvedbots.mineresources.chat.starting", "Heading out to mine nearby resources.");
+            ? Localization.Get("improvedbots.mineresources.chat.startingscooter", "Heading out to gather nearby resources, grabbing a scooter.")
+            : Localization.Get("improvedbots.mineresources.chat.starting", "Heading out to gather nearby resources.");
         bot.Speak(
             startMessage,
             delay: 1f,
@@ -398,7 +398,7 @@ public static class MineResourcesCoordinator
             ("[range]", ((int)MathF.Round(rangeMeters)).ToString(CultureInfo.InvariantCulture))).Value;
         if (string.IsNullOrEmpty(msg))
         {
-            msg = $"No resources to mine within {(int)MathF.Round(rangeMeters)} m of the sub.";
+            msg = $"No resources to gather within {(int)MathF.Round(rangeMeters)} m of the sub.";
         }
         bot.Speak(msg, delay: 1f, identifier: "improvedbots.mineresources.noresources".ToIdentifier(), minDurationBetweenSimilar: 5f);
     }

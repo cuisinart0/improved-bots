@@ -74,13 +74,15 @@ Outer and Inner clothing are empty in every default.
 | Shared | `SharedSource/Loadout/LoadoutObjective.cs` | Low-priority background objective, plus the high-priority "Gear up" order. Fetches, equips, swaps and drops items to make room. |
 | Shared | `SharedSource/Loadout/LoadoutVanillaPatches.cs` | Harmony patches that stop vanilla cleanup, return and unequip logic from touching items the loadout wants. |
 | Client | `ClientSource/Loadout/LoadoutAssignMenu.cs` | Radial "Loadouts" submenu (toggle assignment), plus the "Gear up" command. |
+| Client | `ClientSource/UI/HudEditorButtons.cs` | Top-left HUD icon button that opens/toggles `LoadoutEditor` (when `LoadoutSettings.Enabled`). |
 | Client | `ClientSource/Loadout/LoadoutEditor.cs` | `GUIMessageBox` editor: loadout list, name, wearable slots, searchable item picker, counts. |
 | Content | `ContentPackageBuilder/Content/Texts/*/*ImprovedBots.xml` | All strings in all 13 official Barotrauma languages, including the bots' chat lines. |
 
 ## UI
 
+- **Top-left HUD button (`HudEditorButtons`):** Next to the Crew List / Command / Tab Menu buttons; opens/toggles the Bot Loadouts editor (`LoadoutEditor`).
 - **Radial menu:**
-  - "Loadouts" (`GetSubCommands`) lists each loadout, with a checkmark if it's assigned, plus "Edit loadouts…".
+  - "Loadouts" (`GetSubCommands`) lists each loadout, with a checkmark if it's assigned.
   - "Gear up" is a separate command. Hovering it on a bot shows the bot's assigned loadout(s) and lists each item it will pick up (with count when > 1) along with the loadout name(s) each item came from (or notes when all loadout items are already carried).
 - **Crew-list mission badge:** While `LoadoutCoordinator.IsBotGearingUp` is true, the shared glowing `objectiveicon` badge (`CrewListMissionBadgeManager` + `MissionIcon.png`) appears; click/right-click calls `LoadoutCoordinator.CancelGearUp`.
 - **Editor:**

@@ -1248,7 +1248,7 @@ public sealed class MineResourcesObjective : AIObjective
                         if (stillLacksSuit)
                         {
                             character.Speak(
-                                Localization.Get("improvedbots.mineresources.chat.nodivinggear", "Cannot go outside to mine without a diving suit and oxygen."),
+                                Localization.Get("improvedbots.mineresources.chat.nodivinggear", "Cannot go outside to gather resources without a diving suit and oxygen."),
                                 identifier: "improvedbots.mineresources.nodivinggear".ToIdentifier(),
                                 minDurationBetweenSimilar: 10f);
                             ReleaseCurrentResourceReservation();
@@ -2076,7 +2076,7 @@ public sealed class MineResourcesObjective : AIObjective
         if (droppedAny)
         {
             character.Speak(
-                Localization.Get("improvedbots.mineresources.chat.done", "Dropped off mined resources from outside."),
+                Localization.Get("improvedbots.mineresources.chat.done", "Dropped off gathered resources from outside."),
                 identifier: "improvedbots.mineresources.done".ToIdentifier(),
                 minDurationBetweenSimilar: 5f);
         }

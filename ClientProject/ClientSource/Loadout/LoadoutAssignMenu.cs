@@ -17,7 +17,6 @@ namespace ImprovedBots.Client.Loadout;
 internal static class LoadoutAssignMenu
 {
     public static readonly Identifier LoadoutsCommandId = "improvedbots.loadouts".ToIdentifier();
-    public static readonly Identifier EditLoadoutsCommandId = "improvedbots.loadouts.edit".ToIdentifier();
     public static readonly Identifier GearUpCommandId = "improvedbots.loadouts.gearup".ToIdentifier();
 
     public static void Register()
@@ -65,7 +64,7 @@ internal static class LoadoutAssignMenu
     private static List<ExtendedCommand> BuildLoadoutSubCommands(Character bot, Character? issuer)
     {
         var presets = LoadoutRegistry.GetAll();
-        var commands = new List<ExtendedCommand>(presets.Count + 1);
+        var commands = new List<ExtendedCommand>(presets.Count);
 
         for (int i = 0; i < presets.Count; i++)
         {
@@ -97,22 +96,6 @@ internal static class LoadoutAssignMenu
                 }
             });
         }
-
-        commands.Add(new ExtendedCommand
-        {
-            Id = EditLoadoutsCommandId,
-            NameKey = "improvedbots.command.loadouts.edit",
-            DescriptionKey = "improvedbots.command.loadouts.edit.description",
-            FallbackName = "Edit loadouts...",
-            Icon = ExtendedCommandDefaults.EditIcon,
-            Color = new Color(140, 210, 255, 255),
-            Order = 10000,
-            RequireHearable = false,
-            RequiresTargetBot = false,
-            IsEnabled = (_, _) => BotPermissions.CanLocalClientManageBots(),
-            GetDisabledReasonKey = (_, _) => BotPermissions.ManageBotsRequiredKey,
-            Execute = _ => LoadoutEditor.Open()
-        });
 
         return commands;
     }

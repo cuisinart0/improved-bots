@@ -140,26 +140,26 @@
   <improvedbots.autobuild.settings.bestbotgrace.tooltip>Gdy najlepszy bot wytwarzający jest tymczasowo niedostępny (ogłuszony, poza łodzią itp.), poczekaj tyle sekund przed przydzieleniem słabszego bota. Ustaw 0, aby przełączyć natychmiast.</improvedbots.autobuild.settings.bestbotgrace.tooltip>
   <improvedbots.settings.header.autobuild>Autoprodukcja</improvedbots.settings.header.autobuild>
   <improvedbots.settings.header.autodeconstruct>Automatyczna dekonstrukcja</improvedbots.settings.header.autodeconstruct>
-  <improvedbots.command.mineresources>Wydobywaj zasoby</improvedbots.command.mineresources>
-  <improvedbots.command.mineresources.description>Rozkaż temu botowi wypłynąć i wydobywać rudy oraz rośliny w promieniu [range] m od okrętu.</improvedbots.command.mineresources.description>
-  <improvedbots.command.mineresources.active.description>Obecnie wydobywa zasoby. Kliknij, aby odwołać bota z powrotem na okręt.</improvedbots.command.mineresources.active.description>
-  <improvedbots.mineresources.settings.range>Zasięg wydobycia zasobów</improvedbots.mineresources.settings.range>
-  <improvedbots.mineresources.settings.range.tooltip>Maksymalna odległość od okrętu podwodnego (w metrach), na jaką boty wypłyną po rudy i rośliny.</improvedbots.mineresources.settings.range.tooltip>
-  <improvedbots.mineresources.settings.usescooter>Zabierz skuter podwodny (Wydobycie)</improvedbots.mineresources.settings.usescooter>
-  <improvedbots.mineresources.settings.usescooter.tooltip>Jeśli włączone, boty zabiorą naładowany skuter podwodny przed wypłynięciem na wydobycie i odłożą go po powrocie.</improvedbots.mineresources.settings.usescooter.tooltip>
-  <improvedbots.mineresources.settings.includeplants>Zbieraj rośliny podczas wydobycia</improvedbots.mineresources.settings.includeplants>
-  <improvedbots.mineresources.settings.includeplants.tooltip>Jeśli włączone, boty wydobywające zasoby będą też zbierać pobliskie dzikie rośliny wodne.</improvedbots.mineresources.settings.includeplants.tooltip>
-  <improvedbots.mineresources.chat.order>[bot], leć wydobyć pobliskie zasoby!</improvedbots.mineresources.chat.order>
-  <improvedbots.mineresources.chat.starting>Wypływam wydobyć pobliskie zasoby.</improvedbots.mineresources.chat.starting>
-  <improvedbots.mineresources.chat.startingscooter>Wypływam wydobyć pobliskie zasoby, biorę skuter.</improvedbots.mineresources.chat.startingscooter>
-  <improvedbots.mineresources.chat.noresources>Brak zasobów do wydobycia w promieniu [range] m od okrętu.</improvedbots.mineresources.chat.noresources>
-  <improvedbots.mineresources.chat.nocutter>Potrzebuję przecinaka plazmowego z tlenem, aby wydobyć te rudy.</improvedbots.mineresources.chat.nocutter>
+  <improvedbots.command.mineresources>Zbierz zasoby</improvedbots.command.mineresources>
+  <improvedbots.command.mineresources.description>Rozkazuje botowi wypłynąć na zewnątrz i zebrać rudy oraz rośliny w promieniu [range] m od okrętu.</improvedbots.command.mineresources.description>
+  <improvedbots.command.mineresources.active.description>Obecnie zbiera zasoby. Kliknij, aby odwołać bota z powrotem na okręt.</improvedbots.command.mineresources.active.description>
+  <improvedbots.mineresources.settings.range>Zasięg zbierania zasobów</improvedbots.mineresources.settings.range>
+  <improvedbots.mineresources.settings.range.tooltip>Maksymalna odległość od okrętu (w metrach), na jaką boty popłyną, aby zebrać rudy i rośliny.</improvedbots.mineresources.settings.range.tooltip>
+  <improvedbots.mineresources.settings.usescooter>Weź skuter podwodny (Zbieranie)</improvedbots.mineresources.settings.usescooter>
+  <improvedbots.mineresources.settings.usescooter.tooltip>Jeśli włączone, boty zabiorą dostępny naładowany skuter podwodny przed wypłynięciem po zasoby i odłożą go po powrocie.</improvedbots.mineresources.settings.usescooter.tooltip>
+  <improvedbots.mineresources.settings.includeplants>Zbieraj rośliny podczas zbierania</improvedbots.mineresources.settings.includeplants>
+  <improvedbots.mineresources.settings.includeplants.tooltip>Jeśli włączone, boty z rozkazem zbierania zasobów zbiorą także pobliskie dzikie rośliny wodne.</improvedbots.mineresources.settings.includeplants.tooltip>
+  <improvedbots.mineresources.chat.order>[bot], wypłyń i zbierz pobliskie zasoby!</improvedbots.mineresources.chat.order>
+  <improvedbots.mineresources.chat.starting>Wypływam zebrać pobliskie zasoby.</improvedbots.mineresources.chat.starting>
+  <improvedbots.mineresources.chat.startingscooter>Wypływam zebrać pobliskie zasoby, zabieram skuter.</improvedbots.mineresources.chat.startingscooter>
+  <improvedbots.mineresources.chat.noresources>Brak zasobów do zebrania w promieniu [range] m od okrętu.</improvedbots.mineresources.chat.noresources>
+  <improvedbots.mineresources.chat.nocutter>Potrzebuję naładowanego palnika plazmowego, żeby zebrać te rudy.</improvedbots.mineresources.chat.nocutter>
   <improvedbots.mineresources.chat.cutterempty>Skończył się tlen w przecinaku plazmowym, wracam na okręt.</improvedbots.mineresources.chat.cutterempty>
-  <improvedbots.mineresources.chat.inventoryfullstart>Mam pełny ekwipunek, nie mogę iść wydobywać.</improvedbots.mineresources.chat.inventoryfullstart>
+  <improvedbots.mineresources.chat.inventoryfullstart>Mój ekwipunek jest pełny, nie mogę płynąć po zasoby.</improvedbots.mineresources.chat.inventoryfullstart>
   <improvedbots.mineresources.chat.inventoryfull>Ekwipunek pełny, wracam na okręt.</improvedbots.mineresources.chat.inventoryfull>
-  <improvedbots.mineresources.chat.done>Zostawiłem zasoby wydobyte na zewnątrz.</improvedbots.mineresources.chat.done>
+  <improvedbots.mineresources.chat.done>Odłożono zasoby zebrane z zewnątrz.</improvedbots.mineresources.chat.done>
   <improvedbots.mineresources.chat.allcleared>Nie ma już osiągalnych zasobów w pobliżu, wracam na okręt.</improvedbots.mineresources.chat.allcleared>
-  <improvedbots.mineresources.chat.nodivinggear>Nie mogę wypłynąć na wydobycie bez skafandra i tlenu.</improvedbots.mineresources.chat.nodivinggear>
+  <improvedbots.mineresources.chat.nodivinggear>Nie mogę wypłynąć po zasoby bez skafandra i tlenu.</improvedbots.mineresources.chat.nodivinggear>
   <improvedbots.mineresources.chat.lowsafety>Mało tlenu lub rany, wracam na okręt.</improvedbots.mineresources.chat.lowsafety>
   <improvedbots.mineresources.chat.recalled>Wracam na okręt.</improvedbots.mineresources.chat.recalled>
   <improvedbots.repairsafety.settings.enabled>Bezpieczeństwo Napraw (Zapobiegaj Śmiertelnym Naprawom)</improvedbots.repairsafety.settings.enabled>
@@ -168,13 +168,13 @@
   <improvedbots.repairsafety.settings.minhpmargin.tooltip>Minimalny procent maksymalnego zdrowia, jaki bot musi zachować po nieudanej naprawie.</improvedbots.repairsafety.settings.minhpmargin.tooltip>
   <improvedbots.repairsafety.chat.toodangerous>Jestem zbyt ranny, by ryzykować naprawę [itemname]!</improvedbots.repairsafety.chat.toodangerous>
   <improvedbots.lootcorpses.chat.toohurtstart>Jestem zbyt ranny, by wyjść na zewnątrz i przeszukiwać ciała!</improvedbots.lootcorpses.chat.toohurtstart>
-  <improvedbots.mineresources.chat.toohurtstart>Jestem zbyt ranny, by wyjść na zewnątrz i wydobywać!</improvedbots.mineresources.chat.toohurtstart>
-  <improvedbots.settings.header.mineresources>Wydobycie Zasobów</improvedbots.settings.header.mineresources>
+  <improvedbots.mineresources.chat.toohurtstart>Jestem zbyt ranny, żeby płynąć na zewnątrz i zbierać zasoby!</improvedbots.mineresources.chat.toohurtstart>
+  <improvedbots.settings.header.mineresources>Zbieranie Zasobów</improvedbots.settings.header.mineresources>
   <improvedbots.settings.header.repairsafety>Bezpieczeństwo Napraw</improvedbots.settings.header.repairsafety>
   <improvedbots.loot.settings.enabled>Włącz Plądrowanie i Plądrowanie zwłok</improvedbots.loot.settings.enabled>
   <improvedbots.loot.settings.enabled.tooltip>Gdy włączone, oznaczanie/przypisywanie plądrujących oraz rozkazy Plądrowania zwłok są dostępne. Zmiany obowiązują od początku następnej rundy.</improvedbots.loot.settings.enabled.tooltip>
-  <improvedbots.mineresources.settings.enabled>Włącz Wydobycie Zasobów</improvedbots.mineresources.settings.enabled>
-  <improvedbots.mineresources.settings.enabled.tooltip>Gdy włączone, rozkazy Wydobycia Zasobów są dostępne. Zmiany obowiązują od początku następnej rundy.</improvedbots.mineresources.settings.enabled.tooltip>
+  <improvedbots.mineresources.settings.enabled>Włącz Zbieranie zasobów</improvedbots.mineresources.settings.enabled>
+  <improvedbots.mineresources.settings.enabled.tooltip>Gdy włączone, dostępne są rozkazy zbierania zasobów. Zmiany zaczną obowiązywać w następnej rundzie.</improvedbots.mineresources.settings.enabled.tooltip>
   <improvedbots.settings.header.loadout>Wyposażenie</improvedbots.settings.header.loadout>
   <improvedbots.loadout.settings.enabled>Włącz Wyposażenie</improvedbots.loadout.settings.enabled>
   <improvedbots.loadout.settings.enabled.tooltip>Gdy włączone, przypisywanie wyposażenia i Przygotuj ekwipunek są dostępne. Zmiany obowiązują od początku następnej rundy.</improvedbots.loadout.settings.enabled.tooltip>

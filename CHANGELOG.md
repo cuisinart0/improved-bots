@@ -15,7 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Auto-Build Recipe Variants**: Support for selecting and pinning specific fabrication recipe variants/
 - **Unified Crew-List Mission Badges & Bot Speech Pacing**: Mission badge indicating active bot tasks, with click-to-cancel, plus bot speech pacing to reduce chat spam.
 - **Open-Water Navigation**: A* pathfinding and obstacle avoidance when outside of the sub.
-- **Mine Resources**: Order bots to mine nearby ores and plants within a configurable radius.
+- **Gather Resources**: Order bots to gather nearby ores and plants within a configurable radius.
+
+### Changed
+- **HUD Editor Buttons**: Moved the **Bot Loadouts** and **Auto-Build** editor dialog buttons out of the radial command menu to top-left HUD icon buttons (`HudEditorButtons`, next to the Crew List / Command / Tab Menu buttons), leaving only per-bot assignments and **Gear up** in the radial menu.
 
 ### Removed
 - Removed the `DEBUG`-only **Say Hello** command from the Extended Commands menu.
