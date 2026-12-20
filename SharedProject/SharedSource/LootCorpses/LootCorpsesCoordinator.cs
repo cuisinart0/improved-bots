@@ -6,6 +6,7 @@ using ImprovedBots.Core.LootCorpses;
 using ImprovedBots.Core.Looting;
 using ImprovedBots.Loadout;
 using ImprovedBots.Loot;
+using ImprovedBots.MineResources;
 using ImprovedBots.Scheduling;
 using Barotrauma;
 
@@ -142,6 +143,12 @@ public static class LootCorpsesCoordinator
 
         if (forceCancel) { return; }
 
+        // If this bot is currently mining resources, cancel that excursion cleanly before starting corpse looting.
+        if (MineResourcesCoordinator.IsBotMining(bot))
+        {
+            MineResourcesCoordinator.StartOrToggle(bot, issuer: null, forceCancel: true);
+        }
+
         if (issuer != null && !issuer.Removed && !issuer.IsDead)
         {
             string orderMsg = Localization.GetFormatted(
@@ -186,6 +193,32 @@ public static class LootCorpsesCoordinator
             return;
         }
 
+        // Pre-flight health check: if the bot is too hurt to safely swim outside and all eligible corpses are outside,
+        // tell the player immediately instead of suiting up and aborting outside the airlock.
+        if (bot.HealthPercentage < LootCorpsesConfig.MinHealthAbortPercent)
+        {
+            bool anyInsideHomeSub = false;
+            for (int i = 0; i < eligible.Count; i++)
+            {
+                if (corpseById.TryGetValue(eligible[i].CharacterId, out var c) &&
+                    c.CurrentHull != null && c.Submarine != null && allowedSubs.Contains(c.Submarine))
+                {
+                    anyInsideHomeSub = true;
+                    break;
+                }
+            }
+
+            if (!anyInsideHomeSub)
+            {
+                bot.Speak(
+                    Localization.Get("improvedbots.lootcorpses.chat.toohurtstart", "I'm too hurt to go outside and loot!"),
+                    delay: 1f,
+                    identifier: "improvedbots.lootcorpses.toohurtstart".ToIdentifier(),
+                    minDurationBetweenSimilar: 5f);
+                return;
+            }
+        }
+
         // Pre-flight space check: if 0 empty slots, verify at least one corpse has an item matching an existing partial stack.
         var botSlots = LootCorpsesHelpers.BuildBotSlotSnapshots(bot, Array.Empty<Item>(), out _);
         if (!LootItemSelector.HasAnyEmptySlot(botSlots))
@@ -208,6 +241,7 @@ public static class LootCorpsesCoordinator
             {
                 bot.Speak(
                     Localization.Get("improvedbots.lootcorpses.chat.inventoryfullstart", "My inventory is full—can't go loot."),
+                    delay: 1f,
                     identifier: "improvedbots.lootcorpses.inventoryfullstart".ToIdentifier(),
                     minDurationBetweenSimilar: 5f);
                 return;
@@ -220,6 +254,7 @@ public static class LootCorpsesCoordinator
             : Localization.Get("improvedbots.lootcorpses.chat.starting", "Heading out to loot nearby corpses.");
         bot.Speak(
             startMessage,
+            delay: 1f,
             identifier: "improvedbots.lootcorpses.starting".ToIdentifier(),
             minDurationBetweenSimilar: 5f);
 
@@ -347,7 +382,7 @@ public static class LootCorpsesCoordinator
         {
             msg = $"No corpses to loot within {(int)MathF.Round(rangeMeters)} m of the sub.";
         }
-        bot.Speak(msg, identifier: "improvedbots.lootcorpses.nocorpses".ToIdentifier(), minDurationBetweenSimilar: 5f);
+        bot.Speak(msg, delay: 1f, identifier: "improvedbots.lootcorpses.nocorpses".ToIdentifier(), minDurationBetweenSimilar: 5f);
     }
 
     private static void BroadcastStateIfServer()

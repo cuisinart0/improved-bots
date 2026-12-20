@@ -146,4 +146,35 @@
   <improvedbots.autobuild.settings.bestbotgrace.tooltip>最適な製造ボットが一時的に利用できない場合（気絶・潜水艦外など）、別のボットに割り当てる前に待機する秒数。0に設定すると即座に切り替えます。</improvedbots.autobuild.settings.bestbotgrace.tooltip>
   <improvedbots.settings.header.autobuild>自動製造</improvedbots.settings.header.autobuild>
   <improvedbots.settings.header.autodeconstruct>自動分解</improvedbots.settings.header.autodeconstruct>
+  <improvedbots.command.mineresources>資源を採掘</improvedbots.command.mineresources>
+  <improvedbots.command.mineresources.description>このボットに潜水艦から[range] m以内の鉱石や植物を採掘するよう指示します。</improvedbots.command.mineresources.description>
+  <improvedbots.command.mineresources.active.description>現在資源を採掘中。クリックしてボットを潜水艦に呼び戻します。</improvedbots.command.mineresources.active.description>
+  <improvedbots.mineresources.settings.range>資源採掘範囲</improvedbots.mineresources.settings.range>
+  <improvedbots.mineresources.settings.range.tooltip>ボットが鉱石や植物を採掘しに行く潜水艦からの最大距離（メートル）。</improvedbots.mineresources.settings.range.tooltip>
+  <improvedbots.mineresources.settings.usescooter>ダイビングスクーターを使用（採掘）</improvedbots.mineresources.settings.usescooter>
+  <improvedbots.mineresources.settings.usescooter.tooltip>有効にすると、ボットは採掘に出る前に充電済みのスクーターを持ち出し、終了後に戻します。</improvedbots.mineresources.settings.usescooter.tooltip>
+  <improvedbots.mineresources.settings.includeplants>採掘時に植物も採取</improvedbots.mineresources.settings.includeplants>
+  <improvedbots.mineresources.settings.includeplants.tooltip>有効にすると、資源採掘を指示されたボットは近くの水生植物も採取します。</improvedbots.mineresources.settings.includeplants.tooltip>
+  <improvedbots.mineresources.chat.order>[bot]、近くの資源を採掘してきてくれ！</improvedbots.mineresources.chat.order>
+  <improvedbots.mineresources.chat.starting>近くの資源を採掘しに出ます。</improvedbots.mineresources.chat.starting>
+  <improvedbots.mineresources.chat.startingscooter>スクーターを持って近くの資源を採掘しに出ます。</improvedbots.mineresources.chat.startingscooter>
+  <improvedbots.mineresources.chat.noresources>潜水艦から[range] m以内に採掘できる資源がありません。</improvedbots.mineresources.chat.noresources>
+  <improvedbots.mineresources.chat.nocutter>その鉱石を採掘するには酸素入りのプラズマカッターが必要です。</improvedbots.mineresources.chat.nocutter>
+  <improvedbots.mineresources.chat.cutterempty>プラズマカッターの酸素が切れたため、潜水艦に戻ります。</improvedbots.mineresources.chat.cutterempty>
+  <improvedbots.mineresources.chat.inventoryfullstart>インベントリがいっぱいで採掘に行けません。</improvedbots.mineresources.chat.inventoryfullstart>
+  <improvedbots.mineresources.chat.inventoryfull>インベントリがいっぱいです。潜水艦に戻ります。</improvedbots.mineresources.chat.inventoryfull>
+  <improvedbots.mineresources.chat.done>外で採掘した資源を置きました。</improvedbots.mineresources.chat.done>
+  <improvedbots.mineresources.chat.allcleared>近くに到達可能な資源がなくなったため、潜水艦に戻ります。</improvedbots.mineresources.chat.allcleared>
+  <improvedbots.mineresources.chat.nodivinggear>潜水服と酸素がないため外に採掘へ出られません。</improvedbots.mineresources.chat.nodivinggear>
+  <improvedbots.mineresources.chat.lowsafety>酸素不足または負傷したため、潜水艦に戻ります。</improvedbots.mineresources.chat.lowsafety>
+  <improvedbots.mineresources.chat.recalled>潜水艦に戻ります。</improvedbots.mineresources.chat.recalled>
+  <improvedbots.repairsafety.settings.enabled>修理安全装置（致命的な修理を防止）</improvedbots.repairsafety.settings.enabled>
+  <improvedbots.repairsafety.settings.enabled.tooltip>有効時、1回の修理失敗で意識不明または安全体力マージン未満になる場合、ボットは危険な修理を中断します。</improvedbots.repairsafety.settings.enabled.tooltip>
+  <improvedbots.repairsafety.settings.minhpmargin>修理安全体力マージン</improvedbots.repairsafety.settings.minhpmargin>
+  <improvedbots.repairsafety.settings.minhpmargin.tooltip>修理失敗後にボットが維持すべき最大体力の最低割合。</improvedbots.repairsafety.settings.minhpmargin.tooltip>
+  <improvedbots.repairsafety.chat.toodangerous>負傷していて[itemname]の修理は危険すぎる！</improvedbots.repairsafety.chat.toodangerous>
+  <improvedbots.lootcorpses.chat.toohurtstart>怪我がひどくて外に出て漁れない！</improvedbots.lootcorpses.chat.toohurtstart>
+  <improvedbots.mineresources.chat.toohurtstart>怪我がひどくて外に出て採掘できない！</improvedbots.mineresources.chat.toohurtstart>
+  <improvedbots.settings.header.mineresources>資源採掘</improvedbots.settings.header.mineresources>
+  <improvedbots.settings.header.repairsafety>修理安全装置</improvedbots.settings.header.repairsafety>
 </infotexts>

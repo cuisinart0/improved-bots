@@ -389,6 +389,15 @@ internal static class ExtendedCommandMenuPatch
                 nodeColor,
                 tooltip
             }) as GUIImage;
+
+            if (isChecked && icon != null)
+            {
+                new GUIFrame(new RectTransform(new Vector2(1.4f), icon.RectTransform, Anchor.Center), "OuterGlowCircular")
+                {
+                    CanBeFocused = false,
+                    Color = nodeColor
+                };
+            }
         }
 
         var labelWidth = (int)(1.6f * nodeSize.X);
@@ -507,20 +516,32 @@ internal static class ExtendedCommandMenuPatch
 
         node.RectTransform.MoveOverTime(offset, CommandNodeAnimDuration);
 
+        bool isChecked = command.IsChecked?.Invoke(bot, issuer) == true;
         var jobColor = bot.Info?.Job?.Prefab?.UIColor ?? Color.White;
+        var activeColor = isChecked ? (command.CheckedColor ?? Color.LightGreen) : jobColor;
         var container = new GUIImage(
             new RectTransform(new Vector2(1.2f), node.RectTransform, anchor: Anchor.Center),
             "CommandIdleNode",
             scaleToFit: true)
         {
-            Color = jobColor * NodeColorMultiplier,
-            HoverColor = jobColor,
-            PressedColor = jobColor,
-            SelectedColor = jobColor,
+            Color = activeColor * NodeColorMultiplier,
+            HoverColor = activeColor,
+            PressedColor = activeColor,
+            SelectedColor = activeColor,
             UserData = "colorsource"
         };
 
-        var displayName = bot.Info?.DisplayName ?? bot.Name;
+        if (isChecked)
+        {
+            new GUIFrame(new RectTransform(new Vector2(1.35f), container.RectTransform, Anchor.Center), "OuterGlowCircular")
+            {
+                CanBeFocused = false,
+                Color = activeColor
+            };
+        }
+
+        var rawDisplayName = bot.Info?.DisplayName ?? bot.Name;
+        var displayName = isChecked ? $"✓ {rawDisplayName}" : rawDisplayName;
         var width = (int)(1.8f * assignmentNodeSize.X);
         var font = GUIStyle.SmallFont;
         new GUITextBlock(
@@ -529,15 +550,21 @@ internal static class ExtendedCommandMenuPatch
                 RelativeOffset = new Vector2(0f, -0.25f)
             },
             ToolBox.LimitString(displayName, font, width),
-            textColor: jobColor * NodeColorMultiplier,
+            textColor: activeColor * NodeColorMultiplier,
             font: font,
             textAlignment: Alignment.Center,
             style: null)
         {
             CanBeFocused = false,
             ForceUpperCase = ForceUpperCase.Yes,
-            HoverTextColor = jobColor
+            HoverTextColor = activeColor
         };
+
+        var botDesc = command.GetDescription(bot, issuer);
+        if (!string.IsNullOrWhiteSpace(botDesc))
+        {
+            container.ToolTip = botDesc;
+        }
 
         if (bot.Info?.Job?.Prefab?.IconSmall is Sprite smallJobIcon)
         {

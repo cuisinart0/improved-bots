@@ -85,6 +85,7 @@ public sealed class LoadoutObjective : AIObjective
             _announcedGearUp = true;
             character.Speak(
                 Localization.Get("improvedbots.loadout.chat.gearup", "Gearing up!"),
+                delay: 1f,
                 identifier: "improvedbots.loadout.gearup".ToIdentifier(),
                 minDurationBetweenSimilar: 5f);
         }

@@ -67,8 +67,19 @@ internal static class ExtendedCommandIconCache
     {
         if (!string.IsNullOrEmpty(_modRootDir)) { return _modRootDir; }
 
+        // 1. Exact match by our UI icon asset inside any enabled mod package (works for any fork/debug mod name and MemoryStream hot-reload).
         var pkg = ContentPackageManager.EnabledPackages.Regular
-            .FirstOrDefault(p => string.Equals(p.Name, "ImprovedBots", StringComparison.OrdinalIgnoreCase));
+            .FirstOrDefault(p =>
+                !string.IsNullOrWhiteSpace(p.Dir) &&
+                File.Exists(Path.Combine(p.Dir, "Content", "UI", "ExtendedCommandIcons.png")));
+
+        // 2. Fallback: match by mod package name.
+        pkg ??= ContentPackageManager.EnabledPackages.Regular
+            .FirstOrDefault(p =>
+                !string.IsNullOrWhiteSpace(p.Dir) &&
+                (string.Equals(p.Name, "ImprovedBots", StringComparison.OrdinalIgnoreCase) ||
+                 p.Name.Contains("ImprovedBots", StringComparison.OrdinalIgnoreCase)));
+
         if (pkg != null && !string.IsNullOrWhiteSpace(pkg.Dir))
         {
             _modRootDir = pkg.Dir;

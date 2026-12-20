@@ -125,11 +125,74 @@ public static class AutoBuildHelpers
     public static bool CanNormalDeconstruct(ItemPrefab? prefab) => GetPrefabCapabilities(prefab).CanNormalDeconstruct;
     public static bool SupportsQuality(ItemPrefab? prefab) => GetPrefabCapabilities(prefab).SupportsQuality;
 
+    public static List<FabricationRecipe> GetEligibleRecipes(ItemPrefab? prefab)
+    {
+        var list = new List<FabricationRecipe>();
+        if (prefab == null) { return list; }
+
+        foreach (var recipe in prefab.FabricationRecipes.Values)
+        {
+            if (recipe == null || recipe.RequiredMoney > 0 || recipe.HideForNonTraitors) { continue; }
+            list.Add(recipe);
+        }
+
+        return list;
+    }
+
+    public static FabricationRecipe? FindRecipeByHash(ItemPrefab? prefab, uint recipeHash)
+    {
+        if (prefab == null) { return null; }
+        if (recipeHash != 0 && prefab.FabricationRecipes.TryGetValue(recipeHash, out var exact) &&
+            exact != null && exact.RequiredMoney <= 0 && !exact.HideForNonTraitors)
+        {
+            return exact;
+        }
+
+        foreach (var recipe in prefab.FabricationRecipes.Values)
+        {
+            if (recipe != null && recipe.RequiredMoney <= 0 && !recipe.HideForNonTraitors)
+            {
+                return recipe;
+            }
+        }
+
+        return null;
+    }
+
+    public static string FormatRecipeIngredientsSummary(FabricationRecipe? recipe)
+    {
+        if (recipe == null || recipe.RequiredItems.IsDefaultOrEmpty) { return string.Empty; }
+
+        var parts = new List<string>(recipe.RequiredItems.Length);
+        foreach (var req in recipe.RequiredItems)
+        {
+            string name = req.FirstMatchingPrefab?.Name.Value
+                ?? req.ItemPrefabs.FirstOrDefault()?.Name.Value
+                ?? "?";
+
+            if (req.MaxCondition < 1f)
+            {
+                int maxPct = (int)Math.Round(req.MaxCondition * 100f);
+                name = maxPct <= 10 ? $"{name} (≤{maxPct}%)" : $"{name} (<={maxPct}%)";
+            }
+
+            if (req.Amount > 1)
+            {
+                name = $"{name} ×{req.Amount}";
+            }
+
+            parts.Add(name);
+        }
+
+        return string.Join(", ", parts);
+    }
+
     public static FabricationRecipe? FindRecipeForFabricator(
         ItemPrefab prefab,
         Fabricator fabricator,
         Character? checker,
-        out bool recipeLocked)
+        out bool recipeLocked,
+        uint preferredRecipeHash = 0)
     {
         CollectRecipesForFabricator(prefab, fabricator, checker, out var unlocked, out recipeLocked);
         // First unlocked match (declaration order) — callers that want recycle preference
@@ -154,6 +217,26 @@ public static class AutoBuildHelpers
 
         var recipes = FabricatorAccess.GetRecipes(fabricator);
         FabricationRecipe? lockedCandidate = null;
+
+        if (preferredRecipeHash != 0)
+        {
+            if (recipes.TryGetValue(preferredRecipeHash, out var exact) &&
+                exact != null &&
+                exact.TargetItem == prefab &&
+                exact.RequiredMoney <= 0 &&
+                !exact.HideForNonTraitors &&
+                !FabricatorAccess.IsLimitExhausted(fabricator, exact.RecipeHash))
+            {
+                if (checker != null && fabricator.MissingRequiredRecipe(exact, checker))
+                {
+                    recipeLocked = true;
+                    return null;
+                }
+                return exact;
+            }
+
+            return null;
+        }
 
         foreach (var recipe in recipes.Values)
         {
@@ -504,6 +587,78 @@ public static class AutoBuildHelpers
         }
     }
 
+    /// <summary>
+    /// Returns the player's own submarines plus any currently docked, peaceful friendly NPC outposts
+    /// whose fabricators, medical fabricators, and deconstructors bots may safely walk to and use.
+    /// Never includes abandoned/hostile outposts, pirate stations, wrecks, or stations with active combat/hostiles.
+    /// </summary>
+    public static HashSet<Submarine> GetMachineSubmarines(HashSet<Submarine> allowedSubs, CharacterTeamType team = CharacterTeamType.Team1)
+    {
+        var result = new HashSet<Submarine>(allowedSubs);
+        if (allowedSubs.Count == 0) { return result; }
+
+        Character? referenceCrew = null;
+        var chars = Character.CharacterList;
+        for (int i = 0; i < chars.Count; i++)
+        {
+            var c = chars[i];
+            if (c != null && !c.Removed && !c.IsDead && c.TeamID == team)
+            {
+                referenceCrew = c;
+                break;
+            }
+        }
+
+        foreach (var sub in allowedSubs)
+        {
+            if (sub == null || sub.Removed) { continue; }
+            foreach (var connected in sub.GetConnectedSubs())
+            {
+                if (connected == null || connected.Removed || result.Contains(connected)) { continue; }
+                if (IsSafeFriendlyOutpost(connected, team, referenceCrew))
+                {
+                    result.Add(connected);
+                }
+            }
+        }
+
+        return result;
+    }
+
+    public static bool IsSafeFriendlyOutpost(Submarine? sub, CharacterTeamType team, Character? referenceCrew)
+    {
+        if (sub == null || sub.Removed || sub.Info == null) { return false; }
+        if (!sub.Info.IsOutpost) { return false; }
+        if (sub.TeamID != CharacterTeamType.FriendlyNPC) { return false; }
+        if (!Character.IsOnFriendlyTeam(team, sub.TeamID)) { return false; }
+
+        // Reject any outpost with living hostiles, husks, monsters, or aggroed guards in combat.
+        var chars = Character.CharacterList;
+        for (int i = 0; i < chars.Count; i++)
+        {
+            var c = chars[i];
+            if (c == null || c.Removed || c.IsDead || c.IsUnconscious || c.IsHandcuffed) { continue; }
+            if (c.Submarine != sub) { continue; }
+
+            if (c.IsHusk) { return false; }
+            if (c.TeamID != team && !Character.IsOnFriendlyTeam(team, c.TeamID)) { return false; }
+
+            if (referenceCrew != null && c.TeamID != team && !HumanAIController.IsFriendly(referenceCrew, c))
+            {
+                return false;
+            }
+
+            if (c.TeamID != team &&
+                c.AIController is HumanAIController hai &&
+                hai.ObjectiveManager.IsCurrentObjective<AIObjectiveCombat>())
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     /// <param name="allowZeroCondition">
     /// When true, includes spent/broken (0%) items so Max deconstruction can recycle them.
     /// Usable stock counts for Min / UI should pass false (default).
@@ -594,7 +749,14 @@ public static class AutoBuildHelpers
                 if (!container.HasAccess(bot)) { return false; }
                 if (container.HasTag(Tags.DontTakeItems) || container.HasTag(Tags.DontTakeItemsUnlessEmergency)) { return false; }
                 if (container.IsClaimedByBallastFlora) { return false; }
-                if (IsDisallowedStorageContainer(container)) { return false; }
+
+                // Allow retrieving completely empty spent shells (e.g. 0% fuel rods in a reactor
+                // or 0% ammo boxes in a turret loader) for recycle/refill recipes.
+                bool isSpentShellInDevice = allowZeroCondition &&
+                    item.ConditionPercentage <= 0f &&
+                    (container.GetComponent<Reactor>() != null || container.HasTag("turretammosource".ToIdentifier()));
+
+                if (!isSpentShellInDevice && IsDisallowedStorageContainer(container)) { return false; }
             }
         }
         else
@@ -638,6 +800,9 @@ public static class AutoBuildHelpers
     {
         if (item == null || fabricator == null || item.ParentInventory == null) { return false; }
         if (item.ParentInventory == fabricator.InputContainer?.Inventory) { return true; }
+
+        // On outposts, never treat linked outpost lockers as free ingredient sources.
+        if (fabricator.Item.Submarine?.Info?.IsOutpost == true) { return false; }
 
         foreach (MapEntity linked in fabricator.Item.linkedTo)
         {
@@ -790,10 +955,11 @@ public static class AutoBuildHelpers
         return false;
     }
 
-    public static List<Fabricator> FindOnboardFabricators(HashSet<Submarine> allowedSubs)
+    public static List<Fabricator> FindOnboardFabricators(HashSet<Submarine> allowedSubs, HashSet<Submarine>? machineSubs = null)
     {
+        var searchSubs = machineSubs ?? allowedSubs;
         var list = new List<Fabricator>();
-        if (allowedSubs.Count == 0) { return list; }
+        if (searchSubs.Count == 0) { return list; }
 
         // Fabricators always have OwnInventories (InputContainer/OutputContainer), so Item.ContainerItems
         // avoids scanning thousands of wires, lights, walls, tools, and consumables in Item.ItemList.
@@ -802,19 +968,34 @@ public static class AutoBuildHelpers
         {
             var item = containers[i];
             if (item == null || item.Removed || item.Condition <= 0f || item.IsClaimedByBallastFlora) { continue; }
-            if (item.Submarine == null || !allowedSubs.Contains(item.Submarine)) { continue; }
+            if (item.Submarine == null || !searchSubs.Contains(item.Submarine)) { continue; }
             var fab = item.GetComponent<Fabricator>();
             if (fab == null || fab.InputContainer == null || fab.OutputContainer == null) { continue; }
             if (item.CurrentHull == null || item.CurrentHull.FireCount > 0 || item.CurrentHull.LethalPressure > 0f) { continue; }
+            bool isOutpost = !allowedSubs.Contains(item.Submarine);
+            if (isOutpost && (!fab.HasPower || item.CurrentHull.WaterPercentage > 35f || item.CurrentHull.OxygenPercentage < 40f))
+            {
+                continue;
+            }
             list.Add(fab);
         }
+
+        // Always prefer onboard submarine fabricators over friendly outpost fabricators.
+        list.Sort((a, b) =>
+        {
+            bool aOnSub = a.Item.Submarine != null && allowedSubs.Contains(a.Item.Submarine);
+            bool bOnSub = b.Item.Submarine != null && allowedSubs.Contains(b.Item.Submarine);
+            return bOnSub.CompareTo(aOnSub);
+        });
+
         return list;
     }
 
-    public static List<Deconstructor> FindOnboardNormalDeconstructors(HashSet<Submarine> allowedSubs)
+    public static List<Deconstructor> FindOnboardNormalDeconstructors(HashSet<Submarine> allowedSubs, HashSet<Submarine>? machineSubs = null)
     {
+        var searchSubs = machineSubs ?? allowedSubs;
         var list = new List<Deconstructor>();
-        if (allowedSubs.Count == 0) { return list; }
+        if (searchSubs.Count == 0) { return list; }
 
         // Deconstructors always have OwnInventories, so scan Item.ContainerItems instead of Item.ItemList.
         var containers = Item.ContainerItems;
@@ -822,16 +1003,30 @@ public static class AutoBuildHelpers
         {
             var item = containers[i];
             if (item == null || item.Removed || item.Condition <= 0f || item.IsClaimedByBallastFlora) { continue; }
-            if (item.Submarine == null || !allowedSubs.Contains(item.Submarine)) { continue; }
+            if (item.Submarine == null || !searchSubs.Contains(item.Submarine)) { continue; }
             var decon = item.GetComponent<Deconstructor>();
-            if (decon == null || decon.DeconstructItemsSimultaneously || decon.InputContainer == null) { continue; }
+            if (decon == null || decon.DeconstructItemsSimultaneously || decon.InputContainer == null || decon.OutputContainer == null) { continue; }
             if (item.CurrentHull == null || item.CurrentHull.FireCount > 0 || item.CurrentHull.LethalPressure > 0f) { continue; }
+            bool isOutpost = !allowedSubs.Contains(item.Submarine);
+            if (isOutpost && (!decon.HasPower || item.CurrentHull.WaterPercentage > 35f || item.CurrentHull.OxygenPercentage < 40f))
+            {
+                continue;
+            }
             list.Add(decon);
         }
+
+        // Always prefer onboard submarine deconstructors over friendly outpost deconstructors.
+        list.Sort((a, b) =>
+        {
+            bool aOnSub = a.Item.Submarine != null && allowedSubs.Contains(a.Item.Submarine);
+            bool bOnSub = b.Item.Submarine != null && allowedSubs.Contains(b.Item.Submarine);
+            return bOnSub.CompareTo(aOnSub);
+        });
+
         return list;
     }
 
-    public static bool IsSubmarineBotEligible(Character? bot, HashSet<Submarine> allowedSubs)
+    public static bool IsSubmarineBotEligible(Character? bot, HashSet<Submarine> allowedSubs, CharacterTeamType team = CharacterTeamType.Team1)
     {
         if (!IsCrewBotCandidate(bot)) { return false; }
         if (bot!.IsUnconscious || bot.Stun > 0f || bot.IsRagdolled || bot.IsHandcuffed) { return false; }
@@ -848,6 +1043,11 @@ public static class AutoBuildHelpers
         if (bot.AIController is not HumanAIController) { return false; }
 #if CLIENT
         if (Character.Controlled == bot) { return false; }
+        var crewManager = GameMain.GameSession?.CrewManager;
+        if (crewManager != null && !crewManager.GetCharacters().Contains(bot))
+        {
+            return false;
+        }
 #endif
         return bot.TeamID == CharacterTeamType.Team1;
     }

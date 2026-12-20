@@ -3,6 +3,7 @@ using ImprovedBots.Client.Commands;
 using ImprovedBots.Client.Loadout;
 using ImprovedBots.Client.Loot;
 using ImprovedBots.Client.LootCorpses;
+using ImprovedBots.Client.MineResources;
 using ImprovedBots.Client.UI;
 using Barotrauma;
 using Barotrauma.Plugins;
@@ -16,9 +17,11 @@ public partial class Plugin
     {
         ExtendedCommandMenuPatch.Apply();
         CrewListBadgeManager.Apply();
+        CrewListMissionBadgePatch.Apply();
         LoadoutAssignMenu.Register();
         AutoBuildMenu.Register();
         LootCorpsesMenu.Register();
+        MineResourcesMenu.Register();
         LootMenu.Register();
         LootCrewListBadge.Apply();
         LootContextMenuPatch.Apply();
@@ -32,9 +35,11 @@ public partial class Plugin
         LootCrewListBadge.Remove();
         LootMenu.Unregister();
         AutoBuildMenu.Unregister();
+        MineResourcesMenu.Unregister();
         LootCorpsesMenu.Unregister();
         LoadoutEditor.Close();
         LoadoutAssignMenu.Unregister();
+        CrewListMissionBadgePatch.Remove();
         CrewListBadgeManager.Remove();
         ExtendedCommandMenuPatch.Remove();
     }

@@ -45,6 +45,9 @@ public static class ExtendedCommandDefaults
 
     public static readonly ExtendedCommandIcon DontLootIcon =
         new(DefaultIconAtlasPath, new Rectangle(128, 256, 128, 128));
+
+    public static readonly ExtendedCommandIcon MineResourcesIcon =
+        new("Content/UI/MineResourcesIcon.png", new Rectangle(0, 0, 128, 128));
 }
 
 /// <summary>

@@ -146,4 +146,35 @@
   <improvedbots.autobuild.settings.bestbotgrace.tooltip>當最佳製造機器人暫時不可用（暈眩、離開潛艇等）時，在改派其他機器人前等待的秒數。設為 0 則立即改派。</improvedbots.autobuild.settings.bestbotgrace.tooltip>
   <improvedbots.settings.header.autobuild>自動製造</improvedbots.settings.header.autobuild>
   <improvedbots.settings.header.autodeconstruct>自動分解</improvedbots.settings.header.autodeconstruct>
+  <improvedbots.command.mineresources>開採資源</improvedbots.command.mineresources>
+  <improvedbots.command.mineresources.description>命令該機器人出艙開採潛艇 [range] 公尺內的礦石與植物。</improvedbots.command.mineresources.description>
+  <improvedbots.command.mineresources.active.description>目前正在開採資源。點擊以召回此機器人返回潛艇。</improvedbots.command.mineresources.active.description>
+  <improvedbots.mineresources.settings.range>資源開採範圍</improvedbots.mineresources.settings.range>
+  <improvedbots.mineresources.settings.range.tooltip>機器人出艙開採礦石與採集植物時距離潛艇的最大距離（公尺）。</improvedbots.mineresources.settings.range.tooltip>
+  <improvedbots.mineresources.settings.usescooter>拿取潛水推進器（開採）</improvedbots.mineresources.settings.usescooter>
+  <improvedbots.mineresources.settings.usescooter.tooltip>啟用後，機器人在出艙開採前會拿取可用的有電推進器，完成後放回原位。</improvedbots.mineresources.settings.usescooter.tooltip>
+  <improvedbots.mineresources.settings.includeplants>開採時採集植物</improvedbots.mineresources.settings.includeplants>
+  <improvedbots.mineresources.settings.includeplants.tooltip>啟用後，執行開採命令的機器人也會順便採集附近的野生水生植物。</improvedbots.mineresources.settings.includeplants.tooltip>
+  <improvedbots.mineresources.chat.order>[bot]，去開採附近的資源！</improvedbots.mineresources.chat.order>
+  <improvedbots.mineresources.chat.starting>正在出艙開採附近的資源。</improvedbots.mineresources.chat.starting>
+  <improvedbots.mineresources.chat.startingscooter>拿個推進器，出艙開採附近的資源。</improvedbots.mineresources.chat.startingscooter>
+  <improvedbots.mineresources.chat.noresources>潛艇 [range] 公尺內沒有可開採的資源。</improvedbots.mineresources.chat.noresources>
+  <improvedbots.mineresources.chat.nocutter>我需要一把有氧氣的電漿切割器才能開採這些礦石。</improvedbots.mineresources.chat.nocutter>
+  <improvedbots.mineresources.chat.cutterempty>電漿切割器沒氧氣了，正在返回潛艇。</improvedbots.mineresources.chat.cutterempty>
+  <improvedbots.mineresources.chat.inventoryfullstart>背包滿了，無法去開採。</improvedbots.mineresources.chat.inventoryfullstart>
+  <improvedbots.mineresources.chat.inventoryfull>背包已滿，正在返回潛艇。</improvedbots.mineresources.chat.inventoryfull>
+  <improvedbots.mineresources.chat.done>已放好從外面開採的資源。</improvedbots.mineresources.chat.done>
+  <improvedbots.mineresources.chat.allcleared>附近沒有更多可到達的資源了，正在返回潛艇。</improvedbots.mineresources.chat.allcleared>
+  <improvedbots.mineresources.chat.nodivinggear>沒有潛水服與氧氣，無法出艙開採。</improvedbots.mineresources.chat.nodivinggear>
+  <improvedbots.mineresources.chat.lowsafety>氧氣不足或受傷，正在返回潛艇。</improvedbots.mineresources.chat.lowsafety>
+  <improvedbots.mineresources.chat.recalled>正在返回潛艇。</improvedbots.mineresources.chat.recalled>
+  <improvedbots.repairsafety.settings.enabled>維修安全保護（防止致命維修）</improvedbots.repairsafety.settings.enabled>
+  <improvedbots.repairsafety.settings.enabled.tooltip>啟用後，若單次維修失敗會導致昏迷或生命值低於安全餘量，機器人將拒絕進行危險維修。</improvedbots.repairsafety.settings.enabled.tooltip>
+  <improvedbots.repairsafety.settings.minhpmargin>維修安全生命值餘量</improvedbots.repairsafety.settings.minhpmargin>
+  <improvedbots.repairsafety.settings.minhpmargin.tooltip>維修失敗後機器人必須保留的最大生命值最低百分比。</improvedbots.repairsafety.settings.minhpmargin.tooltip>
+  <improvedbots.repairsafety.chat.toodangerous>我傷得太重了，冒險維修[itemname]太危險了！</improvedbots.repairsafety.chat.toodangerous>
+  <improvedbots.lootcorpses.chat.toohurtstart>我傷得太重了，沒法出去搜刮！</improvedbots.lootcorpses.chat.toohurtstart>
+  <improvedbots.mineresources.chat.toohurtstart>我傷得太重了，沒法出去採礦！</improvedbots.mineresources.chat.toohurtstart>
+  <improvedbots.settings.header.mineresources>開採資源</improvedbots.settings.header.mineresources>
+  <improvedbots.settings.header.repairsafety>維修安全保護</improvedbots.settings.header.repairsafety>
 </infotexts>

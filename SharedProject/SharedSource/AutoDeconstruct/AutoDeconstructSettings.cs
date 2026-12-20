@@ -33,7 +33,7 @@ public static class AutoDeconstructSettings
         if (_initialized) { return; }
         _initialized = true;
 
-        _settingsService = PluginServiceProvider.GetService<ISettingsService>();
+        _settingsService = Plugin.GetPluginService<ISettingsService>();
         if (_settingsService == null) { return; }
 
         HeaderSetting.Register(

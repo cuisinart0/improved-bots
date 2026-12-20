@@ -40,7 +40,7 @@ public sealed class AutoBuildConfig
         // Deduplicate preserving top-to-bottom priority (first occurrence wins).
         for (int i = 0; i < Entries.Count; i++)
         {
-            if (!seen.Add(Entries[i].PrefabId))
+            if (!seen.Add(Entries[i].EntryKey))
             {
                 Entries.RemoveAt(i);
                 i--;
@@ -58,7 +58,7 @@ public sealed class AutoBuildConfig
             return copy;
         }
 
-        int existingIndex = Entries.FindIndex(e => string.Equals(e.PrefabId, copy.PrefabId, StringComparison.OrdinalIgnoreCase));
+        int existingIndex = Entries.FindIndex(e => string.Equals(e.EntryKey, copy.EntryKey, StringComparison.OrdinalIgnoreCase));
         if (existingIndex >= 0)
         {
             Entries[existingIndex] = copy;
@@ -71,9 +71,14 @@ public sealed class AutoBuildConfig
         return copy;
     }
 
-    public bool RemoveEntry(string prefabId)
+    public bool RemoveEntry(string prefabId, uint? recipeHash = null)
     {
         string normalized = AutoBuildEntry.NormalizeId(prefabId);
+        if (recipeHash.HasValue)
+        {
+            string key = AutoBuildEntry.BuildEntryKey(normalized, recipeHash.Value);
+            return Entries.RemoveAll(e => string.Equals(e.EntryKey, key, StringComparison.OrdinalIgnoreCase)) > 0;
+        }
         return Entries.RemoveAll(e => string.Equals(e.PrefabId, normalized, StringComparison.OrdinalIgnoreCase)) > 0;
     }
 
@@ -289,7 +294,7 @@ public static class AutoBuildXmlSerializer
         foreach (var entryEl in el.Elements("Entry"))
         {
             var entry = EntryFromXml(entryEl);
-            if (entry != null && seen.Add(entry.PrefabId))
+            if (entry != null && seen.Add(entry.EntryKey))
             {
                 preset.Entries.Add(entry);
             }
@@ -304,6 +309,10 @@ public static class AutoBuildXmlSerializer
             new XAttribute("prefab", entry.PrefabId),
             new XAttribute("min", entry.MinCount.ToString(CultureInfo.InvariantCulture)));
 
+        if (entry.RecipeHash != 0)
+        {
+            el.Add(new XAttribute("recipehash", entry.RecipeHash.ToString(CultureInfo.InvariantCulture)));
+        }
         if (entry.MaxCount.HasValue)
         {
             el.Add(new XAttribute("max", entry.MaxCount.Value.ToString(CultureInfo.InvariantCulture)));
@@ -348,6 +357,12 @@ public static class AutoBuildXmlSerializer
             max = Math.Max(min, parsedMax);
         }
 
+        uint recipeHash = 0;
+        if (uint.TryParse(el.Attribute("recipehash")?.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out uint parsedHash))
+        {
+            recipeHash = parsedHash;
+        }
+
         bool equipped = bool.TryParse(el.Attribute("equipped")?.Value, out bool parsedEquipped) && parsedEquipped;
         bool replaceQuality = bool.TryParse(el.Attribute("replacequality")?.Value, out bool parsedReplaceQuality) && parsedReplaceQuality;
 
@@ -361,6 +376,6 @@ public static class AutoBuildXmlSerializer
             preferredBot = parsedPreferredBot;
         }
 
-        return new AutoBuildEntry(prefabId, min, max, equipped, replaceQuality, preferredBot);
+        return new AutoBuildEntry(prefabId, min, max, equipped, replaceQuality, preferredBot, recipeHash);
     }
 }

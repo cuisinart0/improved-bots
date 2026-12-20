@@ -33,7 +33,11 @@ public sealed record AutoBuildEntryStatusSnapshot(
     string? BestDeconstructorName,
     AutoBuildStatusCode Status,
     string? StatusArg,
-    int BatchAmount);
+    int BatchAmount,
+    uint RecipeHash = 0)
+{
+    public string EntryKey => AutoBuildEntry.BuildEntryKey(PrefabId, RecipeHash);
+}
 
 /// <summary>
 /// Server-authoritative networking for Auto-build active list, global presets, and live UI status snapshots.
@@ -409,6 +413,10 @@ public static class AutoBuildNetworking
                 new XAttribute("c", ((int)s.Status).ToString(CultureInfo.InvariantCulture)),
                 new XAttribute("b", s.BatchAmount.ToString(CultureInfo.InvariantCulture)));
 
+            if (s.RecipeHash != 0)
+            {
+                el.Add(new XAttribute("rh", s.RecipeHash.ToString(CultureInfo.InvariantCulture)));
+            }
             if (!string.IsNullOrEmpty(s.BestBuilderName))
             {
                 el.Add(new XAttribute("bn", s.BestBuilderName));
@@ -470,6 +478,10 @@ public static class AutoBuildNetworking
                 dist = new QualityDistribution(qs, qd, qmin, qmax, q0, q1, q2, q3);
             }
 
+            uint recipeHash = uint.TryParse(el.Attribute("rh")?.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out uint parsedRh)
+                ? parsedRh
+                : 0;
+
             list.Add(new AutoBuildEntryStatusSnapshot(
                 prefabId,
                 st,
@@ -479,7 +491,8 @@ public static class AutoBuildNetworking
                 el.Attribute("dn")?.Value,
                 (AutoBuildStatusCode)code,
                 el.Attribute("a")?.Value,
-                Math.Max(1, batch)));
+                Math.Max(1, batch),
+                recipeHash));
         }
         return list;
     }

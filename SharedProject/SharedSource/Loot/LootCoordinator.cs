@@ -7,6 +7,7 @@ using ImprovedBots.Common;
 using ImprovedBots.Core.Common;
 using ImprovedBots.Core.Loot;
 using ImprovedBots.LootCorpses;
+using ImprovedBots.MineResources;
 using ImprovedBots.Scheduling;
 using Barotrauma;
 
@@ -261,10 +262,14 @@ public static class LootCoordinator
                 return false;
             }
 
-            // Mutually exclusive with Loot Corpses; detach any active AutoBuild job.
+            // Mutually exclusive with Loot Corpses & Mine Resources; detach any active AutoBuild job.
             if (LootCorpsesCoordinator.IsBotLooting(bot))
             {
                 LootCorpsesCoordinator.OnBotDiedOrRemoved(bot);
+            }
+            if (MineResourcesCoordinator.IsBotMining(bot))
+            {
+                MineResourcesCoordinator.OnBotDiedOrRemoved(bot);
             }
             AutoBuildCoordinator.OnBotDiedOrRemoved(bot);
 

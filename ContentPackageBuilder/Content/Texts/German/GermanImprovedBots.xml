@@ -146,4 +146,35 @@
   <improvedbots.autobuild.settings.bestbotgrace.tooltip>Wenn der beste Bau-Bot vorübergehend nicht verfügbar ist (betäubt, außerhalb des U-Boots usw.), wird so viele Sekunden gewartet, bevor ein schwächerer Bot zugewiesen wird. Auf 0 setzen, um sofort auszuweichen.</improvedbots.autobuild.settings.bestbotgrace.tooltip>
   <improvedbots.settings.header.autobuild>Auto-Bau</improvedbots.settings.header.autobuild>
   <improvedbots.settings.header.autodeconstruct>Automatische Dekonstruktion</improvedbots.settings.header.autodeconstruct>
+  <improvedbots.command.mineresources>Ressourcen abbauen</improvedbots.command.mineresources>
+  <improvedbots.command.mineresources.description>Befiehlt diesem Bot, draußen Erze und Pflanzen im Umkreis von [range] m um das U-Boot abzubauen.</improvedbots.command.mineresources.description>
+  <improvedbots.command.mineresources.active.description>Baut derzeit Ressourcen ab. Klicken, um diesen Bot zurück zum U-Boot zu rufen.</improvedbots.command.mineresources.active.description>
+  <improvedbots.mineresources.settings.range>Abbau-Reichweite</improvedbots.mineresources.settings.range>
+  <improvedbots.mineresources.settings.range.tooltip>Maximale Entfernung vom U-Boot (in Metern), die Bots zum Abbauen von Erzen und Pflanzen schwimmen.</improvedbots.mineresources.settings.range.tooltip>
+  <improvedbots.mineresources.settings.usescooter>Tauchscooter nehmen (Abbau)</improvedbots.mineresources.settings.usescooter>
+  <improvedbots.mineresources.settings.usescooter.tooltip>Wenn aktiviert, nehmen Bots vor dem Abbauen einen geladenen Tauchscooter mit und legen ihn danach wieder zurück.</improvedbots.mineresources.settings.usescooter.tooltip>
+  <improvedbots.mineresources.settings.includeplants>Pflanzen beim Abbau ernten</improvedbots.mineresources.settings.includeplants>
+  <improvedbots.mineresources.settings.includeplants.tooltip>Wenn aktiviert, ernten Bots beim Ressourcenabbau auch nahegelegene Wasserpflanzen.</improvedbots.mineresources.settings.includeplants.tooltip>
+  <improvedbots.mineresources.chat.order>[bot], bau die Ressourcen in der Nähe ab!</improvedbots.mineresources.chat.order>
+  <improvedbots.mineresources.chat.starting>Schwimme raus, um Ressourcen in der Nähe abzubauen.</improvedbots.mineresources.chat.starting>
+  <improvedbots.mineresources.chat.startingscooter>Schwimme raus zum Ressourcenabbau und nehme einen Scooter mit.</improvedbots.mineresources.chat.startingscooter>
+  <improvedbots.mineresources.chat.noresources>Keine Ressourcen innerhalb von [range] m um das U-Boot.</improvedbots.mineresources.chat.noresources>
+  <improvedbots.mineresources.chat.nocutter>Ich brauche einen geladenen Plasmaschneider, um diese Erze abzubauen.</improvedbots.mineresources.chat.nocutter>
+  <improvedbots.mineresources.chat.cutterempty>Kein Sauerstoff mehr im Plasmaschneider, kehre zum U-Boot zurück.</improvedbots.mineresources.chat.cutterempty>
+  <improvedbots.mineresources.chat.inventoryfullstart>Mein Inventar ist voll, ich kann nicht abbauen.</improvedbots.mineresources.chat.inventoryfullstart>
+  <improvedbots.mineresources.chat.inventoryfull>Inventar voll, kehre zum U-Boot zurück.</improvedbots.mineresources.chat.inventoryfull>
+  <improvedbots.mineresources.chat.done>Abgebaute Ressourcen von draußen abgelegt.</improvedbots.mineresources.chat.done>
+  <improvedbots.mineresources.chat.allcleared>Keine erreichbaren Ressourcen mehr in der Nähe, kehre zum U-Boot zurück.</improvedbots.mineresources.chat.allcleared>
+  <improvedbots.mineresources.chat.nodivinggear>Kann ohne Tauchanzug und Sauerstoff nicht zum Abbau raus.</improvedbots.mineresources.chat.nodivinggear>
+  <improvedbots.mineresources.chat.lowsafety>Wenig Sauerstoff oder verletzt, kehre zum U-Boot zurück.</improvedbots.mineresources.chat.lowsafety>
+  <improvedbots.mineresources.chat.recalled>Kehre zum U-Boot zurück.</improvedbots.mineresources.chat.recalled>
+  <improvedbots.repairsafety.settings.enabled>Reparatursicherheit (Tödliche Reparaturen Verhindern)</improvedbots.repairsafety.settings.enabled>
+  <improvedbots.repairsafety.settings.enabled.tooltip>Wenn aktiviert, lehnen Bots riskante Reparaturen ab, falls ein Fehlschlag sie bewusstlos machen oder unter die Sicherheitsgrenze drücken würde.</improvedbots.repairsafety.settings.enabled.tooltip>
+  <improvedbots.repairsafety.settings.minhpmargin>Reparatursicherheit-LP-Reserve</improvedbots.repairsafety.settings.minhpmargin>
+  <improvedbots.repairsafety.settings.minhpmargin.tooltip>Mindestanteil der maximalen Gesundheit, den ein Bot nach einem Reparaturfehlschlag behalten muss.</improvedbots.repairsafety.settings.minhpmargin.tooltip>
+  <improvedbots.repairsafety.chat.toodangerous>Zu verletzt, um die Reparatur von [itemname] zu riskieren!</improvedbots.repairsafety.chat.toodangerous>
+  <improvedbots.lootcorpses.chat.toohurtstart>Ich bin zu verletzt, um draußen zu plündern!</improvedbots.lootcorpses.chat.toohurtstart>
+  <improvedbots.mineresources.chat.toohurtstart>Ich bin zu verletzt, um draußen abzubauen!</improvedbots.mineresources.chat.toohurtstart>
+  <improvedbots.settings.header.mineresources>Ressourcen Abbauen</improvedbots.settings.header.mineresources>
+  <improvedbots.settings.header.repairsafety>Reparatursicherheit</improvedbots.settings.header.repairsafety>
 </infotexts>

@@ -146,4 +146,35 @@
   <improvedbots.autobuild.settings.bestbotgrace.tooltip>Quand le meilleur bot de fabrication devient temporairement indisponible (étourdi, hors du sous-marin, etc.), attendre ce nombre de secondes avant d'assigner un bot moins qualifié. Mettre à 0 pour basculer immédiatement.</improvedbots.autobuild.settings.bestbotgrace.tooltip>
   <improvedbots.settings.header.autobuild>Auto-fabrication</improvedbots.settings.header.autobuild>
   <improvedbots.settings.header.autodeconstruct>Désassemblage automatique</improvedbots.settings.header.autodeconstruct>
+  <improvedbots.command.mineresources>Miner des ressources</improvedbots.command.mineresources>
+  <improvedbots.command.mineresources.description>Ordonne à ce bot de sortir miner des minerais et plantes dans un rayon de [range] m du sous-marin.</improvedbots.command.mineresources.description>
+  <improvedbots.command.mineresources.active.description>Mine des ressources actuellement. Cliquez pour rappeler ce bot au sous-marin.</improvedbots.command.mineresources.active.description>
+  <improvedbots.mineresources.settings.range>Portée de minage</improvedbots.mineresources.settings.range>
+  <improvedbots.mineresources.settings.range.tooltip>Distance maximale du sous-marin (en mètres) que les bots parcourront pour miner des minerais et des plantes.</improvedbots.mineresources.settings.range.tooltip>
+  <improvedbots.mineresources.settings.usescooter>Prendre un scooter sous-marin (Minage)</improvedbots.mineresources.settings.usescooter>
+  <improvedbots.mineresources.settings.usescooter.tooltip>Si activé, les bots prendront un scooter sous-marin chargé avant de sortir miner et le reposeront une fois terminé.</improvedbots.mineresources.settings.usescooter.tooltip>
+  <improvedbots.mineresources.settings.includeplants>Récolter des plantes en minant</improvedbots.mineresources.settings.includeplants>
+  <improvedbots.mineresources.settings.includeplants.tooltip>Si activé, les bots envoyés miner récolteront aussi les plantes aquatiques sauvages à proximité.</improvedbots.mineresources.settings.includeplants.tooltip>
+  <improvedbots.mineresources.chat.order>[bot], va miner les ressources à proximité !</improvedbots.mineresources.chat.order>
+  <improvedbots.mineresources.chat.starting>Je sors miner les ressources à proximité.</improvedbots.mineresources.chat.starting>
+  <improvedbots.mineresources.chat.startingscooter>Je sors miner les ressources à proximité, je prends un scooter.</improvedbots.mineresources.chat.startingscooter>
+  <improvedbots.mineresources.chat.noresources>Aucune ressource à miner à moins de [range] m du sous-marin.</improvedbots.mineresources.chat.noresources>
+  <improvedbots.mineresources.chat.nocutter>J'ai besoin d'un découpeur plasma avec oxygène pour miner ces minerais.</improvedbots.mineresources.chat.nocutter>
+  <improvedbots.mineresources.chat.cutterempty>Mon découpeur plasma n'a plus d'oxygène, retour au sous-marin.</improvedbots.mineresources.chat.cutterempty>
+  <improvedbots.mineresources.chat.inventoryfullstart>Mon inventaire est plein, impossible d'aller miner.</improvedbots.mineresources.chat.inventoryfullstart>
+  <improvedbots.mineresources.chat.inventoryfull>Inventaire plein, retour au sous-marin.</improvedbots.mineresources.chat.inventoryfull>
+  <improvedbots.mineresources.chat.done>Ressources minées à l'extérieur déposées.</improvedbots.mineresources.chat.done>
+  <improvedbots.mineresources.chat.allcleared>Plus aucune ressource accessible à proximité, retour au sous-marin.</improvedbots.mineresources.chat.allcleared>
+  <improvedbots.mineresources.chat.nodivinggear>Impossible de sortir miner sans combinaison de plongée et oxygène.</improvedbots.mineresources.chat.nodivinggear>
+  <improvedbots.mineresources.chat.lowsafety>Peu d'oxygène ou blessé, retour au sous-marin.</improvedbots.mineresources.chat.lowsafety>
+  <improvedbots.mineresources.chat.recalled>Retour au sous-marin.</improvedbots.mineresources.chat.recalled>
+  <improvedbots.repairsafety.settings.enabled>Sécurité de Réparation (Éviter les Réparations Mortelles)</improvedbots.repairsafety.settings.enabled>
+  <improvedbots.repairsafety.settings.enabled.tooltip>Si activé, les bots refusent les réparations risquées si un échec les rendrait inconscients ou sous la marge de santé.</improvedbots.repairsafety.settings.enabled.tooltip>
+  <improvedbots.repairsafety.settings.minhpmargin>Marge de Santé en Réparation</improvedbots.repairsafety.settings.minhpmargin>
+  <improvedbots.repairsafety.settings.minhpmargin.tooltip>Pourcentage minimal de santé maximale qu'un bot doit conserver après un échec de réparation.</improvedbots.repairsafety.settings.minhpmargin.tooltip>
+  <improvedbots.repairsafety.chat.toodangerous>Je suis trop blessé pour risquer de réparer [itemname] !</improvedbots.repairsafety.chat.toodangerous>
+  <improvedbots.lootcorpses.chat.toohurtstart>Je suis trop blessé pour sortir fouiller les corps !</improvedbots.lootcorpses.chat.toohurtstart>
+  <improvedbots.mineresources.chat.toohurtstart>Je suis trop blessé pour sortir miner !</improvedbots.mineresources.chat.toohurtstart>
+  <improvedbots.settings.header.mineresources>Miner des Ressources</improvedbots.settings.header.mineresources>
+  <improvedbots.settings.header.repairsafety>Sécurité de Réparation</improvedbots.settings.header.repairsafety>
 </infotexts>

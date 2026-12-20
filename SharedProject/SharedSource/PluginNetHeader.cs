@@ -26,5 +26,8 @@ public enum PluginNetHeader
     LootClientTagItem,
     LootSyncTaggedItems,
     LootClientToggleLooter,
-    LootSyncLooters
+    LootSyncLooters,
+
+    MineResourcesClientCommand,
+    MineResourcesSyncActive
 }

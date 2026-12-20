@@ -146,4 +146,35 @@
   <improvedbots.autobuild.settings.bestbotgrace.tooltip>当最佳制造机器人暂时不可用（眩晕、离开潜艇等）时，在改派其他机器人前等待的秒数。设为 0 则立即改派。</improvedbots.autobuild.settings.bestbotgrace.tooltip>
   <improvedbots.settings.header.autobuild>自动制造</improvedbots.settings.header.autobuild>
   <improvedbots.settings.header.autodeconstruct>自动分解</improvedbots.settings.header.autodeconstruct>
+  <improvedbots.command.mineresources>开采资源</improvedbots.command.mineresources>
+  <improvedbots.command.mineresources.description>命令该机器人出舱开采潜艇 [range] 米内的矿石和植物。</improvedbots.command.mineresources.description>
+  <improvedbots.command.mineresources.active.description>正在开采资源。点击召回该机器人返回潜艇。</improvedbots.command.mineresources.active.description>
+  <improvedbots.mineresources.settings.range>资源开采范围</improvedbots.mineresources.settings.range>
+  <improvedbots.mineresources.settings.range.tooltip>机器人出舱开采矿石和采集植物时距离潜艇的最大距离（米）。</improvedbots.mineresources.settings.range.tooltip>
+  <improvedbots.mineresources.settings.usescooter>拿取潜水推进器（开采）</improvedbots.mineresources.settings.usescooter>
+  <improvedbots.mineresources.settings.usescooter.tooltip>启用后，机器人在出舱开采前会拿取可用的有电推进器，完成后放回原位。</improvedbots.mineresources.settings.usescooter.tooltip>
+  <improvedbots.mineresources.settings.includeplants>开采时采集植物</improvedbots.mineresources.settings.includeplants>
+  <improvedbots.mineresources.settings.includeplants.tooltip>启用后，执行开采命令的机器人也会顺便采集附近的野生水生植物。</improvedbots.mineresources.settings.includeplants.tooltip>
+  <improvedbots.mineresources.chat.order>[bot]，去开采附近的资源！</improvedbots.mineresources.chat.order>
+  <improvedbots.mineresources.chat.starting>正在出舱开采附近的资源。</improvedbots.mineresources.chat.starting>
+  <improvedbots.mineresources.chat.startingscooter>拿个推进器，出舱开采附近的资源。</improvedbots.mineresources.chat.startingscooter>
+  <improvedbots.mineresources.chat.noresources>潜艇 [range] 米内没有可开采的资源。</improvedbots.mineresources.chat.noresources>
+  <improvedbots.mineresources.chat.nocutter>我需要一把带氧气的等离子切割器才能开采这些矿石。</improvedbots.mineresources.chat.nocutter>
+  <improvedbots.mineresources.chat.cutterempty>等离子切割器没氧气了，正在返回潜艇。</improvedbots.mineresources.chat.cutterempty>
+  <improvedbots.mineresources.chat.inventoryfullstart>背包满了，没法去开采。</improvedbots.mineresources.chat.inventoryfullstart>
+  <improvedbots.mineresources.chat.inventoryfull>背包已满，正在返回潜艇。</improvedbots.mineresources.chat.inventoryfull>
+  <improvedbots.mineresources.chat.done>已放好从外面开采的资源。</improvedbots.mineresources.chat.done>
+  <improvedbots.mineresources.chat.allcleared>附近没有更多可到达的资源了，正在返回潜艇。</improvedbots.mineresources.chat.allcleared>
+  <improvedbots.mineresources.chat.nodivinggear>没有潜水服和氧气，无法出舱开采。</improvedbots.mineresources.chat.nodivinggear>
+  <improvedbots.mineresources.chat.lowsafety>氧气不足或受伤，正在返回潜艇。</improvedbots.mineresources.chat.lowsafety>
+  <improvedbots.mineresources.chat.recalled>正在返回潜艇。</improvedbots.mineresources.chat.recalled>
+  <improvedbots.repairsafety.settings.enabled>维修安全保护（防止致命维修）</improvedbots.repairsafety.settings.enabled>
+  <improvedbots.repairsafety.settings.enabled.tooltip>启用后，若单次维修失败会导致昏迷或生命值低于安全余量，机器人将拒绝进行危险维修。</improvedbots.repairsafety.settings.enabled.tooltip>
+  <improvedbots.repairsafety.settings.minhpmargin>维修安全生命值余量</improvedbots.repairsafety.settings.minhpmargin>
+  <improvedbots.repairsafety.settings.minhpmargin.tooltip>维修失败后机器人必须保留的最大生命值最低百分比。</improvedbots.repairsafety.settings.minhpmargin.tooltip>
+  <improvedbots.repairsafety.chat.toodangerous>我伤得太重了，冒险维修[itemname]太危险了！</improvedbots.repairsafety.chat.toodangerous>
+  <improvedbots.lootcorpses.chat.toohurtstart>我伤得太重了，没法出去搜刮！</improvedbots.lootcorpses.chat.toohurtstart>
+  <improvedbots.mineresources.chat.toohurtstart>我伤得太重了，没法出去采矿！</improvedbots.mineresources.chat.toohurtstart>
+  <improvedbots.settings.header.mineresources>开采资源</improvedbots.settings.header.mineresources>
+  <improvedbots.settings.header.repairsafety>维修安全保护</improvedbots.settings.header.repairsafety>
 </infotexts>

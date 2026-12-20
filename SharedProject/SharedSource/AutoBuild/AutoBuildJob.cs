@@ -15,6 +15,7 @@ public enum AutoBuildJobPhase
     CollectingOutput,
     StoringOutput,
     DeconstructingItem,
+    WaitingForDeconstructor,
     Completed,
     Cancelled
 }
@@ -36,6 +37,7 @@ public sealed class AutoBuildJob
 
     public List<ushort> ReservedIngredientIds { get; } = new();
     public List<ushort> ProducedItemIds { get; } = new();
+    public HashSet<ushort> PreExistingDeconOutputIds { get; } = new();
 
     public ushort? TargetOldItemId { get; set; }
     public int TargetOldItemQuality { get; set; }
