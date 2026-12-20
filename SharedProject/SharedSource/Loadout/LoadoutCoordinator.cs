@@ -4,6 +4,7 @@ using System.Linq;
 using ImprovedBots.AutoBuild;
 using ImprovedBots.AutoDeconstruct;
 using ImprovedBots.Core.Loadout;
+using ImprovedBots.Core.Settings;
 using ImprovedBots.Loot;
 using ImprovedBots.LootCorpses;
 using ImprovedBots.Scheduling;
@@ -58,7 +59,7 @@ public static class LoadoutCoordinator
             Id = ScanTaskId,
             Interval = ScanIntervalSeconds,
             Scope = TaskScope.InRound | TaskScope.Authority,
-            Filter = c => !c.Removed && c.IsBot && !c.IsDead && LoadoutAssignments.Has(c),
+            Filter = c => FeatureGateRules.ShouldRunLoadoutBehavior(LoadoutSettings.Enabled) && !c.Removed && c.IsBot && !c.IsDead && LoadoutAssignments.Has(c),
             Run = (character, _) => EvaluateBot(character, isGearUp: false)
         };
         _scanHandle = UpdateScheduler.RegisterPerCharacter(_scanTask);
@@ -103,6 +104,7 @@ public static class LoadoutCoordinator
 
     public static void TriggerGearUp(Character bot)
     {
+        if (!FeatureGateRules.ShouldRunLoadoutBehavior(LoadoutSettings.Enabled)) { return; }
         if (!UpdateScheduler.IsScopeActive(TaskScope.InRound | TaskScope.Authority)) { return; }
         if (bot == null || bot.Removed || bot.IsDead || !bot.IsBot) { return; }
         if (!LoadoutAssignments.Has(bot)) { return; }
@@ -146,6 +148,7 @@ public static class LoadoutCoordinator
 
     public static void EvaluateBot(Character bot, bool isGearUp)
     {
+        if (!FeatureGateRules.ShouldRunLoadoutBehavior(LoadoutSettings.Enabled)) { return; }
         if (bot == null || bot.Removed || bot.AIController is not HumanAIController hai) { return; }
 
         var existingObj = FindLoadoutObjective(hai.ObjectiveManager);
@@ -410,11 +413,10 @@ public static class LoadoutCoordinator
 
     private static void OnRebuildItemIndex()
     {
-        bool hasLoadouts = LoadoutAssignments.HasAny();
+        bool hasLoadouts = LoadoutSettings.Enabled && LoadoutAssignments.HasAny();
         bool anyConsumerActive =
             hasLoadouts ||
-            AutoBuildRegistry.HasEntries() ||
-            AutoBuildCoordinator.HasActiveJobs() ||
+            (AutoBuildSettings.Enabled && (AutoBuildRegistry.HasEntries() || AutoBuildCoordinator.HasActiveJobs())) ||
             AutoDeconstructSettings.DeconstructEmptyAmmoBoxes ||
             AutoDeconstructSettings.DeconstructDeliveryCrates;
 

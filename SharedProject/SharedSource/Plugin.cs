@@ -104,10 +104,12 @@ public partial class Plugin : IBarotraumaPlugin
 
         UpdateScheduler.Init();
         GameNetwork.RegisterNetworkHeaders<PluginNetHeader>();
+        LoadoutSettings.Init();
         LoadoutRegistry.Init();
         LoadoutAssignments.Init();
         LoadoutNetworking.Init();
         LoadoutCoordinator.Init();
+        AutoBuildSettings.Init();
         AutoBuildRegistry.Init();
         AutoBuildNetworking.Init();
         AutoBuildSettings.Init();
@@ -162,10 +164,12 @@ public partial class Plugin : IBarotraumaPlugin
         AutoBuildSettings.Dispose();
         AutoBuildNetworking.Dispose();
         AutoBuildRegistry.Dispose();
+        AutoBuildSettings.Dispose();
         LoadoutCoordinator.Dispose();
         LoadoutNetworking.Dispose();
         LoadoutAssignments.Dispose();
         LoadoutRegistry.Dispose();
+        LoadoutSettings.Dispose();
         ExtendedCommandRegistry.Clear();
 
 #if DEBUG

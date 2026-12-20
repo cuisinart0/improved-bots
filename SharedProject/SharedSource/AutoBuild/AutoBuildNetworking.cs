@@ -346,6 +346,7 @@ public static class AutoBuildNetworking
 
     private static void OnServerUpdateConfig(NetAutoBuildConfig data, Client client)
     {
+        if (!AutoBuildSettings.Enabled) { return; }
         if (!CanEdit(client)) { return; }
         if (string.IsNullOrWhiteSpace(data.ConfigXml) || data.ConfigXml.Length > MaxXmlPayloadLength) { return; }
 
@@ -364,6 +365,7 @@ public static class AutoBuildNetworking
 
     private static void OnServerUpsertPreset(NetAutoBuildPreset data, Client client)
     {
+        if (!AutoBuildSettings.Enabled) { return; }
         if (!CanEdit(client)) { return; }
         if (string.IsNullOrWhiteSpace(data.PresetXml) || data.PresetXml.Length > MaxXmlPayloadLength) { return; }
 
@@ -382,6 +384,7 @@ public static class AutoBuildNetworking
 
     private static void OnServerDeletePreset(NetAutoBuildId data, Client client)
     {
+        if (!AutoBuildSettings.Enabled) { return; }
         if (!CanEdit(client) || string.IsNullOrWhiteSpace(data.PresetId)) { return; }
         if (AutoBuildRegistry.DeletePreset(data.PresetId, save: true))
         {
@@ -391,6 +394,7 @@ public static class AutoBuildNetworking
 
     private static void OnServerLoadPreset(NetAutoBuildId data, Client client)
     {
+        if (!AutoBuildSettings.Enabled) { return; }
         if (!CanEdit(client) || string.IsNullOrWhiteSpace(data.PresetId)) { return; }
         if (AutoBuildRegistry.LoadPresetIntoActive(data.PresetId))
         {

@@ -1,5 +1,6 @@
 using System;
 using System.Reflection;
+using ImprovedBots.Core.Settings;
 using ImprovedBots.Scheduling;
 using Barotrauma;
 #if CLIENT
@@ -123,13 +124,18 @@ internal static class LoadoutVanillaPatches
             return;
         }
 
-        if (LoadoutCoordinator.Reservations.IsReservedByOther(item.ID, character.ID, Timing.TotalTimeUnpaused))
-        {
-            __result = false;
-            return;
-        }
+        bool reservedByOther = LoadoutCoordinator.Reservations.IsReservedByOther(
+            item.ID,
+            character.ID,
+            Timing.TotalTimeUnpaused);
+        bool protectedByLoadout =
+            LoadoutAssignments.Has(character) &&
+            LoadoutCoordinator.IsItemProtectedByLoadout(character, item);
 
-        if (LoadoutAssignments.Has(character) && LoadoutCoordinator.IsItemProtectedByLoadout(character, item))
+        if (FeatureGateRules.ShouldBlockCleanupForLoadoutPath(
+                LoadoutSettings.Enabled,
+                reservedByOther,
+                protectedByLoadout))
         {
             __result = false;
         }
@@ -137,7 +143,7 @@ internal static class LoadoutVanillaPatches
 
     private static void KeepDivingGearOnPostfix(AIObjective __instance, ref bool __result)
     {
-        if (__result) { return; }
+        if (!FeatureGateRules.ShouldRunLoadoutBehavior(LoadoutSettings.Enabled) || __result) { return; }
         var character = __instance.character;
         if (character == null || !character.IsBot || !LoadoutAssignments.Has(character))
         {
@@ -152,7 +158,7 @@ internal static class LoadoutVanillaPatches
 
     private static void AllowAutomaticUnequippingPostfix(AIObjective __instance, ref bool __result)
     {
-        if (!__result) { return; }
+        if (!FeatureGateRules.ShouldRunLoadoutBehavior(LoadoutSettings.Enabled) || !__result) { return; }
         var character = __instance.character;
         if (character == null || !character.IsBot || !LoadoutAssignments.Has(character))
         {
@@ -205,6 +211,7 @@ internal static class LoadoutVanillaPatches
 
     private static void InventoryChangedPostfix(CharacterInventory __instance)
     {
+        if (!FeatureGateRules.ShouldRunLoadoutBehavior(LoadoutSettings.Enabled)) { return; }
         if (!UpdateScheduler.IsScopeActive(TaskScope.InRound | TaskScope.Authority)) { return; }
         if (__instance?.Owner is Character c &&
             !c.Removed && c.IsBot && LoadoutAssignments.Has(c))
