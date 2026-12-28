@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Sonar Plant Scanner**: Displays harvestable wild plants in green on sonar whenever the Mineral Scanner upgrade is active (toggleable via **Show Plants on Mineral Scanner** in Mod Settings).
 - **Away Team**: Singleplayer Away Team feature for assigning crew bots to accompany the player on away missions.
 - **Repair Safety**: Configurable setting that blocks bots from attempting risky repairs when a single failure would incapacitate or kill them.
 - **Mod Settings Master Toggles**: Enable/disable toggles in Mod Settings for all features.

@@ -5,6 +5,7 @@ using ImprovedBots.Client.Loadout;
 using ImprovedBots.Client.Loot;
 using ImprovedBots.Client.LootCorpses;
 using ImprovedBots.Client.MineResources;
+using ImprovedBots.Client.Sonar;
 using ImprovedBots.Client.UI;
 using Barotrauma;
 using Barotrauma.Plugins;
@@ -20,6 +21,7 @@ public partial class Plugin
         CrewListBadgeManager.Apply();
         CrewListMissionBadgeManager.Apply();
         CrewListMissionBadges.Apply();
+        SonarPlantScannerPatch.Apply();
         LoadoutAssignMenu.Register();
         HudEditorButtons.Apply();
         LootCorpsesMenu.Register();
@@ -45,6 +47,7 @@ public partial class Plugin
         LoadoutAssignMenu.Unregister();
         CrewListMissionBadges.Remove();
         CrewListMissionBadgeManager.Remove();
+        SonarPlantScannerPatch.Remove();
         CrewListBadgeManager.Remove();
         ExtendedCommandMenuPatch.Remove();
     }

@@ -150,6 +150,8 @@
   <improvedbots.mineresources.settings.usescooter.tooltip>Jeśli włączone, boty zabiorą dostępny naładowany skuter podwodny przed wypłynięciem po zasoby i odłożą go po powrocie.</improvedbots.mineresources.settings.usescooter.tooltip>
   <improvedbots.mineresources.settings.includeplants>Zbieraj rośliny podczas zbierania</improvedbots.mineresources.settings.includeplants>
   <improvedbots.mineresources.settings.includeplants.tooltip>Jeśli włączone, boty z rozkazem zbierania zasobów zbiorą także pobliskie dzikie rośliny wodne.</improvedbots.mineresources.settings.includeplants.tooltip>
+  <improvedbots.mineresources.settings.showplantsonsonar>Pokaż rośliny na skanerze minerałów</improvedbots.mineresources.settings.showplantsonsonar>
+  <improvedbots.mineresources.settings.showplantsonsonar.tooltip>Wyświetla na sonarze dzikie rośliny do zebrania na zielono, gdy ulepszenie Skaner Minerałów jest aktywne.</improvedbots.mineresources.settings.showplantsonsonar.tooltip>
   <improvedbots.mineresources.chat.order>[bot], wypłyń i zbierz pobliskie zasoby!</improvedbots.mineresources.chat.order>
   <improvedbots.mineresources.chat.starting>Wypływam zebrać pobliskie zasoby.</improvedbots.mineresources.chat.starting>
   <improvedbots.mineresources.chat.startingscooter>Wypływam zebrać pobliskie zasoby, zabieram skuter.</improvedbots.mineresources.chat.startingscooter>

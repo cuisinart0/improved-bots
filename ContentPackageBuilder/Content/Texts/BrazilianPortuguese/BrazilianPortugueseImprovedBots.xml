@@ -150,6 +150,8 @@
   <improvedbots.mineresources.settings.usescooter.tooltip>Se ativado, os bots pegarão um patinete submarino carregado disponível antes de sair para coletar recursos e o devolverão ao terminar.</improvedbots.mineresources.settings.usescooter.tooltip>
   <improvedbots.mineresources.settings.includeplants>Colher Plantas Durante a Coleta</improvedbots.mineresources.settings.includeplants>
   <improvedbots.mineresources.settings.includeplants.tooltip>Se ativado, bots ordenados a coletar recursos também colherão plantas aquáticas selvagens próximas.</improvedbots.mineresources.settings.includeplants.tooltip>
+  <improvedbots.mineresources.settings.showplantsonsonar>Mostrar plantas no scanner de minerais</improvedbots.mineresources.settings.showplantsonsonar>
+  <improvedbots.mineresources.settings.showplantsonsonar.tooltip>Exibe plantas selvagens colhíveis no sonar em verde enquanto a melhoria Scanner de Minerais estiver ativa.</improvedbots.mineresources.settings.showplantsonsonar.tooltip>
   <improvedbots.mineresources.chat.order>[bot], vá coletar recursos próximos!</improvedbots.mineresources.chat.order>
   <improvedbots.mineresources.chat.starting>Saindo para coletar recursos próximos.</improvedbots.mineresources.chat.starting>
   <improvedbots.mineresources.chat.startingscooter>Saindo para coletar recursos próximos, pegando um patinete.</improvedbots.mineresources.chat.startingscooter>

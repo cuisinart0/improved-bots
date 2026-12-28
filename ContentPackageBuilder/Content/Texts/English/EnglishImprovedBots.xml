@@ -151,6 +151,8 @@
   <improvedbots.mineresources.settings.usescooter.tooltip>If enabled, bots will grab an available charged diving scooter before swimming out to gather resources and return it when done.</improvedbots.mineresources.settings.usescooter.tooltip>
   <improvedbots.mineresources.settings.includeplants>Harvest Plants While Gathering</improvedbots.mineresources.settings.includeplants>
   <improvedbots.mineresources.settings.includeplants.tooltip>If enabled, bots ordered to gather resources will also harvest nearby wild aquatic plants.</improvedbots.mineresources.settings.includeplants.tooltip>
+  <improvedbots.mineresources.settings.showplantsonsonar>Show Plants on Mineral Scanner</improvedbots.mineresources.settings.showplantsonsonar>
+  <improvedbots.mineresources.settings.showplantsonsonar.tooltip>Displays harvestable wild plants on sonar in green while the Mineral Scanner upgrade is active.</improvedbots.mineresources.settings.showplantsonsonar.tooltip>
   <improvedbots.mineresources.chat.order>[bot], go gather nearby resources!</improvedbots.mineresources.chat.order>
   <improvedbots.mineresources.chat.starting>Heading out to gather nearby resources.</improvedbots.mineresources.chat.starting>
   <improvedbots.mineresources.chat.startingscooter>Heading out to gather nearby resources, grabbing a scooter.</improvedbots.mineresources.chat.startingscooter>

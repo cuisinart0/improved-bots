@@ -150,6 +150,8 @@
   <improvedbots.mineresources.settings.usescooter.tooltip>有効にすると、ボットは資源収集に出る前に充電済みの水中スクーターを取り、完了後に返却します。</improvedbots.mineresources.settings.usescooter.tooltip>
   <improvedbots.mineresources.settings.includeplants>収集時に植物も採取</improvedbots.mineresources.settings.includeplants>
   <improvedbots.mineresources.settings.includeplants.tooltip>有効にすると、資源収集を命じられたボットは近くの野生の水生植物も採取します。</improvedbots.mineresources.settings.includeplants.tooltip>
+  <improvedbots.mineresources.settings.showplantsonsonar>鉱物スキャナーに植物を表示</improvedbots.mineresources.settings.showplantsonsonar>
+  <improvedbots.mineresources.settings.showplantsonsonar.tooltip>鉱物スキャナーのアップグレードが有効な間、採取可能な野生植物をソナーに緑色で表示します。</improvedbots.mineresources.settings.showplantsonsonar.tooltip>
   <improvedbots.mineresources.chat.order>[bot]、近くの資源を収集してきて！</improvedbots.mineresources.chat.order>
   <improvedbots.mineresources.chat.starting>近くの資源を収集しに外へ出ます。</improvedbots.mineresources.chat.starting>
   <improvedbots.mineresources.chat.startingscooter>近くの資源を収集しに外へ出ます。スクーターを持っていきます。</improvedbots.mineresources.chat.startingscooter>

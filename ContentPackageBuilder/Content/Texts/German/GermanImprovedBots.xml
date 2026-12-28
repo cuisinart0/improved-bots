@@ -150,6 +150,8 @@
   <improvedbots.mineresources.settings.usescooter.tooltip>Wenn aktiviert, nehmen Bots vor dem Rausschwimmen zum Ressourcensammeln einen geladenen Tauchscooter mit und legen ihn danach zurück.</improvedbots.mineresources.settings.usescooter.tooltip>
   <improvedbots.mineresources.settings.includeplants>Pflanzen beim Sammeln ernten</improvedbots.mineresources.settings.includeplants>
   <improvedbots.mineresources.settings.includeplants.tooltip>Wenn aktiviert, ernten Bots mit dem Sammelbefehl auch nahegelegene wilde Wasserpflanzen.</improvedbots.mineresources.settings.includeplants.tooltip>
+  <improvedbots.mineresources.settings.showplantsonsonar>Pflanzen auf Mineralienscanner anzeigen</improvedbots.mineresources.settings.showplantsonsonar>
+  <improvedbots.mineresources.settings.showplantsonsonar.tooltip>Zeigt erntbare wilde Pflanzen grün auf dem Sonar an, solange das Mineralienscanner-Upgrade aktiv ist.</improvedbots.mineresources.settings.showplantsonsonar.tooltip>
   <improvedbots.mineresources.chat.order>[bot], schwimm raus und sammle Ressourcen in der Nähe!</improvedbots.mineresources.chat.order>
   <improvedbots.mineresources.chat.starting>Ich schwimme raus, um Ressourcen in der Nähe zu sammeln.</improvedbots.mineresources.chat.starting>
   <improvedbots.mineresources.chat.startingscooter>Ich schwimme raus, um Ressourcen zu sammeln, und nehme einen Scooter mit.</improvedbots.mineresources.chat.startingscooter>

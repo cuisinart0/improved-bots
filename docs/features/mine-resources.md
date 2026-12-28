@@ -14,11 +14,13 @@ Order a crew bot to gear up, swim outside the submarine, gather nearby mineral o
 - **Resource Gathering Range** (`10–300 m`, default `100 m`): Maximum distance from the submarine bounds to search for ores and plants.
 - **Grab Diving Scooter (Gathering)** (default `true`): Borrow a charged diving scooter before swimming out and return it afterward.
 - **Harvest Plants While Gathering** (default `true`): Also collect nearby wild aquatic plants alongside ores.
+- **Show Plants on Mineral Scanner** (default `true`): Client-side sonar overlay (`SonarPlantScannerPatch`) that displays harvestable wild plant clusters in green whenever a sonar's Mineral Scanner upgrade is active.
 
 ## Architecture
 - `SharedProject/SharedSource/Core/MineResources/` — pure C# configuration, TTL reservation table (`ResourceReservationManager`), and nearest-target selector (`ResourceTargetSelector`).
 - `SharedProject/SharedSource/MineResources/` — `MineResourcesSettings`, `MineResourcesNetworking`, `MineResourcesHelpers`, `MineResourcesCoordinator`, `MineResourcesObjective`, `MineResourcesVanillaPatches`.
 - `ClientProject/ClientSource/MineResources/MineResourcesMenu.cs` — extended radial command menu registration and dynamic tooltip.
+- `ClientProject/ClientSource/Sonar/SonarPlantScannerPatch.cs` — client-side `Sonar.DrawSonar` Harmony patch rendering green mineral-scanner markers for harvestable wild plant clusters.
 - Shared crew-list mission badge via `CrewListMissionBadgeManager` / `CrewListMissionBadges` (`ClientSource/UI/`), using `ExtendedCommandDefaults.MissionIcon`.
 - Reuses `LootCorpsesHelpers`, `LootItemSelector`, `BotLootAndReturnHelpers`, `OutsideNavigationHelpers`, and `OpenWaterNavigator` for sub bounds, stack-preferring inventory placement, diving suit stowing, dry-hull selection, airlock exit/return, and exterior A* swimming.
 - **Away Team:** if the miner is on the [Away Team](away-team.md), inventory-full / nothing-left / outside recall keeps carried items, skips return / suit stow / floor drop-off, and resumes Follow/Hold in place. While mining with no controlled away-team member, other members follow the miner; Away Team Follow/Hold rewrites do not cancel the mission.

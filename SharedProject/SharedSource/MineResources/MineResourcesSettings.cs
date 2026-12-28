@@ -15,22 +15,26 @@ namespace ImprovedBots.MineResources;
 public static class MineResourcesSettings
 {
     public const bool DefaultEnabled = true;
+    public const bool DefaultShowPlantsOnSonar = true;
 
     public static readonly Identifier HeaderSettingId = "improvedbots.header.mineresources".ToIdentifier();
     public static readonly Identifier EnabledSettingId = "improvedbots.mineresources.enabled".ToIdentifier();
     public static readonly Identifier RangeSettingId = "improvedbots.mineresources.range".ToIdentifier();
     public static readonly Identifier UseScooterSettingId = "improvedbots.mineresources.usescooter".ToIdentifier();
     public static readonly Identifier IncludePlantsSettingId = "improvedbots.mineresources.includeplants".ToIdentifier();
+    public static readonly Identifier ShowPlantsOnSonarSettingId = "improvedbots.mineresources.showplantsonsonar".ToIdentifier();
 
     private static ISettingsService? _settingsService;
     private static BooleanSetting? _enabledSetting;
     private static FloatSetting? _rangeSetting;
     private static BooleanSetting? _useScooterSetting;
     private static BooleanSetting? _includePlantsSetting;
+    private static BooleanSetting? _showPlantsOnSonarSetting;
     private static FeatureEnableLatch? _enabledLatch;
     private static float? _testOverrideMeters;
     private static bool? _testOverrideUseScooter;
     private static bool? _testOverrideIncludePlants;
+    private static bool? _testOverrideShowPlantsOnSonar;
     private static bool _hooksRegistered;
     private static bool _initialized;
 
@@ -54,6 +58,9 @@ public static class MineResourcesSettings
 
     public static bool IncludePlants =>
         _testOverrideIncludePlants ?? _includePlantsSetting?.Value ?? MineResourcesConfig.DefaultIncludePlants;
+
+    public static bool ShowPlantsOnSonar =>
+        _testOverrideShowPlantsOnSonar ?? _showPlantsOnSonarSetting?.Value ?? DefaultShowPlantsOnSonar;
 
     public static void Init()
     {
@@ -167,6 +174,26 @@ public static class MineResourcesSettings
             (client == null || BotPermissions.CanManageBots(client)) && IsMasterUiEnabled;
         _includePlantsSetting.IsAllowedToSet = static (_, client) =>
             (client == null || BotPermissions.CanManageBots(client)) && IsMasterUiEnabled;
+
+        var existingShowPlantsOnSonar = _settingsService.RetrieveSetting<BooleanSetting>(ShowPlantsOnSonarSettingId);
+        if (existingShowPlantsOnSonar != null)
+        {
+            _showPlantsOnSonarSetting = existingShowPlantsOnSonar;
+        }
+        else
+        {
+            _showPlantsOnSonarSetting = new BooleanSetting(
+                ShowPlantsOnSonarSettingId,
+                DefaultShowPlantsOnSonar,
+                TextManager.Get("improvedbots.mineresources.settings.showplantsonsonar"))
+            {
+                ShowInUI = true,
+                ToolTip = TextManager.Get("improvedbots.mineresources.settings.showplantsonsonar.tooltip"),
+                SyncMode = SettingSyncMode.NoSync
+            };
+
+            _settingsService.RegisterSetting(_showPlantsOnSonarSetting);
+        }
     }
 
     public static void SetEnabledForTesting(bool? enabled) =>
@@ -187,6 +214,11 @@ public static class MineResourcesSettings
         _testOverrideIncludePlants = enabled;
     }
 
+    public static void SetShowPlantsOnSonarForTesting(bool? enabled)
+    {
+        _testOverrideShowPlantsOnSonar = enabled;
+    }
+
     public static void Dispose()
     {
         DeregisterRoundHooks();
@@ -196,10 +228,12 @@ public static class MineResourcesSettings
         _testOverrideMeters = null;
         _testOverrideUseScooter = null;
         _testOverrideIncludePlants = null;
+        _testOverrideShowPlantsOnSonar = null;
         _enabledSetting = null;
         _rangeSetting = null;
         _useScooterSetting = null;
         _includePlantsSetting = null;
+        _showPlantsOnSonarSetting = null;
         _settingsService = null;
     }
 

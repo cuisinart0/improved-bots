@@ -150,6 +150,8 @@
   <improvedbots.mineresources.settings.usescooter.tooltip>Etkinleştirilirse botlar kaynak toplamaya çıkmadan önce şarjlı bir dalış scooter&apos;ı alır ve işi bitince geri koyar.</improvedbots.mineresources.settings.usescooter.tooltip>
   <improvedbots.mineresources.settings.includeplants>Toplarken Bitkileri de Topla</improvedbots.mineresources.settings.includeplants>
   <improvedbots.mineresources.settings.includeplants.tooltip>Etkinleştirilirse kaynak toplama emri alan botlar yakındaki yabani su bitkilerini de toplar.</improvedbots.mineresources.settings.includeplants.tooltip>
+  <improvedbots.mineresources.settings.showplantsonsonar>Mineral Tarayıcıda Bitkileri Göster</improvedbots.mineresources.settings.showplantsonsonar>
+  <improvedbots.mineresources.settings.showplantsonsonar.tooltip>Mineral Tarayıcı yükseltmesi etkinken toplanabilir yabani bitkileri sonarda yeşil olarak gösterir.</improvedbots.mineresources.settings.showplantsonsonar.tooltip>
   <improvedbots.mineresources.chat.order>[bot], git yakındaki kaynakları topla!</improvedbots.mineresources.chat.order>
   <improvedbots.mineresources.chat.starting>Yakındaki kaynakları toplamaya çıkıyorum.</improvedbots.mineresources.chat.starting>
   <improvedbots.mineresources.chat.startingscooter>Scooter alıp yakındaki kaynakları toplamaya çıkıyorum.</improvedbots.mineresources.chat.startingscooter>

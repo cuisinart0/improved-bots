@@ -150,6 +150,8 @@
   <improvedbots.mineresources.settings.usescooter.tooltip>启用后，机器人在游出采集资源前会拿取有电的水下推进器，完成后放回原处。</improvedbots.mineresources.settings.usescooter.tooltip>
   <improvedbots.mineresources.settings.includeplants>采集时收获植物</improvedbots.mineresources.settings.includeplants>
   <improvedbots.mineresources.settings.includeplants.tooltip>启用后，接到采集资源命令的机器人也会收获附近的野生水生植物。</improvedbots.mineresources.settings.includeplants.tooltip>
+  <improvedbots.mineresources.settings.showplantsonsonar>在矿物扫描仪上显示植物</improvedbots.mineresources.settings.showplantsonsonar>
+  <improvedbots.mineresources.settings.showplantsonsonar.tooltip>启用矿物扫描仪升级时，在声呐上以绿色显示可采摘的野生植物。</improvedbots.mineresources.settings.showplantsonsonar.tooltip>
   <improvedbots.mineresources.chat.order>[bot]，去采集附近的资源！</improvedbots.mineresources.chat.order>
   <improvedbots.mineresources.chat.starting>正在出发采集附近的资源。</improvedbots.mineresources.chat.starting>
   <improvedbots.mineresources.chat.startingscooter>正在拿取推进器出发采集附近的资源。</improvedbots.mineresources.chat.startingscooter>

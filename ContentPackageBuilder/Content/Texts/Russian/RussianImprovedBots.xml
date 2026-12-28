@@ -150,6 +150,8 @@
   <improvedbots.mineresources.settings.usescooter.tooltip>Если включено, боты возьмут заряженный подводный скутер перед выходом за ресурсами и вернут его после.</improvedbots.mineresources.settings.usescooter.tooltip>
   <improvedbots.mineresources.settings.includeplants>Собирать растения при сборе</improvedbots.mineresources.settings.includeplants>
   <improvedbots.mineresources.settings.includeplants.tooltip>Если включено, боты с приказом сбора ресурсов также будут собирать ближайшие дикие водные растения.</improvedbots.mineresources.settings.includeplants.tooltip>
+  <improvedbots.mineresources.settings.showplantsonsonar>Показывать растения на сканере минералов</improvedbots.mineresources.settings.showplantsonsonar>
+  <improvedbots.mineresources.settings.showplantsonsonar.tooltip>Отображает собираемые дикие растения на сонаре зелёным цветом, пока активно улучшение «Сканер минералов».</improvedbots.mineresources.settings.showplantsonsonar.tooltip>
   <improvedbots.mineresources.chat.order>[bot], выплывай и собери ближайшие ресурсы!</improvedbots.mineresources.chat.order>
   <improvedbots.mineresources.chat.starting>Выплываю собирать ближайшие ресурсы.</improvedbots.mineresources.chat.starting>
   <improvedbots.mineresources.chat.startingscooter>Выплываю собирать ближайшие ресурсы, беру скутер.</improvedbots.mineresources.chat.startingscooter>
