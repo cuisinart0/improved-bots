@@ -200,6 +200,38 @@ public sealed class AutoBuildPlannerTests
     }
 
     [Fact]
+    public void PinnedBuilderIneligible_NeverFallsBackToOtherIdleBot()
+    {
+        var config = new AutoBuildConfig();
+        config.Entries.Add(new AutoBuildEntry("weldingtool", minCount: 1, preferredBotCharacterId: 99));
+
+        var result = AutoBuildPlanner.Evaluate(new AutoBuildPlanInput
+        {
+            Config = config,
+            NowSeconds = 100.0,
+            Machines = [new MachineSnapshot(200, IsFree: true, IsDeconstructor: false)],
+            Entries =
+            [
+                new EntryEvaluationInput
+                {
+                    Entry = config.Entries[0],
+                    IsCraftable = true,
+                    Requirements = [new RecipeRequirementSnapshot(["steel"], 1, 0f, 1f, false, "Steel Bar")],
+                    CandidateFabricatorIds = [200],
+                    BuilderBots = [],
+                    IngredientPool = [new IngredientCandidateSnapshot(101, "steel", 0, 100f, false, true, 5f, true)],
+                    PreferWaitForPreferredBest = true,
+                    PreferredBestBuilderName = "Gunner"
+                }
+            ]
+        });
+
+        result.Actions.Should().BeEmpty();
+        result.Statuses[0].Status.Should().Be(AutoBuildStatusCode.WaitingForBot);
+        result.Statuses[0].StatusArg.Should().Be("Gunner");
+    }
+
+    [Fact]
     public void IngredientPreference_AndSelfConsumePrevention_AndDipBelowOtherMin()
     {
         var config = new AutoBuildConfig();

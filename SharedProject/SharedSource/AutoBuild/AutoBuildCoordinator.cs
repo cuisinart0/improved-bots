@@ -1041,35 +1041,32 @@ public static class AutoBuildCoordinator
             BuilderBotSnapshot? absoluteBestSnap = null;
             bool absoluteBestEligible = false;
 
-            // Per-item pin: restrict Build/Q+ to that bot while eligible or within grace; else Auto.
-            Character? preferredBot = TryFindPreferredBot(entry.PreferredBotCharacterId, rankingBots);
+            // Per-item pin: strictly exclusive to that crew member while in the crew (never fall back to another bot).
+            bool hasStrictPin = TryFindPinnedCrewMember(
+                entry.PreferredBotCharacterId,
+                out Character? preferredBot,
+                out string? pinnedName);
             Character? restrictBuildersTo = null;
-            bool preferredHandledGrace = false;
-            if (preferredBot != null)
+            bool pinEligible = false;
+            if (hasStrictPin)
             {
-                bool pinEligible = ctx.BotEligibleById.TryGetValue(preferredBot.ID, out bool el) && el;
-                BestBotGraceTracker.Update(entry.PrefabId, preferredBot.ID, pinEligible, now);
-                preferredHandledGrace = true;
-                preferredBestBuilderName = preferredBot.Info?.DisplayName ?? preferredBot.Name;
-
+                preferredBestBuilderName = pinnedName;
+                pinEligible = preferredBot != null &&
+                              ctx.RankingBots.Contains(preferredBot) &&
+                              ctx.BotEligibleById.TryGetValue(preferredBot.ID, out bool el) && el;
                 if (pinEligible)
                 {
                     restrictBuildersTo = preferredBot;
                 }
-                else if (BestBotGraceTracker.ShouldWait(
-                             entry.PrefabId,
-                             preferredBot.ID,
-                             now,
-                             AutoBuildSettings.BestBotIneligibilityGraceSeconds,
-                             out _))
+                else
                 {
                     preferWaitForPreferredBest = true;
-                    restrictBuildersTo = preferredBot;
                 }
             }
 
-            // Rank crew candidates (including temporarily off-sub / stunned) to find the absolute best.
-            if (primaryRecipe != null)
+            // Rank crew candidates (including temporarily off-sub / stunned) to find the absolute best,
+            // unless a strict per-item pin is currently ineligible.
+            if (primaryRecipe != null && (!hasStrictPin || pinEligible))
             {
                 RankBuilderCandidates(
                     ctx,
@@ -1083,7 +1080,7 @@ public static class AutoBuildCoordinator
                     out absoluteBestEligible);
             }
 
-            if (!preferredHandledGrace)
+            if (!hasStrictPin)
             {
                 if (absoluteBestSnap.HasValue)
                 {
@@ -1109,23 +1106,6 @@ public static class AutoBuildCoordinator
                 {
                     BestBotGraceTracker.Update(entry.PrefabId, null, absoluteBestEligible: true, now);
                 }
-            }
-            else if (restrictBuildersTo == null && absoluteBestSnap.HasValue)
-            {
-                // Pinned bot grace expired: fall back to Auto ranking + absolute-best grace.
-                BestBotGraceTracker.Update(
-                    entry.PrefabId,
-                    absoluteBestSnap.Value.BotId,
-                    absoluteBestEligible,
-                    now);
-                preferredBestBuilderName = absoluteBestSnap.Value.BotName;
-                preferWaitForPreferredBest = !absoluteBestEligible &&
-                    BestBotGraceTracker.ShouldWait(
-                        entry.PrefabId,
-                        absoluteBestSnap.Value.BotId,
-                        now,
-                        AutoBuildSettings.BestBotIneligibilityGraceSeconds,
-                        out _);
             }
 
             // Refine pool + recipe with the best builder's reachability (may demote recycle → from-scratch).
@@ -1169,27 +1149,24 @@ public static class AutoBuildCoordinator
                     }
 
                     builderBots.Clear();
-                    RankBuilderCandidates(
-                        ctx,
-                        restrictBuildersTo,
-                        primaryRecipe,
-                        targetFab,
-                        builderBots,
-                        out bestBuilderSnap,
-                        out bestBuilderChar,
-                        out absoluteBestSnap,
-                        out absoluteBestEligible);
-
-                    if (preferredHandledGrace && restrictBuildersTo != null)
+                    if (!hasStrictPin || pinEligible)
                     {
-                        preferredBestBuilderName = preferredBot!.Info?.DisplayName ?? preferredBot.Name;
-                        preferWaitForPreferredBest = !absoluteBestEligible &&
-                            BestBotGraceTracker.ShouldWait(
-                                entry.PrefabId,
-                                preferredBot.ID,
-                                now,
-                                AutoBuildSettings.BestBotIneligibilityGraceSeconds,
-                                out _);
+                        RankBuilderCandidates(
+                            ctx,
+                            restrictBuildersTo,
+                            primaryRecipe,
+                            targetFab,
+                            builderBots,
+                            out bestBuilderSnap,
+                            out bestBuilderChar,
+                            out absoluteBestSnap,
+                            out absoluteBestEligible);
+                    }
+
+                    if (hasStrictPin)
+                    {
+                        preferredBestBuilderName = pinnedName;
+                        preferWaitForPreferredBest = !pinEligible;
                     }
                     else if (absoluteBestSnap.HasValue)
                     {
@@ -1263,21 +1240,46 @@ public static class AutoBuildCoordinator
         return scan.IsGenuinelyBusy(hasActiveAutoBuildJob: false);
     }
 
-    private static Character? TryFindPreferredBot(int? preferredCharacterId, List<Character> rankingBots)
+    private static bool TryFindPinnedCrewMember(
+        int? preferredCharacterId,
+        out Character? character,
+        out string? displayName)
     {
-        if (!preferredCharacterId.HasValue) { return null; }
+        character = null;
+        displayName = null;
+        if (!preferredCharacterId.HasValue) { return false; }
 
-        for (int i = 0; i < rankingBots.Count; i++)
+        int targetId = preferredCharacterId.Value;
+        var chars = Character.CharacterList;
+        for (int i = 0; i < chars.Count; i++)
         {
-            var bot = rankingBots[i];
-            if (bot?.Info != null &&
-                bot.Info.GetIdentifierUsingOriginalName() == preferredCharacterId.Value)
+            var c = chars[i];
+            if (c != null &&
+                !c.Removed &&
+                c.TeamID == CharacterTeamType.Team1 &&
+                c.Info != null &&
+                c.Info.GetIdentifierUsingOriginalName() == targetId)
             {
-                return bot;
+                character = c;
+                displayName = c.Info.DisplayName ?? c.Name;
+                return true;
             }
         }
 
-        return null;
+        var crewManager = GameMain.GameSession?.CrewManager;
+        if (crewManager != null)
+        {
+            foreach (var info in crewManager.GetCharacterInfos(includeReserveBench: true))
+            {
+                if (info != null && info.GetIdentifierUsingOriginalName() == targetId)
+                {
+                    displayName = info.DisplayName ?? info.Name;
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     private static void RankBuilderCandidates(
