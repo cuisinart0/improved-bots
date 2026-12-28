@@ -33,14 +33,25 @@ internal static class AutoBuildEditor
         public required string EntryKey { get; init; }
         public required string PrefabId { get; init; }
         public required bool IsCraftable { get; init; }
+        public required bool CanQualityReplace { get; init; }
+        public required int BatchAmount { get; init; }
+        public required string ItemName { get; init; }
+        public required string RecipeTooltip { get; init; }
+        public required GUITextBlock NameBlock { get; init; }
         public required GUITextBlock CountsText { get; init; }
+        public required GUITextBlock MinValueText { get; init; }
+        public required GUITextBlock MaxValueText { get; init; }
+        public required GUITickBox EqTickBox { get; init; }
+        public required GUITickBox QualityTickBox { get; init; }
         public required GUIDropDown BotDropdown { get; init; }
         public required GUITextBlock StatusText { get; init; }
+        public int? LastPreferredBotCharacterId;
     }
 
     private static AutoBuildConfig _config = new();
     private static string? _selectedPresetId;
     private static bool _escapeHookRegistered;
+    private static bool _updatingWidgets;
     private static List<PickerCandidate>? _cachedPickerCatalog;
     private static int _cachedPickerPrefabCount = -1;
     private static readonly List<RowWidgets> _rowWidgets = new();
@@ -136,10 +147,11 @@ internal static class AutoBuildEditor
         _entriesList = null;
         _rowWidgets.Clear();
         _lastHeaderLayout = null;
+        _updatingWidgets = false;
     }
 
     private static void OnRoundEnded(GameSession _) => Close();
-    private static void OnConfigChanged() => RefreshAll();
+    private static void OnConfigChanged() => RefreshAll(refreshPresets: false);
     private static void OnPresetsChanged() => RefreshPresetsDropdown();
     private static void OnStatusUpdated() => UpdateRowStatusesInPlace();
 
@@ -630,7 +642,7 @@ internal static class AutoBuildEditor
         };
     }
 
-    private static void RefreshAll()
+    private static void RefreshAll(bool refreshPresets = true)
     {
         if (_window == null) { return; }
 
@@ -649,8 +661,142 @@ internal static class AutoBuildEditor
             _thresholdText.Text = $"{_config.QualityThresholdPercent}%";
         }
 
-        RefreshPresetsDropdown();
-        RebuildEntriesList();
+        if (refreshPresets)
+        {
+            RefreshPresetsDropdown();
+        }
+
+        if (_config.Entries.Count > 0 && EntriesStructureMatchesWidgets())
+        {
+            UpdateRowsInPlace();
+        }
+        else
+        {
+            RebuildEntriesList();
+        }
+    }
+
+    private static bool EntriesStructureMatchesWidgets()
+    {
+        if (_rowWidgets.Count != _config.Entries.Count)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < _rowWidgets.Count; i++)
+        {
+            if (!string.Equals(_rowWidgets[i].EntryKey, _config.Entries[i].EntryKey, StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static void UpdateRowsInPlace()
+    {
+        if (_window == null || _entriesList == null) { return; }
+
+        _updatingWidgets = true;
+        try
+        {
+            string unlimitedText = Localization.Get("improvedbots.autobuild.editor.unlimited", "∞");
+
+            for (int i = 0; i < _rowWidgets.Count; i++)
+            {
+                var rw = _rowWidgets[i];
+                var entry = _config.Entries[i];
+
+                string minText = entry.MinCount.ToString(CultureInfo.InvariantCulture);
+                if (!string.Equals(rw.MinValueText.Text.SanitizedValue, minText, StringComparison.Ordinal))
+                {
+                    rw.MinValueText.Text = minText;
+                }
+
+                string maxText = entry.MaxCount.HasValue
+                    ? entry.MaxCount.Value.ToString(CultureInfo.InvariantCulture)
+                    : unlimitedText;
+                if (!string.Equals(rw.MaxValueText.Text.SanitizedValue, maxText, StringComparison.Ordinal))
+                {
+                    rw.MaxValueText.Text = maxText;
+                }
+
+                bool hasBatchWarning = rw.BatchAmount > 1 &&
+                                       entry.MaxCount.HasValue &&
+                                       entry.MaxCount.Value < entry.MinCount + rw.BatchAmount - 1;
+                if (hasBatchWarning)
+                {
+                    string warn = Localization.GetFormatted(
+                        "improvedbots.autobuild.tooltip.batchwarning",
+                        ("[batch]", rw.BatchAmount.ToString(CultureInfo.InvariantCulture))).Value;
+                    rw.NameBlock.ToolTip = string.IsNullOrEmpty(rw.RecipeTooltip)
+                        ? warn
+                        : $"{rw.RecipeTooltip}\n{warn}";
+                    rw.NameBlock.TextColor = Color.Orange;
+                }
+                else
+                {
+                    rw.NameBlock.ToolTip = !string.IsNullOrEmpty(rw.RecipeTooltip) ? rw.RecipeTooltip : rw.ItemName;
+                    rw.NameBlock.TextColor = GUIStyle.TextColorNormal;
+                }
+
+                if (rw.EqTickBox.Selected != entry.IncludeEquipped)
+                {
+                    rw.EqTickBox.Selected = entry.IncludeEquipped;
+                }
+
+                bool qSelected = rw.CanQualityReplace && entry.ReplaceLowerQuality;
+                if (rw.QualityTickBox.Selected != qSelected)
+                {
+                    rw.QualityTickBox.Selected = qSelected;
+                }
+
+                if (rw.LastPreferredBotCharacterId != entry.PreferredBotCharacterId)
+                {
+                    SyncBotDropdownSelection(rw.BotDropdown, entry.PreferredBotCharacterId);
+                    rw.LastPreferredBotCharacterId = entry.PreferredBotCharacterId;
+                }
+            }
+        }
+        finally
+        {
+            _updatingWidgets = false;
+        }
+
+        UpdateRowStatusesInPlace();
+    }
+
+    private static void SyncBotDropdownSelection(GUIDropDown dropdown, int? preferredBotCharacterId)
+    {
+        var children = dropdown.ListBox.Content.Children;
+        int matchIdx = 0;
+        BotDropdownData? matchData = null;
+
+        int idx = 0;
+        foreach (var child in children)
+        {
+            if (child.UserData is BotDropdownData data)
+            {
+                if (idx == 0)
+                {
+                    matchData = data;
+                }
+                if (data.CharacterKey == preferredBotCharacterId)
+                {
+                    matchIdx = idx;
+                    matchData = data;
+                    break;
+                }
+            }
+            idx++;
+        }
+
+        dropdown.Select(matchIdx);
+        if (matchData.HasValue)
+        {
+            ApplyBotDropdownSelection(dropdown, matchData.Value);
+        }
     }
 
     private static void RefreshPresetsDropdown()
@@ -955,8 +1101,10 @@ internal static class AutoBuildEditor
                     : Localization.Get("improvedbots.autobuild.col.counts.tooltip", "Sub / Equipped: count currently stored on your submarine / count carried by living crew.")
             };
 
+            int rowIndex = index;
+
             // Min stepper
-            BuildStepper(
+            var minValueBlock = BuildStepper(
                 row,
                 widthPx: layout.Min,
                 heightPx: rowInnerHeightPx,
@@ -965,16 +1113,20 @@ internal static class AutoBuildEditor
                 tooltip: caps.IsCraftable ? null : Localization.Get("improvedbots.autobuild.tooltip.notcraftable", "This item cannot be crafted (deconstruct-only)."),
                 onMinus: () =>
                 {
-                    if (entry.MinCount > 0)
+                    if (_updatingWidgets || rowIndex < 0 || rowIndex >= _config.Entries.Count) { return; }
+                    var cur = _config.Entries[rowIndex];
+                    if (cur.MinCount > 0)
                     {
-                        entry.MinCount--;
+                        cur.MinCount--;
                         CommitConfig();
                     }
                 },
                 onPlus: () =>
                 {
-                    entry.MinCount = Math.Min(999, entry.MinCount + 1);
-                    entry.Normalize(caps.IsCraftable, caps.SupportsQuality && caps.CanNormalDeconstruct);
+                    if (_updatingWidgets || rowIndex < 0 || rowIndex >= _config.Entries.Count) { return; }
+                    var cur = _config.Entries[rowIndex];
+                    cur.MinCount = Math.Min(999, cur.MinCount + 1);
+                    cur.Normalize(caps.IsCraftable, caps.SupportsQuality && caps.CanNormalDeconstruct);
                     CommitConfig();
                 });
 
@@ -982,7 +1134,7 @@ internal static class AutoBuildEditor
             string maxLabel = entry.MaxCount.HasValue
                 ? entry.MaxCount.Value.ToString(CultureInfo.InvariantCulture)
                 : Localization.Get("improvedbots.autobuild.editor.unlimited", "∞");
-            BuildStepper(
+            var maxValueBlock = BuildStepper(
                 row,
                 widthPx: layout.Max,
                 heightPx: rowInnerHeightPx,
@@ -991,30 +1143,34 @@ internal static class AutoBuildEditor
                 tooltip: caps.CanNormalDeconstruct ? null : Localization.Get("improvedbots.autobuild.tooltip.nodeconstruct", "This item cannot be deconstructed."),
                 onMinus: () =>
                 {
-                    if (!entry.MaxCount.HasValue)
+                    if (_updatingWidgets || rowIndex < 0 || rowIndex >= _config.Entries.Count) { return; }
+                    var cur = _config.Entries[rowIndex];
+                    if (!cur.MaxCount.HasValue)
                     {
-                        entry.MaxCount = Math.Max(entry.MinCount, 10);
+                        cur.MaxCount = Math.Max(cur.MinCount, 10);
                     }
-                    else if (entry.MaxCount.Value > entry.MinCount)
+                    else if (cur.MaxCount.Value > cur.MinCount)
                     {
-                        entry.MaxCount--;
+                        cur.MaxCount--;
                     }
                     else
                     {
-                        entry.MaxCount = null;
+                        cur.MaxCount = null;
                     }
                     CommitConfig();
                 },
                 onPlus: () =>
                 {
-                    entry.MaxCount = entry.MaxCount.HasValue
-                        ? Math.Min(999, entry.MaxCount.Value + 1)
-                        : entry.MinCount;
+                    if (_updatingWidgets || rowIndex < 0 || rowIndex >= _config.Entries.Count) { return; }
+                    var cur = _config.Entries[rowIndex];
+                    cur.MaxCount = cur.MaxCount.HasValue
+                        ? Math.Min(999, cur.MaxCount.Value + 1)
+                        : cur.MinCount;
                     CommitConfig();
                 });
 
             // Include Equipped tickbox (centered inside fixed-width holder)
-            BuildCenteredTickBox(
+            var eqTickBox = BuildCenteredTickBox(
                 row,
                 widthPx: layout.Eq,
                 heightPx: rowInnerHeightPx,
@@ -1023,13 +1179,14 @@ internal static class AutoBuildEditor
                 tooltip: Localization.Get("improvedbots.autobuild.tooltip.includeequipped", "Count items carried by living crew anywhere in the level toward Min."),
                 onSelected: selected =>
                 {
-                    entry.IncludeEquipped = selected;
+                    if (_updatingWidgets || rowIndex < 0 || rowIndex >= _config.Entries.Count) { return; }
+                    _config.Entries[rowIndex].IncludeEquipped = selected;
                     CommitConfig();
                 });
 
             // Replace Lower Quality tickbox
             bool canQualityReplace = caps.IsCraftable && caps.SupportsQuality && caps.CanNormalDeconstruct;
-            BuildCenteredTickBox(
+            var qualityTickBox = BuildCenteredTickBox(
                 row,
                 widthPx: layout.Quality,
                 heightPx: rowInnerHeightPx,
@@ -1040,7 +1197,8 @@ internal static class AutoBuildEditor
                     : Localization.Get("improvedbots.autobuild.tooltip.noquality", "Quality replacement requires a craftable, deconstructible item with quality tiers."),
                 onSelected: selected =>
                 {
-                    entry.ReplaceLowerQuality = selected;
+                    if (_updatingWidgets || rowIndex < 0 || rowIndex >= _config.Entries.Count) { return; }
+                    _config.Entries[rowIndex].ReplaceLowerQuality = selected;
                     CommitConfig();
                 });
 
@@ -1049,6 +1207,7 @@ internal static class AutoBuildEditor
                 row,
                 widthPx: layout.BestBot,
                 heightPx: rowInnerHeightPx,
+                rowIndex,
                 entry,
                 caps.IsCraftable,
                 status,
@@ -1070,9 +1229,19 @@ internal static class AutoBuildEditor
                 EntryKey = entry.EntryKey,
                 PrefabId = entry.PrefabId,
                 IsCraftable = caps.IsCraftable,
+                CanQualityReplace = canQualityReplace,
+                BatchAmount = rowData.BatchAmount,
+                ItemName = rowData.ItemName,
+                RecipeTooltip = rowData.RecipeTooltip,
+                NameBlock = nameBlock,
                 CountsText = countsBlock,
+                MinValueText = minValueBlock,
+                MaxValueText = maxValueBlock,
+                EqTickBox = eqTickBox,
+                QualityTickBox = qualityTickBox,
                 BotDropdown = botDropdown,
-                StatusText = statusBlock
+                StatusText = statusBlock,
+                LastPreferredBotCharacterId = entry.PreferredBotCharacterId
             });
         }
 
@@ -1108,7 +1277,7 @@ internal static class AutoBuildEditor
         }
     }
 
-    private static void BuildCenteredTickBox(
+    private static GUITickBox BuildCenteredTickBox(
         GUILayoutGroup parent,
         int widthPx,
         int heightPx,
@@ -1142,9 +1311,10 @@ internal static class AutoBuildEditor
         tickBox.RectTransform.MinSize = new Point(boxSize, boxSize);
         tickBox.RectTransform.MaxSize = new Point(boxSize, boxSize);
         tickBox.RectTransform.Resize(new Point(boxSize, boxSize), resizeChildren: true);
+        return tickBox;
     }
 
-    private static void BuildStepper(
+    private static GUITextBlock BuildStepper(
         GUILayoutGroup parent,
         int widthPx,
         int heightPx,
@@ -1172,7 +1342,7 @@ internal static class AutoBuildEditor
 
         CreateInlineButton(group.RectTransform, "-", StepperBtnWidthPx, StepperBtnHeightPx, enabled, tooltip, onMinus);
 
-        new GUITextBlock(
+        var valueBlock = new GUITextBlock(
             new RectTransform(new Point(StepperValueWidthPx, StepperBtnHeightPx), group.RectTransform, isFixedSize: true),
             valueText,
             font: GUIStyle.SmallFont,
@@ -1183,6 +1353,7 @@ internal static class AutoBuildEditor
         };
 
         CreateInlineButton(group.RectTransform, "+", StepperBtnWidthPx, StepperBtnHeightPx, enabled, tooltip, onPlus);
+        return valueBlock;
     }
 
     private static void CreateInlineButton(
@@ -1209,6 +1380,7 @@ internal static class AutoBuildEditor
         GUILayoutGroup row,
         int widthPx,
         int heightPx,
+        int rowIndex,
         AutoBuildEntry entry,
         bool enabled,
         AutoBuildEntryStatusSnapshot? status,
@@ -1259,12 +1431,20 @@ internal static class AutoBuildEditor
 
         dropdown.AfterSelected = (_, data) =>
         {
+            if (_updatingWidgets || rowIndex < 0 || rowIndex >= _config.Entries.Count)
+            {
+                return false;
+            }
             if (data is not BotDropdownData selected)
             {
                 return false;
             }
 
-            entry.PreferredBotCharacterId = selected.CharacterKey;
+            _config.Entries[rowIndex].PreferredBotCharacterId = selected.CharacterKey;
+            if (rowIndex < _rowWidgets.Count)
+            {
+                _rowWidgets[rowIndex].LastPreferredBotCharacterId = selected.CharacterKey;
+            }
             ApplyBotDropdownSelection(dropdown, selected);
             CommitConfig();
             return true;
