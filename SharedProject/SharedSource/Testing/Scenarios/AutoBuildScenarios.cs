@@ -97,6 +97,15 @@ internal static class AutoBuildScenarios
 
         GameTestRegistry.Register(new GameTest
         {
+            Name = "autobuild.railgun_canister_full_loader",
+            Description = "Crafting a railgun canister shell when railgunloadersmall is full stores it in storage (never the turret loader) and does not get stuck.",
+            TimeoutSeconds = 120f,
+            RequiredSub = FabricatorSub,
+            Run = RailgunCanisterFullLoader
+        });
+
+        GameTestRegistry.Register(new GameTest
+        {
             Name = "autobuild.prefer_smgmagazine_recycle",
             Description = "When Min needs SMG magazines and both recycle (0% empty magazine inside an unowned SMG) and from-scratch (steel) ingredients are available, Auto-build prefers the recycle fabricator recipe.",
             TimeoutSeconds = 80f,
@@ -735,6 +744,384 @@ internal static class AutoBuildScenarios
                       i != null && i.Prefab.Identifier == "coilgunammobox".ToIdentifier()) ?? false),
             35f,
             "ammo box recycle craft produced a usable coilgunammobox");
+    }
+
+    /// <summary>
+    /// Reproduces the report where a bot crafts <c>railguncanistershell</c> with a full
+    /// <c>railgunloadersmall</c> aboard and tries to put the crafted canister into the loader
+    /// (or gets stuck in front of it).
+    /// </summary>
+    private static IEnumerable<GameTestWait?> RailgunCanisterFullLoader(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        PreserveConfig(ctx);
+
+        AutoDeconstructSettings.SetDeconstructEmptyAmmoBoxesForTesting(false);
+        ctx.OnCleanup(() => AutoDeconstructSettings.SetDeconstructEmptyAmmoBoxesForTesting(null));
+
+        TrackCreatedItemsForCleanup(ctx, "railguncanistershell");
+        TrackCreatedItemsForCleanup(ctx, "railgunshell");
+
+        var fab = FindFabricator(ctx, "railguncanistershell");
+        var canisterPrefab = ctx.RequireItemPrefab("railguncanistershell");
+        AutoBuildHelpers.CollectRecipesForFabricator(canisterPrefab, fab, checker: null, out var unlocked, out _);
+        var fromScratch = unlocked.FirstOrDefault(r => !AutoBuildHelpers.IsRecycleRecipe(r));
+        var recycle = unlocked.FirstOrDefault(AutoBuildHelpers.IsRecycleRecipe);
+        ctx.Assert(fromScratch != null, "railguncanistershell must expose a from-scratch fabricator recipe.");
+
+        foreach (var req in fromScratch!.RequiredItems)
+        {
+            var p = req.ItemPrefabs.FirstOrDefault();
+            if (p != null) { TrackCreatedItemsForCleanup(ctx, p.Identifier.Value); }
+        }
+        if (recycle != null)
+        {
+            foreach (var req in recycle.RequiredItems)
+            {
+                var p = req.ItemPrefabs.FirstOrDefault();
+                if (p != null) { TrackCreatedItemsForCleanup(ctx, p.Identifier.Value); }
+            }
+        }
+
+        Character? bot = null;
+        var getBot = QueueTempCrewBot(ctx, "CanisterBuilder", fab.Item.WorldPosition, "weapons", 100f);
+        yield return GameTestWait.Until(
+            () => (bot = getBot()) != null && bot.Submarine != null && bot.CurrentHull != null,
+            8f,
+            "bot spawned aboard");
+
+        var loaderContainer = Item.ItemList
+            .Where(it =>
+                !it.Removed &&
+                it.Submarine == Submarine.MainSub &&
+                it.HasTag("turretammosource".ToIdentifier()) &&
+                it.HasTag("railgunammoloader".ToIdentifier()) &&
+                it.HasAccess(bot!))
+            .Select(it => it.GetComponent<ItemContainer>())
+            .FirstOrDefault(c => c?.Inventory != null);
+        ctx.Assert(loaderContainer != null, "Humpback must have an accessible railgun loader.");
+
+        static int FreeSlots(Inventory inv) => Math.Max(0, inv.Capacity - inv.AllItems.Count());
+
+        // Phase A: Loader has 1 empty slot and all railgunshellracks are full.
+        // Auto-build must NOT store the crafted railguncanistershell in turretammosource (railgunloadersmall).
+        int emptyLoaderSlots = FreeSlots(loaderContainer!.Inventory);
+        if (emptyLoaderSlots == 0)
+        {
+            var removedShell = loaderContainer.Inventory.AllItems.FirstOrDefault(i => i != null && !i.Removed);
+            if (removedShell != null)
+            {
+                removedShell.Drop(null, createNetworkEvent: false);
+                Entity.Spawner?.AddItemToRemoveQueue(removedShell);
+            }
+            yield return GameTestWait.Frames(2);
+            emptyLoaderSlots = FreeSlots(loaderContainer.Inventory);
+        }
+
+        int toFill = Math.Max(0, emptyLoaderSlots - 1);
+        var loaderFillers = new List<SpawnHandle<Item>>(toFill);
+        for (int i = 0; i < toFill; i++)
+        {
+            loaderFillers.Add(SpawnInContainer(ctx, "railgunshell", loaderContainer));
+        }
+
+        // Leave 1 free slot in the first railgunshellrack (fill others) while loader also has 1 free slot,
+        // so StoreSingleItem must choose the rack over the closer/same-priority turretammosource loader
+        // and vanilla idle cleanup won't move a floor-dropped canister into the loader.
+        var rackFillers = new List<SpawnHandle<Item>>();
+        bool leftOneRackSlot = false;
+        foreach (var item in Item.ItemList)
+        {
+            if (item == null || item.Removed || item.Submarine != Submarine.MainSub) { continue; }
+            if (!item.HasTag("railgunammocontainer".ToIdentifier())) { continue; }
+            var rackCont = item.GetComponent<ItemContainer>();
+            if (rackCont?.Inventory == null) { continue; }
+            int rackFree = FreeSlots(rackCont.Inventory);
+            int rackToFill = !leftOneRackSlot && rackFree > 0 ? rackFree - 1 : rackFree;
+            if (!leftOneRackSlot && rackFree > 0) { leftOneRackSlot = true; }
+            for (int s = 0; s < rackToFill; s++)
+            {
+                rackFillers.Add(SpawnInContainer(ctx, "railgunshell", rackCont));
+            }
+        }
+
+        if (loaderFillers.Count > 0 || rackFillers.Count > 0)
+        {
+            yield return GameTestWait.Until(
+                () => loaderFillers.All(h => h.IsSpawned) && rackFillers.All(h => h.IsSpawned),
+                5f,
+                "loader (1 slot free) and racks (full) prepared");
+        }
+
+        // Spawn from-scratch ingredients in an accessible container near the fabricator.
+        var ingContainer = FindAccessibleContainer(ctx, bot!, null, fab.Item.WorldPosition, minEmptySlots: 4);
+        var spawnedIngs = new List<SpawnHandle<Item>>();
+        foreach (var req in fromScratch.RequiredItems)
+        {
+            var ingPrefab = req.ItemPrefabs.FirstOrDefault();
+            if (ingPrefab == null) { continue; }
+            for (int i = 0; i < req.Amount; i++)
+            {
+                spawnedIngs.Add(SpawnInContainer(ctx, ingPrefab.Identifier.Value, ingContainer));
+            }
+        }
+        yield return GameTestWait.Until(() => spawnedIngs.All(h => h.IsSpawned), 5f, "from-scratch ingredients spawned");
+
+        int before = CountStorage("railguncanistershell".ToIdentifier());
+        var existingLoaderCanisters = loaderContainer.Inventory.AllItems
+            .Where(i => i != null && !i.Removed && i.Prefab.Identifier == canisterPrefab.Identifier)
+            .Select(i => i.ID)
+            .ToHashSet();
+
+        var cfg = new AutoBuildConfig { Enabled = true };
+        cfg.Entries.Add(new AutoBuildEntry("railguncanistershell", minCount: before + 1));
+        AutoBuildRegistry.SetConfig(cfg);
+        ItemIndex.Rebuild();
+        UpdateScheduler.Wake(AutoBuildCoordinator.ScanTaskId);
+
+        // Wait for the bot to craft and finish storing the canister, logging diagnostics if it stalls.
+        bool finished = false;
+        float elapsed = 0f;
+        while (elapsed < 40f)
+        {
+            var job = AutoBuildCoordinator.GetJobForBot(bot!.ID);
+            if (CountStorage("railguncanistershell".ToIdentifier()) >= before + 1 && job == null)
+            {
+                finished = true;
+                break;
+            }
+            yield return GameTestWait.Seconds(0.25f);
+            elapsed += 0.25f;
+        }
+
+        if (!finished)
+        {
+            var activeJob = AutoBuildCoordinator.GetJobForBot(bot!.ID);
+            var hai = bot.AIController as HumanAIController;
+            string curObj = hai?.ObjectiveManager?.CurrentObjective?.ToString() ?? "null";
+            string heldItems = string.Join(", ", bot.Inventory?.AllItems?.Where(i => i != null).Select(i => $"{i.Prefab.Identifier}({i.ConditionPercentage:0}%)") ?? Array.Empty<string>());
+            string loaderItems = string.Join(", ", loaderContainer.Inventory.AllItems.Where(i => i != null).Select(i => $"{i.Prefab.Identifier}({i.ConditionPercentage:0}%)"));
+            float distToLoader = Vector2.Distance(bot.WorldPosition, loaderContainer.Item.WorldPosition);
+            ctx.Info($"DIAG Phase A: botPos={bot.WorldPosition}, loaderPos={loaderContainer.Item.WorldPosition}, dist={distToLoader:0.0}, curObj={curObj}, jobPhase={activeJob?.Phase}, jobKind={activeJob?.Kind}, held=[{heldItems}], loader=[{loaderItems}]");
+        }
+
+        ctx.Assert(finished, "Phase A: Bot should store crafted railguncanistershell in valid storage (not turretammosource) and complete.");
+
+        var newInLoader = loaderContainer.Inventory.AllItems
+            .Where(i => i != null && !i.Removed && i.Prefab.Identifier == canisterPrefab.Identifier && !existingLoaderCanisters.Contains(i.ID))
+            .ToList();
+        ctx.Assert(newInLoader.Count == 0, "Phase A: Crafted railguncanistershell must NOT be placed into turretammosource (railgunloadersmall).");
+
+        // Phase B: Full loader (6/6) containing a 0% empty railguncanistershell while bot holds items in both hands.
+        if (recycle != null)
+        {
+            if (FreeSlots(loaderContainer.Inventory) == 0)
+            {
+                var shellToRemove = loaderContainer.Inventory.AllItems.FirstOrDefault(i => i != null && !i.Removed);
+                if (shellToRemove != null)
+                {
+                    shellToRemove.Drop(null, createNetworkEvent: false);
+                    Entity.Spawner?.AddItemToRemoveQueue(shellToRemove);
+                }
+                yield return GameTestWait.Frames(2);
+            }
+            ctx.Assert(FreeSlots(loaderContainer.Inventory) > 0, "Phase B: railgun loader must have 1 free slot for the 0% canister.");
+
+            var emptyCanister = SpawnInContainer(ctx, "railguncanistershell", loaderContainer);
+            var heldRight = ctx.SpawnItem("wrench", bot!.Inventory!);
+            var heldLeft = ctx.SpawnItem("screwdriver", bot.Inventory!);
+            TrackCreatedItemsForCleanup(ctx, "wrench");
+            TrackCreatedItemsForCleanup(ctx, "screwdriver");
+
+            var recycleIngs = new List<SpawnHandle<Item>>();
+            foreach (var req in recycle.RequiredItems)
+            {
+                if (req.MaxCondition < 1f) { continue; }
+                var ingPrefab = req.ItemPrefabs.FirstOrDefault();
+                if (ingPrefab == null) { continue; }
+                for (int i = 0; i < req.Amount; i++)
+                {
+                    recycleIngs.Add(SpawnInContainer(ctx, ingPrefab.Identifier.Value, ingContainer));
+                }
+            }
+
+            yield return GameTestWait.Until(
+                () => emptyCanister.IsSpawned && heldRight.IsSpawned && heldLeft.IsSpawned && recycleIngs.All(h => h.IsSpawned),
+                5f,
+                "Phase B items spawned");
+
+            bot.Inventory!.TryPutItem(heldRight.Value!, bot, new[] { InvSlotType.RightHand }, createNetworkEvent: true);
+            bot.Inventory!.TryPutItem(heldLeft.Value!, bot, new[] { InvSlotType.LeftHand }, createNetworkEvent: true);
+
+            emptyCanister.Value!.Condition = 0f;
+            Item.DeconstructItems.Remove(emptyCanister.Value);
+            ctx.Assert(
+                emptyCanister.Value.Container == loaderContainer.Item,
+                $"Phase B: 0% railguncanistershell must be inside the railgun loader (actual container={emptyCanister.Value.Container?.ToString() ?? "null"}, emptySlots={loaderContainer.Inventory.EmptySlotCount}, loaderItems=[{string.Join(", ", loaderContainer.Inventory.AllItems.Where(i => i != null).Select(i => $"{i.ID}:{i.Prefab.Identifier}"))}]).");
+            ctx.Assert(loaderContainer.Inventory.IsFull(), "Phase B: railgun loader must be full.");
+
+            int beforeB = CountStorage("railguncanistershell".ToIdentifier());
+            var cfgB = new AutoBuildConfig { Enabled = true };
+            cfgB.Entries.Add(new AutoBuildEntry("railguncanistershell", minCount: beforeB + 1));
+            AutoBuildRegistry.SetConfig(cfgB);
+            ItemIndex.Rebuild();
+            UpdateScheduler.Wake(AutoBuildCoordinator.ScanTaskId);
+
+            bool finishedB = false;
+            float elapsedB = 0f;
+            int jobTransitions = 0;
+            Guid? lastJobId = null;
+            while (elapsedB < 40f)
+            {
+                var job = AutoBuildCoordinator.GetJobForBot(bot.ID);
+                if (job?.Id != lastJobId)
+                {
+                    jobTransitions++;
+                    lastJobId = job?.Id;
+                }
+                if (CountStorage("railguncanistershell".ToIdentifier()) >= beforeB + 1 && job == null)
+                {
+                    finishedB = true;
+                    break;
+                }
+                yield return GameTestWait.Seconds(0.25f);
+                elapsedB += 0.25f;
+            }
+
+            if (!finishedB)
+            {
+                var activeJob = AutoBuildCoordinator.GetJobForBot(bot.ID);
+                var hai = bot.AIController as HumanAIController;
+                string curObj = hai?.ObjectiveManager?.CurrentObjective?.ToString() ?? "null";
+                string heldItems = string.Join(", ", bot.Inventory?.AllItems?.Where(i => i != null).Select(i => $"{i.Prefab.Identifier}({i.ConditionPercentage:0}%)") ?? Array.Empty<string>());
+                string rightHand = bot.Inventory?.GetItemInLimbSlot(InvSlotType.RightHand)?.Prefab.Identifier.Value ?? "none";
+                string leftHand = bot.Inventory?.GetItemInLimbSlot(InvSlotType.LeftHand)?.Prefab.Identifier.Value ?? "none";
+                string subObjs = string.Join(",", hai?.ObjectiveManager?.CurrentObjective?.SubObjectives.Select(s => s.ToString()) ?? Array.Empty<string>());
+                string reserved = string.Join("; ", (activeJob?.ReservedIngredientIds ?? new List<ushort>()).Select(id =>
+                {
+                    var it = Entity.FindEntityByID(id) as Item;
+                    return it == null
+                        ? $"{id}:null"
+                        : $"{id}:{it.Prefab.Identifier}({it.ConditionPercentage:0}%)@{it.ParentInventory?.Owner?.ToString() ?? "floor"}/hull={it.CurrentHull?.ID}";
+                }));
+                string ecSlots = string.Join(",", emptyCanister.Value!.AllowedSlots);
+                var goTo = hai?.ObjectiveManager?.CurrentObjective?.SubObjectives.OfType<AIObjectiveGoTo>().FirstOrDefault();
+                string goToTarget = goTo?.Target?.ToString() ?? "null";
+                string goToTargetPos = goTo?.Target?.WorldPosition.ToString() ?? "null";
+                string goToCloseEnough = goTo != null ? $"{goTo.CloseEnough:0.0}" : "n/a";
+                string goToIsCloseEnough = goTo?.IsCloseEnough.ToString() ?? "n/a";
+                string goToCanInteract = (goTo?.Target as Item) is Item gti ? bot.CanInteractWith(gti, out _, checkLinked: false).ToString() : "n/a";
+                string loaderItems = string.Join(", ", loaderContainer.Inventory.AllItems.Where(i => i != null).Select(i => $"{i.ID}:{i.Prefab.Identifier}({i.ConditionPercentage:0}%)"));
+                float distToLoader = Vector2.Distance(bot.WorldPosition, loaderContainer.Item.WorldPosition);
+                ctx.Info($"DIAG Phase B: botPos={bot.WorldPosition}, botHull={bot.CurrentHull?.ID}, botClimbing={bot.IsClimbing}, loaderPos={loaderContainer.Item.WorldPosition}, loaderHull={loaderContainer.Item.CurrentHull?.ID}, dist={distToLoader:0.0}, canInteract={bot.CanInteractWith(loaderContainer.Item)}, curObj={curObj}, subObjs=[{subObjs}], goTo=(target={goToTarget}, pos={goToTargetPos}, closeEnough={goToCloseEnough}, isCloseEnough={goToIsCloseEnough}, canInteract={goToCanInteract}), jobTransitions={jobTransitions}, jobPhase={activeJob?.Phase}, jobKind={activeJob?.Kind}, rightHand={rightHand}, leftHand={leftHand}, held=[{heldItems}], reserved=[{reserved}], emptyCanister=(id={emptyCanister.Value.ID}, pos={emptyCanister.Value.WorldPosition}, removed={emptyCanister.Value.Removed}, cond={emptyCanister.Value.ConditionPercentage:0}%, parent={emptyCanister.Value.ParentInventory?.Owner}, slots=[{ecSlots}]), loaderItems=[{loaderItems}]");
+            }
+
+            ctx.Assert(finishedB, "Phase B: Bot holding items in both hands should acquire 0% railguncanistershell from full loader, recycle it, and store it.");
+        }
+
+        // Phase C: Both the railgun loader and all railgunshellracks are 100% full.
+        // Crafting a railguncanistershell must drop it on the floor (never in the loader), count it as stocked, and finish cleanly.
+        var phaseCFillers = new List<SpawnHandle<Item>>();
+        int loaderFreeC = FreeSlots(loaderContainer.Inventory);
+        for (int i = 0; i < loaderFreeC; i++)
+        {
+            phaseCFillers.Add(SpawnInContainer(ctx, "railgunshell", loaderContainer));
+        }
+        foreach (var item in Item.ItemList)
+        {
+            if (item == null || item.Removed || item.Submarine != Submarine.MainSub) { continue; }
+            if (!item.HasTag("railgunammocontainer".ToIdentifier())) { continue; }
+            var rackCont = item.GetComponent<ItemContainer>();
+            if (rackCont?.Inventory == null) { continue; }
+            int rackFree = FreeSlots(rackCont.Inventory);
+            for (int s = 0; s < rackFree; s++)
+            {
+                phaseCFillers.Add(SpawnInContainer(ctx, "railgunshell", rackCont));
+            }
+        }
+
+        var phaseCIngs = new List<SpawnHandle<Item>>();
+        foreach (var req in fromScratch.RequiredItems)
+        {
+            var ingPrefab = req.ItemPrefabs.FirstOrDefault();
+            if (ingPrefab == null) { continue; }
+            for (int i = 0; i < req.Amount; i++)
+            {
+                phaseCIngs.Add(SpawnInContainer(ctx, ingPrefab.Identifier.Value, ingContainer));
+            }
+        }
+
+        if (phaseCFillers.Count > 0 || phaseCIngs.Count > 0)
+        {
+            yield return GameTestWait.Until(
+                () => phaseCFillers.All(h => h.IsSpawned) && phaseCIngs.All(h => h.IsSpawned),
+                5f,
+                "Phase C full loader/racks and ingredients spawned");
+        }
+
+        ctx.Assert(loaderContainer.Inventory.IsFull(), "Phase C: railgun loader must be full.");
+        foreach (var item in Item.ItemList)
+        {
+            if (item == null || item.Removed || item.Submarine != Submarine.MainSub) { continue; }
+            if (!item.HasTag("railgunammocontainer".ToIdentifier())) { continue; }
+            var rackCont = item.GetComponent<ItemContainer>();
+            if (rackCont?.Inventory != null)
+            {
+                ctx.Assert(rackCont.Inventory.IsFull(), $"Phase C: railgun shell rack {item.ID} must be full.");
+            }
+        }
+
+        var prePhaseCIds = Item.ItemList
+            .Where(i => i != null && !i.Removed && i.Prefab.Identifier == canisterPrefab.Identifier)
+            .Select(i => i.ID)
+            .ToHashSet();
+        int beforeC = CountStorage("railguncanistershell".ToIdentifier());
+
+        var cfgC = new AutoBuildConfig { Enabled = true };
+        cfgC.Entries.Add(new AutoBuildEntry("railguncanistershell", minCount: beforeC + 1));
+        AutoBuildRegistry.SetConfig(cfgC);
+        ItemIndex.Rebuild();
+        UpdateScheduler.Wake(AutoBuildCoordinator.ScanTaskId);
+
+        bool finishedC = false;
+        float elapsedC = 0f;
+        while (elapsedC < 40f)
+        {
+            var job = AutoBuildCoordinator.GetJobForBot(bot!.ID);
+            if (CountStorage("railguncanistershell".ToIdentifier()) >= beforeC + 1 && job == null)
+            {
+                finishedC = true;
+                break;
+            }
+            yield return GameTestWait.Seconds(0.25f);
+            elapsedC += 0.25f;
+        }
+
+        if (!finishedC)
+        {
+            var activeJob = AutoBuildCoordinator.GetJobForBot(bot!.ID);
+            var hai = bot.AIController as HumanAIController;
+            string curObj = hai?.ObjectiveManager?.CurrentObjective?.ToString() ?? "null";
+            ctx.Info($"DIAG Phase C: botPos={bot.WorldPosition}, curObj={curObj}, jobPhase={activeJob?.Phase}, storageCount={CountStorage("railguncanistershell".ToIdentifier())}, beforeC={beforeC}");
+        }
+
+        ctx.Assert(finishedC, "Phase C: When both loader and all racks are full, crafted railguncanistershell should drop on floor, count as stocked, and finish.");
+
+        var newPhaseCFloor = Item.ItemList
+            .FirstOrDefault(i =>
+                i != null && !i.Removed &&
+                i.Prefab.Identifier == canisterPrefab.Identifier &&
+                !prePhaseCIds.Contains(i.ID) &&
+                i.ConditionPercentage > 0f &&
+                i.Submarine == Submarine.MainSub &&
+                i.Container == null &&
+                i.ParentInventory == null);
+        ctx.Assert(newPhaseCFloor != null, "Phase C: Newly crafted railguncanistershell must be on the floor (Container == null, ParentInventory == null).");
+
+        var newInLoaderC = loaderContainer.Inventory.AllItems
+            .Where(i => i != null && !i.Removed && i.Prefab.Identifier == canisterPrefab.Identifier && !prePhaseCIds.Contains(i.ID))
+            .ToList();
+        ctx.Assert(newInLoaderC.Count == 0, "Phase C: Newly crafted railguncanistershell must NOT be placed into railgunloadersmall.");
     }
 
     /// <summary>

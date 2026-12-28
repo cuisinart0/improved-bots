@@ -1332,7 +1332,7 @@ public static class AutoBuildHelpers
         return false;
     }
 
-    private static bool IsDisallowedStorageContainer(Item container)
+    public static bool IsDisallowedStorageContainer(Item container)
     {
         if (container.HasTag(Tags.DivingGear) ||
             container.HasTag(Tags.HeavyDivingGear) ||

@@ -667,6 +667,16 @@ public sealed class AutoBuildObjective : AIObjective
                 waiting = true;
                 return false;
             }
+
+            if (_targetStoreContainer != null &&
+                AutoBuildHelpers.IsDisallowedStorageContainer(_targetStoreContainer))
+            {
+                _ignoredContainers.Add(_targetStoreContainer);
+                _targetStoreContainer = null;
+                _findContainerIndex = 0;
+                waiting = true;
+                return false;
+            }
         }
 
         Item? suitableContainer = _targetStoreContainer;
@@ -846,6 +856,14 @@ public sealed class AutoBuildObjective : AIObjective
             return true;
         }
 
+        // Hand-only items (e.g. railguncanistershell with slots="LeftHand,RightHand") cannot go into
+        // InvSlotType.Any or a bag; free a held hand if both hands are currently occupied.
+        StowOrDropNonProtectedHeldItems();
+        if (character.Inventory.TryPutItem(item, character, new[] { InvSlotType.LeftHand, InvSlotType.RightHand }, createNetworkEvent: true))
+        {
+            return true;
+        }
+
         return false;
     }
 
@@ -935,11 +953,15 @@ public sealed class AutoBuildObjective : AIObjective
     {
         TryAddSubObjective(
             ref _goToObjective,
-            constructor: () => new AIObjectiveGoTo(target, character, objectiveManager, getDivingGearIfNeeded: false)
+            constructor: () => new AIObjectiveGoTo(
+                target,
+                character,
+                objectiveManager,
+                getDivingGearIfNeeded: false,
+                minimumCloseEnoughDistance: AIObjectiveGetItem.DefaultReach)
             {
                 AllowGoingOutside = false,
                 SpeakIfFails = false,
-                CloseEnough = AIObjectiveGetItem.DefaultReach,
                 ExtraNodeFilter = node =>
                     node.Waypoint?.CurrentHull == null ||
                     (!LoadoutHelpers.IsHullHazardous(node.Waypoint.CurrentHull, character) &&
