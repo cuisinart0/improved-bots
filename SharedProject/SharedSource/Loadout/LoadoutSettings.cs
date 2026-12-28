@@ -1,4 +1,4 @@
-﻿using ImprovedBots.Core.Settings;
+using ImprovedBots.Core.Settings;
 using ImprovedBots.Settings;
 using Barotrauma;
 using Barotrauma.Plugins;

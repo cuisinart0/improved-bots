@@ -210,4 +210,7 @@
   <improvedbots.autobuild.settings.hotkey.tooltip>Atajo para abrir/cerrar la ventana de Autoconstrucción en partida. Haz clic para reasignar, Escape para cancelar o X para desvincular. Predeterminado: F7.</improvedbots.autobuild.settings.hotkey.tooltip>
   <improvedbots.loadout.settings.hotkey>Atajo del menú Equipamientos de bots</improvedbots.loadout.settings.hotkey>
   <improvedbots.loadout.settings.hotkey.tooltip>Atajo para abrir/cerrar la ventana de Equipamientos de bots en partida. Haz clic para reasignar, Escape para cancelar o X para desvincular. Predeterminado: F8.</improvedbots.loadout.settings.hotkey.tooltip>
+  <improvedbots.autobuild.col.suspend>Suspender</improvedbots.autobuild.col.suspend>
+  <improvedbots.autobuild.tooltip.suspend>Suspende esta orden de autoconstrucción sin eliminarla. La fabricación activa de este objeto se cancelará hasta que se reanude.</improvedbots.autobuild.tooltip.suspend>
+  <improvedbots.autobuild.status.suspended>Suspendido</improvedbots.autobuild.status.suspended>
 </infotexts>

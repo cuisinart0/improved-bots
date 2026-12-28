@@ -209,4 +209,7 @@
   <improvedbots.autobuild.settings.hotkey.tooltip>在遊戲中切換自動製造視窗的快捷鍵。點擊重新綁定，按 Escape 取消，或點擊 X 清除。預設：F7。</improvedbots.autobuild.settings.hotkey.tooltip>
   <improvedbots.loadout.settings.hotkey>機器人配裝選單快捷鍵</improvedbots.loadout.settings.hotkey>
   <improvedbots.loadout.settings.hotkey.tooltip>在遊戲中切換機器人配裝視窗的快捷鍵。點擊重新綁定，按 Escape 取消，或點擊 X 清除。預設：F8。</improvedbots.loadout.settings.hotkey.tooltip>
+  <improvedbots.autobuild.col.suspend>暫停</improvedbots.autobuild.col.suspend>
+  <improvedbots.autobuild.tooltip.suspend>暫停此自動製造訂單而不移除它。在恢復之前，此物品的進行中製造將被取消。</improvedbots.autobuild.tooltip.suspend>
+  <improvedbots.autobuild.status.suspended>已暫停</improvedbots.autobuild.status.suspended>
 </infotexts>

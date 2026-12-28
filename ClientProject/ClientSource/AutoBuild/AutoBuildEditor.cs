@@ -45,6 +45,7 @@ internal static class AutoBuildEditor
         public required GUITickBox QualityTickBox { get; init; }
         public required GUIDropDown BotDropdown { get; init; }
         public required GUITextBlock StatusText { get; init; }
+        public required GUITickBox SuspendTickBox { get; init; }
         public int? LastPreferredBotCharacterId;
     }
 
@@ -346,7 +347,8 @@ internal static class AutoBuildEditor
         int Eq,
         int Quality,
         int BestBot,
-        int Status);
+        int Status,
+        int Suspend);
     private readonly record struct CrewBotOption(
         string Name,
         int CharacterKey,
@@ -503,6 +505,7 @@ internal static class AutoBuildEditor
         AddHeader(_headerRow, layout.Quality, headerHeightPx, Localization.Get("improvedbots.autobuild.col.quality", "Q+"), Alignment.Center);
         AddHeader(_headerRow, layout.BestBot, headerHeightPx, Localization.Get("improvedbots.autobuild.col.bot", "Bot"), Alignment.CenterLeft);
         AddHeader(_headerRow, layout.Status, headerHeightPx, Localization.Get("improvedbots.autobuild.col.status", "Status"), Alignment.CenterLeft);
+        AddHeader(_headerRow, layout.Suspend, headerHeightPx, Localization.Get("improvedbots.autobuild.col.suspend", "Suspend"), Alignment.Center);
     }
 
     private static ColumnLayout ComputeColumnLayout(IReadOnlyList<RowDisplayData> rows)
@@ -521,17 +524,19 @@ internal static class AutoBuildEditor
         int headerLeftOffsetPx = listLeftOffset + RowHorizontalPadPx;
 
         int columnGapPx = Math.Clamp(((totalRowPx - 900) / 40) + 12, 12, 20);
-        int totalGapsPx = columnGapPx * 8;
+        int totalGapsPx = columnGapPx * 9;
 
         int minHeaderW = (int)Math.Ceiling(MeasureSmallTextWidth(Localization.Get("improvedbots.autobuild.col.min", "Min")));
         int maxHeaderW = (int)Math.Ceiling(MeasureSmallTextWidth(Localization.Get("improvedbots.autobuild.col.max", "Max")));
         int eqHeaderW = (int)Math.Ceiling(MeasureSmallTextWidth(Localization.Get("improvedbots.autobuild.col.equipped", "Eq")));
         int qHeaderW = (int)Math.Ceiling(MeasureSmallTextWidth(Localization.Get("improvedbots.autobuild.col.quality", "Q+")));
+        int suspendHeaderW = (int)Math.Ceiling(MeasureSmallTextWidth(Localization.Get("improvedbots.autobuild.col.suspend", "Suspend")));
 
         int minW = Math.Max(StepperColumnWidthPx + MinMaxColumnPaddingPx, minHeaderW + 12);
         int maxW = Math.Max(StepperColumnWidthPx + MinMaxColumnPaddingPx, maxHeaderW + 12);
         int eqW = Math.Max(52, eqHeaderW + 16);
         int qW = Math.Max(52, qHeaderW + 16);
+        int suspendW = Math.Max(56, suspendHeaderW + 16);
 
         int countsW = Math.Max(76, (int)Math.Ceiling(MeasureSmallTextWidth(Localization.Get("improvedbots.autobuild.col.counts", "Sub / Eq"))) + 16);
         int itemDesired = Math.Max(160, (int)Math.Ceiling(MeasureSmallTextWidth(Localization.Get("improvedbots.autobuild.col.item", "Item"))) + 20);
@@ -550,7 +555,7 @@ internal static class AutoBuildEditor
         countsW = Math.Clamp(countsW, 76, 108);
         botDesired = Math.Clamp(botDesired, 130, 240);
 
-        int fixedAndCounts = ActionsColumnWidthPx + countsW + minW + maxW + eqW + qW + totalGapsPx;
+        int fixedAndCounts = ActionsColumnWidthPx + countsW + minW + maxW + eqW + qW + suspendW + totalGapsPx;
         int flexAvailable = Math.Max(360, totalRowPx - fixedAndCounts);
 
         const int minItem = 150;
@@ -599,7 +604,8 @@ internal static class AutoBuildEditor
             Eq: eqW,
             Quality: qW,
             BestBot: botPx,
-            Status: statusPx);
+            Status: statusPx,
+            Suspend: suspendW);
     }
 
     private static float MeasureSmallTextWidth(string? text)
@@ -759,6 +765,11 @@ internal static class AutoBuildEditor
                     SyncBotDropdownSelection(rw.BotDropdown, entry.PreferredBotCharacterId);
                     rw.LastPreferredBotCharacterId = entry.PreferredBotCharacterId;
                 }
+
+                if (rw.SuspendTickBox.Selected != entry.Suspended)
+                {
+                    rw.SuspendTickBox.Selected = entry.Suspended;
+                }
             }
         }
         finally
@@ -893,7 +904,7 @@ internal static class AutoBuildEditor
                     : defaultBotTooltip;
             }
 
-            var (statusText, statusColor) = FormatStatus(status, _config.Enabled);
+            var (statusText, statusColor) = FormatStatus(status, _config.Enabled, _config.Entries[i].Suspended);
             if (!string.Equals(rw.StatusText.Text.SanitizedValue, statusText, StringComparison.Ordinal))
             {
                 rw.StatusText.Text = statusText;
@@ -950,7 +961,7 @@ internal static class AutoBuildEditor
             bool hasBatchWarning = batch > 1 && entry.MaxCount.HasValue && entry.MaxCount.Value < entry.MinCount + batch - 1;
             string countsText = status != null ? $"{status.StorageCount} / {status.EquippedCount}" : "- / -";
             string botText = FormatPreferredBotLabel(entry, crewOptions);
-            var (statusText, statusColor) = FormatStatus(status, _config.Enabled);
+            var (statusText, statusColor) = FormatStatus(status, _config.Enabled, entry.Suspended);
 
             rows.Add(new RowDisplayData(
                 Index: i,
@@ -1226,6 +1237,23 @@ internal static class AutoBuildEditor
                 ToolTip = rowData.StatusText
             };
 
+            // Suspend tickbox (far right)
+            var suspendTickBox = BuildCenteredTickBox(
+                row,
+                widthPx: layout.Suspend,
+                heightPx: rowInnerHeightPx,
+                selected: entry.Suspended,
+                enabled: true,
+                tooltip: Localization.Get(
+                    "improvedbots.autobuild.tooltip.suspend",
+                    "Suspend this auto-build order without removing it. Active crafting for this item will be cancelled until resumed."),
+                onSelected: selected =>
+                {
+                    if (_updatingWidgets || rowIndex < 0 || rowIndex >= _config.Entries.Count) { return; }
+                    _config.Entries[rowIndex].Suspended = selected;
+                    CommitConfig();
+                });
+
             _rowWidgets.Add(new RowWidgets
             {
                 EntryKey = entry.EntryKey,
@@ -1243,6 +1271,7 @@ internal static class AutoBuildEditor
                 QualityTickBox = qualityTickBox,
                 BotDropdown = botDropdown,
                 StatusText = statusBlock,
+                SuspendTickBox = suspendTickBox,
                 LastPreferredBotCharacterId = entry.PreferredBotCharacterId
             });
         }
@@ -1641,13 +1670,17 @@ internal static class AutoBuildEditor
         return string.Join("\n", lines);
     }
 
-    private static (string Text, Color Color) FormatStatus(AutoBuildEntryStatusSnapshot? status, bool enabled)
+    private static (string Text, Color Color) FormatStatus(AutoBuildEntryStatusSnapshot? status, bool enabled, bool suspended)
     {
+        if (suspended)
+        {
+            return (Localization.Get("improvedbots.autobuild.status.suspended", "Suspended"), Color.Gray);
+        }
         if (!enabled)
         {
             return (Localization.Get("improvedbots.autobuild.status.paused", "Paused"), Color.Gray);
         }
-        if (status == null)
+        if (status == null || status.Status == AutoBuildStatusCode.Suspended)
         {
             return ("...", Color.LightGray);
         }
@@ -1665,6 +1698,7 @@ internal static class AutoBuildEditor
             AutoBuildStatusCode.RetryCooldown => (Localization.GetFormatted("improvedbots.autobuild.status.retrycooldown", ("[seconds]", status.StatusArg ?? "0")).Value, Color.Khaki),
             AutoBuildStatusCode.Paused => (Localization.Get("improvedbots.autobuild.status.paused", "Paused"), Color.Gray),
             AutoBuildStatusCode.EnemiesAboard => (Localization.Get("improvedbots.autobuild.status.enemiesaboard", "Enemies aboard"), Color.Red),
+            AutoBuildStatusCode.Suspended => (Localization.Get("improvedbots.autobuild.status.suspended", "Suspended"), Color.Gray),
             _ => ("-", Color.LightGray)
         };
     }

@@ -209,4 +209,7 @@
   <improvedbots.autobuild.settings.hotkey.tooltip>Клавиша для открытия/закрытия окна авто-создания в игре. Нажмите для переназначения, Escape для отмены или X для сброса. По умолчанию: F7.</improvedbots.autobuild.settings.hotkey.tooltip>
   <improvedbots.loadout.settings.hotkey>Клавиша меню снаряжения ботов</improvedbots.loadout.settings.hotkey>
   <improvedbots.loadout.settings.hotkey.tooltip>Клавиша для открытия/закрытия окна снаряжения ботов в игре. Нажмите для переназначения, Escape для отмены или X для сброса. По умолчанию: F8.</improvedbots.loadout.settings.hotkey.tooltip>
+  <improvedbots.autobuild.col.suspend>Приост.</improvedbots.autobuild.col.suspend>
+  <improvedbots.autobuild.tooltip.suspend>Приостанавливает этот заказ авто-создания без его удаления. Активное создание этого предмета будет отменено до возобновления.</improvedbots.autobuild.tooltip.suspend>
+  <improvedbots.autobuild.status.suspended>Приостановлено</improvedbots.autobuild.status.suspended>
 </infotexts>

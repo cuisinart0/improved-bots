@@ -24,7 +24,8 @@ public enum AutoBuildStatusCode
     RecipeLocked,
     RetryCooldown,
     Paused,
-    EnemiesAboard
+    EnemiesAboard,
+    Suspended
 }
 
 public readonly record struct IngredientCandidateSnapshot(
@@ -179,6 +180,13 @@ public static class AutoBuildPlanner
 
             if (job.IsPostFabrication) { continue; }
 
+            if (eval.Entry.Suspended)
+            {
+                result.JobIdsToCancel.Add(job.JobId);
+                cancelledJobIds.Add(job.JobId);
+                continue;
+            }
+
             if (job.Kind == AutoBuildActionKind.Build)
             {
                 int effectiveCount = eval.StorageCount + (eval.Entry.IncludeEquipped ? eval.EquippedCount : 0);
@@ -250,6 +258,15 @@ public static class AutoBuildPlanner
             string? bestBuilderName = bestBuilder?.BotName;
             QualityDistribution? bestBuilderQuality = bestBuilder?.Distribution;
             string? bestDeconName = bestDeconstructor?.BotName;
+
+            if (entry.Suspended)
+            {
+                result.Statuses.Add(new AutoBuildEntryStatus(
+                    prefabId, eval.StorageCount, eval.EquippedCount,
+                    bestBuilderName, bestBuilderQuality, bestDeconName,
+                    AutoBuildStatusCode.Suspended, null, eval.RecipeBatchAmount, recipeHash));
+                continue;
+            }
 
             if (!input.Config.Enabled)
             {

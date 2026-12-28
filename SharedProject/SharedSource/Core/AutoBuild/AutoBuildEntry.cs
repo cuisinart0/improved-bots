@@ -23,6 +23,7 @@ public sealed class AutoBuildEntry
     public int? MaxCount { get; set; }
     public bool IncludeEquipped { get; set; }
     public bool ReplaceLowerQuality { get; set; }
+    public bool Suspended { get; set; }
 
     /// <summary>
     /// Preferred builder for this entry, keyed by
@@ -66,7 +67,8 @@ public sealed class AutoBuildEntry
         bool includeEquipped = false,
         bool replaceLowerQuality = false,
         int? preferredBotCharacterId = null,
-        uint recipeHash = 0)
+        uint recipeHash = 0,
+        bool suspended = false)
     {
         PrefabId = NormalizeId(prefabId);
         RecipeHash = recipeHash;
@@ -75,6 +77,7 @@ public sealed class AutoBuildEntry
         IncludeEquipped = includeEquipped;
         ReplaceLowerQuality = replaceLowerQuality;
         PreferredBotCharacterId = preferredBotCharacterId;
+        Suspended = suspended;
         Normalize();
     }
 
@@ -124,6 +127,7 @@ public sealed class AutoBuildEntry
         MaxCount = MaxCount,
         IncludeEquipped = IncludeEquipped,
         ReplaceLowerQuality = ReplaceLowerQuality,
-        PreferredBotCharacterId = PreferredBotCharacterId
+        PreferredBotCharacterId = PreferredBotCharacterId,
+        Suspended = Suspended
     };
 }

@@ -209,4 +209,7 @@
   <improvedbots.autobuild.settings.hotkey.tooltip>ゲーム内で自動建造ウィンドウを切り替えるホットキー。クリックで再設定、Escapeでキャンセル、Xで解除。既定: F7。</improvedbots.autobuild.settings.hotkey.tooltip>
   <improvedbots.loadout.settings.hotkey>ボット装備メニューのホットキー</improvedbots.loadout.settings.hotkey>
   <improvedbots.loadout.settings.hotkey.tooltip>ゲーム内でボット装備ウィンドウを切り替えるホットキー。クリックで再設定、Escapeでキャンセル、Xで解除。既定: F8。</improvedbots.loadout.settings.hotkey.tooltip>
+  <improvedbots.autobuild.col.suspend>一時停止</improvedbots.autobuild.col.suspend>
+  <improvedbots.autobuild.tooltip.suspend>削除せずにこの自動建造オーダーを一時停止します。再開するまでこのアイテムの進行中の製作はキャンセルされます。</improvedbots.autobuild.tooltip.suspend>
+  <improvedbots.autobuild.status.suspended>停止中</improvedbots.autobuild.status.suspended>
 </infotexts>

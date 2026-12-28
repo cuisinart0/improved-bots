@@ -331,6 +331,10 @@ public static class AutoBuildXmlSerializer
                 "preferredbot",
                 entry.PreferredBotCharacterId.Value.ToString(CultureInfo.InvariantCulture)));
         }
+        if (entry.Suspended)
+        {
+            el.Add(new XAttribute("suspended", "true"));
+        }
 
         return el;
     }
@@ -365,6 +369,7 @@ public static class AutoBuildXmlSerializer
 
         bool equipped = bool.TryParse(el.Attribute("equipped")?.Value, out bool parsedEquipped) && parsedEquipped;
         bool replaceQuality = bool.TryParse(el.Attribute("replacequality")?.Value, out bool parsedReplaceQuality) && parsedReplaceQuality;
+        bool suspended = bool.TryParse(el.Attribute("suspended")?.Value, out bool parsedSuspended) && parsedSuspended;
 
         int? preferredBot = null;
         if (int.TryParse(
@@ -376,6 +381,6 @@ public static class AutoBuildXmlSerializer
             preferredBot = parsedPreferredBot;
         }
 
-        return new AutoBuildEntry(prefabId, min, max, equipped, replaceQuality, preferredBot, recipeHash);
+        return new AutoBuildEntry(prefabId, min, max, equipped, replaceQuality, preferredBot, recipeHash, suspended);
     }
 }

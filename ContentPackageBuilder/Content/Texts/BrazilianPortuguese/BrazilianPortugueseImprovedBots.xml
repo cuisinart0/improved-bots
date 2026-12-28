@@ -209,4 +209,7 @@
   <improvedbots.autobuild.settings.hotkey.tooltip>Atalho para abrir/fechar a janela Construção automática no jogo. Clique para redefinir, Escape para cancelar ou X para desvincular. Padrão: F7.</improvedbots.autobuild.settings.hotkey.tooltip>
   <improvedbots.loadout.settings.hotkey>Atalho do menu Equipamentos dos bots</improvedbots.loadout.settings.hotkey>
   <improvedbots.loadout.settings.hotkey.tooltip>Atalho para abrir/fechar a janela Equipamentos dos bots no jogo. Clique para redefinir, Escape para cancelar ou X para desvincular. Padrão: F8.</improvedbots.loadout.settings.hotkey.tooltip>
+  <improvedbots.autobuild.col.suspend>Suspender</improvedbots.autobuild.col.suspend>
+  <improvedbots.autobuild.tooltip.suspend>Suspende esta ordem de construção automática sem removê-la. A fabricação ativa deste item será cancelada até ser retomada.</improvedbots.autobuild.tooltip.suspend>
+  <improvedbots.autobuild.status.suspended>Suspenso</improvedbots.autobuild.status.suspended>
 </infotexts>

@@ -7,7 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-12-28
+
 ### Added
+- **Auto-Build Per-Order Suspend**: Added a far-right **Suspend** column in the Auto-Build editor (`AutoBuildEditor`) that sets the entry's status to grey `Suspended`, cancels active pre-fabrication jobs, and persists in campaign saves, presets, and multiplayer sync.
 - **Configurable Menu Hotkeys**: Added client-local Mod Settings keybinds (`KeyBindSetting`) to toggle the **Auto-Build** (default `F7`) and **Bot Loadouts** (default `F8`) windows in-game, with dynamic HUD button tooltips and click-to-rebind / `X`-to-unbind UI.
 
 ## [0.4.2] - 2026-12-27

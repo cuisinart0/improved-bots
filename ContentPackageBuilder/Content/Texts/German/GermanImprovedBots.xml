@@ -209,4 +209,7 @@
   <improvedbots.autobuild.settings.hotkey.tooltip>Hotkey zum Öffnen/Schließen des Auto-Bau-Fensters im Spiel. Klicken zum Neubelegen, Escape zum Abbrechen oder X zum Entfernen. Standard: F7.</improvedbots.autobuild.settings.hotkey.tooltip>
   <improvedbots.loadout.settings.hotkey>Bot-Ausrüstungsmenü-Hotkey</improvedbots.loadout.settings.hotkey>
   <improvedbots.loadout.settings.hotkey.tooltip>Hotkey zum Öffnen/Schließen des Bot-Ausrüstungsfensters im Spiel. Klicken zum Neubelegen, Escape zum Abbrechen oder X zum Entfernen. Standard: F8.</improvedbots.loadout.settings.hotkey.tooltip>
+  <improvedbots.autobuild.col.suspend>Aussetzen</improvedbots.autobuild.col.suspend>
+  <improvedbots.autobuild.tooltip.suspend>Setzt diesen Auto-Bau-Auftrag aus, ohne ihn zu entfernen. Aktive Herstellung für diesen Gegenstand wird bis zur Fortsetzung abgebrochen.</improvedbots.autobuild.tooltip.suspend>
+  <improvedbots.autobuild.status.suspended>Ausgesetzt</improvedbots.autobuild.status.suspended>
 </infotexts>

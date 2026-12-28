@@ -610,4 +610,75 @@ public sealed class AutoBuildPlannerTests
         result.Actions[0].RecipeHash.Should().Be(42u);
         result.Actions[0].IngredientItemIds.Should().BeEquivalentTo([11, 10]);
     }
+
+    [Fact]
+    public void SuspendedEntry_ReturnsSuspendedStatusAndPlansNoActions()
+    {
+        var config = new AutoBuildConfig();
+        config.Entries.Add(new AutoBuildEntry("weldingtool", minCount: 2, maxCount: 1, replaceLowerQuality: true, suspended: true));
+
+        var result = AutoBuildPlanner.Evaluate(new AutoBuildPlanInput
+        {
+            Config = config,
+            NowSeconds = 100.0,
+            Machines =
+            [
+                new MachineSnapshot(200, IsFree: true, IsDeconstructor: false),
+                new MachineSnapshot(300, IsFree: true, IsDeconstructor: true)
+            ],
+            Entries =
+            [
+                new EntryEvaluationInput
+                {
+                    Entry = config.Entries[0],
+                    IsCraftable = true,
+                    CanDeconstruct = true,
+                    SupportsQuality = true,
+                    StorageCount = 0,
+                    CandidateFabricatorIds = [200],
+                    BuilderBots = [MakeBot(1, "Arthur", 80f)],
+                    DeconstructorBots = [new DeconstructorBotSnapshot(1, "Arthur", 0f, 1.0f, false, 10f)],
+                    Requirements = [new RecipeRequirementSnapshot(["steel"], 1, 0f, 1f, false, "Steel")],
+                    IngredientPool = [new IngredientCandidateSnapshot(101, "steel", 0, 100f, false, true, 5f, true)]
+                }
+            ]
+        });
+
+        result.Actions.Should().BeEmpty();
+        result.Statuses.Should().ContainSingle();
+        result.Statuses[0].Status.Should().Be(AutoBuildStatusCode.Suspended);
+    }
+
+    [Fact]
+    public void SuspendedEntry_CancelsActivePreFabricationJob_ButAllowsPostFabricationToFinish()
+    {
+        var config = new AutoBuildConfig();
+        config.Entries.Add(new AutoBuildEntry("weldingtool", minCount: 2, suspended: true));
+        var activeJobId = Guid.NewGuid();
+        var postFabJobId = Guid.NewGuid();
+
+        var result = AutoBuildPlanner.Evaluate(new AutoBuildPlanInput
+        {
+            Config = config,
+            NowSeconds = 100.0,
+            ActiveJobs =
+            [
+                new ActiveJobSnapshot(activeJobId, AutoBuildActionKind.Build, "weldingtool", 200, 1, null, null, 1, FabricationStarted: true, IsPostFabrication: false),
+                new ActiveJobSnapshot(postFabJobId, AutoBuildActionKind.Build, "weldingtool", 201, 2, null, null, 1, FabricationStarted: true, IsPostFabrication: true)
+            ],
+            Entries =
+            [
+                new EntryEvaluationInput
+                {
+                    Entry = config.Entries[0],
+                    IsCraftable = true,
+                    StorageCount = 0
+                }
+            ]
+        });
+
+        result.JobIdsToCancel.Should().Equal(activeJobId);
+        result.Statuses.Should().ContainSingle();
+        result.Statuses[0].Status.Should().Be(AutoBuildStatusCode.Suspended);
+    }
 }

@@ -209,4 +209,7 @@
   <improvedbots.autobuild.settings.hotkey.tooltip>Oyun içinde Otomatik Üretim penceresini açıp kapatma kısayolu. Yeniden atamak için tıklayın, iptal etmek için Escape'e basın veya kaldırmak için X'e tıklayın. Varsayılan: F7.</improvedbots.autobuild.settings.hotkey.tooltip>
   <improvedbots.loadout.settings.hotkey>Bot Ekipman Menüsü Kısayolu</improvedbots.loadout.settings.hotkey>
   <improvedbots.loadout.settings.hotkey.tooltip>Oyun içinde Bot Ekipman penceresini açıp kapatma kısayolu. Yeniden atamak için tıklayın, iptal etmek için Escape'e basın veya kaldırmak için X'e tıklayın. Varsayılan: F8.</improvedbots.loadout.settings.hotkey.tooltip>
+  <improvedbots.autobuild.col.suspend>Askıya Al</improvedbots.autobuild.col.suspend>
+  <improvedbots.autobuild.tooltip.suspend>Bu otomatik üretim emrini kaldırmadan askıya alır. Sürdürülene kadar bu eşya için aktif üretim iptal edilir.</improvedbots.autobuild.tooltip.suspend>
+  <improvedbots.autobuild.status.suspended>Askıya Alındı</improvedbots.autobuild.status.suspended>
 </infotexts>
