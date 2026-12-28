@@ -7,7 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.4] - 2026-12-28
+
 ### Fixed
+- **Mod Settings Hotkey Capture**: Fixed hotkey rebinding immediately capturing already-held or stuck keys (such as `LeftAlt` after Alt+Tab) by requiring a rising-edge key press (`PlayerInput.KeyHit`) and allowing click-away cancellation even while a key is held.
 - **Auto-Build Railgun Canister & Turret Loader Storage**: Prevented Auto-build from storing crafted items into disallowed containers such as turret loaders (`turretammosource`), freed held hands when acquiring hand-only items like `railguncanistershell` (`slots="LeftHand,RightHand"`), and preserved `AIObjectiveGoTo`'s item reach radius so bots do not stall in front of railgun loaders or floor items.
 
 ## [0.4.3] - 2026-12-28

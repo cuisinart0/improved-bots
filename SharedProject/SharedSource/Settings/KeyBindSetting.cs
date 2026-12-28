@@ -230,6 +230,7 @@ public sealed class KeyBindSetting : BaseSetting<string>
         _activeListener = this;
         _isListening = true;
         _justStartedListening = true;
+        GUI.KeyboardDispatcher.Subscriber = null;
         if (_bindButton != null)
         {
             _bindButton.Selected = true;
@@ -275,30 +276,25 @@ public sealed class KeyBindSetting : BaseSetting<string>
             return;
         }
 
-        Keys[] pressedKeys = PlayerInput.GetKeyboardState.GetPressedKeys();
-        if (pressedKeys.Length > 0)
+        if (PlayerInput.KeyHit(Keys.Escape))
         {
-            for (int i = 0; i < pressedKeys.Length; i++)
-            {
-                if (pressedKeys[i] == Keys.Escape)
-                {
-                    StopListening();
-                    return;
-                }
-            }
+            StopListening();
+            return;
+        }
 
-            for (int i = 0; i < pressedKeys.Length; i++)
+        Keys[] pressedKeys = PlayerInput.GetKeyboardState.GetPressedKeys();
+        for (int i = 0; i < pressedKeys.Length; i++)
+        {
+            Keys key = pressedKeys[i];
+            if (key != Keys.None && PlayerInput.KeyHit(key))
             {
-                Keys key = pressedKeys[i];
-                if (key != Keys.None)
-                {
-                    PendingValue = key.ToString();
-                    StopListening();
-                    return;
-                }
+                PendingValue = key.ToString();
+                StopListening();
+                return;
             }
         }
-        else if (PlayerInput.PrimaryMouseButtonClicked() && GUI.MouseOn != _bindButton)
+
+        if (PlayerInput.PrimaryMouseButtonClicked() && GUI.MouseOn != _bindButton)
         {
             StopListening();
         }
