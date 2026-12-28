@@ -146,7 +146,7 @@ internal static class CrewListMissionBadges
 
             return new CrewListMissionBadge(
                 Tag: "improvedbots.missionbadge.lootcorpses",
-                Icon: ExtendedCommandDefaults.MissionIcon,
+                Icon: ExtendedCommandDefaults.LootCorpsesIcon,
                 Color: ReturningColor,
                 ToolTip: _returningTooltip,
                 OnCancel: null);
@@ -158,7 +158,7 @@ internal static class CrewListMissionBadges
 
         return new CrewListMissionBadge(
             Tag: "improvedbots.missionbadge.lootcorpses",
-            Icon: ExtendedCommandDefaults.MissionIcon,
+            Icon: ExtendedCommandDefaults.LootCorpsesIcon,
             Color: BusyColor,
             ToolTip: _lootCorpsesTooltip,
             OnCancel: static c =>

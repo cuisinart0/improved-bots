@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Gather Resources**: Order bots to gather nearby ores and plants within a configurable radius.
 
 ### Changed
+- **Loot Corpses Mission Badge Icon**: Switched the Loot Corpses crew-list mission badge from the shared pickaxe/ore icon (`MissionIcon`) to its own skull icon (`LootCorpsesIcon`).
 - **HUD Editor Buttons**: Moved the **Bot Loadouts** and **Auto-Build** editor dialog buttons out of the radial command menu to top-left HUD icon buttons (`HudEditorButtons`, next to the Crew List / Command / Tab Menu buttons), leaving only per-bot assignments and **Gear up** in the radial menu.
 
 ### Removed
