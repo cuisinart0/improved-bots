@@ -1559,8 +1559,7 @@ internal static class AutoBuildEditor
                 : candidates.Where(c =>
                     c.DisplayName.Contains(q, StringComparison.OrdinalIgnoreCase) ||
                     c.Prefab.Name.Value.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-                    c.Prefab.Identifier.Value.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-                    c.IngredientsSummary.Contains(q, StringComparison.OrdinalIgnoreCase))
+                    c.Prefab.Identifier.Value.Contains(q, StringComparison.OrdinalIgnoreCase))
                     .Take(120);
 
             foreach (var cand in filtered)
