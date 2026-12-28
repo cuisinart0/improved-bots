@@ -97,6 +97,15 @@ internal static class AutoBuildScenarios
 
         GameTestRegistry.Register(new GameTest
         {
+            Name = "autobuild.prefer_smgmagazine_recycle",
+            Description = "When Min needs SMG magazines and both recycle (0% empty magazine inside an unowned SMG) and from-scratch (steel) ingredients are available, Auto-build prefers the recycle fabricator recipe.",
+            TimeoutSeconds = 80f,
+            RequiredSub = FabricatorSub,
+            Run = PreferSmgMagazineRecycle
+        });
+
+        GameTestRegistry.Register(new GameTest
+        {
             Name = "autobuild.pinned_recipe_variant",
             Description = "When an entry pins a specific RecipeHash (from-scratch fuelrod), Auto-build strictly uses that variant even when recycle inputs are also available.",
             TimeoutSeconds = 55f,
@@ -726,6 +735,112 @@ internal static class AutoBuildScenarios
                       i != null && i.Prefab.Identifier == "coilgunammobox".ToIdentifier()) ?? false),
             35f,
             "ammo box recycle craft produced a usable coilgunammobox");
+    }
+
+    /// <summary>
+    /// Verifies that an unpinned <c>smgmagazine</c> entry prefers the recycle recipe and can
+    /// retrieve a 0% empty magazine from an unowned SMG in storage over crafting from scratch.
+    /// </summary>
+    private static IEnumerable<GameTestWait?> PreferSmgMagazineRecycle(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        PreserveConfig(ctx);
+
+        TrackCreatedItemsForCleanup(ctx, "smgmagazine");
+        TrackCreatedItemsForCleanup(ctx, "smg");
+        TrackCreatedItemsForCleanup(ctx, "magnesium");
+        TrackCreatedItemsForCleanup(ctx, "lead");
+        TrackCreatedItemsForCleanup(ctx, "copper");
+        TrackCreatedItemsForCleanup(ctx, "steel");
+
+        var fab = FindFabricator(ctx, "smgmagazine");
+        var magPrefab = ctx.RequireItemPrefab("smgmagazine");
+        GameMain.GameSession!.UnlockRecipe(CharacterTeamType.Team1, "smgmagazine".ToIdentifier(), showNotifications: false);
+        AutoBuildHelpers.CollectRecipesForFabricator(magPrefab, fab, checker: null, out var unlocked, out _);
+        var recycle = unlocked.FirstOrDefault(AutoBuildHelpers.IsRecycleRecipe);
+        var fromScratch = unlocked.FirstOrDefault(r => !AutoBuildHelpers.IsRecycleRecipe(r));
+        ctx.Assert(recycle != null, "smgmagazine must expose a recycle fabricator recipe.");
+        ctx.Assert(fromScratch != null, "smgmagazine must expose a from-scratch fabricator recipe.");
+        ctx.Assert(
+            recycle!.RecipeHash != fromScratch!.RecipeHash,
+            "Recycle and from-scratch smgmagazine recipes must be distinct.");
+
+        Character? bot = null;
+        var getBot = QueueTempCrewBot(ctx, "MagRecycler", fab.Item.WorldPosition, "weapons", 100f);
+        yield return GameTestWait.Until(() => (bot = getBot()) != null, 5f, "bot spawned");
+
+        var steelPrefab = ctx.RequireItemPrefab("steel");
+        var container = FindAccessibleContainer(ctx, bot!, steelPrefab, fab.Item.WorldPosition, minEmptySlots: 6);
+        var smg = SpawnInContainer(ctx, "smg", container);
+        yield return GameTestWait.Until(() => smg.IsSpawned, 5f, "unowned smg spawned");
+
+        var smgInv = smg.Value!.OwnInventory;
+        if (smgInv != null)
+        {
+            foreach (var existing in smgInv.AllItems.Where(it => it != null && !it.Removed).ToList())
+            {
+                Entity.Spawner?.AddEntityToRemoveQueue(existing);
+            }
+            Entity.Spawner?.Update();
+        }
+
+        var spentMag = smgInv != null
+            ? ctx.SpawnItem("smgmagazine", smgInv)
+            : SpawnInContainer(ctx, "smgmagazine", container);
+        var magnesium = SpawnInContainer(ctx, "magnesium", container);
+        var lead = SpawnInContainer(ctx, "lead", container);
+        var copper = SpawnInContainer(ctx, "copper", container);
+        var steel = SpawnInContainer(ctx, "steel", container);
+        yield return GameTestWait.Until(
+            () => spentMag.IsSpawned && magnesium.IsSpawned && lead.IsSpawned && copper.IsSpawned && steel.IsSpawned,
+            5f,
+            "smgmagazine recycle + from-scratch ingredients spawned");
+        spentMag.Value!.Condition = 0f;
+        Item.DeconstructItems.Remove(spentMag.Value);
+        ctx.Assert(spentMag.Value.ConditionPercentage <= 0f, "Spent smgmagazine must be at 0% condition.");
+
+        int before = CountStorage("smgmagazine".ToIdentifier());
+        var cfg = new AutoBuildConfig { Enabled = true };
+        cfg.Entries.Add(new AutoBuildEntry("smgmagazine", minCount: before + 1));
+        AutoBuildRegistry.SetConfig(cfg);
+        ItemIndex.Rebuild();
+        UpdateScheduler.Wake(AutoBuildCoordinator.ScanTaskId);
+
+        yield return GameTestWait.Until(
+            () =>
+            {
+                var job = AutoBuildCoordinator.GetJobForBot(bot!.ID);
+                return job != null &&
+                       string.Equals(job.PrefabId, "smgmagazine", StringComparison.OrdinalIgnoreCase) &&
+                       job.RecipeHash == recycle!.RecipeHash;
+            },
+            20f,
+            "Auto-build job selected the smgmagazine recycle recipe despite from-scratch ingredients");
+
+        var assigned = AutoBuildCoordinator.GetJobForBot(bot!.ID);
+        ctx.Assert(
+            assigned != null && assigned.RecipeHash != fromScratch.RecipeHash,
+            "Assigned job must not use the from-scratch smgmagazine recipe when recycle is available.");
+        ctx.Assert(
+            assigned!.ReservedIngredientIds.Contains(spentMag.Value.ID),
+            "Recycle job must reserve the spent 0% smgmagazine.");
+        ctx.Assert(
+            assigned.ReservedIngredientIds.Count == 4,
+            $"Recycle job must reserve 4 ingredients (propulsion, core, jacket, spent mag), got {assigned.ReservedIngredientIds.Count}.");
+
+        yield return GameTestWait.Until(() => fab.IsActive, 30f, "fabricator started smgmagazine recycle craft");
+
+        var activeRecipe = FabricatorAccess.GetFabricatedItem(fab);
+        ctx.Assert(
+            activeRecipe != null && activeRecipe.RecipeHash == recycle.RecipeHash,
+            "Fabricator must be running the smgmagazine recycle recipe.");
+
+        yield return GameTestWait.Until(
+            () => CountStorage("smgmagazine".ToIdentifier()) >= before + 1 ||
+                  (fab.OutputContainer?.Inventory.AllItems.Any(i =>
+                      i != null && i.Prefab.Identifier == "smgmagazine".ToIdentifier() && i.ConditionPercentage > 0f) ?? false),
+            55f,
+            "smgmagazine recycle craft produced a usable smgmagazine");
     }
 
     /// <summary>

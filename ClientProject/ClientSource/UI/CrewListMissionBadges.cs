@@ -218,7 +218,7 @@ internal static class CrewListMissionBadges
 
         return new CrewListMissionBadge(
             Tag: "improvedbots.missionbadge.autobuild",
-            Icon: ExtendedCommandDefaults.MissionIcon,
+            Icon: ExtendedCommandDefaults.AutoBuildIcon,
             Color: BusyColor,
             ToolTip: _autoBuildTooltip,
             OnCancel: static c =>

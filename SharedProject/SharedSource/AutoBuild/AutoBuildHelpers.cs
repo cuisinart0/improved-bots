@@ -261,31 +261,18 @@ public static class AutoBuildHelpers
     }
 
     /// <summary>
-    /// True when the recipe consumes a damaged/spent copy of its own target
-    /// (vanilla <c>displayname="recycleitem"</c> crafts: fuel rods, welding fuel, ammo boxes, etc.).
+    /// True when the recipe consumes a damaged/spent item (<c>MaxCondition &lt; 1</c>)
+    /// (vanilla <c>displayname="recycleitem"</c> crafts: fuel rods, welding fuel, gun magazines, ammo boxes, etc.).
     /// </summary>
     public static bool IsRecycleRecipe(FabricationRecipe? recipe)
     {
         if (recipe == null) { return false; }
 
-        var targetId = recipe.TargetItemPrefabIdentifier;
         for (int i = 0; i < recipe.RequiredItems.Length; i++)
         {
-            var req = recipe.RequiredItems[i];
-            if (req.MaxCondition >= 1f - 1e-4f) { continue; }
-
-            if (req is FabricationRecipe.RequiredItemByIdentifier byId &&
-                byId.ItemPrefabIdentifier == targetId)
+            if (recipe.RequiredItems[i].MaxCondition < 1f - 1e-4f)
             {
                 return true;
-            }
-
-            foreach (var p in req.ItemPrefabs)
-            {
-                if (p != null && p.Identifier == targetId)
-                {
-                    return true;
-                }
             }
         }
 
@@ -682,11 +669,13 @@ public static class AutoBuildHelpers
                 if (container.HasTag(Tags.DontTakeItems) || container.HasTag(Tags.DontTakeItemsUnlessEmergency)) { return false; }
                 if (container.IsClaimedByBallastFlora) { return false; }
 
-                // Allow retrieving completely empty spent shells (e.g. 0% fuel rods in a reactor
-                // or 0% ammo boxes in a turret loader) for recycle/refill recipes.
+                // Allow retrieving completely empty spent shells (0% fuel rods in a reactor,
+                // 0% ammo boxes in a turret loader, 0% welding fuel tanks in an unowned tool,
+                // 0% magazines in an unowned gun) for recycle/refill recipes, while never pulling
+                // items out of crafting/research machines.
                 bool isSpentShellInDevice = allowZeroCondition &&
                     item.ConditionPercentage <= 0f &&
-                    (container.GetComponent<Reactor>() != null || container.HasTag(TurretAmmoSourceTag));
+                    !IsCraftingMachineContainer(container);
 
                 if (!isSpentShellInDevice && IsDisallowedStorageContainer(container)) { return false; }
             }
@@ -1320,6 +1309,28 @@ public static class AutoBuildHelpers
     };
 
     private static readonly Identifier TurretAmmoSourceTag = "turretammosource".ToIdentifier();
+
+    private static bool IsCraftingMachineContainer(Item container)
+    {
+        var comps = container.Components;
+        for (int i = 0; i < comps.Count; i++)
+        {
+            var comp = comps[i];
+            if (comp is Fabricator or Deconstructor)
+            {
+                return true;
+            }
+
+            string name = comp.GetType().Name;
+            if (string.Equals(name, "ResearchStation", StringComparison.Ordinal) ||
+                string.Equals(name, "GeneticResearchStation", StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     private static bool IsDisallowedStorageContainer(Item container)
     {

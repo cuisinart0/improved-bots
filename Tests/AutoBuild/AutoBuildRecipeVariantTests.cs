@@ -125,4 +125,63 @@ public class AutoBuildRecipeVariantTests
             out _).Should().BeTrue();
         selectedCross.Should().BeEquivalentTo(new ushort[] { 1, 4 });
     }
+
+    private static readonly string[] WeldingFuelTags = { "weldingfueltank" };
+    private static readonly string[] EthanolTags = { "ethanol" };
+    private static readonly string[] SmgMagTags = { "smgmagazine" };
+    private static readonly string[] UraniumTags = { "uranium" };
+
+    [Fact]
+    public void WeldingFuelRecycle_SelectsEmptyTankAndEthanol_AndRejectsFullTank()
+    {
+        var requirements = new[]
+        {
+            new RecipeRequirementSnapshot(WeldingFuelTags, 1, 0f, 0.1f, false, "Empty Welding Fuel Tank"),
+            new RecipeRequirementSnapshot(EthanolTags, 1, 0f, 1f, false, "Ethanol")
+        };
+
+        var pool = new[]
+        {
+            new IngredientCandidateSnapshot(10, "ethanol", 0, 100f, false, true, 10f, true),
+            new IngredientCandidateSnapshot(11, "weldingfueltank", 0, 100f, false, true, 10f, true),
+            new IngredientCandidateSnapshot(12, "weldingfueltank", 0, 0f, false, true, 20f, true)
+        };
+
+        AutoBuildPlanner.TrySelectIngredients(
+            "weldingfueltank",
+            requirements,
+            pool,
+            new HashSet<ushort>(),
+            excludedItemId: null,
+            out var selected,
+            out _).Should().BeTrue();
+        selected.Should().BeEquivalentTo(new ushort[] { 10, 12 });
+    }
+
+    [Fact]
+    public void CrossPrefabMagazineRecycle_SelectsEmptySmgMagazine_AndRejectsFullMagazine()
+    {
+        var requirements = new[]
+        {
+            new RecipeRequirementSnapshot(SmgMagTags, 1, 0f, 0.1f, false, "Empty SMG Magazine"),
+            new RecipeRequirementSnapshot(UraniumTags, 1, 0f, 1f, false, "Uranium")
+        };
+
+        var pool = new[]
+        {
+            new IngredientCandidateSnapshot(20, "uranium", 0, 100f, false, true, 10f, true),
+            new IngredientCandidateSnapshot(21, "smgmagazine", 0, 100f, false, true, 10f, true),
+            new IngredientCandidateSnapshot(22, "smgmagazine", 0, 0f, false, true, 20f, true)
+        };
+
+        AutoBuildPlanner.TrySelectIngredients(
+            "smgmagazinedepletedfuel",
+            requirements,
+            pool,
+            new HashSet<ushort>(),
+            excludedItemId: null,
+            out var selected,
+            out _).Should().BeTrue();
+        selected.Should().BeEquivalentTo(new ushort[] { 20, 22 });
+    }
 }

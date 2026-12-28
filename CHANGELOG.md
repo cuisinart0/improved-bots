@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-27
+
+### Changed
+- **Auto-Build Mission Badge Icon**: Switched the Auto-Build crew-list mission badge from the shared pickaxe/ore icon (`MissionIcon`) to its own wrench-on-a-gear icon (`AutoBuildIcon`).
+- **Generic Auto-Build Recycle Support**: Generalized `IsRecycleRecipe` (`MaxCondition < 1`) and `0%` spent-shell retrieval so all vanilla and modded recycle/refill recipes (welding fuel tanks, incendium tanks, gun magazines including depleted-fuel variants, ammo crates, fuel rods, etc.) work automatically, including pulling `0%` spent shells from unowned onboard tools, weapons, turret loaders, and reactors.
+
 ## [0.4.1] - 2026-12-27
 
 ### Fixed
