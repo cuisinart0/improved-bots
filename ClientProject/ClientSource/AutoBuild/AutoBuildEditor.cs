@@ -28,11 +28,23 @@ internal static class AutoBuildEditor
     private static GUILayoutGroup? _headerRow;
     private static GUIListBox? _entriesList;
 
+    private sealed class RowWidgets
+    {
+        public required string EntryKey { get; init; }
+        public required string PrefabId { get; init; }
+        public required bool IsCraftable { get; init; }
+        public required GUITextBlock CountsText { get; init; }
+        public required GUIDropDown BotDropdown { get; init; }
+        public required GUITextBlock StatusText { get; init; }
+    }
+
     private static AutoBuildConfig _config = new();
     private static string? _selectedPresetId;
     private static bool _escapeHookRegistered;
     private static List<PickerCandidate>? _cachedPickerCatalog;
     private static int _cachedPickerPrefabCount = -1;
+    private static readonly List<RowWidgets> _rowWidgets = new();
+    private static ColumnLayout? _lastHeaderLayout;
 
     public static bool IsOpen => _window != null;
 
@@ -122,12 +134,14 @@ internal static class AutoBuildEditor
         _headerHost = null;
         _headerRow = null;
         _entriesList = null;
+        _rowWidgets.Clear();
+        _lastHeaderLayout = null;
     }
 
     private static void OnRoundEnded(GameSession _) => Close();
     private static void OnConfigChanged() => RefreshAll();
     private static void OnPresetsChanged() => RefreshPresetsDropdown();
-    private static void OnStatusUpdated() => RebuildEntriesList();
+    private static void OnStatusUpdated() => UpdateRowStatusesInPlace();
 
     private static bool OnEscapeKey()
     {
@@ -445,7 +459,13 @@ internal static class AutoBuildEditor
     private static void RebuildColumnHeaders(ColumnLayout layout)
     {
         if (_headerHost == null) { return; }
+        if (_headerRow != null && _lastHeaderLayout.HasValue && _lastHeaderLayout.Value == layout)
+        {
+            return;
+        }
+
         _headerHost.ClearChildren();
+        _lastHeaderLayout = layout;
 
         int headerHeightPx = Math.Max(22, _headerHost.Rect.Height);
         _headerRow = new GUILayoutGroup(
@@ -676,10 +696,71 @@ internal static class AutoBuildEditor
         if (_deletePresetButton != null) { _deletePresetButton.Enabled = hasSelection; }
     }
 
+    private static void UpdateRowStatusesInPlace()
+    {
+        if (_window == null || _entriesList == null) { return; }
+        if (_rowWidgets.Count != _config.Entries.Count)
+        {
+            RebuildEntriesList();
+            return;
+        }
+
+        var statuses = AutoBuildNetworking.GetLatestStatuses();
+        var statusByKey = new Dictionary<string, AutoBuildEntryStatusSnapshot>(StringComparer.OrdinalIgnoreCase);
+        var statusByPrefab = new Dictionary<string, AutoBuildEntryStatusSnapshot>(StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < statuses.Count; i++)
+        {
+            statusByKey[statuses[i].EntryKey] = statuses[i];
+            statusByPrefab.TryAdd(statuses[i].PrefabId, statuses[i]);
+        }
+
+        string defaultCountsTooltip = Localization.Get(
+            "improvedbots.autobuild.col.counts.tooltip",
+            "Sub / Equipped: count currently stored on your submarine / count carried by living crew.");
+        string defaultBotTooltip = Localization.Get(
+            "improvedbots.autobuild.tooltip.preferredbot",
+            "Auto picks the best builder for this item. Pin a bot to force that crew member.");
+
+        for (int i = 0; i < _rowWidgets.Count; i++)
+        {
+            var rw = _rowWidgets[i];
+            if (!statusByKey.TryGetValue(rw.EntryKey, out var status))
+            {
+                statusByPrefab.TryGetValue(rw.PrefabId, out status);
+            }
+
+            string countsText = status != null ? $"{status.StorageCount} / {status.EquippedCount}" : "- / -";
+            if (!string.Equals(rw.CountsText.Text.SanitizedValue, countsText, StringComparison.Ordinal))
+            {
+                rw.CountsText.Text = countsText;
+            }
+            rw.CountsText.ToolTip = status != null
+                ? $"Stored on sub: {status.StorageCount}\nCarried by crew: {status.EquippedCount}"
+                : defaultCountsTooltip;
+
+            if (rw.IsCraftable)
+            {
+                rw.BotDropdown.ToolTip = status != null
+                    ? FormatBestBotTooltip(status)
+                    : defaultBotTooltip;
+            }
+
+            var (statusText, statusColor) = FormatStatus(status, _config.Enabled);
+            if (!string.Equals(rw.StatusText.Text.SanitizedValue, statusText, StringComparison.Ordinal))
+            {
+                rw.StatusText.Text = statusText;
+            }
+            rw.StatusText.TextColor = statusColor;
+            rw.StatusText.ToolTip = statusText;
+        }
+    }
+
     private static void RebuildEntriesList()
     {
         if (_entriesList == null) { return; }
+        float savedScroll = _entriesList.BarScroll;
         _entriesList.Content.ClearChildren();
+        _rowWidgets.Clear();
 
         if (_config.Entries.Count == 0)
         {
@@ -863,7 +944,7 @@ internal static class AutoBuildEditor
             }
 
             // Live counts (Storage / Equipped)
-            new GUITextBlock(
+            var countsBlock = new GUITextBlock(
                 new RectTransform(new Point(layout.Counts, rowInnerHeightPx), row.RectTransform, isFixedSize: true),
                 rowData.CountsText,
                 font: GUIStyle.SmallFont,
@@ -964,7 +1045,7 @@ internal static class AutoBuildEditor
                 });
 
             // Per-item builder: Auto or a pinned crew bot (Build / Q+ only).
-            BuildPreferredBotDropdown(
+            var botDropdown = BuildPreferredBotDropdown(
                 row,
                 widthPx: layout.BestBot,
                 heightPx: rowInnerHeightPx,
@@ -974,7 +1055,7 @@ internal static class AutoBuildEditor
                 crewOptions);
 
             // Live status badge
-            new GUITextBlock(
+            var statusBlock = new GUITextBlock(
                 new RectTransform(new Point(layout.Status, rowInnerHeightPx), row.RectTransform, isFixedSize: true),
                 rowData.StatusText,
                 font: GUIStyle.SmallFont,
@@ -983,9 +1064,21 @@ internal static class AutoBuildEditor
             {
                 ToolTip = rowData.StatusText
             };
+
+            _rowWidgets.Add(new RowWidgets
+            {
+                EntryKey = entry.EntryKey,
+                PrefabId = entry.PrefabId,
+                IsCraftable = caps.IsCraftable,
+                CountsText = countsBlock,
+                BotDropdown = botDropdown,
+                StatusText = statusBlock
+            });
         }
 
         AddInlineAddItemRow(isEmpty: false);
+        _entriesList.UpdateScrollBarSize();
+        _entriesList.BarScroll = savedScroll;
     }
 
     private static void AddInlineAddItemRow(bool isEmpty)
@@ -1112,7 +1205,7 @@ internal static class AutoBuildEditor
         btn.RectTransform.Resize(new Point(widthPx, heightPx), resizeChildren: true);
     }
 
-    private static void BuildPreferredBotDropdown(
+    private static GUIDropDown BuildPreferredBotDropdown(
         GUILayoutGroup row,
         int widthPx,
         int heightPx,
@@ -1176,6 +1269,8 @@ internal static class AutoBuildEditor
             CommitConfig();
             return true;
         };
+
+        return dropdown;
     }
 
     private static void ApplyBotDropdownSelection(GUIDropDown dropdown, BotDropdownData selected)
