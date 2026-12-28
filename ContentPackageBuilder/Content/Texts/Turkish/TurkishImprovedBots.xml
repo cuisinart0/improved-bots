@@ -13,7 +13,8 @@
   <improvedbots.command.gearup.description>Bu bota atanan teçhizat eşyalarını hemen toplamasını emret.</improvedbots.command.gearup.description>
   <improvedbots.missionbadge.loot.tooltip>Şu an yağmalıyor. Görevi kaldırmak için tıkla (önce taşıdığı ganimeti bırakır).</improvedbots.missionbadge.loot.tooltip>
   <improvedbots.missionbadge.gearup.tooltip>Şu an donanıyor. İptal etmek için tıkla.</improvedbots.missionbadge.gearup.tooltip>
-  <improvedbots.missionbadge.autobuild.tooltip>Şu an otomatik üretiyor. İptal etmek için tıkla.</improvedbots.missionbadge.autobuild.tooltip>  <improvedbots.loadout.command.gearup.noloadout>Bu bota atanmış teçhizat yok.</improvedbots.loadout.command.gearup.noloadout>
+  <improvedbots.missionbadge.autobuild.tooltip>Şu an otomatik üretiyor. İptal etmek için tıkla.</improvedbots.missionbadge.autobuild.tooltip>
+  <improvedbots.missionbadge.returning.tooltip>Denizaltıya dönüyor.</improvedbots.missionbadge.returning.tooltip>  <improvedbots.loadout.command.gearup.noloadout>Bu bota atanmış teçhizat yok.</improvedbots.loadout.command.gearup.noloadout>
   <improvedbots.loadout.editor.title>Bot Teçhizatları</improvedbots.loadout.editor.title>
   <improvedbots.loadout.editor.new>Yeni</improvedbots.loadout.editor.new>
   <improvedbots.loadout.editor.duplicate>Çoğalt</improvedbots.loadout.editor.duplicate>

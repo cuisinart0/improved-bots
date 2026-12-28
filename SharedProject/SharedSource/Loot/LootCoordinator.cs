@@ -252,7 +252,7 @@ public static class LootCoordinator
     public static bool SetLooter(Character bot, Character? issuer, bool assign, bool speak = true)
     {
         if (!LootSettings.Enabled) { return false; }
-        if (!UpdateScheduler.IsScopeActive(TaskScope.InRound | TaskScope.Authority)) { return false; }
+        if (!UpdateScheduler.IsInRoundAuthority(allowPaused: true)) { return false; }
         if (bot == null || bot.Removed || bot.Info == null) { return false; }
 
         string? crewKey = GetCrewKey(bot);

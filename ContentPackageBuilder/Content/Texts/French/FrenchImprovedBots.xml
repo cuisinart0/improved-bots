@@ -14,6 +14,7 @@
   <improvedbots.missionbadge.loot.tooltip>En train de piller. Cliquez pour retirer (déposera d'abord le butin transporté).</improvedbots.missionbadge.loot.tooltip>
   <improvedbots.missionbadge.gearup.tooltip>En train de s'équiper. Cliquez pour annuler.</improvedbots.missionbadge.gearup.tooltip>
   <improvedbots.missionbadge.autobuild.tooltip>Construction automatique en cours. Cliquez pour annuler.</improvedbots.missionbadge.autobuild.tooltip>
+  <improvedbots.missionbadge.returning.tooltip>Retour au sous-marin.</improvedbots.missionbadge.returning.tooltip>
   <improvedbots.loadout.command.gearup.noloadout>Aucun équipement assigné à ce bot.</improvedbots.loadout.command.gearup.noloadout>
   <improvedbots.loadout.editor.title>Équipements des bots</improvedbots.loadout.editor.title>
   <improvedbots.loadout.editor.new>Nouveau</improvedbots.loadout.editor.new>

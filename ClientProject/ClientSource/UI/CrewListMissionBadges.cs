@@ -17,10 +17,12 @@ namespace ImprovedBots.Client.UI;
 internal static class CrewListMissionBadges
 {
     private static readonly Color BusyColor = Color.LightGreen;
+    private static readonly Color ReturningColor = new(255, 200, 80, 255);
     private static readonly Color AwayTeamColor = new(130, 230, 150, 255);
 
     private static LocalizedString? _mineTooltip;
     private static LocalizedString? _lootCorpsesTooltip;
+    private static LocalizedString? _returningTooltip;
     private static LocalizedString? _lootTooltip;
     private static LocalizedString? _gearUpTooltip;
     private static LocalizedString? _autoBuildTooltip;
@@ -39,6 +41,7 @@ internal static class CrewListMissionBadges
             Id = "improvedbots.mission.mine",
             Order = 10,
             IsBusy = static bot => MineResourcesSettings.Enabled && MineResourcesCoordinator.IsBotMining(bot),
+            GetStateKey = static bot => MineResourcesCoordinator.IsBotReturning(bot) ? 1 : 0,
             Resolve = ResolveMine
         });
 
@@ -47,6 +50,7 @@ internal static class CrewListMissionBadges
             Id = "improvedbots.mission.lootcorpses",
             Order = 20,
             IsBusy = static bot => LootCorpsesSettings.Enabled && LootCorpsesCoordinator.IsBotLooting(bot),
+            GetStateKey = static bot => LootCorpsesCoordinator.IsBotReturning(bot) ? 1 : 0,
             Resolve = ResolveLootCorpses
         });
 
@@ -100,6 +104,20 @@ internal static class CrewListMissionBadges
     {
         if (!MineResourcesSettings.Enabled || !MineResourcesCoordinator.IsBotMining(bot)) { return null; }
 
+        if (MineResourcesCoordinator.IsBotReturning(bot))
+        {
+            _returningTooltip ??= Localization.Get(
+                "improvedbots.missionbadge.returning.tooltip",
+                "Returning to the sub.");
+
+            return new CrewListMissionBadge(
+                Tag: "improvedbots.missionbadge.mine",
+                Icon: ExtendedCommandDefaults.MissionIcon,
+                Color: ReturningColor,
+                ToolTip: _returningTooltip,
+                OnCancel: null);
+        }
+
         _mineTooltip ??= Localization.Get(
             "improvedbots.command.mineresources.active.description",
             "Currently gathering resources. Click to recall this bot back to the sub.");
@@ -119,6 +137,20 @@ internal static class CrewListMissionBadges
     private static CrewListMissionBadge? ResolveLootCorpses(Character bot)
     {
         if (!LootCorpsesSettings.Enabled || !LootCorpsesCoordinator.IsBotLooting(bot)) { return null; }
+
+        if (LootCorpsesCoordinator.IsBotReturning(bot))
+        {
+            _returningTooltip ??= Localization.Get(
+                "improvedbots.missionbadge.returning.tooltip",
+                "Returning to the sub.");
+
+            return new CrewListMissionBadge(
+                Tag: "improvedbots.missionbadge.lootcorpses",
+                Icon: ExtendedCommandDefaults.MissionIcon,
+                Color: ReturningColor,
+                ToolTip: _returningTooltip,
+                OnCancel: null);
+        }
 
         _lootCorpsesTooltip ??= Localization.Get(
             "improvedbots.command.lootcorpses.active.description",

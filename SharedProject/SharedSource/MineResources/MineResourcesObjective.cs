@@ -64,6 +64,14 @@ public sealed class MineResourcesObjective : AIObjective
         MineResourcesPhase.HarvestingResource or
         MineResourcesPhase.ReturningToSub;
 
+    public bool IsReturningPhase => Phase is
+        MineResourcesPhase.ReturningToSub or
+        MineResourcesPhase.MovingToDryHull or
+        MineResourcesPhase.StowingDivingSuit or
+        MineResourcesPhase.DroppingLoot or
+        MineResourcesPhase.ReturningScooter or
+        MineResourcesPhase.ReturningCutter;
+
     public MineResourcesPhase Phase { get; private set; } = MineResourcesPhase.GrabbingCutter;
     public string LastTransitionReason { get; private set; } = string.Empty;
 
@@ -179,8 +187,13 @@ public sealed class MineResourcesObjective : AIObjective
             _returnStuckTimer = 0f;
             _returnLastProgressPos = character.WorldPosition;
         }
+        bool wasReturning = IsReturningPhase;
         LastTransitionReason = reason;
         Phase = next;
+        if (!wasReturning && IsReturningPhase)
+        {
+            MineResourcesCoordinator.NotifyStateChanged();
+        }
     }
 
     public MineResourcesObjective(
@@ -237,6 +250,8 @@ public sealed class MineResourcesObjective : AIObjective
         RemoveSubObjective(ref _findDivingGearObjective);
         RemoveSubObjective(ref _goToObjective);
         _targetResource = null;
+        character.SelectedItem = null;
+        character.SelectedSecondaryItem = null;
 
         if (Phase is MineResourcesPhase.ReturningToSub or
             MineResourcesPhase.MovingToDryHull or
@@ -250,12 +265,15 @@ public sealed class MineResourcesObjective : AIObjective
 
         character.Speak(
             Localization.Get("improvedbots.mineresources.chat.recalled", "Returning to the sub."),
-            delay: 1f,
+            delay: 0.2f,
             identifier: "improvedbots.mineresources.recalled".ToIdentifier(),
             minDurationBetweenSimilar: 3f);
 
-        _homeSub ??= LootCorpsesHelpers.ResolveHomeSub(character, _allowedSubsBuffer);
-        if (character.CurrentHull != null && _homeSub != null && character.Submarine == _homeSub)
+        _homeSub = LootCorpsesHelpers.ResolveHomeSub(character, _allowedSubsBuffer);
+        if (character.CurrentHull != null &&
+            _homeSub != null &&
+            character.Submarine != null &&
+            _allowedSubsBuffer.Contains(character.Submarine))
         {
             if (_minedItemIds.Count > 0 ||
                 LootCorpsesHelpers.HasRemovableDivingSuit(character) ||

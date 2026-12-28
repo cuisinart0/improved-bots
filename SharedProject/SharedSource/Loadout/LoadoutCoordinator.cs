@@ -135,7 +135,7 @@ public static class LoadoutCoordinator
     public static void CancelGearUp(Character? bot)
     {
         if (bot == null || bot.Removed) { return; }
-        if (!UpdateScheduler.IsScopeActive(TaskScope.InRound | TaskScope.Authority)) { return; }
+        if (!UpdateScheduler.IsInRoundAuthority(allowPaused: true)) { return; }
         if (bot.AIController is not HumanAIController hai) { return; }
 
         var obj = hai.ObjectiveManager.Objectives.OfType<LoadoutObjective>().FirstOrDefault();

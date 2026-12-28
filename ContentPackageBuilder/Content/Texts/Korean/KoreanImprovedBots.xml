@@ -13,7 +13,8 @@
   <improvedbots.command.gearup.description>이 봇에게 지정된 장비 구성 아이템을 즉시 모으도록 명령합니다.</improvedbots.command.gearup.description>
   <improvedbots.missionbadge.loot.tooltip>노획 중. 클릭하여 해제(들고 있는 전리품을 먼저 내려놓습니다).</improvedbots.missionbadge.loot.tooltip>
   <improvedbots.missionbadge.gearup.tooltip>장비 준비 중. 클릭하여 취소.</improvedbots.missionbadge.gearup.tooltip>
-  <improvedbots.missionbadge.autobuild.tooltip>자동 제작 중. 클릭하여 취소.</improvedbots.missionbadge.autobuild.tooltip>  <improvedbots.loadout.command.gearup.noloadout>이 봇에 지정된 장비 구성이 없습니다.</improvedbots.loadout.command.gearup.noloadout>
+  <improvedbots.missionbadge.autobuild.tooltip>자동 제작 중. 클릭하여 취소.</improvedbots.missionbadge.autobuild.tooltip>
+  <improvedbots.missionbadge.returning.tooltip>잠수정으로 복귀 중.</improvedbots.missionbadge.returning.tooltip>  <improvedbots.loadout.command.gearup.noloadout>이 봇에 지정된 장비 구성이 없습니다.</improvedbots.loadout.command.gearup.noloadout>
   <improvedbots.loadout.editor.title>봇 장비 구성</improvedbots.loadout.editor.title>
   <improvedbots.loadout.editor.new>새로 만들기</improvedbots.loadout.editor.new>
   <improvedbots.loadout.editor.duplicate>복제</improvedbots.loadout.editor.duplicate>

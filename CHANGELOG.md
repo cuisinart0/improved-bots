@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Removed `MissionDiagnosticsLog` file logging from mission objectives, repair safety, and UI badges.
 
 ### Fixed
+- **Crew-List Mission Badge Recall & Returning Indicator**: Fixed clicking or right-clicking the crew-list mission badge failing to recall bots (including while paused) by using a native `GUIButton` and allowing user-initiated command/cancel actions while paused; Mine Resources and Loot Corpses badges now switch to an amber/gold `"Returning to the sub."` state once the bot is returning.
 - **0.4.x Performance Audit**: Eliminated per-frame and per-AI-tick allocations, reflection, and redundant world/inventory scans across Open-Water Navigation, Mine Resources, Away Team, Repair Safety, Loot/Loot Corpses, Loadout cleanup, Auto-Build, HUD editor buttons, and Crew-List Mission Badges; indexed oxygen tanks and plasma cutters in `ItemIndex` and capped per-frame A* replanning and smoothing lookahead.
 
 ## [0.3.7] - 2026-12-19

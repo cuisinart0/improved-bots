@@ -14,6 +14,7 @@
   <improvedbots.missionbadge.loot.tooltip>Saqueando ahora. Haz clic para desasignar (primero dejará el botín que lleve).</improvedbots.missionbadge.loot.tooltip>
   <improvedbots.missionbadge.gearup.tooltip>Equipándose ahora. Haz clic para cancelar.</improvedbots.missionbadge.gearup.tooltip>
   <improvedbots.missionbadge.autobuild.tooltip>Construyendo automáticamente. Haz clic para cancelar.</improvedbots.missionbadge.autobuild.tooltip>
+  <improvedbots.missionbadge.returning.tooltip>Regresando al submarino.</improvedbots.missionbadge.returning.tooltip>
   <improvedbots.loadout.command.gearup.noloadout>Este bot no tiene ningún equipamiento asignado.</improvedbots.loadout.command.gearup.noloadout>
   <improvedbots.loadout.editor.title>Equipamientos de bots</improvedbots.loadout.editor.title>
   <improvedbots.loadout.editor.new>Nuevo</improvedbots.loadout.editor.new>

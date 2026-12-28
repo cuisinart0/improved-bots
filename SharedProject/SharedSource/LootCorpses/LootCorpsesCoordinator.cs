@@ -82,6 +82,23 @@ public static class LootCorpsesCoordinator
         }
     }
 
+    public static bool IsBotReturning(Character? bot)
+    {
+        if (bot == null || bot.Removed) { return false; }
+
+#if CLIENT
+        if (!GameMain.IsSingleplayer)
+        {
+            return LootCorpsesNetworking.IsClientBotReturning(bot.ID);
+        }
+#endif
+
+        lock (StateLock)
+        {
+            return ActiveMissions.TryGetValue(bot.ID, out var objective) && objective.IsReturningPhase;
+        }
+    }
+
     public static bool IsTrackedLootItem(ushort itemId)
     {
         lock (StateLock)
@@ -106,6 +123,27 @@ public static class LootCorpsesCoordinator
         }
     }
 
+    public static IReadOnlyCollection<(ushort BotId, bool IsReturning)> GetActiveBotStatesSnapshot()
+    {
+        lock (StateLock)
+        {
+            if (ActiveMissions.Count == 0)
+            {
+                return Array.Empty<(ushort, bool)>();
+            }
+
+            var result = new (ushort BotId, bool IsReturning)[ActiveMissions.Count];
+            int idx = 0;
+            foreach (var kvp in ActiveMissions)
+            {
+                result[idx++] = (kvp.Key, kvp.Value.IsReturningPhase);
+            }
+            return result;
+        }
+    }
+
+    internal static void NotifyStateChanged() => BroadcastStateIfServer();
+
 #if DEBUG
     internal static LootCorpsesObjective? GetActiveObjective(Character bot)
     {
@@ -124,7 +162,7 @@ public static class LootCorpsesCoordinator
 
     public static void StartOrToggle(Character bot, Character? issuer, bool forceCancel = false)
     {
-        if (!UpdateScheduler.IsScopeActive(TaskScope.InRound | TaskScope.Authority)) { return; }
+        if (!UpdateScheduler.IsInRoundAuthority(allowPaused: true)) { return; }
         if (bot == null || bot.Removed || bot.IsDead || !bot.IsBot || bot.IsPlayer) { return; }
         if (bot.AIController is not HumanAIController hai) { return; }
 
@@ -394,7 +432,7 @@ public static class LootCorpsesCoordinator
     private static void BroadcastStateIfServer()
     {
 #if SERVER
-        LootCorpsesNetworking.BroadcastActiveBots(GetActiveBotIdsSnapshot());
+        LootCorpsesNetworking.BroadcastActiveBots(GetActiveBotStatesSnapshot());
 #endif
     }
 }

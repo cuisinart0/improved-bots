@@ -13,7 +13,8 @@
   <improvedbots.command.gearup.description>Diesem Bot befehlen, sofort seine zugewiesene Ausrüstung einzusammeln.</improvedbots.command.gearup.description>
   <improvedbots.missionbadge.loot.tooltip>Plündert gerade. Klicken zum Aufheben (legt getragene Beute zuerst ab).</improvedbots.missionbadge.loot.tooltip>
   <improvedbots.missionbadge.gearup.tooltip>Rüstet gerade auf. Klicken zum Abbrechen.</improvedbots.missionbadge.gearup.tooltip>
-  <improvedbots.missionbadge.autobuild.tooltip>Baut gerade automatisch. Klicken zum Abbrechen.</improvedbots.missionbadge.autobuild.tooltip>  <improvedbots.loadout.command.gearup.noloadout>Diesem Bot ist keine Ausrüstung zugewiesen.</improvedbots.loadout.command.gearup.noloadout>
+  <improvedbots.missionbadge.autobuild.tooltip>Baut gerade automatisch. Klicken zum Abbrechen.</improvedbots.missionbadge.autobuild.tooltip>
+  <improvedbots.missionbadge.returning.tooltip>Kehrt zum U-Boot zurück.</improvedbots.missionbadge.returning.tooltip>  <improvedbots.loadout.command.gearup.noloadout>Diesem Bot ist keine Ausrüstung zugewiesen.</improvedbots.loadout.command.gearup.noloadout>
   <improvedbots.loadout.editor.title>Bot-Ausrüstungen</improvedbots.loadout.editor.title>
   <improvedbots.loadout.editor.new>Neu</improvedbots.loadout.editor.new>
   <improvedbots.loadout.editor.duplicate>Duplizieren</improvedbots.loadout.editor.duplicate>

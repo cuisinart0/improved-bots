@@ -461,6 +461,11 @@ public static class UpdateScheduler
         }
     }
 
+    internal static bool IsInRoundAuthority(bool allowPaused = false) =>
+        IsScopeActive(TaskScope.Authority) &&
+        GameMain.GameSession?.IsRunning == true &&
+        (allowPaused || !IsGamePaused());
+
     internal static bool IsScopeActive(TaskScope scope)
     {
         if (scope == TaskScope.Always) { return true; }

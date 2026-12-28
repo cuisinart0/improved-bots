@@ -2,6 +2,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+#if CLIENT
+using ImprovedBots.Client.UI;
+#endif
 using ImprovedBots.Core.LootCorpses;
 using ImprovedBots.Core.MineResources;
 using ImprovedBots.Loadout;
@@ -122,6 +125,17 @@ internal static class MineResourcesScenarios
             RequiredSub = SandboxSub,
             Run = CutterBorrowAndReturn
         });
+
+#if CLIENT
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "mineresources.badge_click_recall_and_return",
+            Description = "Clicking the crew-list mining badge while paused recalls an outside miner, switches the badge to amber, and returns the bot to the sub.",
+            TimeoutSeconds = 150f,
+            RequiredSub = SandboxSub,
+            Run = BadgeClickRecallAndReturn
+        });
+#endif
     }
 
     private static IEnumerable<GameTestWait?> NoResourcesInRange(GameTestContext ctx)
@@ -745,5 +759,98 @@ internal static class MineResourcesScenarios
         }
         return pos;
     }
+
+#if CLIENT
+    private static IEnumerable<GameTestWait?> BadgeClickRecallAndReturn(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        DisableScooter(ctx);
+        MineResourcesSettings.SetIncludePlantsForTesting(false);
+        ctx.OnCleanup(() => MineResourcesSettings.SetIncludePlantsForTesting(null));
+        MineResourcesSettings.SetRangeMetersForTesting(40f);
+        ctx.OnCleanup(() => MineResourcesSettings.SetRangeMetersForTesting(null));
+
+        var sub = Submarine.MainSub!;
+        var spawnHull = FindDryInteriorHull(sub);
+        ctx.Assert(spawnHull != null, "No dry interior hull found.");
+
+        var getBot = ctx.SpawnCrewBot("MineTesterBadgeRecall", spawnHull!.WorldPosition);
+        yield return GameTestWait.Until(() => getBot() != null, 10f, "spawn crew bot");
+        var bot = getBot()!;
+
+        RemoveCompetingOutsideResources(ctx, bot, keep: null);
+
+        string oreId = ResolveOrePrefabId(ctx);
+        Vector2 outsidePos = GetOutsideAirlockPosition(sub) + new Vector2(900f, 0f);
+        for (int i = 0; i < 10 && Hull.FindHull(outsidePos) != null; i++)
+        {
+            outsidePos.Y += 100f;
+        }
+        Item ore = SpawnOutsideResource(ctx, oreId, outsidePos, bot, includePlants: false);
+        ctx.Assert(!MineResourcesHelpers.RequiresPlasmaCutter(ore), "Badge recall test ore must be detached.");
+
+        MineResourcesCoordinator.StartOrToggle(bot, null);
+        ctx.Assert(MineResourcesCoordinator.IsBotMining(bot), "Bot should begin mining.");
+        ctx.Assert(!MineResourcesCoordinator.IsBotReturning(bot), "Bot should not be returning immediately after start.");
+
+        GUIButton? badgeBtn = null;
+        Color? glowColor = null;
+        string? activeTag = null;
+        yield return GameTestWait.Until(
+            () => CrewListMissionBadgeManager.TryGetBadgeForTesting(bot, out badgeBtn, out glowColor, out activeTag) && badgeBtn != null,
+            5f,
+            "crew-list mining badge appears");
+
+        ctx.Assert(activeTag == "improvedbots.missionbadge.mine", $"Expected mine badge tag, got '{activeTag}'.");
+        ctx.Assert(glowColor == Color.LightGreen, $"Expected initial badge glow Color.LightGreen, got {glowColor}.");
+        ctx.Assert(badgeBtn!.HoverCursor == CursorState.Hand, $"Expected Hand cursor on clickable badge, got {badgeBtn.HoverCursor}.");
+
+        yield return GameTestWait.Until(
+            () => bot.CurrentHull == null && MineResourcesCoordinator.IsBotMining(bot),
+            60f,
+            "miner exits sub into open water");
+        ctx.Assert(!MineResourcesCoordinator.IsBotReturning(bot), "Miner should not be returning before badge click.");
+
+        ctx.OnCleanup(() =>
+        {
+            if (GUI.PauseMenuOpen) { GUI.TogglePauseMenu(); }
+        });
+
+        if (!GUI.PauseMenuOpen) { GUI.TogglePauseMenu(); }
+        yield return GameTestWait.Frames(1);
+        ctx.Assert(GameMain.Instance?.Paused == true, "Game should be paused before clicking the badge.");
+
+        bool handled = badgeBtn.OnClicked != null && badgeBtn.OnClicked(badgeBtn, badgeBtn.UserData);
+        ctx.Assert(handled, "Clicking the active mining badge while paused must be handled.");
+        ctx.Assert(MineResourcesCoordinator.IsBotReturning(bot), "Bot must immediately enter returning state on badge click.");
+
+        var activeObj = MineResourcesCoordinator.GetActiveObjective(bot);
+        ctx.Assert(
+            activeObj?.Phase == MineResourcesPhase.ReturningToSub,
+            $"Expected ReturningToSub phase after badge click, got {activeObj?.Phase}.");
+
+        bool stillShown = CrewListMissionBadgeManager.TryGetBadgeForTesting(bot, out var updatedBtn, out var updatedGlow, out var updatedTag);
+        ctx.Assert(stillShown && updatedBtn != null, "Returning badge must remain visible after recall click.");
+        ctx.Assert(updatedTag == "improvedbots.missionbadge.mine", $"Expected mine badge tag while returning, got '{updatedTag}'.");
+        ctx.Assert(
+            updatedGlow == new Color(255, 200, 80, 255),
+            $"Expected amber returning badge glow (255,200,80,255), got {updatedGlow}.");
+        ctx.Assert(
+            updatedBtn!.HoverCursor == CursorState.Default,
+            $"Expected Default cursor on non-clickable returning badge, got {updatedBtn.HoverCursor}.");
+
+        if (GUI.PauseMenuOpen) { GUI.TogglePauseMenu(); }
+        yield return WaitForMiningCompletion(ctx, bot, 120f, "recalled bot returns to sub and finishes");
+
+        ctx.Assert(bot.CurrentHull != null && bot.Submarine == sub, "Recalled bot should be back inside the submarine.");
+        ctx.Assert(!MineResourcesCoordinator.IsBotMining(bot), "IsBotMining should be false after return completes.");
+        ctx.Assert(!MineResourcesCoordinator.IsBotReturning(bot), "IsBotReturning should be false after return completes.");
+
+        yield return GameTestWait.Frames(3);
+        ctx.Assert(
+            !CrewListMissionBadgeManager.TryGetBadgeForTesting(bot, out _, out _, out _),
+            "Crew-list mission badge should clear after return completes.");
+    }
+#endif
 }
 #endif

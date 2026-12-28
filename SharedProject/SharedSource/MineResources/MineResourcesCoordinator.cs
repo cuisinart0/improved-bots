@@ -86,6 +86,25 @@ public static class MineResourcesCoordinator
         }
     }
 
+    public static bool IsBotReturning(Character? bot)
+    {
+        if (bot == null || bot.Removed) { return false; }
+
+#if CLIENT
+        if (!GameMain.IsSingleplayer)
+        {
+            return MineResourcesNetworking.IsClientBotReturning(bot.ID);
+        }
+#endif
+
+        if (_activeBotCount == 0) { return false; }
+
+        lock (StateLock)
+        {
+            return ActiveMissions.TryGetValue(bot.ID, out var objective) && objective.IsReturningPhase;
+        }
+    }
+
     public static bool IsTrackedMinedItem(ushort itemId)
     {
         if (_trackedMinedItemCount == 0) { return false; }
@@ -113,6 +132,27 @@ public static class MineResourcesCoordinator
         }
     }
 
+    public static IReadOnlyCollection<(ushort BotId, bool IsReturning)> GetActiveBotStatesSnapshot()
+    {
+        lock (StateLock)
+        {
+            if (ActiveMissions.Count == 0)
+            {
+                return Array.Empty<(ushort, bool)>();
+            }
+
+            var result = new (ushort BotId, bool IsReturning)[ActiveMissions.Count];
+            int idx = 0;
+            foreach (var kvp in ActiveMissions)
+            {
+                result[idx++] = (kvp.Key, kvp.Value.IsReturningPhase);
+            }
+            return result;
+        }
+    }
+
+    internal static void NotifyStateChanged() => BroadcastStateIfServer();
+
 #if DEBUG
     internal static MineResourcesObjective? GetActiveObjective(Character bot)
     {
@@ -131,7 +171,7 @@ public static class MineResourcesCoordinator
 
     public static void StartOrToggle(Character bot, Character? issuer, bool forceCancel = false)
     {
-        if (!UpdateScheduler.IsScopeActive(TaskScope.InRound | TaskScope.Authority)) { return; }
+        if (!UpdateScheduler.IsInRoundAuthority(allowPaused: true)) { return; }
         if (bot == null || bot.Removed || bot.IsDead || !bot.IsBot || bot.IsPlayer) { return; }
         if (bot.AIController is not HumanAIController hai) { return; }
 
@@ -418,7 +458,7 @@ public static class MineResourcesCoordinator
     private static void BroadcastStateIfServer()
     {
 #if SERVER
-        MineResourcesNetworking.BroadcastActiveBots(GetActiveBotIdsSnapshot());
+        MineResourcesNetworking.BroadcastActiveBots(GetActiveBotStatesSnapshot());
 #endif
     }
 }

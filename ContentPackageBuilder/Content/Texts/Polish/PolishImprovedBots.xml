@@ -13,7 +13,8 @@
   <improvedbots.command.gearup.description>Rozkaż botowi natychmiast zebrać przedmioty z przypisanych zestawów.</improvedbots.command.gearup.description>
   <improvedbots.missionbadge.loot.tooltip>Właśnie plądruje. Kliknij, aby odwołać (najpierw odłoży niesiony łup).</improvedbots.missionbadge.loot.tooltip>
   <improvedbots.missionbadge.gearup.tooltip>Właśnie się wyposaża. Kliknij, aby anulować.</improvedbots.missionbadge.gearup.tooltip>
-  <improvedbots.missionbadge.autobuild.tooltip>Właśnie automatycznie buduje. Kliknij, aby anulować.</improvedbots.missionbadge.autobuild.tooltip>  <improvedbots.loadout.command.gearup.noloadout>Temu botowi nie przypisano żadnego zestawu.</improvedbots.loadout.command.gearup.noloadout>
+  <improvedbots.missionbadge.autobuild.tooltip>Właśnie automatycznie buduje. Kliknij, aby anulować.</improvedbots.missionbadge.autobuild.tooltip>
+  <improvedbots.missionbadge.returning.tooltip>Wraca do łodzi podwodnej.</improvedbots.missionbadge.returning.tooltip>  <improvedbots.loadout.command.gearup.noloadout>Temu botowi nie przypisano żadnego zestawu.</improvedbots.loadout.command.gearup.noloadout>
   <improvedbots.loadout.editor.title>Zestawy botów</improvedbots.loadout.editor.title>
   <improvedbots.loadout.editor.new>Nowy</improvedbots.loadout.editor.new>
   <improvedbots.loadout.editor.duplicate>Duplikuj</improvedbots.loadout.editor.duplicate>

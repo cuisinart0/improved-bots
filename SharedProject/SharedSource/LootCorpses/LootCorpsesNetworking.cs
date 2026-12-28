@@ -23,6 +23,7 @@ public static class LootCorpsesNetworking
 {
     private static readonly object ClientLock = new();
     private static readonly HashSet<ushort> ClientActiveBots = new();
+    private static readonly HashSet<ushort> ClientReturningBots = new();
     private static bool _initialized;
 
     public static event Action<Character, Character?, bool>? CommandRequested;
@@ -70,11 +71,20 @@ public static class LootCorpsesNetworking
         }
     }
 
+    public static bool IsClientBotReturning(ushort botId)
+    {
+        lock (ClientLock)
+        {
+            return ClientReturningBots.Contains(botId);
+        }
+    }
+
     public static void ResetClientSession()
     {
         lock (ClientLock)
         {
             ClientActiveBots.Clear();
+            ClientReturningBots.Clear();
         }
     }
 
@@ -104,13 +114,20 @@ public static class LootCorpsesNetworking
             lock (ClientLock)
             {
                 ClientActiveBots.Clear();
+                ClientReturningBots.Clear();
                 if (string.IsNullOrWhiteSpace(data.ActiveBotIdsCsv)) { return; }
 
                 foreach (string part in data.ActiveBotIdsCsv.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
                 {
-                    if (ushort.TryParse(part, NumberStyles.Integer, CultureInfo.InvariantCulture, out ushort id))
+                    bool isReturning = part.EndsWith(":R", StringComparison.Ordinal);
+                    string idPart = isReturning ? part[..^2] : part;
+                    if (ushort.TryParse(idPart, NumberStyles.Integer, CultureInfo.InvariantCulture, out ushort id))
                     {
                         ClientActiveBots.Add(id);
+                        if (isReturning)
+                        {
+                            ClientReturningBots.Add(id);
+                        }
                     }
                 }
             }
@@ -121,10 +138,10 @@ public static class LootCorpsesNetworking
         }
     }
 #elif SERVER
-    public static void BroadcastActiveBots(IReadOnlyCollection<ushort> activeBotIds)
+    public static void BroadcastActiveBots(IReadOnlyCollection<(ushort BotId, bool IsReturning)> activeBotStates)
     {
         if (GameMain.Server == null) { return; }
-        Plugin.GameNetwork.Broadcast(PluginNetHeader.LootCorpsesSyncActive, BuildSyncPacket(activeBotIds));
+        Plugin.GameNetwork.Broadcast(PluginNetHeader.LootCorpsesSyncActive, BuildSyncPacket(activeBotStates));
     }
 
     private static void OnClientJoinedRound(Client client)
@@ -133,14 +150,16 @@ public static class LootCorpsesNetworking
         Plugin.GameNetwork.SendToClient(
             client,
             PluginNetHeader.LootCorpsesSyncActive,
-            BuildSyncPacket(LootCorpsesCoordinator.GetActiveBotIdsSnapshot()));
+            BuildSyncPacket(LootCorpsesCoordinator.GetActiveBotStatesSnapshot()));
     }
 
-    private static NetLootCorpsesSyncActive BuildSyncPacket(IReadOnlyCollection<ushort> activeBotIds)
+    private static NetLootCorpsesSyncActive BuildSyncPacket(IReadOnlyCollection<(ushort BotId, bool IsReturning)> activeBotStates)
     {
-        string csv = activeBotIds.Count == 0
+        string csv = activeBotStates.Count == 0
             ? string.Empty
-            : string.Join(",", activeBotIds.Select(id => id.ToString(CultureInfo.InvariantCulture)));
+            : string.Join(",", activeBotStates.Select(s => s.IsReturning
+                ? $"{s.BotId.ToString(CultureInfo.InvariantCulture)}:R"
+                : s.BotId.ToString(CultureInfo.InvariantCulture)));
         return new NetLootCorpsesSyncActive(csv);
     }
 

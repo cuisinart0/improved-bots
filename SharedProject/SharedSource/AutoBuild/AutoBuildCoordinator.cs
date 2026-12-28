@@ -202,7 +202,7 @@ public static class AutoBuildCoordinator
     public static void CancelJobForBot(Character? bot)
     {
         if (bot == null || bot.Removed) { return; }
-        if (!UpdateScheduler.IsScopeActive(TaskScope.InRound | TaskScope.Authority)) { return; }
+        if (!UpdateScheduler.IsInRoundAuthority(allowPaused: true)) { return; }
 
         var job = GetJobForBot(bot.ID);
         if (job == null) { return; }
