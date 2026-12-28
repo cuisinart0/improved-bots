@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using ImprovedBots.AutoBuild;
+using ImprovedBots.AutoDeconstruct;
 using ImprovedBots.Core.AutoBuild;
 using ImprovedBots.Loadout;
 using ImprovedBots.Scheduling;
@@ -83,6 +84,15 @@ internal static class AutoBuildScenarios
             TimeoutSeconds = 55f,
             RequiredSub = FabricatorSub,
             Run = PreferFabricatorRecycle
+        });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "autobuild.prefer_ammobox_recycle",
+            Description = "When Min needs coilgun ammo boxes and both recycle (0% empty box + steel) and from-scratch (steel + aluminium) ingredients are available, Auto-build prefers the recycle fabricator recipe.",
+            TimeoutSeconds = 55f,
+            RequiredSub = FabricatorSub,
+            Run = PreferAmmoBoxRecycle
         });
 
         GameTestRegistry.Register(new GameTest
@@ -618,6 +628,104 @@ internal static class AutoBuildScenarios
                       i != null && i.Prefab.Identifier == "fuelrod".ToIdentifier()) ?? false),
             35f,
             "recycle craft produced a usable fuelrod");
+    }
+
+    /// <summary>
+    /// Verifies that an unpinned <c>coilgunammobox</c> entry prefers the recycle recipe using
+    /// a 0% empty ammo box (including from a turret ammo loader) over crafting from scratch.
+    /// </summary>
+    private static IEnumerable<GameTestWait?> PreferAmmoBoxRecycle(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        PreserveConfig(ctx);
+        AutoDeconstructSettings.SetDeconstructEmptyAmmoBoxesForTesting(false);
+        ctx.OnCleanup(() => AutoDeconstructSettings.SetDeconstructEmptyAmmoBoxesForTesting(null));
+
+        TrackCreatedItemsForCleanup(ctx, "coilgunammobox");
+        TrackCreatedItemsForCleanup(ctx, "lead");
+        TrackCreatedItemsForCleanup(ctx, "aluminium");
+
+        var fab = FindFabricator(ctx, "coilgunammobox");
+        var ammoPrefab = ctx.RequireItemPrefab("coilgunammobox");
+        AutoBuildHelpers.CollectRecipesForFabricator(ammoPrefab, fab, checker: null, out var unlocked, out _);
+        var recycle = unlocked.FirstOrDefault(AutoBuildHelpers.IsRecycleRecipe);
+        var fromScratch = unlocked.FirstOrDefault(r => !AutoBuildHelpers.IsRecycleRecipe(r));
+        ctx.Assert(recycle != null, "coilgunammobox must expose a recycle fabricator recipe.");
+        ctx.Assert(fromScratch != null, "coilgunammobox must expose a from-scratch fabricator recipe.");
+        ctx.Assert(
+            recycle!.RecipeHash != fromScratch!.RecipeHash,
+            "Recycle and from-scratch coilgunammobox recipes must be distinct.");
+
+        Character? bot = null;
+        var getBot = QueueTempCrewBot(ctx, "AmmoRecycler", fab.Item.WorldPosition, "weapons", 100f);
+        yield return GameTestWait.Until(() => (bot = getBot()) != null, 5f, "bot spawned");
+
+        var leadPrefab = ctx.RequireItemPrefab("lead");
+        var container = FindAccessibleContainer(ctx, bot!, leadPrefab, fab.Item.WorldPosition, minEmptySlots: 3);
+        var loaderContainer = Item.ItemList
+            .Where(it =>
+                !it.Removed &&
+                it.Submarine == Submarine.MainSub &&
+                it.HasTag("turretammosource".ToIdentifier()) &&
+                it.HasAccess(bot!))
+            .Select(it => it.GetComponent<ItemContainer>())
+            .FirstOrDefault(c => c?.Inventory != null && c.Inventory.CanProbablyBePut(ammoPrefab) && c.Inventory.EmptySlotCount >= 1);
+
+        var ammoContainer = loaderContainer ?? FindAccessibleContainer(ctx, bot!, ammoPrefab, fab.Item.WorldPosition, minEmptySlots: 1);
+        var spentBox = SpawnInContainer(ctx, "coilgunammobox", ammoContainer);
+        var lead1 = SpawnInContainer(ctx, "lead", container);
+        var lead2 = SpawnInContainer(ctx, "lead", container);
+        var aluminium = SpawnInContainer(ctx, "aluminium", container);
+        yield return GameTestWait.Until(
+            () => spentBox.IsSpawned && lead1.IsSpawned && lead2.IsSpawned && aluminium.IsSpawned,
+            5f,
+            "ammo box recycle + from-scratch ingredients spawned");
+        spentBox.Value!.Condition = 0f;
+        Item.DeconstructItems.Remove(spentBox.Value);
+        ctx.Assert(spentBox.Value.ConditionPercentage <= 0f, "Spent coilgunammobox must be at 0% condition.");
+
+        int before = CountStorage("coilgunammobox".ToIdentifier());
+        var cfg = new AutoBuildConfig { Enabled = true };
+        cfg.Entries.Add(new AutoBuildEntry("coilgunammobox", minCount: before + 1));
+        AutoBuildRegistry.SetConfig(cfg);
+        ItemIndex.Rebuild();
+        UpdateScheduler.Wake(AutoBuildCoordinator.ScanTaskId);
+
+        yield return GameTestWait.Until(
+            () =>
+            {
+                var job = AutoBuildCoordinator.GetJobForBot(bot!.ID);
+                return job != null &&
+                       string.Equals(job.PrefabId, "coilgunammobox", StringComparison.OrdinalIgnoreCase) &&
+                       job.RecipeHash == recycle!.RecipeHash;
+            },
+            20f,
+            "Auto-build job selected the coilgunammobox recycle recipe despite from-scratch ingredients");
+
+        var assigned = AutoBuildCoordinator.GetJobForBot(bot!.ID);
+        ctx.Assert(
+            assigned != null && assigned.RecipeHash != fromScratch.RecipeHash,
+            "Assigned job must not use the from-scratch coilgunammobox recipe when recycle is available.");
+        ctx.Assert(
+            assigned!.ReservedIngredientIds.Contains(spentBox.Value.ID),
+            "Recycle job must reserve the spent 0% coilgunammobox.");
+        ctx.Assert(
+            !assigned.ReservedIngredientIds.Contains(aluminium.Value!.ID),
+            "Recycle job must not consume aluminium from-scratch ingredient.");
+
+        yield return GameTestWait.Until(() => fab.IsActive, 30f, "fabricator started ammo box recycle craft");
+
+        var activeRecipe = FabricatorAccess.GetFabricatedItem(fab);
+        ctx.Assert(
+            activeRecipe != null && activeRecipe.RecipeHash == recycle.RecipeHash,
+            "Fabricator must be running the ammo box recycle recipe.");
+
+        yield return GameTestWait.Until(
+            () => CountStorage("coilgunammobox".ToIdentifier()) >= before + 1 ||
+                  (fab.OutputContainer?.Inventory.AllItems.Any(i =>
+                      i != null && i.Prefab.Identifier == "coilgunammobox".ToIdentifier()) ?? false),
+            35f,
+            "ammo box recycle craft produced a usable coilgunammobox");
     }
 
     /// <summary>

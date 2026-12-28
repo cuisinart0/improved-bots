@@ -1497,7 +1497,14 @@ public static class AutoBuildCoordinator
                 {
                     continue;
                 }
-                if (!AutoBuildHelpers.IsAllowedIngredientItem(entryItem, accessChecker, targetFab, fabInventories, allowedSubs, enemyHulls))
+                if (!AutoBuildHelpers.IsAllowedIngredientItem(
+                        entryItem,
+                        accessChecker,
+                        targetFab,
+                        fabInventories,
+                        allowedSubs,
+                        enemyHulls,
+                        allowZeroCondition: true))
                 {
                     continue;
                 }

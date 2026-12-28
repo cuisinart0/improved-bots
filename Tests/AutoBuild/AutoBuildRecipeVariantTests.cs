@@ -78,4 +78,51 @@ public class AutoBuildRecipeVariantTests
         result.Actions[0].IngredientItemIds.Should().BeEquivalentTo(new ushort[] { 50, 52 });
         result.Statuses.Should().ContainSingle(s => s.RecipeHash == 9999 && s.Status == AutoBuildStatusCode.Building);
     }
+
+    private static readonly string[] AmmoBoxTagPrefabs = { "coilgunammobox", "chaingunammobox" };
+    private static readonly string[] LeadIngredientTags = { "lead" };
+
+    [Fact]
+    public void AmmoBoxRecycle_SelectsEmptySameOrTaggedAmmoBox_AndRejectsFullBox()
+    {
+        var requirements = new[]
+        {
+            new RecipeRequirementSnapshot(LeadIngredientTags, 1, 0f, 1f, false, "Lead"),
+            new RecipeRequirementSnapshot(AmmoBoxTagPrefabs, 1, 0f, 0.1f, false, "Empty Ammo Box")
+        };
+
+        var poolSamePrefab = new[]
+        {
+            new IngredientCandidateSnapshot(1, "lead", 0, 100f, false, true, 10f, true),
+            new IngredientCandidateSnapshot(2, "coilgunammobox", 0, 100f, false, true, 10f, true),
+            new IngredientCandidateSnapshot(3, "coilgunammobox", 0, 0f, false, true, 20f, true)
+        };
+
+        AutoBuildPlanner.TrySelectIngredients(
+            "coilgunammobox",
+            requirements,
+            poolSamePrefab,
+            new HashSet<ushort>(),
+            excludedItemId: null,
+            out var selectedSame,
+            out _).Should().BeTrue();
+        selectedSame.Should().BeEquivalentTo(new ushort[] { 1, 3 });
+
+        var poolCrossPrefab = new[]
+        {
+            new IngredientCandidateSnapshot(1, "lead", 0, 100f, false, true, 10f, true),
+            new IngredientCandidateSnapshot(2, "coilgunammobox", 0, 100f, false, true, 10f, true),
+            new IngredientCandidateSnapshot(4, "chaingunammobox", 0, 0f, false, true, 20f, true)
+        };
+
+        AutoBuildPlanner.TrySelectIngredients(
+            "coilgunammobox",
+            requirements,
+            poolCrossPrefab,
+            new HashSet<ushort>(),
+            excludedItemId: null,
+            out var selectedCross,
+            out _).Should().BeTrue();
+        selectedCross.Should().BeEquivalentTo(new ushort[] { 1, 4 });
+    }
 }

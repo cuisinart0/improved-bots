@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-27
+
+### Fixed
+- **Auto-Build Ammo Crate & Spent Shell Recycling**: Fixed `FillIngredientPool` not passing `allowZeroCondition: true` (which blocked retrieving empty `0%` ammo boxes from turret loaders and `0%` fuel rods from reactors), and updated the Auto-Build item picker so adding a default item uses unpinned auto-prefer-recycle (`RecipeHash = 0`) rather than pinning the from-scratch recipe.
+
 ## [0.4.0] - 2026-12-27
 
 ### Added

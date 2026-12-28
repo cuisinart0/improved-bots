@@ -409,7 +409,9 @@ internal static class AutoBuildEditor
                 for (int rIdx = 0; rIdx < recipes.Count; rIdx++)
                 {
                     var recipe = recipes[rIdx];
-                    string entryKey = AutoBuildEntry.BuildEntryKey(prefabId, recipe.RecipeHash);
+                    bool isDefaultAuto = rIdx == 0 && !AutoBuildHelpers.IsRecycleRecipe(recipe);
+                    uint candidateHash = isDefaultAuto ? 0 : recipe.RecipeHash;
+                    string entryKey = AutoBuildEntry.BuildEntryKey(prefabId, candidateHash);
                     string displayName = !string.IsNullOrWhiteSpace(recipe.DisplayName.Value)
                         ? recipe.DisplayName.Value
                         : prefab.Name.Value;
@@ -422,7 +424,7 @@ internal static class AutoBuildEditor
                         Prefab: prefab,
                         PrefabId: prefabId,
                         Recipe: recipe,
-                        RecipeHash: recipe.RecipeHash,
+                        RecipeHash: candidateHash,
                         EntryKey: entryKey,
                         IsDefaultRecipe: rIdx == 0,
                         DisplayName: displayName,
