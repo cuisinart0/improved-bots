@@ -7,16 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-27
+
 ### Added
 
 - **Sonar Plant Scanner**: Displays harvestable wild plants in green on sonar whenever the Mineral Scanner upgrade is active (toggleable via **Show Plants on Mineral Scanner** in Mod Settings).
 - **Away Team**: Singleplayer Away Team feature for assigning crew bots to accompany the player on away missions.
-- **Repair Safety**: Configurable setting that blocks bots from attempting risky repairs when a single failure would incapacitate or kill them.
+- **Repair Safety**: Configurable setting that blocks bots from attempting risky repairs when a single failure would incapacitate or kill them (credit to DonMcDerm)
 - **Mod Settings Master Toggles**: Enable/disable toggles in Mod Settings for all features.
-- **Auto-Build Recipe Variants**: Support for selecting and pinning specific fabrication recipe variants/
-- **Unified Crew-List Mission Badges & Bot Speech Pacing**: Mission badge indicating active bot tasks, with click-to-cancel, plus bot speech pacing to reduce chat spam.
-- **Open-Water Navigation**: A* pathfinding and obstacle avoidance when outside of the sub.
-- **Gather Resources**: Order bots to gather nearby ores and plants within a configurable radius.
+- **Auto-Build Recipe Variants**: Support for selecting and pinning specific fabrication recipe variants (credit to DonMcDerm)
+- **Unified Crew-List Mission Badges & Bot Speech Pacing**: Mission badge indicating active bot tasks, with click-to-cancel, plus bot speech pacing to reduce chat spam (credit to DonMcDerm)
+- **Open-Water Navigation**: A* pathfinding and obstacle avoidance when outside of the sub (credit to DonMcDerm)
+- **Gather Resources**: Order bots to gather nearby ores and plants within a configurable radius (credit to DonMcDerm)
 
 ### Changed
 - **Auto-Build Pinned Bot Exclusivity**: Per-item pinned bots in Auto-Build are now strictly exclusive for crafting/quality-replacing that item and never fall back to another bot while that crew member is in the crew (even when busy, off-sub, looting, stunned, or player-controlled).

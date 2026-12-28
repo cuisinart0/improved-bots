@@ -1,8 +1,29 @@
-[b]Latest Update 0.3.7[/b]: Fixed several performance issues when there are lots of items
+Major Update 0.4.0: Added Gather Resources, Open-Water A* Navigation, Sonar Plant Scanner, Repair Safety, HUD Editor Buttons, clickable Crew-List Mission Badges, Auto-Build recipe variants & exclusive pinned bots, and per-feature Mod Settings toggles. Several other annoyances (menu flickering, etc.) are fixed as well. 
 
-A Barotrauma C# plugin that adds extra orders for crew bots. Options are under [b]Settings → Mod Settings → ImprovedBots[/b].
+NOTE: The auto-build and loadout menus have moved out of the radialbuttons to dedicated icons in the top-left of the screen.
+
+A Barotrauma C# plugin that adds extra orders, automated logistics, and safer outdoor AI for crew bots. Every major feature can be enabled/disabled and configured under [b]Settings → Mod Settings → ImprovedBots[/b].
+
+All features can be enabled or disabled from the mod settings menu.
+
+Thanks to [url=https://steamcommunity.com/id/_donald__/]_donald__[/url] for the contributions!
 
 Source code is available, license MIT. See below.
+
+[h2]Gather Resources & Sonar Plant Scanner[/h2]
+Order bots with [b]Gather resources[/b] in [b]Extended Commands[/b] to swim outside and collect nearby mineral ores and wild aquatic plants.
+[list]
+[*]Borrows a fueled plasma cutter (and charged diving scooter, if enabled) from sub storage and returns them afterward.
+[*]Configurable range (default [b]100 m[/b], [b]10–300 m[/b]) and plant harvesting toggle in Mod Settings.
+[*]Shows a crew-list mission badge (click or right-click to recall, even while paused; turns amber while returning).
+[*][b]Sonar Plant Scanner:[/b] Displays harvestable wild plants in green on sonar whenever the Mineral Scanner upgrade is active.
+[/list]
+
+[h2]Open-Water Navigation[/h2]
+Custom 2D A* pathfinding and obstacle avoidance for bots swimming outside the submarine during [b]Gather resources[/b], [b]Loot corpses[/b], [b]Loot[/b], and [b]Away Team[/b] expeditions.
+[list]
+[*]Routes around cave walls, submarines, wrecks, and hazards (spikes, tangled seaweed, vents), and cuts through destructible ice walls/spikes when carrying a plasma cutter.
+[/list]
 
 [h2]Looting[/h2]
 Tag items outside your submarine and assign bots as [b]Looters[/b] to bring them home.
@@ -14,10 +35,13 @@ Tag items outside your submarine and assign bots as [b]Looters[/b] to bring them
 [*]Bots keep gathering until no tagged item still fits, drop the haul on the sub floor, then head back out if more remains.
 [*][b]Loot Range[/b] defaults to [b]100 m[/b] ([b]10–300 m[/b]). Works off your subs — wrecks, caves, ruins, enemy subs, outposts, beacon stations, and open water.
 [/list]
-Pathfinding is vanilla, so if a bot gets stuck you may need to step in.
 
-[h2]Extended Command Menu[/h2]
-Adds an [b]Extended Commands[/b] category (lightbulb icon) to the radial crew command menu: nested submenus with custom icons and hotkeys, for both bot-specific and submarine-wide actions.
+[h2]Extended Command Menu & HUD[/h2]
+Adds an [b]Extended Commands[/b] category (lightbulb icon) to the radial crew command menu with custom icons and hotkeys, plus top-left HUD icon buttons for [b]Bot Loadouts[/b] and [b]Auto-Build[/b].
+[list]
+[*][b]Crew-List Mission Badges:[/b] Active bot tasks show a glowing badge on the crew list; click or right-click to recall or cancel (works while paused too).
+[*][b]Bot Speech Pacing:[/b] Spaces out consecutive bot chat lines and suppresses routine diving gear chatter during missions.
+[/list]
 
 [h2]Bot Loadouts & Gear Up[/h2]
 Reusable loadouts, toggled per bot from [b]Extended Commands[/b].
@@ -30,18 +54,23 @@ Reusable loadouts, toggled per bot from [b]Extended Commands[/b].
 [h2]Auto-Build, Quality Builders, and Deconstruction[/h2]
 Keep craftable and deconstructable stock at submarine-wide [b]Min[/b] and [b]Max[/b] targets, with optional quality re-crafting ([b]Q+[/b]) and saveable presets.
 [list]
-[*]The highest-skilled available bot runs Fabricators, Medical Fabricators, and Deconstructors.
-[*]Live progress in the Auto-build window. Pauses automatically when enemies are aboard.
+[*]The highest-skilled available bot runs Fabricators, Medical Fabricators, and Deconstructors — or pin a specific crew member exclusively per item.
+[*]Supports pinning specific fabrication recipe variants (e.g. recycle recipes, talent recipes, or modded alternates).
+[*]Can preempt idle turrets and [b]Operate Reactor[/b] (safely handing reactor control to automatic while away), while pausing automatically when enemies are aboard.
+[*]Live counts and status updates in the Auto-build window.
 [/list]
 
 [h2]Loot Corpses[/h2]
-[b]Loot corpses[/b] in [b]Extended Commands[/b] sends a bot out to loot the dead. Select it again to recall the bot early.
+[b]Loot corpses[/b] in [b]Extended Commands[/b] sends a bot out to loot the dead. Select it again — or click its skull mission badge on the crew list — to recall the bot early (badge turns amber while returning).
 [list]
-[*]Suits up, optionally grabs a charged underwater scooter (and returns it), then swims outside.
+[*]Suits up, optionally grabs a charged underwater scooter (returning it when done), then swims outside.
 [*]Loots dead monsters and non-friendly humans, nearest first, within [b]100 m[/b] by default ([b]10–300 m[/b]). Prefers stackable items the bot already carries.
 [*]Packs into backpacks, toolbelts, and pockets, and turns back if space, oxygen, or health runs low.
 [*]Back inside, stows the diving suit and drops the loot on the floor.
 [/list]
+
+[h2]Repair Safety[/h2]
+Blocks bots from attempting risky repairs when a single repair failure would incapacitate or kill them (configurable in Mod Settings).
 
 [h2]Auto-Deconstruct Empty Ammo Boxes & Delivery Crates[/h2]
 [b]Auto-Deconstruct Empty Ammo Boxes[/b] and [b]Auto-Deconstruct Delivery Crates[/b] mark items for bots that already have the deconstruct/cleanup order.
@@ -52,8 +81,16 @@ Keep craftable and deconstructable stock at submarine-wide [b]Min[/b] and [b]Max
 
 [h1]Compatibility & Multiplayer[/h1]
 [list]
-[*][b]Singleplayer & Multiplayer:[/b] Server-authoritative in multiplayer. Loadout presets, auto-build config, and mod settings sync from the host. Not tested extensively yet. Managing loadouts, auto-build, and mod settings requires [b]Manage Bot Talents[/b].
+[*][b]Singleplayer & Multiplayer:[/b] Server-authoritative in multiplayer (note: [b]Away Team[/b] is singleplayer-only). Loadout presets, auto-build config, and mod settings sync from the host. Not tested extensively yet. Managing loadouts, auto-build, and mod settings requires [b]Manage Bot Talents[/b].
 [*][b]Mid-Campaign Safe:[/b] Can be enabled or disabled on an existing save. Active settings persist with the campaign; presets are stored globally.
+[/list]
+
+[h2]Away Team (Singleplayer)[/h2]
+Assign crew bots to an [b]Away Team[/b] from [b]Extended Commands[/b] (or [b]Disband away team[/b] to dismiss all members) to accompany you on expeditions outside the submarine.
+[list]
+[*]Follows you through airlocks, open water, caves, wrecks, ruins, and outposts, and automatically switches to [b]Hold Position[/b] when you move far out of range or enter a new submarine/outpost.
+[*]Respects your sub-boarded or outside [b]Follow[/b] / [b]Wait[/b] orders, treats wounds, repairs leaks, and supports [b]Gather resources[/b] in place without returning to the sub early.
+[*]Shows a crew-list badge (click or right-click to leave the team).
 [/list]
 
 [h1]Localization[/h1]
