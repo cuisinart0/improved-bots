@@ -8,7 +8,9 @@ using ImprovedBots.Client.Commands;
 using ImprovedBots.Client.Loadout;
 using ImprovedBots.Commands;
 using ImprovedBots.Loadout;
+using ImprovedBots.Settings;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Input;
 
 namespace ImprovedBots.Client.UI;
 
@@ -47,6 +49,8 @@ internal static class HudEditorButtons
     private static bool? _lastCanManage;
     private static bool? _lastShowLoadouts;
     private static bool? _lastShowAutoBuild;
+    private static Keys? _lastLoadoutHotkey;
+    private static Keys? _lastAutoBuildHotkey;
     private static GUIComponent.ComponentState? _lastLoadoutsState;
     private static GUIComponent.ComponentState? _lastAutoBuildState;
     private static int _lastOffsetX = -1;
@@ -137,11 +141,19 @@ internal static class HudEditorButtons
         if (_buttonGroup == null) { return; }
 
         bool canManage = BotPermissions.CanLocalClientManageBots();
+        Keys loadoutHotkey = LoadoutSettings.MenuHotkey;
+        Keys autoBuildHotkey = AutoBuildSettings.MenuHotkey;
+
+        HandleHotkeys(showLoadouts, showAutoBuild, canManage, loadoutHotkey, autoBuildHotkey);
+
         bool permissionChanged = _lastCanManage != canManage;
-        if (permissionChanged)
+            bool hotkeyChanged = _lastLoadoutHotkey != loadoutHotkey || _lastAutoBuildHotkey != autoBuildHotkey;
+        if (permissionChanged || hotkeyChanged)
         {
-            EnsureCachedTooltips();
+            EnsureCachedTooltips(loadoutHotkey, autoBuildHotkey, rebuildForHotkeys: hotkeyChanged);
             _lastCanManage = canManage;
+            _lastLoadoutHotkey = loadoutHotkey;
+            _lastAutoBuildHotkey = autoBuildHotkey;
         }
 
         bool visibilityChanged = _lastShowLoadouts != showLoadouts || _lastShowAutoBuild != showAutoBuild;
@@ -164,14 +176,17 @@ internal static class HudEditorButtons
                     LoadoutsPressedIcon,
                     LoadoutsSelectedIcon);
             }
-            if (permissionChanged)
-            {
-                _loadoutsButton.ToolTip = (canManage ? _cachedLoadoutsTooltip : _cachedDisabledTooltip) ?? RichString.Rich(string.Empty);
-                Color tint = canManage ? EnabledTint : DisabledTint;
-                _loadoutsIcon.Color = tint;
-                _loadoutsIcon.HoverColor = tint;
-                _loadoutsIcon.SelectedColor = tint;
-            }
+                if (permissionChanged || hotkeyChanged)
+                {
+                    _loadoutsButton.ToolTip = (canManage ? _cachedLoadoutsTooltip : _cachedDisabledTooltip) ?? RichString.Rich(string.Empty);
+                    if (permissionChanged)
+                    {
+                        Color tint = canManage ? EnabledTint : DisabledTint;
+                        _loadoutsIcon.Color = tint;
+                        _loadoutsIcon.HoverColor = tint;
+                        _loadoutsIcon.SelectedColor = tint;
+                    }
+                }
         }
 
         if (_autoBuildButton != null && _autoBuildIcon != null)
@@ -190,14 +205,17 @@ internal static class HudEditorButtons
                     AutoBuildPressedIcon,
                     AutoBuildSelectedIcon);
             }
-            if (permissionChanged)
-            {
-                _autoBuildButton.ToolTip = (canManage ? _cachedAutoBuildTooltip : _cachedDisabledTooltip) ?? RichString.Rich(string.Empty);
-                Color tint = canManage ? EnabledTint : DisabledTint;
-                _autoBuildIcon.Color = tint;
-                _autoBuildIcon.HoverColor = tint;
-                _autoBuildIcon.SelectedColor = tint;
-            }
+                if (permissionChanged || hotkeyChanged)
+                {
+                    _autoBuildButton.ToolTip = (canManage ? _cachedAutoBuildTooltip : _cachedDisabledTooltip) ?? RichString.Rich(string.Empty);
+                    if (permissionChanged)
+                    {
+                        Color tint = canManage ? EnabledTint : DisabledTint;
+                        _autoBuildIcon.Color = tint;
+                        _autoBuildIcon.HoverColor = tint;
+                        _autoBuildIcon.SelectedColor = tint;
+                    }
+                }
         }
 
         UpdateGroupBounds(__instance, visibilityChanged);
@@ -228,7 +246,11 @@ internal static class HudEditorButtons
             {
                 if (!LoadoutSettings.Enabled || !BotPermissions.CanLocalClientManageBots()) { return false; }
                 if (LoadoutEditor.IsOpen) { LoadoutEditor.Close(); }
-                else { LoadoutEditor.Open(); }
+                else
+                {
+                    if (AutoBuildEditor.IsOpen) { AutoBuildEditor.Close(); }
+                    LoadoutEditor.Open();
+                }
                 return true;
             });
 
@@ -240,7 +262,11 @@ internal static class HudEditorButtons
             {
                 if (!AutoBuildSettings.Enabled || !BotPermissions.CanLocalClientManageBots()) { return false; }
                 if (AutoBuildEditor.IsOpen) { AutoBuildEditor.Close(); }
-                else { AutoBuildEditor.Open(); }
+                else
+                {
+                    if (LoadoutEditor.IsOpen) { LoadoutEditor.Close(); }
+                    AutoBuildEditor.Open();
+                }
                 return true;
             });
 
@@ -334,19 +360,81 @@ internal static class HudEditorButtons
         }
     }
 
-    private static void EnsureCachedTooltips()
+    private static void HandleHotkeys(
+        bool showLoadouts,
+        bool showAutoBuild,
+        bool canManage,
+        Keys loadoutHotkey,
+        Keys autoBuildHotkey)
     {
-        if (_cachedLoadoutsTooltip != null) { return; }
+        if (!canManage || !CanProcessHotkeys()) { return; }
 
-        string loadoutsTitle = Localization.Get("improvedbots.loadout.editor.title", "Bot Loadouts");
-        string loadoutsDesc = Localization.Get("improvedbots.command.loadouts.edit.description", "Open the bot loadout editor.");
-        _cachedLoadoutsTooltip = RichString.Rich($"{loadoutsTitle}\n{loadoutsDesc}");
+        if (!AutoBuildEditor.IsOpen && !LoadoutEditor.IsOpen && GUIMessageBox.MessageBoxes.Count > 0)
+        {
+            return;
+        }
 
-        string autoBuildTitle = Localization.Get("improvedbots.autobuild.editor.title", "Auto-Build");
-        string autoBuildDesc = Localization.Get("improvedbots.command.autobuild.description", "Configure sub-wide automatic fabrication and quality upgrades.");
-        _cachedAutoBuildTooltip = RichString.Rich($"{autoBuildTitle}\n{autoBuildDesc}");
+        if (showAutoBuild && autoBuildHotkey != Keys.None && PlayerInput.KeyHit(autoBuildHotkey))
+        {
+            if (AutoBuildEditor.IsOpen)
+            {
+                AutoBuildEditor.Close();
+            }
+            else
+            {
+                if (LoadoutEditor.IsOpen) { LoadoutEditor.Close(); }
+                AutoBuildEditor.Open();
+            }
+        }
+        else if (showLoadouts && loadoutHotkey != Keys.None && PlayerInput.KeyHit(loadoutHotkey))
+        {
+            if (LoadoutEditor.IsOpen)
+            {
+                LoadoutEditor.Close();
+            }
+            else
+            {
+                if (AutoBuildEditor.IsOpen) { AutoBuildEditor.Close(); }
+                LoadoutEditor.Open();
+            }
+        }
+    }
 
-        _cachedDisabledTooltip = RichString.Rich(Localization.Get(BotPermissions.ManageBotsRequiredKey, "Requires Manage Bot Talents permission."));
+    private static bool CanProcessHotkeys()
+    {
+        if (GameMain.GameSession?.GameMode is not { Paused: true } && GUI.InputBlockingMenuOpen)
+        {
+            return false;
+        }
+
+        return !GUI.PauseMenuOpen &&
+               !GUI.SettingsMenuOpen &&
+               !GameSession.IsTabMenuOpen &&
+               !CharacterHUD.IsCampaignInterfaceOpen &&
+               GameMain.GameSession?.Campaign is not { SlideshowPlayer: { Finished: false, Visible: true } } &&
+               GUI.KeyboardDispatcher.Subscriber is not GUITextBox;
+    }
+
+    private static void EnsureCachedTooltips(Keys loadoutHotkey, Keys autoBuildHotkey, bool rebuildForHotkeys)
+    {
+        if (rebuildForHotkeys || _cachedLoadoutsTooltip == null || _cachedAutoBuildTooltip == null)
+        {
+            string loadoutsTitle = Localization.Get("improvedbots.loadout.editor.title", "Bot Loadouts");
+            string loadoutsTitleWithKey = loadoutHotkey != Keys.None
+                ? $"{loadoutsTitle} ({KeyBindSetting.FormatKeyDisplay(loadoutHotkey)})"
+                : loadoutsTitle;
+            string loadoutsDesc = Localization.Get("improvedbots.command.loadouts.edit.description", "Open the bot loadout editor.");
+            _cachedLoadoutsTooltip = RichString.Rich($"{loadoutsTitleWithKey}\n{loadoutsDesc}");
+
+            string autoBuildTitle = Localization.Get("improvedbots.autobuild.editor.title", "Auto-Build");
+            string autoBuildTitleWithKey = autoBuildHotkey != Keys.None
+                ? $"{autoBuildTitle} ({KeyBindSetting.FormatKeyDisplay(autoBuildHotkey)})"
+                : autoBuildTitle;
+            string autoBuildDesc = Localization.Get("improvedbots.command.autobuild.description", "Configure sub-wide automatic fabrication and quality upgrades.");
+            _cachedAutoBuildTooltip = RichString.Rich($"{autoBuildTitleWithKey}\n{autoBuildDesc}");
+        }
+
+        _cachedDisabledTooltip ??= RichString.Rich(Localization.Get(BotPermissions.ManageBotsRequiredKey, "Requires Manage Bot Talents permission."));
     }
 
     private static void DestroyButtons()
@@ -365,6 +453,8 @@ internal static class HudEditorButtons
         _lastCanManage = null;
         _lastShowLoadouts = null;
         _lastShowAutoBuild = null;
+        _lastLoadoutHotkey = null;
+        _lastAutoBuildHotkey = null;
         _lastLoadoutsState = null;
         _lastAutoBuildState = null;
         _lastOffsetX = -1;

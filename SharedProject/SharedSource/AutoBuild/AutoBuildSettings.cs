@@ -5,6 +5,7 @@ using ImprovedBots.Settings;
 using Barotrauma;
 using Barotrauma.Plugins;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Input;
 
 namespace ImprovedBots.AutoBuild;
 
@@ -16,14 +17,17 @@ namespace ImprovedBots.AutoBuild;
 public static class AutoBuildSettings
 {
     public const bool DefaultEnabled = true;
+    public const Keys DefaultMenuHotkey = Keys.F7;
 
     public static readonly Identifier HeaderSettingId = "improvedbots.header.autobuild".ToIdentifier();
     public static readonly Identifier EnabledSettingId = "improvedbots.autobuild.enabled".ToIdentifier();
     public static readonly Identifier BestBotGraceSettingId = "improvedbots.autobuild.bestbotgrace".ToIdentifier();
+    public static readonly Identifier MenuHotkeySettingId = "improvedbots.autobuild.hotkey".ToIdentifier();
 
     private static ISettingsService? _settingsService;
     private static BooleanSetting? _enabledSetting;
     private static FloatSetting? _graceSetting;
+    private static KeyBindSetting? _menuHotkeySetting;
     private static float? _testOverrideGraceSeconds;
     private static FeatureEnableLatch? _enabledLatch;
     private static bool _hooksRegistered;
@@ -39,12 +43,14 @@ public static class AutoBuildSettings
             _graceSetting?.Value ??
             AutoBuildRuntimeDefaults.DefaultBestBotIneligibilityGraceSeconds);
 
+    public static Keys MenuHotkey => _menuHotkeySetting?.Key ?? DefaultMenuHotkey;
+
     public static void Init()
     {
         if (_initialized) { return; }
         _initialized = true;
 
-        _settingsService = PluginServiceProvider.GetService<ISettingsService>();
+        _settingsService = Plugin.GetPluginService<ISettingsService>();
         if (_settingsService == null) { return; }
 
         HeaderSetting.Register(
@@ -100,6 +106,25 @@ public static class AutoBuildSettings
             _settingsService.RegisterSetting(_graceSetting);
         }
 
+        var existingHotkey = _settingsService.RetrieveSetting<KeyBindSetting>(MenuHotkeySettingId);
+        if (existingHotkey != null)
+        {
+            _menuHotkeySetting = existingHotkey;
+        }
+        else
+        {
+            _menuHotkeySetting = new KeyBindSetting(
+                MenuHotkeySettingId,
+                DefaultMenuHotkey,
+                TextManager.Get("improvedbots.autobuild.settings.hotkey"))
+            {
+                ShowInUI = true,
+                ToolTip = TextManager.Get("improvedbots.autobuild.settings.hotkey.tooltip")
+            };
+
+            _settingsService.RegisterSetting(_menuHotkeySetting);
+        }
+
         _enabledLatch = new FeatureEnableLatch(() => _enabledSetting?.Value ?? DefaultEnabled);
         RegisterRoundHooks();
 
@@ -122,12 +147,16 @@ public static class AutoBuildSettings
     public static void Dispose()
     {
         DeregisterRoundHooks();
+#if CLIENT
+        _menuHotkeySetting?.StopListening();
+#endif
         _enabledLatch?.Reset();
         _enabledLatch = null;
         _initialized = false;
         _testOverrideGraceSeconds = null;
         _enabledSetting = null;
         _graceSetting = null;
+        _menuHotkeySetting = null;
         _settingsService = null;
     }
 

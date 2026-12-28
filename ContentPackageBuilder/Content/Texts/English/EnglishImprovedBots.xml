@@ -203,4 +203,11 @@
   <improvedbots.awayteam.chat.left>Leaving the away team.</improvedbots.awayteam.chat.left>
   <improvedbots.awayteam.chat.disbanded>Away team disbanded.</improvedbots.awayteam.chat.disbanded>
   <improvedbots.settings.header.awayteam>Away Team</improvedbots.settings.header.awayteam>
+  <improvedbots.settings.hotkey.none>None</improvedbots.settings.hotkey.none>
+  <improvedbots.settings.hotkey.presskey>Press a key...</improvedbots.settings.hotkey.presskey>
+  <improvedbots.settings.hotkey.clear.tooltip>Unbind hotkey</improvedbots.settings.hotkey.clear.tooltip>
+  <improvedbots.autobuild.settings.hotkey>Auto-Build Menu Hotkey</improvedbots.autobuild.settings.hotkey>
+  <improvedbots.autobuild.settings.hotkey.tooltip>Hotkey to toggle the Auto-Build window in-game. Click to rebind, Escape to cancel, or X to unbind. Default: F7.</improvedbots.autobuild.settings.hotkey.tooltip>
+  <improvedbots.loadout.settings.hotkey>Bot Loadouts Menu Hotkey</improvedbots.loadout.settings.hotkey>
+  <improvedbots.loadout.settings.hotkey.tooltip>Hotkey to toggle the Bot Loadouts window in-game. Click to rebind, Escape to cancel, or X to unbind. Default: F8.</improvedbots.loadout.settings.hotkey.tooltip>
 </infotexts>

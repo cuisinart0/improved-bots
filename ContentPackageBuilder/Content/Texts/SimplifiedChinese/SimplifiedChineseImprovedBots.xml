@@ -202,4 +202,11 @@
   <improvedbots.awayteam.chat.left>Leaving the away team.</improvedbots.awayteam.chat.left>
   <improvedbots.awayteam.chat.disbanded>Away team disbanded.</improvedbots.awayteam.chat.disbanded>
   <improvedbots.settings.header.awayteam>Away Team</improvedbots.settings.header.awayteam>
+  <improvedbots.settings.hotkey.none>无</improvedbots.settings.hotkey.none>
+  <improvedbots.settings.hotkey.presskey>请按下按键...</improvedbots.settings.hotkey.presskey>
+  <improvedbots.settings.hotkey.clear.tooltip>清除快捷键</improvedbots.settings.hotkey.clear.tooltip>
+  <improvedbots.autobuild.settings.hotkey>自动制造菜单快捷键</improvedbots.autobuild.settings.hotkey>
+  <improvedbots.autobuild.settings.hotkey.tooltip>在游戏中切换自动制造窗口的快捷键。点击重新绑定，按 Escape 取消，或点击 X 清除。默认：F7。</improvedbots.autobuild.settings.hotkey.tooltip>
+  <improvedbots.loadout.settings.hotkey>机器人配装菜单快捷键</improvedbots.loadout.settings.hotkey>
+  <improvedbots.loadout.settings.hotkey.tooltip>在游戏中切换机器人配装窗口的快捷键。点击重新绑定，按 Escape 取消，或点击 X 清除。默认：F8。</improvedbots.loadout.settings.hotkey.tooltip>
 </infotexts>

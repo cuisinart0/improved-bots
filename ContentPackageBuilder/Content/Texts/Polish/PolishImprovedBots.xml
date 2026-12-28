@@ -202,4 +202,11 @@
   <improvedbots.awayteam.chat.left>Leaving the away team.</improvedbots.awayteam.chat.left>
   <improvedbots.awayteam.chat.disbanded>Away team disbanded.</improvedbots.awayteam.chat.disbanded>
   <improvedbots.settings.header.awayteam>Away Team</improvedbots.settings.header.awayteam>
+  <improvedbots.settings.hotkey.none>Brak</improvedbots.settings.hotkey.none>
+  <improvedbots.settings.hotkey.presskey>Naciśnij klawisz...</improvedbots.settings.hotkey.presskey>
+  <improvedbots.settings.hotkey.clear.tooltip>Usuń skrót</improvedbots.settings.hotkey.clear.tooltip>
+  <improvedbots.autobuild.settings.hotkey>Skrót menu Auto-budowania</improvedbots.autobuild.settings.hotkey>
+  <improvedbots.autobuild.settings.hotkey.tooltip>Skrót do przełączania okna Auto-budowania w grze. Kliknij, aby zmienić, Escape aby anulować lub X aby usunąć. Domyślnie: F7.</improvedbots.autobuild.settings.hotkey.tooltip>
+  <improvedbots.loadout.settings.hotkey>Skrót menu Wyposażenia botów</improvedbots.loadout.settings.hotkey>
+  <improvedbots.loadout.settings.hotkey.tooltip>Skrót do przełączania okna Wyposażenia botów w grze. Kliknij, aby zmienić, Escape aby anulować lub X aby usunąć. Domyślnie: F8.</improvedbots.loadout.settings.hotkey.tooltip>
 </infotexts>

@@ -202,4 +202,11 @@
   <improvedbots.awayteam.chat.left>Leaving the away team.</improvedbots.awayteam.chat.left>
   <improvedbots.awayteam.chat.disbanded>Away team disbanded.</improvedbots.awayteam.chat.disbanded>
   <improvedbots.settings.header.awayteam>Away Team</improvedbots.settings.header.awayteam>
+  <improvedbots.settings.hotkey.none>無</improvedbots.settings.hotkey.none>
+  <improvedbots.settings.hotkey.presskey>請按下按鍵...</improvedbots.settings.hotkey.presskey>
+  <improvedbots.settings.hotkey.clear.tooltip>清除快捷鍵</improvedbots.settings.hotkey.clear.tooltip>
+  <improvedbots.autobuild.settings.hotkey>自動製造選單快捷鍵</improvedbots.autobuild.settings.hotkey>
+  <improvedbots.autobuild.settings.hotkey.tooltip>在遊戲中切換自動製造視窗的快捷鍵。點擊重新綁定，按 Escape 取消，或點擊 X 清除。預設：F7。</improvedbots.autobuild.settings.hotkey.tooltip>
+  <improvedbots.loadout.settings.hotkey>機器人配裝選單快捷鍵</improvedbots.loadout.settings.hotkey>
+  <improvedbots.loadout.settings.hotkey.tooltip>在遊戲中切換機器人配裝視窗的快捷鍵。點擊重新綁定，按 Escape 取消，或點擊 X 清除。預設：F8。</improvedbots.loadout.settings.hotkey.tooltip>
 </infotexts>

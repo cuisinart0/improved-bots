@@ -202,4 +202,11 @@
   <improvedbots.awayteam.chat.left>Leaving the away team.</improvedbots.awayteam.chat.left>
   <improvedbots.awayteam.chat.disbanded>Away team disbanded.</improvedbots.awayteam.chat.disbanded>
   <improvedbots.settings.header.awayteam>Away Team</improvedbots.settings.header.awayteam>
+  <improvedbots.settings.hotkey.none>Нет</improvedbots.settings.hotkey.none>
+  <improvedbots.settings.hotkey.presskey>Нажмите клавишу...</improvedbots.settings.hotkey.presskey>
+  <improvedbots.settings.hotkey.clear.tooltip>Сбросить клавишу</improvedbots.settings.hotkey.clear.tooltip>
+  <improvedbots.autobuild.settings.hotkey>Клавиша меню авто-создания</improvedbots.autobuild.settings.hotkey>
+  <improvedbots.autobuild.settings.hotkey.tooltip>Клавиша для открытия/закрытия окна авто-создания в игре. Нажмите для переназначения, Escape для отмены или X для сброса. По умолчанию: F7.</improvedbots.autobuild.settings.hotkey.tooltip>
+  <improvedbots.loadout.settings.hotkey>Клавиша меню снаряжения ботов</improvedbots.loadout.settings.hotkey>
+  <improvedbots.loadout.settings.hotkey.tooltip>Клавиша для открытия/закрытия окна снаряжения ботов в игре. Нажмите для переназначения, Escape для отмены или X для сброса. По умолчанию: F8.</improvedbots.loadout.settings.hotkey.tooltip>
 </infotexts>

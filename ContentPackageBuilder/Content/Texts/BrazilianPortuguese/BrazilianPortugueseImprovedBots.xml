@@ -202,4 +202,11 @@
   <improvedbots.awayteam.chat.left>Leaving the away team.</improvedbots.awayteam.chat.left>
   <improvedbots.awayteam.chat.disbanded>Away team disbanded.</improvedbots.awayteam.chat.disbanded>
   <improvedbots.settings.header.awayteam>Away Team</improvedbots.settings.header.awayteam>
+  <improvedbots.settings.hotkey.none>Nenhum</improvedbots.settings.hotkey.none>
+  <improvedbots.settings.hotkey.presskey>Pressione uma tecla...</improvedbots.settings.hotkey.presskey>
+  <improvedbots.settings.hotkey.clear.tooltip>Desvincular atalho</improvedbots.settings.hotkey.clear.tooltip>
+  <improvedbots.autobuild.settings.hotkey>Atalho do menu Construção automática</improvedbots.autobuild.settings.hotkey>
+  <improvedbots.autobuild.settings.hotkey.tooltip>Atalho para abrir/fechar a janela Construção automática no jogo. Clique para redefinir, Escape para cancelar ou X para desvincular. Padrão: F7.</improvedbots.autobuild.settings.hotkey.tooltip>
+  <improvedbots.loadout.settings.hotkey>Atalho do menu Equipamentos dos bots</improvedbots.loadout.settings.hotkey>
+  <improvedbots.loadout.settings.hotkey.tooltip>Atalho para abrir/fechar a janela Equipamentos dos bots no jogo. Clique para redefinir, Escape para cancelar ou X para desvincular. Padrão: F8.</improvedbots.loadout.settings.hotkey.tooltip>
 </infotexts>

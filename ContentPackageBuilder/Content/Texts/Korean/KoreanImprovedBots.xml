@@ -202,4 +202,11 @@
   <improvedbots.awayteam.chat.left>Leaving the away team.</improvedbots.awayteam.chat.left>
   <improvedbots.awayteam.chat.disbanded>Away team disbanded.</improvedbots.awayteam.chat.disbanded>
   <improvedbots.settings.header.awayteam>Away Team</improvedbots.settings.header.awayteam>
+  <improvedbots.settings.hotkey.none>없음</improvedbots.settings.hotkey.none>
+  <improvedbots.settings.hotkey.presskey>키를 누르세요...</improvedbots.settings.hotkey.presskey>
+  <improvedbots.settings.hotkey.clear.tooltip>단축키 해제</improvedbots.settings.hotkey.clear.tooltip>
+  <improvedbots.autobuild.settings.hotkey>자동 제작 메뉴 단축키</improvedbots.autobuild.settings.hotkey>
+  <improvedbots.autobuild.settings.hotkey.tooltip>게임 내에서 자동 제작 창을 여닫는 단축키입니다. 클릭하여 재설정, Escape로 취소, X로 해제합니다. 기본값: F7.</improvedbots.autobuild.settings.hotkey.tooltip>
+  <improvedbots.loadout.settings.hotkey>봇 장비 메뉴 단축키</improvedbots.loadout.settings.hotkey>
+  <improvedbots.loadout.settings.hotkey.tooltip>게임 내에서 봇 장비 창을 여닫는 단축키입니다. 클릭하여 재설정, Escape로 취소, X로 해제합니다. 기본값: F8.</improvedbots.loadout.settings.hotkey.tooltip>
 </infotexts>

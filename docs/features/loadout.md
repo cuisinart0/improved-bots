@@ -40,6 +40,7 @@ A **loadout** is a named collection of items that a bot tries to gather into its
 | State guards | No scanning or fetching while the bot is unconscious, stunned, ragdolled, handcuffed, player-controlled or outside the sub, or while **enemies are aboard**. "Gear up" ignores the enemies-aboard guard, but the bot still never paths through rooms with enemies or fights its way to an item. |
 | Hazards | Items in flooded, burning, high-pressure or unreachable rooms are skipped, as are paths that need diving gear the bot isn't wearing. These count as "not found" and are retried on backoff. |
 | Scan interval | Every 2 s, staggered per bot, via the [Update Scheduler](scheduler.md). Assignment changes, loadout edits, round start and inventory changes trigger an immediate check (`Wake`). |
+| UI & hotkey | Top-left HUD icon button (`HudEditorButtons`) or configurable client-local hotkey (Mod Settings `improvedbots.loadout.hotkey`, default **`F8`**, `None` to unbind) opens/toggles the Bot Loadouts editor (`LoadoutEditor`). |
 
 ## Default Loadouts
 

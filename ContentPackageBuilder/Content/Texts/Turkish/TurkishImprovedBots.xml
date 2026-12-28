@@ -202,4 +202,11 @@
   <improvedbots.awayteam.chat.left>Leaving the away team.</improvedbots.awayteam.chat.left>
   <improvedbots.awayteam.chat.disbanded>Away team disbanded.</improvedbots.awayteam.chat.disbanded>
   <improvedbots.settings.header.awayteam>Away Team</improvedbots.settings.header.awayteam>
+  <improvedbots.settings.hotkey.none>Yok</improvedbots.settings.hotkey.none>
+  <improvedbots.settings.hotkey.presskey>Bir tuşa basın...</improvedbots.settings.hotkey.presskey>
+  <improvedbots.settings.hotkey.clear.tooltip>Kısayolu kaldır</improvedbots.settings.hotkey.clear.tooltip>
+  <improvedbots.autobuild.settings.hotkey>Otomatik Üretim Menüsü Kısayolu</improvedbots.autobuild.settings.hotkey>
+  <improvedbots.autobuild.settings.hotkey.tooltip>Oyun içinde Otomatik Üretim penceresini açıp kapatma kısayolu. Yeniden atamak için tıklayın, iptal etmek için Escape'e basın veya kaldırmak için X'e tıklayın. Varsayılan: F7.</improvedbots.autobuild.settings.hotkey.tooltip>
+  <improvedbots.loadout.settings.hotkey>Bot Ekipman Menüsü Kısayolu</improvedbots.loadout.settings.hotkey>
+  <improvedbots.loadout.settings.hotkey.tooltip>Oyun içinde Bot Ekipman penceresini açıp kapatma kısayolu. Yeniden atamak için tıklayın, iptal etmek için Escape'e basın veya kaldırmak için X'e tıklayın. Varsayılan: F8.</improvedbots.loadout.settings.hotkey.tooltip>
 </infotexts>

@@ -2,6 +2,7 @@
 using ImprovedBots.Settings;
 using Barotrauma;
 using Barotrauma.Plugins;
+using Microsoft.Xna.Framework.Input;
 
 namespace ImprovedBots.Loadout;
 
@@ -12,12 +13,15 @@ namespace ImprovedBots.Loadout;
 public static class LoadoutSettings
 {
     public const bool DefaultEnabled = true;
+    public const Keys DefaultMenuHotkey = Keys.F8;
 
     public static readonly Identifier HeaderSettingId = "improvedbots.header.loadout".ToIdentifier();
     public static readonly Identifier EnabledSettingId = "improvedbots.loadout.enabled".ToIdentifier();
+    public static readonly Identifier MenuHotkeySettingId = "improvedbots.loadout.hotkey".ToIdentifier();
 
     private static ISettingsService? _settingsService;
     private static BooleanSetting? _enabledSetting;
+    private static KeyBindSetting? _menuHotkeySetting;
     private static FeatureEnableLatch? _enabledLatch;
     private static bool _hooksRegistered;
     private static bool _initialized;
@@ -25,6 +29,8 @@ public static class LoadoutSettings
     public static bool Enabled => _enabledLatch?.Enabled ?? DefaultEnabled;
 
     public static bool PendingEnabled => _enabledLatch?.Pending ?? DefaultEnabled;
+
+    public static Keys MenuHotkey => _menuHotkeySetting?.Key ?? DefaultMenuHotkey;
 
     public static void Init()
     {
@@ -60,6 +66,25 @@ public static class LoadoutSettings
             _settingsService.RegisterSetting(_enabledSetting);
         }
 
+        var existingHotkey = _settingsService.RetrieveSetting<KeyBindSetting>(MenuHotkeySettingId);
+        if (existingHotkey != null)
+        {
+            _menuHotkeySetting = existingHotkey;
+        }
+        else
+        {
+            _menuHotkeySetting = new KeyBindSetting(
+                MenuHotkeySettingId,
+                DefaultMenuHotkey,
+                TextManager.Get("improvedbots.loadout.settings.hotkey"))
+            {
+                ShowInUI = true,
+                ToolTip = TextManager.Get("improvedbots.loadout.settings.hotkey.tooltip")
+            };
+
+            _settingsService.RegisterSetting(_menuHotkeySetting);
+        }
+
         _enabledLatch = new FeatureEnableLatch(() => _enabledSetting?.Value ?? DefaultEnabled);
         RegisterRoundHooks();
 
@@ -75,10 +100,14 @@ public static class LoadoutSettings
     public static void Dispose()
     {
         DeregisterRoundHooks();
+#if CLIENT
+        _menuHotkeySetting?.StopListening();
+#endif
         _enabledLatch?.Reset();
         _enabledLatch = null;
         _initialized = false;
         _enabledSetting = null;
+        _menuHotkeySetting = null;
         _settingsService = null;
     }
 

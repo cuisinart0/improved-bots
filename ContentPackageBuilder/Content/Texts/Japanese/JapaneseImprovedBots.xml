@@ -202,4 +202,11 @@
   <improvedbots.awayteam.chat.left>Leaving the away team.</improvedbots.awayteam.chat.left>
   <improvedbots.awayteam.chat.disbanded>Away team disbanded.</improvedbots.awayteam.chat.disbanded>
   <improvedbots.settings.header.awayteam>Away Team</improvedbots.settings.header.awayteam>
+  <improvedbots.settings.hotkey.none>なし</improvedbots.settings.hotkey.none>
+  <improvedbots.settings.hotkey.presskey>キーを押してください...</improvedbots.settings.hotkey.presskey>
+  <improvedbots.settings.hotkey.clear.tooltip>ホットキーを解除</improvedbots.settings.hotkey.clear.tooltip>
+  <improvedbots.autobuild.settings.hotkey>自動建造メニューのホットキー</improvedbots.autobuild.settings.hotkey>
+  <improvedbots.autobuild.settings.hotkey.tooltip>ゲーム内で自動建造ウィンドウを切り替えるホットキー。クリックで再設定、Escapeでキャンセル、Xで解除。既定: F7。</improvedbots.autobuild.settings.hotkey.tooltip>
+  <improvedbots.loadout.settings.hotkey>ボット装備メニューのホットキー</improvedbots.loadout.settings.hotkey>
+  <improvedbots.loadout.settings.hotkey.tooltip>ゲーム内でボット装備ウィンドウを切り替えるホットキー。クリックで再設定、Escapeでキャンセル、Xで解除。既定: F8。</improvedbots.loadout.settings.hotkey.tooltip>
 </infotexts>

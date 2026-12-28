@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Configurable Menu Hotkeys**: Added client-local Mod Settings keybinds (`KeyBindSetting`) to toggle the **Auto-Build** (default `F7`) and **Bot Loadouts** (default `F8`) windows in-game, with dynamic HUD button tooltips and click-to-rebind / `X`-to-unbind UI.
+
 ## [0.4.2] - 2026-12-27
 
 ### Changed

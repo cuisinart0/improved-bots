@@ -202,4 +202,11 @@
   <improvedbots.awayteam.chat.left>Leaving the away team.</improvedbots.awayteam.chat.left>
   <improvedbots.awayteam.chat.disbanded>Away team disbanded.</improvedbots.awayteam.chat.disbanded>
   <improvedbots.settings.header.awayteam>Away Team</improvedbots.settings.header.awayteam>
+  <improvedbots.settings.hotkey.none>Keine</improvedbots.settings.hotkey.none>
+  <improvedbots.settings.hotkey.presskey>Taste drücken...</improvedbots.settings.hotkey.presskey>
+  <improvedbots.settings.hotkey.clear.tooltip>Tastenkürzel entfernen</improvedbots.settings.hotkey.clear.tooltip>
+  <improvedbots.autobuild.settings.hotkey>Auto-Bau-Menü-Hotkey</improvedbots.autobuild.settings.hotkey>
+  <improvedbots.autobuild.settings.hotkey.tooltip>Hotkey zum Öffnen/Schließen des Auto-Bau-Fensters im Spiel. Klicken zum Neubelegen, Escape zum Abbrechen oder X zum Entfernen. Standard: F7.</improvedbots.autobuild.settings.hotkey.tooltip>
+  <improvedbots.loadout.settings.hotkey>Bot-Ausrüstungsmenü-Hotkey</improvedbots.loadout.settings.hotkey>
+  <improvedbots.loadout.settings.hotkey.tooltip>Hotkey zum Öffnen/Schließen des Bot-Ausrüstungsfensters im Spiel. Klicken zum Neubelegen, Escape zum Abbrechen oder X zum Entfernen. Standard: F8.</improvedbots.loadout.settings.hotkey.tooltip>
 </infotexts>
