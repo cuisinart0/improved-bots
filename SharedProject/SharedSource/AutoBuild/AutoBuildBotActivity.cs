@@ -52,16 +52,16 @@ internal static class AutoBuildBotActivity
             return AutoBuildCompetingObjectiveKind.LoadoutBackground;
         }
 
-        if (objective is AIObjectiveOperateItem op && manager.CurrentOrder == op)
+        if (objective is AIObjectiveOperateItem op)
         {
-            if (op.Component is Turret turret && AutoBuildHelpers.IsTurretIdleAndSafe(turret))
-            {
-                return AutoBuildCompetingObjectiveKind.IdleSafeTurret;
-            }
-
             if (op.Component is ReactorBase reactor && AutoBuildHelpers.IsReactorOperatePreemptable(op, reactor))
             {
                 return AutoBuildCompetingObjectiveKind.IdleSafeReactor;
+            }
+
+            if (manager.IsOrder(op) && op.Component is Turret turret && AutoBuildHelpers.IsTurretIdleAndSafe(turret))
+            {
+                return AutoBuildCompetingObjectiveKind.IdleSafeTurret;
             }
         }
 

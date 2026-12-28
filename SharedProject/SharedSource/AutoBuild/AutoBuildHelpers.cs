@@ -1205,7 +1205,22 @@ public static class AutoBuildHelpers
         {
             reactor = orderReactor;
         }
-        else if (bot.SelectedItem?.GetComponent<ReactorBase>() is { } selectedReactor)
+        else
+        {
+            var orders = hai.ObjectiveManager.CurrentOrders;
+            for (int i = 0; i < orders.Count; i++)
+            {
+                if (orders[i].Objective is AIObjectiveOperateItem slotOp &&
+                    slotOp.Component is ReactorBase slotReactor &&
+                    IsReactorOperatePreemptable(slotOp, slotReactor))
+                {
+                    reactor = slotReactor;
+                    break;
+                }
+            }
+        }
+
+        if (reactor == null && bot.SelectedItem?.GetComponent<ReactorBase>() is { } selectedReactor)
         {
             reactor = selectedReactor;
         }

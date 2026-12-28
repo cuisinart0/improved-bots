@@ -90,11 +90,17 @@ public sealed class AutoBuildPreemptionTests
         turretAndLoadout.IsGenuinelyBusy(hasActiveAutoBuildJob: false).Should().BeFalse();
         turretAndLoadout.ResolveRunPriority(EmergencyCap).Should().Be(63f);
 
-        var turretAndRepair = Scan(
+        var turretWithSuppressedAutonomous = Scan(
             (AutoBuildCompetingObjectiveKind.IdleSafeTurret, 62f),
             (AutoBuildCompetingObjectiveKind.Other, 30f));
-        turretAndRepair.IsGenuinelyBusy(hasActiveAutoBuildJob: false).Should().BeTrue();
-        turretAndRepair.ResolveRunPriority(EmergencyCap).Should().Be(15f);
+        turretWithSuppressedAutonomous.IsGenuinelyBusy(hasActiveAutoBuildJob: false).Should().BeFalse();
+        turretWithSuppressedAutonomous.ResolveRunPriority(EmergencyCap).Should().Be(63f);
+
+        var turretAndHigherBlocker = Scan(
+            (AutoBuildCompetingObjectiveKind.IdleSafeTurret, 62f),
+            (AutoBuildCompetingObjectiveKind.Other, 75f));
+        turretAndHigherBlocker.IsGenuinelyBusy(hasActiveAutoBuildJob: false).Should().BeTrue();
+        turretAndHigherBlocker.ResolveRunPriority(EmergencyCap).Should().Be(15f);
     }
 
     [Fact]
@@ -110,11 +116,17 @@ public sealed class AutoBuildPreemptionTests
         reactorAndLoadout.IsGenuinelyBusy(hasActiveAutoBuildJob: false).Should().BeFalse();
         reactorAndLoadout.ResolveRunPriority(EmergencyCap).Should().Be(63f);
 
-        var reactorAndRepair = Scan(
+        var reactorWithSuppressedAutonomous = Scan(
             (AutoBuildCompetingObjectiveKind.IdleSafeReactor, 62f),
             (AutoBuildCompetingObjectiveKind.Other, 30f));
-        reactorAndRepair.IsGenuinelyBusy(hasActiveAutoBuildJob: false).Should().BeTrue();
-        reactorAndRepair.ResolveRunPriority(EmergencyCap).Should().Be(15f);
+        reactorWithSuppressedAutonomous.IsGenuinelyBusy(hasActiveAutoBuildJob: false).Should().BeFalse();
+        reactorWithSuppressedAutonomous.ResolveRunPriority(EmergencyCap).Should().Be(63f);
+
+        var reactorAndHigherBlocker = Scan(
+            (AutoBuildCompetingObjectiveKind.IdleSafeReactor, 62f),
+            (AutoBuildCompetingObjectiveKind.Other, 75f));
+        reactorAndHigherBlocker.IsGenuinelyBusy(hasActiveAutoBuildJob: false).Should().BeTrue();
+        reactorAndHigherBlocker.ResolveRunPriority(EmergencyCap).Should().Be(15f);
     }
 
     [Fact]

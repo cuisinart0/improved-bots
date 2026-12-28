@@ -31,12 +31,17 @@ public struct AutoBuildPreemptionScan
     /// <summary>Auto-build base priority. Yields to anything strictly above this that is not preemptable.</summary>
     public const float BasePriority = 15f;
 
-    private bool _hardBlocker;
+    private float _maxOtherPriority;
     private float _idleTurretPriority;
     private float _loadoutBackgroundPriority;
     private float _idleReactorPriority;
 
-    public readonly bool HardBlocker => _hardBlocker;
+    private readonly float PreemptableOrderPriority => Math.Max(_idleTurretPriority, _idleReactorPriority);
+
+    public readonly bool HardBlocker =>
+        PreemptableOrderPriority >= 0f
+            ? _maxOtherPriority > PreemptableOrderPriority
+            : _maxOtherPriority > BasePriority;
     /// <summary>Highest idle-safe turret priority seen, or -1 when none.</summary>
     public readonly float IdleTurretPriority => _idleTurretPriority;
     /// <summary>Highest background-loadout priority seen, or -1 when none.</summary>
@@ -48,6 +53,7 @@ public struct AutoBuildPreemptionScan
     {
         return new AutoBuildPreemptionScan
         {
+            _maxOtherPriority = 0f,
             _idleTurretPriority = -1f,
             _loadoutBackgroundPriority = -1f,
             _idleReactorPriority = -1f
@@ -79,9 +85,9 @@ public struct AutoBuildPreemptionScan
                 }
                 return;
             default:
-                if (priority > BasePriority)
+                if (priority > _maxOtherPriority)
                 {
-                    _hardBlocker = true;
+                    _maxOtherPriority = priority;
                 }
                 return;
         }
