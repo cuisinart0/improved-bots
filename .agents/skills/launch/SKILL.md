@@ -27,3 +27,11 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File .agents\skills\launch\scripts\laun
 - `-ScreenshotOnFail`: Optional PNG path to capture the `Barotrauma` window if `DebugBridge` does not become ready before timeout.
 
 Outputs JSON to stdout (`ready`, `elapsedSeconds`, `pid`, `lastScreenState`, `actionsTaken`, `status`).
+
+## Cleanup
+
+Always shut down Barotrauma when you finish your in-game testing or inspection session (unless the user explicitly asked to leave it running):
+
+```powershell
+Get-Process -Name Barotrauma -ErrorAction SilentlyContinue | Stop-Process -Force
+```

@@ -13,7 +13,7 @@
 - **Localization:** All user-facing text must be localized across all 13 Barotrauma languages (see `.agents/rules/localization.md`).
 - **Changelog:** Always update `CHANGELOG.md` under `## [Unreleased]` for any bugfix, feature change, or new feature; not needed for cleanups or nits (see `.agents/rules/changelog.md`).
 - **Feature Specs:** Feature specifications live under `docs/features/`. Update the matching file when extending a feature or adding test scenarios (see `.agents/rules/feature-specs.md`).
-- **In-Game Testing:** Verify features through `DebugBridge` (`POST /test`) on `DevSandbox`; read [TESTING.md](TESTING.md) before writing or running tests (see `.agents/rules/testing.md`).
+- **In-Game Testing:** Verify features through `DebugBridge` (`POST /test`) on `DevSandbox`; read [TESTING.md](TESTING.md) before writing or running tests, and always shut down `Barotrauma` when done unless the user asked to keep it open (see `.agents/rules/testing.md`).
 - **In-Game Prerequisites:** **ImprovedBots** enabled in **Settings -> Mods**, and **Pause on Focus Lost** unchecked.
 
 ## Skills
