@@ -243,6 +243,19 @@ public static class AutoBuildCoordinator
         }
     }
 
+#if DEBUG
+    internal static void AddJobForTesting(AutoBuildJob job)
+    {
+        lock (JobsLock)
+        {
+            ActiveJobs[job.Id] = job;
+        }
+    }
+
+    internal static bool AssignObjectiveForTesting(HumanAIController hai, AutoBuildJob job) =>
+        AssignObjective(hai, job);
+#endif
+
     public static AutoBuildJob? GetJob(Guid jobId)
     {
         lock (JobsLock)
@@ -982,7 +995,8 @@ public static class AutoBuildCoordinator
                 }
             }
 
-            if (job.Phase is AutoBuildJobPhase.CollectingOutput or AutoBuildJobPhase.StoringOutput &&
+            if (!enemiesAboard &&
+                job.Phase is AutoBuildJobPhase.CollectingOutput or AutoBuildJobPhase.StoringOutput &&
                 !job.AssignedBotId.HasValue)
             {
                 TryAssignCollectorBot(job, allowedSubs, now);
@@ -1731,15 +1745,18 @@ public static class AutoBuildCoordinator
     /// </summary>
     private static bool AssignObjective(HumanAIController hai, AutoBuildJob job)
     {
-        // Before the craft takes over: leave the reactor on automatic control (vanilla only does
-        // this when deselecting in-range; we walk away for crafting).
-        AutoBuildHelpers.EnsureReactorAutoTempWhenLeavingForCraft(hai.Character);
-
         var obj = EnsureObjective(hai.Character, hai);
         obj.SetJob(job.Id);
         hai.ObjectiveManager.SortObjectives();
-        if (hai.ObjectiveManager.CurrentObjective is AutoBuildObjective ||
-            job.FabricationStarted ||
+        if (hai.ObjectiveManager.CurrentObjective is AutoBuildObjective)
+        {
+            // Leave the reactor on automatic control only after AutoBuildObjective actually wins
+            // SortObjectives (vanilla only does this when deselecting in-range; we walk away for crafting).
+            AutoBuildHelpers.EnsureReactorAutoTempWhenLeavingForCraft(hai.Character);
+            return true;
+        }
+
+        if (job.FabricationStarted ||
             job.Phase is AutoBuildJobPhase.CollectingOutput or AutoBuildJobPhase.StoringOutput)
         {
             return true;

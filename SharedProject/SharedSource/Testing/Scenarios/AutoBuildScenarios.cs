@@ -371,6 +371,15 @@ internal static class AutoBuildScenarios
             TimeoutSeconds = 25f,
             Run = MpActiveBotSyncAndFiredExclusion
         });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "autobuild.no_collector_or_autotemp_during_enemies",
+            Description = "While enemies are aboard, ValidateActiveJobs does not assign a collector bot and AssignObjective does not flip reactor AutoTemp when AutoBuildObjective does not win SortObjectives.",
+            TimeoutSeconds = 35f,
+            RequiredSub = FabricatorSub,
+            Run = NoCollectorOrAutoTempDuringEnemies
+        });
     }
 
     private static void PreserveConfig(GameTestContext ctx)
@@ -3855,6 +3864,91 @@ internal static class AutoBuildScenarios
         AutoBuildNetworking.ResetClientSession();
         ctx.Assert(!AutoBuildNetworking.IsClientBotBuilding(tempBot.ID),
             "ResetClientSession must clear client-synced active Auto-Build bot IDs.");
+    }
+
+    private static IEnumerable<GameTestWait?> NoCollectorOrAutoTempDuringEnemies(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        PreserveConfig(ctx);
+
+        var fab = FindFabricator(ctx, "steel");
+        var reactorItem = Item.ItemList.FirstOrDefault(i =>
+            !i.Removed && i.Submarine == Submarine.MainSub && i.GetComponent<Reactor>() != null);
+        ctx.Assert(reactorItem != null, "Expected an onboard Reactor.");
+        var reactor = reactorItem!.GetComponent<Reactor>()!;
+        bool prevAutoTemp = reactor.AutoTemp;
+        bool prevPowerOn = reactor.PowerOn;
+        ctx.OnCleanup(() =>
+        {
+            reactor.AutoTemp = prevAutoTemp;
+            reactor.PowerOn = prevPowerOn;
+        });
+
+        reactor.PowerOn = true;
+        reactor.AutoTemp = false;
+
+        Character? bot = null;
+        var getBot = QueueTempCrewBot(ctx, "EnemyGuardBot", reactorItem.WorldPosition, "electrical", 90f);
+        yield return GameTestWait.Until(
+            () => (bot = getBot()) != null && bot.Submarine == Submarine.MainSub && bot.CurrentHull != null,
+            8f,
+            "temp crew bot spawned");
+        var hai = (HumanAIController)bot!.AIController;
+        bot.SelectedItem = reactorItem;
+
+        // Spawn an enemy crawler inside an onboard hull so AnyEnemiesAboard becomes true.
+        Character? crawler = null;
+        var enemyHull = fab.Item.CurrentHull ?? bot.CurrentHull!;
+        Entity.Spawner!.AddCharacterToSpawnQueue("crawler".ToIdentifier(), enemyHull.WorldPosition, c =>
+        {
+            if (c != null && !c.Removed) { crawler = c; }
+        });
+        ctx.OnCleanup(() =>
+        {
+            if (crawler != null && !crawler.Removed) { Entity.Spawner?.AddEntityToRemoveQueue(crawler); }
+            AutoBuildHelpers.RefreshTurretThreats(AutoBuildHelpers.GetAllowedSubmarines());
+        });
+        yield return GameTestWait.Until(() => crawler != null && crawler.Submarine == Submarine.MainSub, 5f, "crawler spawned aboard");
+
+        // Refresh threat cache so AnyEnemiesAboard is true.
+        AutoBuildHelpers.RefreshTurretThreats(AutoBuildHelpers.GetAllowedSubmarines());
+        ctx.Assert(AutoBuildHelpers.AnyEnemiesAboard, "Expected AnyEnemiesAboard to be true with crawler inside sub.");
+
+        // Spawn a finished output item inside the fabricator output container so the job stays in CollectingOutput.
+        var outputItemHandle = SpawnInContainer(ctx, "steel", fab.OutputContainer);
+        yield return GameTestWait.Until(() => outputItemHandle.IsSpawned, 5f, "produced output spawned");
+
+        var cfg = new AutoBuildConfig { Enabled = true };
+        cfg.Entries.Add(new AutoBuildEntry("steel", minCount: 99));
+        AutoBuildRegistry.SetConfig(cfg);
+
+        var job = new AutoBuildJob
+        {
+            Kind = AutoBuildActionKind.Build,
+            PrefabId = "steel",
+            MachineItemId = fab.Item.ID,
+            Phase = AutoBuildJobPhase.CollectingOutput,
+            FabricationStarted = true,
+            AssignedBotId = null
+        };
+        job.ProducedItemIds.Add(outputItemHandle.Value!.ID);
+        AutoBuildCoordinator.AddJobForTesting(job);
+        ctx.OnCleanup(() => AutoBuildCoordinator.CancelJob(job.Id, cancelFabricatorIfActive: false));
+
+        // 1. ValidateActiveJobs (via OnScan) must NOT assign a collector bot while enemies are aboard.
+        AutoBuildCoordinator.OnScan();
+        ctx.Assert(
+            !job.AssignedBotId.HasValue,
+            $"ValidateActiveJobs assigned collector bot {job.AssignedBotId} while enemies are aboard.");
+
+        // 2. AssignObjective while enemies prevent AutoBuildObjective from winning SortObjectives must NOT flip reactor.AutoTemp.
+        reactor.AutoTemp = false;
+        bot.SelectedItem = reactorItem;
+        job.AssignedBotId = bot.ID;
+        AutoBuildCoordinator.AssignObjectiveForTesting(hai, job);
+        ctx.Assert(
+            !reactor.AutoTemp,
+            "AssignObjective flipped reactor.AutoTemp to true even though AutoBuildObjective did not win SortObjectives.");
     }
 }
 #endif
