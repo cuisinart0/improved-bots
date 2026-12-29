@@ -252,7 +252,10 @@ public static class LoadoutPlanner
                     }
                 }
 
-                var upgrade = FindBestUpgrade(entry.PrefabId, lowestOwned.Quality, getCandidates);
+                float minUpgradeCondition = lowestOwned.IsBatteryOrOxygen
+                    ? Math.Max(depletedThresholdPercent, MinReplacementChargePercent) - 0.01f
+                    : 0f;
+                var upgrade = FindBestUpgrade(entry.PrefabId, lowestOwned.Quality, getCandidates, minUpgradeCondition);
                 if (upgrade != null)
                 {
                     nextGeneralUpgrade = new LoadoutTaskPlan(
@@ -361,12 +364,13 @@ public static class LoadoutPlanner
     private static SourceCandidate? FindBestUpgrade(
         string targetPrefabId,
         int currentQuality,
-        Func<string, IReadOnlyList<SourceCandidate>> getCandidates)
+        Func<string, IReadOnlyList<SourceCandidate>> getCandidates,
+        float minConditionExclusive = 0f)
     {
         return FindBestCandidate(
             targetPrefabId,
             getCandidates(targetPrefabId),
-            minConditionExclusive: 0f,
+            minConditionExclusive: minConditionExclusive,
             minQualityExclusive: currentQuality);
     }
 

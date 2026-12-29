@@ -296,4 +296,38 @@ public sealed class LoadoutPlannerTests
         result.NextTask.Should().BeNull();
         result.SatisfiedEntryIds.Should().BeEmpty();
     }
+
+    [Fact]
+    public void Plan_DoesNotUpgradeBatteryOrOxygenToLowChargeCandidate()
+    {
+        var loadout = new ImprovedBots.Core.Loadout.Loadout("t", "T");
+        loadout.AddOrUpdateItem("oxygentank", 1);
+        var effective = LoadoutResolver.Resolve([loadout]);
+
+        var owned = new[]
+        {
+            new ItemSnapshot(1, "oxygentank", Quality: 0, ConditionPercentage: 100f, null, IsBatteryOrOxygen: true, false)
+        };
+
+        var lowChargeCandidates = new[]
+        {
+            new SourceCandidate(10, "oxygentank", Quality: 2, ConditionPercentage: 5f, Distance: 10f, IsAvailable: true),
+            new SourceCandidate(11, "oxygentank", Quality: 2, ConditionPercentage: 30f, Distance: 15f, IsAvailable: true)
+        };
+
+        var blockedResult = LoadoutPlanner.Plan(effective, owned, _ => lowChargeCandidates);
+        blockedResult.NextTask.Should().BeNull();
+
+        var healthyCandidates = new[]
+        {
+            new SourceCandidate(10, "oxygentank", Quality: 2, ConditionPercentage: 5f, Distance: 10f, IsAvailable: true),
+            new SourceCandidate(12, "oxygentank", Quality: 2, ConditionPercentage: 80f, Distance: 20f, IsAvailable: true)
+        };
+
+        var upgradeResult = LoadoutPlanner.Plan(effective, owned, _ => healthyCandidates);
+        upgradeResult.NextTask.Should().NotBeNull();
+        upgradeResult.NextTask!.Kind.Should().Be(LoadoutNeedKind.GeneralUpgrade);
+        upgradeResult.NextTask.TargetSourceItemId.Should().Be(12);
+        upgradeResult.NextTask.SwapOutItemId.Should().Be(1);
+    }
 }

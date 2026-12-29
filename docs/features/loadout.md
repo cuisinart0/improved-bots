@@ -125,6 +125,7 @@ Outer and Inner clothing are empty in every default.
 - [ ] Two-handed weapon occupied Bag & Gear up backoff (`loadout.twohanded.armory_occupied_bag_and_gearup_backoff`): bot vacates a non-loadout item from `InvSlotType.Bag` to equip a two-handed weapon, and backs off cleanly if all slots are blocked by loadout-desired items.
 - [ ] Two-handed weapon idle stowing & `TakeItem` survival (`loadout.twohanded.survives_idle_and_takeitem`): held two-handed loadout weapon is stowed into an empty `InvSlotType.Bag` slot during idle AI and stowed rather than dropped when `AIController.TakeItem` equips another item.
 - [ ] Unreachable upgrade backoff (`loadout.upgrade.unreachable_backoff_terminates_gearup`): when a higher-quality upgrade is behind locked doors, failed navigation records backoff without clearing it so `Gear up` terminates cleanly.
+- [ ] Depleted vs quality no oscillation (`loadout.depleted_vs_quality_no_oscillation`): a bot carrying a full quality-0 oxygen tank ignores a 5% quality-2 tank and does not oscillate between `GeneralUpgrade` and `DepletedConsumableSwap`.
 - [ ] "Gear up" overrides idle work but yields to combat and self-preservation.
 - [ ] Hovering "Gear up" on a bot lists the missing items it will pick up and the loadout(s) each item came from.
 - [ ] Assignments survive save/load and respawn, and are removed when the bot is fired.

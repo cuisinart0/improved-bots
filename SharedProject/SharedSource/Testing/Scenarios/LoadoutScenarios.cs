@@ -231,6 +231,15 @@ internal static class LoadoutScenarios
             RequiredSub = SandboxSub,
             Run = UnreachableUpgradeBackoffTerminatesGearUp
         });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "loadout.depleted_vs_quality_no_oscillation",
+            Description = "Bot holding a full Q0 oxygen tank does not upgrade to a low-charge Q2 tank or oscillate.",
+            TimeoutSeconds = 25f,
+            RequiredSub = SandboxSub,
+            Run = DepletedVsQualityNoOscillation
+        });
     }
 
     private static IEnumerable<GameTestWait?> SchedulerIntervalAndWake(GameTestContext ctx)
@@ -1532,6 +1541,51 @@ internal static class LoadoutScenarios
                   LoadoutCoordinator.Backoff.IsInBackoff(tempBot.ID, "assaultrifle", Timing.TotalTimeUnpaused),
             15f,
             "Gear up backed off and terminated on unreachable upgrade");
+    }
+
+    private static IEnumerable<GameTestWait?> DepletedVsQualityNoOscillation(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        var baseBot = ctx.RequireBot();
+        var tankPrefab = ctx.RequireItemPrefab("oxygentank");
+        var cabinet = FindAccessibleContainer(baseBot, tankPrefab, "steelcabinet", "suppliescabinet", "mediumsteelcabinet");
+        ctx.Assert(cabinet != null, "No accessible cabinet with space for oxygentank found on submarine.");
+
+        Character? tempBot = null;
+        var getBot = QueueTempCrewBot(ctx, "NoOscillationBot", cabinet!.Item.WorldPosition);
+        yield return GameTestWait.Until(
+            () => (tempBot = getBot()) != null && tempBot.Submarine != null && tempBot.CurrentHull != null,
+            8f,
+            "temp bot spawned aboard");
+        ctx.Assert(tempBot != null, "Temp bot failed to spawn.");
+
+        var fullTank = ctx.SpawnItem("oxygentank", tempBot!.Inventory, quality: 0, condition: 100f);
+        var lowQ2Tank = ctx.SpawnItem("oxygentank", cabinet.Inventory, quality: 2, condition: 5f);
+        yield return GameTestWait.Until(() => fullTank.IsSpawned && lowQ2Tank.IsSpawned, 5f, "oxygen tanks spawned");
+
+        const string testId = "test_no_oscillation";
+        var preset = new Core.Loadout.Loadout(testId, "No Oscillation");
+        preset.AddOrUpdateItem("oxygentank", 1);
+
+        int charId = LoadoutAssignments.GetCharacterKey(tempBot.Info!);
+        ctx.OnCleanup(() =>
+        {
+            LoadoutAssignments.SetAssigned(charId, testId, false);
+            LoadoutRegistry.Delete(testId, save: false);
+        });
+
+        LoadoutRegistry.Upsert(preset, save: false);
+        LoadoutAssignments.SetAssigned(charId, testId, true);
+        ItemIndex.Rebuild();
+        LoadoutCoordinator.TriggerGearUp(tempBot);
+
+        for (int i = 0; i < 25; i++)
+        {
+            yield return GameTestWait.Seconds(0.1f);
+            ctx.Assert(
+                tempBot.Inventory.Contains(fullTank.Value!) && !tempBot.Inventory.Contains(lowQ2Tank.Value!),
+                $"Bot swapped full Q0 oxygentank for 5% Q2 oxygentank on tick {i}.");
+        }
     }
 
     private static Func<Character?> QueueTempCrewBot(
