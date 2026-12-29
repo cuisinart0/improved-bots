@@ -627,6 +627,7 @@ public static class LoadoutCoordinator
         var existing = FindLoadoutObjective(hai.ObjectiveManager);
         if (existing != null)
         {
+            existing.Abandon = false;
             if (isGearUp) { existing.IsGearUp = true; }
             return existing;
         }

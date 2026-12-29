@@ -366,6 +366,15 @@ internal static class LoadoutScenarios
             RequiredSub = SandboxSub,
             Run = TooltipOwnedWearableNotListedAsPickup
         });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "loadout.lifecycle.reassign_after_empty_clears_abandon",
+            Description = "Reassigning a non-empty loadout on the same tick clears Abandon on the reused LoadoutObjective.",
+            TimeoutSeconds = 20f,
+            RequiredSub = SandboxSub,
+            Run = ReassignAfterEmptyClearsAbandon
+        });
     }
 
     private static IEnumerable<GameTestWait?> SchedulerIntervalAndWake(GameTestContext ctx)
@@ -2851,6 +2860,73 @@ internal static class LoadoutScenarios
                 $"Gear up tooltip must not list carried wearable under 'Will pick up': {desc}");
         }
 #endif
+    }
+
+    private static IEnumerable<GameTestWait?> ReassignAfterEmptyClearsAbandon(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        var baseBot = ctx.RequireBot();
+        var maskPrefab = ctx.RequireItemPrefab("clownmask");
+        var cabinet = FindAccessibleContainer(baseBot, maskPrefab, "suppliescabinet", "steelcabinet", "mediumsteelcabinet");
+        ctx.Assert(cabinet != null, "No accessible cabinet with space for clownmask found on submarine.");
+
+        Character? tempBot = null;
+        var getBot = QueueTempCrewBot(ctx, "AbandonReuseBot", cabinet!.Item.WorldPosition);
+        yield return GameTestWait.Until(() => (tempBot = getBot()) != null, 5f, "AbandonReuseBot spawned");
+        ctx.Assert(tempBot != null, "AbandonReuseBot failed to spawn.");
+
+        var hai = tempBot!.AIController as HumanAIController;
+        ctx.Assert(hai != null, "Expected HumanAIController on AbandonReuseBot.");
+
+        const string emptyId = "test_empty_reuse";
+        const string nonEmptyId = "test_nonempty_reuse";
+        var emptyPreset = new Core.Loadout.Loadout(emptyId, "Empty Reuse");
+        var nonEmptyPreset = new Core.Loadout.Loadout(nonEmptyId, "NonEmpty Reuse");
+        nonEmptyPreset.SetSlot(LoadoutSlot.Headgear, "clownmask");
+
+        int charKey = LoadoutAssignments.GetCharacterKey(tempBot.Info!);
+        ctx.OnCleanup(() =>
+        {
+            LoadoutAssignments.SetAssigned(charKey, emptyId, false);
+            LoadoutAssignments.SetAssigned(charKey, nonEmptyId, false);
+            LoadoutRegistry.Delete(emptyId, save: false);
+            LoadoutRegistry.Delete(nonEmptyId, save: false);
+            ItemIndex.Rebuild();
+        });
+
+        LoadoutRegistry.Upsert(emptyPreset, save: false);
+        LoadoutRegistry.Upsert(nonEmptyPreset, save: false);
+
+        var mask = ctx.SpawnItem("clownmask", cabinet.Inventory);
+        yield return GameTestWait.Until(() => mask.IsSpawned, 5f, "clownmask spawned in cabinet");
+        ctx.Assert(mask.Value!.Container == cabinet.Item, "clownmask did not spawn inside cabinet.");
+
+        LoadoutAssignments.SetAssigned(charKey, nonEmptyId, true);
+        ItemIndex.Rebuild();
+        LoadoutCoordinator.EvaluateBot(tempBot, isGearUp: false);
+
+        var obj = hai!.ObjectiveManager.Objectives.OfType<LoadoutObjective>().FirstOrDefault();
+        ctx.Assert(obj != null, "Expected LoadoutObjective to be created on first EvaluateBot.");
+
+        // Same tick: switch to empty loadout so LoadoutObjective.Abandon becomes true.
+        LoadoutAssignments.SetAssigned(charKey, nonEmptyId, false);
+        LoadoutAssignments.SetAssigned(charKey, emptyId, true);
+        LoadoutCoordinator.EvaluateBot(tempBot, isGearUp: false);
+        ctx.Assert(obj!.Abandon, "Expected LoadoutObjective.Abandon to be true after evaluating empty loadout.");
+
+        // Same tick (before ObjectiveManager prunes abandoned objectives): reassign non-empty and TriggerGearUp.
+        LoadoutAssignments.SetAssigned(charKey, emptyId, false);
+        LoadoutAssignments.SetAssigned(charKey, nonEmptyId, true);
+        LoadoutCoordinator.TriggerGearUp(tempBot);
+
+        ctx.Assert(
+            LoadoutCoordinator.IsBotGearingUp(tempBot),
+            "Reassigning a non-empty loadout on the same tick must clear Abandon on the reused LoadoutObjective so Gear up stays active.");
+
+        yield return GameTestWait.Until(
+            () => tempBot.Inventory.GetItemInLimbSlot(InvSlotType.Head) == mask.Value,
+            10f,
+            "AbandonReuseBot equipped clownmask after reassigning non-empty loadout");
     }
 
     private static Func<Character?> QueueTempCrewBot(
