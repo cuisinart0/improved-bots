@@ -759,19 +759,31 @@ internal static class LoadoutScenarios
     {
         ctx.RequireRunningRound();
         var baseBot = ctx.RequireBot();
-        var shelf = FindAccessibleContainer(baseBot, null, "oxygentankshelf2", "oxygentankshelf", "steelcabinet", "suppliescabinet");
-        ctx.Assert(shelf != null, "No accessible oxygen shelf or cabinet found on submarine.");
+        var tankPrefab = ctx.RequireItemPrefab("oxygentank");
+        var shelf = FindAccessibleContainer(baseBot, tankPrefab, "oxygentankshelf2", "oxygentankshelf", "steelcabinet", "suppliescabinet");
+        if (shelf == null)
+        {
+            var tempCab = ctx.SpawnItem("steelcabinet", baseBot.WorldPosition);
+            yield return GameTestWait.Until(() => tempCab.IsSpawned, 5f, "temp steelcabinet spawned");
+            shelf = tempCab.Value!.GetComponent<ItemContainer>();
+            ctx.Assert(shelf != null, "Spawned steelcabinet missing ItemContainer.");
+        }
 
         Character? tempBot = null;
         var getBot = QueueTempCrewBot(ctx, "TestDepletedBot", shelf!.Item.WorldPosition);
         yield return GameTestWait.Until(() => (tempBot = getBot()) != null, 5f, "temp bot spawned");
         ctx.Assert(tempBot != null, "Temp bot failed to spawn.");
 
+        foreach (var existingTank in tempBot!.Inventory.FindAllItems(i => i.Prefab.Identifier == "oxygentank", recursive: true).ToList())
+        {
+            existingTank.Drop(tempBot);
+        }
+
         const string testId = "test_depleted_swap";
         var preset = new Core.Loadout.Loadout(testId, "Depleted Swap");
         preset.AddOrUpdateItem("oxygentank", 1);
 
-        int charId = LoadoutAssignments.GetCharacterKey(tempBot!.Info!);
+        int charId = LoadoutAssignments.GetCharacterKey(tempBot.Info!);
         ctx.OnCleanup(() =>
         {
             LoadoutAssignments.SetAssigned(charId, testId, false);
@@ -779,8 +791,12 @@ internal static class LoadoutScenarios
         });
 
         var emptyTank = ctx.SpawnItem("oxygentank", tempBot.Inventory, condition: 10f);
-        var fullTank = ctx.SpawnItem("oxygentank", shelf.Inventory, quality: 3, condition: 100f);
+        var fullTank = ctx.SpawnItem("oxygentank", shelf.Inventory, quality: 3, condition: null);
         yield return GameTestWait.Until(() => emptyTank.IsSpawned && fullTank.IsSpawned, 5f, "oxygen tanks spawned");
+        emptyTank.Value!.Condition = emptyTank.Value.MaxCondition * 0.1f;
+        fullTank.Value!.Condition = fullTank.Value.MaxCondition;
+        ctx.Assert(fullTank.Value.Container == shelf.Item, "Full oxygen tank did not spawn inside the shelf/cabinet.");
+        ctx.Assert(tempBot.Inventory.FindAllItems(recursive: true).Contains(emptyTank.Value), "Depleted oxygen tank did not spawn inside tempBot inventory.");
 
         LoadoutRegistry.Upsert(preset, save: false);
         LoadoutAssignments.SetAssigned(charId, testId, true);
@@ -788,7 +804,7 @@ internal static class LoadoutScenarios
         LoadoutCoordinator.TriggerGearUp(tempBot);
 
         yield return GameTestWait.Until(
-            () => tempBot.Inventory.Contains(fullTank.Value!) && shelf.Inventory.Contains(emptyTank.Value!),
+            () => tempBot.Inventory.Contains(fullTank.Value) && shelf.Inventory.Contains(emptyTank.Value),
             20f,
             "bot swapped 10% tank for 100% tank and returned depleted tank");
     }
@@ -2366,20 +2382,35 @@ internal static class LoadoutScenarios
         ctx.RequireRunningRound();
         var baseBot = ctx.RequireBot();
 
-        var otherHull = Hull.HullList.FirstOrDefault(h =>
+        bool IsDrySafeOtherHull(Hull h) =>
             h != baseBot.CurrentHull &&
             h.Submarine == Submarine.MainSub &&
-            Vector2.Distance(h.WorldPosition, baseBot.WorldPosition) > 300f) ?? baseBot.CurrentHull;
+            !h.IsWetRoom &&
+            !LoadoutHelpers.IsHullHazardous(h, baseBot) &&
+            !LoadoutHelpers.HullHasEnemy(h, baseBot) &&
+            h.WaterPercentage < 10f &&
+            h.FireCount == 0;
+
+        var otherHull = Hull.HullList.FirstOrDefault(h =>
+            IsDrySafeOtherHull(h) &&
+            Vector2.Distance(h.WorldPosition, baseBot.WorldPosition) > 300f)
+            ?? Hull.HullList.FirstOrDefault(IsDrySafeOtherHull);
         Vector2 maskPos = otherHull != null ? otherHull.WorldPosition : baseBot.WorldPosition + new Vector2(400f, 0f);
+
+        var tempCab = ctx.SpawnItem("steelcabinet", maskPos);
+        yield return GameTestWait.Until(() => tempCab.IsSpawned, 5f, "temp steelcabinet spawned");
+        var cabinet = tempCab.Value!.GetComponent<ItemContainer>();
+        ctx.Assert(cabinet != null, "Spawned steelcabinet missing ItemContainer.");
 
         Character? tempBot = null;
         var getBot = QueueTempCrewBot(ctx, "TakeoverBot", baseBot.WorldPosition);
-        var mask = ctx.SpawnItem("clownmask", maskPos);
+        var mask = ctx.SpawnItem("clownmask", cabinet!.Inventory);
         yield return GameTestWait.Until(
             () => (tempBot = getBot()) != null && tempBot.Submarine != null && tempBot.CurrentHull != null &&
                   mask.IsSpawned,
             8f,
             "TakeoverBot and clownmask spawned");
+        ctx.Assert(mask.Value!.Container == cabinet.Item, "clownmask did not spawn inside temp steelcabinet.");
 
         const string presetId = "test_takeover_gearup";
         var preset = new Core.Loadout.Loadout(presetId, "Takeover GearUp");
@@ -3087,20 +3118,34 @@ internal static class LoadoutScenarios
         var startHull = baseBot.CurrentHull;
         ctx.Assert(startHull != null, "Base bot is not in a hull.");
 
-        var otherHull = Hull.HullList.FirstOrDefault(h =>
+        bool IsDrySafeOtherHull(Hull h) =>
             h != startHull &&
             h.Submarine == Submarine.MainSub &&
-            !h.IsWetRoom);
-        otherHull ??= Hull.HullList.FirstOrDefault(h => h != startHull && h.Submarine == Submarine.MainSub);
-        ctx.Assert(otherHull != null, "Expected another hull on Submarine.MainSub.");
+            !h.IsWetRoom &&
+            !LoadoutHelpers.IsHullHazardous(h, baseBot) &&
+            !LoadoutHelpers.HullHasEnemy(h, baseBot) &&
+            h.WaterPercentage < 10f &&
+            h.FireCount == 0;
+
+        var otherHull = Hull.HullList.FirstOrDefault(h =>
+            IsDrySafeOtherHull(h) &&
+            Vector2.Distance(h.WorldPosition, baseBot.WorldPosition) > 300f)
+            ?? Hull.HullList.FirstOrDefault(IsDrySafeOtherHull);
+        ctx.Assert(otherHull != null, "Expected another dry non-hazardous hull on Submarine.MainSub.");
+
+        var tempCab = ctx.SpawnItem("steelcabinet", otherHull!.WorldPosition);
+        yield return GameTestWait.Until(() => tempCab.IsSpawned, 5f, "temp steelcabinet spawned");
+        var cabinet = tempCab.Value!.GetComponent<ItemContainer>();
+        ctx.Assert(cabinet != null, "Spawned steelcabinet missing ItemContainer.");
 
         Character? tempBot = null;
         var getBot = QueueTempCrewBot(ctx, "GearUpBadgeBot", startHull!.WorldPosition);
         yield return GameTestWait.Until(() => (tempBot = getBot()) != null, 5f, "GearUpBadgeBot spawned");
         ctx.Assert(tempBot != null, "GearUpBadgeBot failed to spawn.");
 
-        var mask = ctx.SpawnItem("clownmask", otherHull!.WorldPosition);
-        yield return GameTestWait.Until(() => mask.IsSpawned, 5f, "clownmask spawned in other hull");
+        var mask = ctx.SpawnItem("clownmask", cabinet!.Inventory);
+        yield return GameTestWait.Until(() => mask.IsSpawned, 5f, "clownmask spawned in temp steelcabinet");
+        ctx.Assert(mask.Value!.Container == cabinet.Item, "clownmask did not spawn inside temp steelcabinet.");
 
         const string presetId = "test_gearup_badge";
         int charKey = LoadoutAssignments.GetCharacterKey(tempBot!.Info!);
@@ -3143,6 +3188,16 @@ internal static class LoadoutScenarios
         Vector2 worldPos) =>
         ctx.SpawnCrewBot(name, worldPos);
 
+    private static int CountFreeSlots(Inventory inv)
+    {
+        int free = 0;
+        for (int i = 0; i < inv.Capacity; i++)
+        {
+            if (!inv.GetItemsAt(i).Any()) { free++; }
+        }
+        return free;
+    }
+
     private static ItemContainer? FindAccessibleContainer(Character bot, ItemPrefab? itemToFit = null, params string[] preferredIds) =>
         FindAccessibleContainer(bot, itemToFit, minEmptySlots: 1, preferredIds);
 
@@ -3157,7 +3212,9 @@ internal static class LoadoutScenarios
                                      c.Item.Submarine == Submarine.MainSub &&
                                      c.Item.Prefab.Identifier == id.ToIdentifier() &&
                                      c.Item.HasAccess(bot) &&
-                                     c.Inventory.EmptySlotCount >= minEmptySlots &&
+                                     c.Item.CurrentHull != null &&
+                                     !LoadoutHelpers.IsHullHazardous(c.Item.CurrentHull, bot) &&
+                                     CountFreeSlots(c.Inventory) >= minEmptySlots &&
                                      (itemToFit == null || c.Inventory.CanProbablyBePut(itemToFit)));
             if (match != null) { return match; }
         }
