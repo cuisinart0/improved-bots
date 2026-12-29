@@ -118,12 +118,13 @@ public sealed class LoadoutObjective : AIObjective
             return 0f;
         }
 
-        if (LoadoutHelpers.ShouldSkipBotFast(character, IsGearUp, out bool outsideAllowedSub))
+        if (LoadoutHelpers.ShouldSkipBotFast(character, IsGearUp, out bool shouldClearState))
         {
-            if (outsideAllowedSub)
+            if (shouldClearState)
             {
                 ClearTask();
                 IsGearUp = false;
+                LoadoutCoordinator.Reservations.ReleaseAllForBot(character.ID);
             }
             return 0f;
         }

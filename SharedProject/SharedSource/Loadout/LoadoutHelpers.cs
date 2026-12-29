@@ -388,22 +388,31 @@ public static class LoadoutHelpers
 
     /// <summary>
     /// Allocation-free check used by <see cref="LoadoutObjective.GetPriority"/>.
-    /// Sets <paramref name="outsideAllowedSub"/> when the bot has left its allowed submarine(s).
+    /// Sets <paramref name="shouldClearState"/> when the bot is no longer an eligible AI bot on an allowed submarine
+    /// (e.g., player takeover, removed, or left the sub).
     /// </summary>
-    public static bool ShouldSkipBotFast(Character? bot, bool isGearUp, out bool outsideAllowedSub)
+    public static bool ShouldSkipBotFast(Character? bot, bool isGearUp, out bool shouldClearState)
     {
-        outsideAllowedSub = false;
-        if (bot == null || bot.Removed || !bot.IsBot || bot.IsDead || bot.IsPlayer) { return true; }
-        if (bot.IsUnconscious || bot.Stun > 0f || bot.IsRagdolled || bot.IsHandcuffed) { return true; }
+        shouldClearState = false;
+        if (bot == null || bot.Removed || !bot.IsBot || bot.IsPlayer)
+        {
+            shouldClearState = true;
+            return true;
+        }
+        if (bot.IsDead || bot.IsUnconscious || bot.Stun > 0f || bot.IsRagdolled || bot.IsHandcuffed) { return true; }
         if (bot.AIController is not HumanAIController) { return true; }
 
 #if CLIENT
-        if (Character.Controlled == bot) { return true; }
+        if (Character.Controlled == bot)
+        {
+            shouldClearState = true;
+            return true;
+        }
 #endif
 
         if (!IsBotOnAllowedSub(bot, out Submarine? root))
         {
-            outsideAllowedSub = true;
+            shouldClearState = true;
             return true;
         }
 

@@ -258,6 +258,24 @@ internal static class LoadoutScenarios
             RequiredSub = SandboxSub,
             Run = SourcesToolboxAllowedDevicesBlocked
         });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "loadout.reservation.busy_bot_does_not_starve_gearup",
+            Description = "A busy bot on a higher-priority order does not phantom-reserve a unique item and starve Gear up.",
+            TimeoutSeconds = 25f,
+            RequiredSub = SandboxSub,
+            Run = BusyBotDoesNotStarveGearUp
+        });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "loadout.lifecycle.player_takeover_clears_gearup",
+            Description = "Player takeover clears active Gear up state and releases item reservations.",
+            TimeoutSeconds = 15f,
+            RequiredSub = SandboxSub,
+            Run = PlayerTakeoverClearsGearUp
+        });
     }
 
     private static IEnumerable<GameTestWait?> SchedulerIntervalAndWake(GameTestContext ctx)
@@ -1807,6 +1825,119 @@ internal static class LoadoutScenarios
             "Battery inside sonarbeacon must be excluded.");
         ctx.Assert(!LoadoutHelpers.IsAllowedSource(shellExplosiveItem, bot, allowedSubs),
             "Explosive inside railgunshell must be excluded.");
+    }
+
+    private static IEnumerable<GameTestWait?> BusyBotDoesNotStarveGearUp(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        var baseBot = ctx.RequireBot();
+
+        Character? busyBot = null;
+        Character? gearUpBot = null;
+        var getBusy = QueueTempCrewBot(ctx, "BusyOrderBot", baseBot.WorldPosition);
+        var getGearUp = QueueTempCrewBot(ctx, "GearUpStarveBot", baseBot.WorldPosition);
+        var mask = ctx.SpawnItem("clownmask", baseBot.WorldPosition);
+        yield return GameTestWait.Until(
+            () => (busyBot = getBusy()) != null && busyBot.Submarine != null && busyBot.CurrentHull != null &&
+                  (gearUpBot = getGearUp()) != null && gearUpBot.Submarine != null && gearUpBot.CurrentHull != null &&
+                  mask.IsSpawned,
+            8f,
+            "busyBot, gearUpBot, and clownmask spawned");
+
+        var busyHai = (HumanAIController)busyBot!.AIController;
+        var waitPrefab = OrderPrefab.Prefabs["wait".ToIdentifier()];
+        busyBot.SetOrder(
+            new Order(waitPrefab, Identifier.Empty, null, orderGiver: null)
+                .WithManualPriority(CharacterInfo.HighestManualOrderPriority),
+            isNewOrder: true,
+            speak: false);
+        busyHai.ObjectiveManager.SortObjectives();
+
+        yield return GameTestWait.Until(
+            () => busyHai.ObjectiveManager.CurrentObjective != null &&
+                  busyHai.ObjectiveManager.CurrentObjective.Priority > LoadoutObjective.BackgroundPriority,
+            3f,
+            "busyBot executing wait order above BackgroundPriority");
+
+        const string presetId = "test_busy_reserve";
+        var preset = new Core.Loadout.Loadout(presetId, "Busy Reserve");
+        preset.Slots[LoadoutSlot.Headgear] = "clownmask";
+
+        int busyKey = LoadoutAssignments.GetCharacterKey(busyBot.Info!);
+        int gearUpKey = LoadoutAssignments.GetCharacterKey(gearUpBot!.Info!);
+        ctx.OnCleanup(() =>
+        {
+            LoadoutAssignments.SetAssigned(busyKey, presetId, false);
+            LoadoutAssignments.SetAssigned(gearUpKey, presetId, false);
+            LoadoutRegistry.Delete(presetId, save: false);
+        });
+
+        LoadoutRegistry.Upsert(preset, save: false);
+        LoadoutAssignments.SetAssigned(busyKey, presetId, true);
+        LoadoutAssignments.SetAssigned(gearUpKey, presetId, true);
+        ItemIndex.Rebuild();
+
+        LoadoutCoordinator.EvaluateBot(busyBot, isGearUp: false);
+        ctx.Assert(
+            !LoadoutCoordinator.Reservations.IsReservedByOther(mask.Value!.ID, gearUpBot.ID, Timing.TotalTimeUnpaused),
+            "Busy bot on higher-priority order must not phantom-reserve item.");
+
+        LoadoutCoordinator.TriggerGearUp(gearUpBot);
+        yield return GameTestWait.Until(
+            () => gearUpBot.Inventory.GetItemInLimbSlot(InvSlotType.Head) == mask.Value,
+            15f,
+            "gearUpBot equipped clownmask");
+    }
+
+    private static IEnumerable<GameTestWait?> PlayerTakeoverClearsGearUp(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        var baseBot = ctx.RequireBot();
+
+        var otherHull = Hull.HullList.FirstOrDefault(h =>
+            h != baseBot.CurrentHull &&
+            h.Submarine == Submarine.MainSub &&
+            Vector2.Distance(h.WorldPosition, baseBot.WorldPosition) > 300f) ?? baseBot.CurrentHull;
+        Vector2 maskPos = otherHull != null ? otherHull.WorldPosition : baseBot.WorldPosition + new Vector2(400f, 0f);
+
+        Character? tempBot = null;
+        var getBot = QueueTempCrewBot(ctx, "TakeoverBot", baseBot.WorldPosition);
+        var mask = ctx.SpawnItem("clownmask", maskPos);
+        yield return GameTestWait.Until(
+            () => (tempBot = getBot()) != null && tempBot.Submarine != null && tempBot.CurrentHull != null &&
+                  mask.IsSpawned,
+            8f,
+            "TakeoverBot and clownmask spawned");
+
+        const string presetId = "test_takeover_gearup";
+        var preset = new Core.Loadout.Loadout(presetId, "Takeover GearUp");
+        preset.Slots[LoadoutSlot.Headgear] = "clownmask";
+
+        int charKey = LoadoutAssignments.GetCharacterKey(tempBot!.Info!);
+        ctx.OnCleanup(() =>
+        {
+            LoadoutAssignments.SetAssigned(charKey, presetId, false);
+            LoadoutRegistry.Delete(presetId, save: false);
+        });
+
+        LoadoutRegistry.Upsert(preset, save: false);
+        LoadoutAssignments.SetAssigned(charKey, presetId, true);
+        ItemIndex.Rebuild();
+        LoadoutCoordinator.TriggerGearUp(tempBot);
+
+        ctx.Assert(LoadoutCoordinator.IsBotGearingUp(tempBot), "Expected TakeoverBot to be gearing up.");
+
+#if CLIENT
+        var prevControlled = Character.Controlled;
+        ctx.OnCleanup(() => Character.Controlled = prevControlled);
+        Character.Controlled = tempBot;
+#endif
+
+        yield return GameTestWait.Until(
+            () => !LoadoutCoordinator.IsBotGearingUp(tempBot) &&
+                  !LoadoutCoordinator.Reservations.IsReservedByOther(mask.Value!.ID, 0, Timing.TotalTimeUnpaused),
+            3f,
+            "player takeover cleared Gear up and released reservation");
     }
 
     private static Func<Character?> QueueTempCrewBot(

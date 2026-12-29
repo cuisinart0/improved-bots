@@ -59,7 +59,7 @@ public static class LoadoutCoordinator
             Id = ScanTaskId,
             Interval = ScanIntervalSeconds,
             Scope = TaskScope.InRound | TaskScope.Authority,
-            Filter = c => FeatureGateRules.ShouldRunLoadoutBehavior(LoadoutSettings.Enabled) && !c.Removed && c.IsBot && !c.IsDead && LoadoutAssignments.Has(c),
+            Filter = c => FeatureGateRules.ShouldRunLoadoutBehavior(LoadoutSettings.Enabled) && !c.Removed && !c.IsDead && (c.IsBot || IsBotGearingUp(c)) && LoadoutAssignments.Has(c),
             Run = (character, _) => EvaluateBot(character, isGearUp: false)
         };
         _scanHandle = UpdateScheduler.RegisterPerCharacter(_scanTask);
@@ -161,10 +161,15 @@ public static class LoadoutCoordinator
 
         if (LoadoutHelpers.ShouldSkipBot(bot, effectiveGearUp, out var allowedSubs))
         {
-            if (existingObj != null && (bot.Submarine == null || !allowedSubs.Contains(bot.Submarine)))
+            bool shouldClear = !bot.IsBot || bot.IsPlayer || bot.Submarine == null || !allowedSubs.Contains(bot.Submarine);
+#if CLIENT
+            shouldClear |= Character.Controlled == bot;
+#endif
+            if (shouldClear)
             {
-                existingObj.ClearTask();
-                existingObj.IsGearUp = false;
+                existingObj?.ClearTask();
+                if (existingObj != null) { existingObj.IsGearUp = false; }
+                Reservations.ReleaseAllForBot(bot.ID);
             }
             return;
         }
@@ -210,10 +215,36 @@ public static class LoadoutCoordinator
 
         if (plan.NextTask != null)
         {
+            float desiredPriority = effectiveGearUp
+                ? AIObjectiveManager.LowestOrderPriority
+                : LoadoutObjective.BackgroundPriority;
+            var currentObj = hai.ObjectiveManager.CurrentObjective;
+            bool canRunNow = currentObj == null ||
+                             currentObj == existingObj ||
+                             currentObj is AIObjectiveIdle ||
+                             currentObj.Priority < desiredPriority;
+
             Item? targetItem = ResolveTargetItem(bot, plan.NextTask);
-            if (targetItem != null &&
-                (plan.NextTask.Kind == LoadoutNeedKind.WearableEquipOwned ||
-                 Reservations.TryReserve(targetItem.ID, bot.ID, now)))
+            if (targetItem == null)
+            {
+                existingObj?.ClearTask();
+                if (existingObj != null && existingObj.IsGearUp)
+                {
+                    existingObj.IsGearUp = false;
+                }
+            }
+            else if (!canRunNow)
+            {
+                Reservations.ReleaseAllForBot(bot.ID);
+                var obj = EnsureObjective(bot, hai, effectiveGearUp);
+                obj.SetTask(plan.NextTask, targetItem, effectiveGearUp);
+                if (effectiveGearUp || existingObj == null)
+                {
+                    hai.ObjectiveManager.SortObjectives();
+                }
+            }
+            else if (plan.NextTask.Kind == LoadoutNeedKind.WearableEquipOwned ||
+                     Reservations.TryReserve(targetItem.ID, bot.ID, now))
             {
                 var obj = EnsureObjective(bot, hai, effectiveGearUp);
                 obj.SetTask(plan.NextTask, targetItem, effectiveGearUp);
@@ -221,6 +252,10 @@ public static class LoadoutCoordinator
                 {
                     hai.ObjectiveManager.SortObjectives();
                 }
+            }
+            else
+            {
+                existingObj?.ClearTask();
             }
         }
         else
