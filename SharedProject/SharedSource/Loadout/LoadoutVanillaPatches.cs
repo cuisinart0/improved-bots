@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Reflection;
 using ImprovedBots.Core.Settings;
 using ImprovedBots.Scheduling;
@@ -16,6 +17,7 @@ namespace ImprovedBots.Loadout;
 /// </summary>
 internal static class LoadoutVanillaPatches
 {
+    private static readonly InvSlotType[] BagSlotOnly = [InvSlotType.Bag];
     private static Harmony? _harmony;
 
 #if CLIENT
@@ -100,6 +102,25 @@ internal static class LoadoutVanillaPatches
         if (charRemoveItem != null)
         {
             _harmony.Patch(charRemoveItem, postfix: new HarmonyMethod(typeof(LoadoutVanillaPatches), nameof(InventoryChangedPostfix)));
+        }
+
+        var takeItem = AccessTools.Method(
+            typeof(AIController),
+            nameof(AIController.TakeItem),
+            new[]
+            {
+                typeof(Item),
+                typeof(CharacterInventory),
+                typeof(bool),
+                typeof(bool),
+                typeof(bool),
+                typeof(bool),
+                typeof(bool),
+                typeof(IEnumerable<Identifier>)
+            });
+        if (takeItem != null)
+        {
+            _harmony.Patch(takeItem, prefix: new HarmonyMethod(typeof(LoadoutVanillaPatches), nameof(TakeItemPrefix)));
         }
 
 #if CLIENT
@@ -222,6 +243,60 @@ internal static class LoadoutVanillaPatches
             !c.Removed && c.IsBot && LoadoutAssignments.Has(c))
         {
             LoadoutCoordinator.OnBotInventoryChanged(c);
+        }
+    }
+
+    private static void TakeItemPrefix(
+        AIController __instance,
+        Item item,
+        CharacterInventory targetInventory,
+        bool equip,
+        bool wear,
+        bool dropOtherIfCannotMove)
+    {
+        if (!equip || wear || !dropOtherIfCannotMove || !FeatureGateRules.ShouldRunLoadoutBehavior(LoadoutSettings.Enabled))
+        {
+            return;
+        }
+
+        if (__instance?.Character is not Character bot ||
+            !bot.IsBot ||
+            bot.Removed ||
+            bot.Inventory == null ||
+            targetInventory != bot.Inventory ||
+            !LoadoutAssignments.Has(bot))
+        {
+            return;
+        }
+
+        if (bot.Inventory.GetItemInLimbSlot(InvSlotType.Bag) != null)
+        {
+            return;
+        }
+
+        var right = bot.Inventory.GetItemInLimbSlot(InvSlotType.RightHand);
+        TryStowBagEligibleLoadoutHeld(bot, right, item);
+
+        if (bot.Inventory.GetItemInLimbSlot(InvSlotType.Bag) == null)
+        {
+            var left = bot.Inventory.GetItemInLimbSlot(InvSlotType.LeftHand);
+            if (left != right)
+            {
+                TryStowBagEligibleLoadoutHeld(bot, left, item);
+            }
+        }
+    }
+
+    private static void TryStowBagEligibleLoadoutHeld(Character bot, Item? held, Item incoming)
+    {
+        if (held == null || held == incoming || held.Removed || held.Prefab == null) { return; }
+        if (!LoadoutCoordinator.IsItemProtectedByLoadout(bot, held)) { return; }
+
+        var allowed = LoadoutHelpers.GetPrefabAllowedSlots(held.Prefab);
+        if ((allowed & InvSlotType.Any) == InvSlotType.None &&
+            (allowed & InvSlotType.Bag) != InvSlotType.None)
+        {
+            bot.Inventory.TryPutItem(held, bot, BagSlotOnly, createNetworkEvent: true);
         }
     }
 }

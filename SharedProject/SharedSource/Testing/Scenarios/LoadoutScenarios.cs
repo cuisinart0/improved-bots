@@ -213,6 +213,15 @@ internal static class LoadoutScenarios
             RequiredSub = SandboxSub,
             Run = TwoHandedOccupiedBagAndGearUpBackoff
         });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "loadout.twohanded.survives_idle_and_takeitem",
+            Description = "Held 2H loadout weapon is stowed into empty Bag by idle AI and survives TakeItem without dropping.",
+            TimeoutSeconds = 30f,
+            RequiredSub = SandboxSub,
+            Run = TwoHandedSurvivesIdleAndTakeItem
+        });
     }
 
     private static IEnumerable<GameTestWait?> SchedulerIntervalAndWake(GameTestContext ctx)
@@ -1373,6 +1382,65 @@ internal static class LoadoutScenarios
             "blocked Gear up backed off and terminated cleanly");
         ctx.Assert(!blockedBot.Inventory.Contains(rifleB.Value!),
             "Blocked bot should not have acquired assaultrifle.");
+    }
+
+    private static IEnumerable<GameTestWait?> TwoHandedSurvivesIdleAndTakeItem(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        var baseBot = ctx.RequireBot();
+
+        Character? tempBot = null;
+        var getBot = QueueTempCrewBot(ctx, "TwoHandedSurviveBot", baseBot.WorldPosition);
+        yield return GameTestWait.Until(
+            () => (tempBot = getBot()) != null && tempBot.Submarine != null && tempBot.CurrentHull != null,
+            8f,
+            "temp bot spawned aboard");
+        ctx.Assert(tempBot != null, "Temp bot failed to spawn.");
+
+        tempBot!.Inventory.GetItemInLimbSlot(InvSlotType.Bag)?.Drop(tempBot, createNetworkEvent: true);
+        tempBot.Inventory.GetItemInLimbSlot(InvSlotType.LeftHand)?.Drop(tempBot, createNetworkEvent: true);
+        tempBot.Inventory.GetItemInLimbSlot(InvSlotType.RightHand)?.Drop(tempBot, createNetworkEvent: true);
+
+        var rifle = ctx.SpawnItem("assaultrifle", tempBot.WorldPosition);
+        yield return GameTestWait.Until(() => rifle.IsSpawned, 5f, "assaultrifle spawned");
+
+        ctx.Assert(
+            tempBot.Inventory.TryPutItem(rifle.Value!, tempBot, new[] { InvSlotType.LeftHand | InvSlotType.RightHand }, createNetworkEvent: true),
+            "Failed to equip assaultrifle into bot hands.");
+
+        const string testId = "test_2h_survive";
+        var preset = new Core.Loadout.Loadout(testId, "Two-Handed Survive");
+        preset.AddOrUpdateItem("assaultrifle", 1);
+
+        int charId = LoadoutAssignments.GetCharacterKey(tempBot.Info!);
+        ctx.OnCleanup(() =>
+        {
+            LoadoutAssignments.SetAssigned(charId, testId, false);
+            LoadoutRegistry.Delete(testId, save: false);
+        });
+
+        LoadoutRegistry.Upsert(preset, save: false);
+        LoadoutAssignments.SetAssigned(charId, testId, true);
+
+        // Part A: Idle AI should stow the held 2H loadout weapon into the empty Bag slot rather than keeping it stuck in hands.
+        yield return GameTestWait.Until(
+            () => tempBot.Inventory.GetItemInLimbSlot(InvSlotType.Bag) == rifle.Value,
+            8f,
+            "idle AI stowed assaultrifle into empty Bag slot");
+
+        // Part B: Taking an item that needs hands while holding the 2H weapon must stow the rifle into Bag instead of dropping it.
+        ctx.Assert(
+            tempBot.Inventory.TryPutItem(rifle.Value!, tempBot, new[] { InvSlotType.LeftHand | InvSlotType.RightHand }, createNetworkEvent: true),
+            "Failed to re-equip assaultrifle into hands for Part B.");
+
+        var wrench = ctx.SpawnItem("wrench", tempBot.WorldPosition);
+        yield return GameTestWait.Until(() => wrench.IsSpawned, 5f, "wrench spawned");
+
+        ((HumanAIController)tempBot.AIController).TakeItem(wrench.Value!, tempBot.Inventory, equip: true, dropOtherIfCannotMove: true);
+
+        ctx.Assert(tempBot.Inventory.Contains(rifle.Value!), "TakeItem dropped assaultrifle from bot inventory.");
+        ctx.Assert(tempBot.Inventory.GetItemInLimbSlot(InvSlotType.Bag) == rifle.Value,
+            "TakeItem did not stow assaultrifle into empty Bag slot.");
     }
 
     private static Func<Character?> QueueTempCrewBot(

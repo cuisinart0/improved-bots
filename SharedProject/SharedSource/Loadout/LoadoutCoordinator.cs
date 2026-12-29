@@ -402,13 +402,35 @@ public static class LoadoutCoordinator
         if (bot?.Inventory == null || bot.Info == null) { return false; }
 
         var right = bot.Inventory.GetItemInLimbSlot(InvSlotType.RightHand);
-        if (right != null && IsItemProtectedByLoadout(bot, right))
+        if (IsHoldingUnstowableNonWeaponLoadoutItem(bot, right))
         {
             return true;
         }
 
         var left = bot.Inventory.GetItemInLimbSlot(InvSlotType.LeftHand);
-        return left != null && left != right && IsItemProtectedByLoadout(bot, left);
+        return left != right && IsHoldingUnstowableNonWeaponLoadoutItem(bot, left);
+    }
+
+    private static bool IsHoldingUnstowableNonWeaponLoadoutItem(Character bot, Item? held)
+    {
+        if (held == null || held.Removed || held.Prefab == null) { return false; }
+        if (!IsItemProtectedByLoadout(bot, held)) { return false; }
+        // Vanilla HumanAIController never stores weapons in containers; letting auto-unequip run
+        // allows stowing two-handed weapons into an empty Bag slot.
+        if (held.HasTag(Tags.Weapon)) { return false; }
+
+        var allowed = LoadoutHelpers.GetPrefabAllowedSlots(held.Prefab);
+        if ((allowed & InvSlotType.Any) != InvSlotType.None && bot.Inventory.IsAnySlotAvailable(held))
+        {
+            return false;
+        }
+
+        if ((allowed & InvSlotType.Bag) != InvSlotType.None && bot.Inventory.GetItemInLimbSlot(InvSlotType.Bag) == null)
+        {
+            return false;
+        }
+
+        return true;
     }
 
     private static void OnRebuildItemIndex()
