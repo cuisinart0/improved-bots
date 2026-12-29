@@ -243,10 +243,10 @@ public sealed class LoadoutPlannerTests
             new ItemSnapshot(4, "stunbaton", 0, 100f, null, false, false)
         };
 
+        // Carried cap satisfies the headgear slot via local equip (so only missing revolver rounds are listed).
         var missing = LoadoutPlanner.GetMissingItemsWithSources(attributed, owned);
-        missing.Should().HaveCount(2);
-        missing[0].Should().BeEquivalentTo(new AttributedLoadoutItem(LoadoutSlot.Headgear, "baseballcap", 1, ["Captain"]));
-        missing[1].Should().BeEquivalentTo(new AttributedLoadoutItem(null, "revolverround", 4, ["Captain", "Security"]));
+        missing.Should().ContainSingle();
+        missing[0].Should().BeEquivalentTo(new AttributedLoadoutItem(null, "revolverround", 4, ["Captain", "Security"]));
 
         // When cap is worn and all 6 rounds are owned, missing list is empty.
         var allOwned = new[]
@@ -329,5 +329,32 @@ public sealed class LoadoutPlannerTests
         upgradeResult.NextTask!.Kind.Should().Be(LoadoutNeedKind.GeneralUpgrade);
         upgradeResult.NextTask.TargetSourceItemId.Should().Be(12);
         upgradeResult.NextTask.SwapOutItemId.Should().Be(1);
+    }
+
+    [Fact]
+    public void GetMissingItemsWithSources_ClaimsOwnedUnequippedWearable_AndDoesNotDoubleCountGeneral()
+    {
+        var loadout = new ImprovedBots.Core.Loadout.Loadout("t", "T");
+        loadout.SetSlot(LoadoutSlot.Headgear, "clownmask");
+        loadout.AddOrUpdateItem("clownmask", 1);
+
+        var attributed = LoadoutResolver.ResolveWithSources([loadout]);
+
+        // Bot carries only ONE clownmask in pocket (not worn).
+        // The wearable slot claims it via local equip, so it must NOT be double-counted for the general item.
+        var owned = new[]
+        {
+            new ItemSnapshot(1, "clownmask", Quality: 0, ConditionPercentage: 100f, EquippedSlot: null, false, false)
+        };
+
+        var missing = LoadoutPlanner.GetMissingItemsWithSources(attributed, owned);
+        missing.Should().ContainSingle();
+        missing[0].Should().BeEquivalentTo(new AttributedLoadoutItem(null, "clownmask", 1, ["T"]));
+
+        // When the loadout ONLY asks for the wearable slot and the bot carries one in pocket, nothing is missing.
+        var wearableOnly = new ImprovedBots.Core.Loadout.Loadout("w", "W");
+        wearableOnly.SetSlot(LoadoutSlot.Headgear, "clownmask");
+        var wearableAttributed = LoadoutResolver.ResolveWithSources([wearableOnly]);
+        LoadoutPlanner.GetMissingItemsWithSources(wearableAttributed, owned).Should().BeEmpty();
     }
 }

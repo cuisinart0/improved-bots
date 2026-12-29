@@ -139,6 +139,7 @@ Outer and Inner clothing are empty in every default.
 - [ ] Nested container cache invalidation (`loadout.cache.nested_container_invalidates_desired`): removing or inserting an item directly inside a bot's carried `toolbelt` (`ItemInventory`) immediately invalidates `DesiredCache` without waiting for the periodic scan.
 - [ ] Front-assignment cache invalidation (`loadout.assignments.assign_front_invalidates_cache`): calling `LoadoutAssignments.AssignFront` immediately invalidates `ResolvedCache` so the new front loadout wins slot precedence.
 - [ ] Item picker preserves existing count (`loadout.editor.picker_preserves_existing_count`): re-selecting an item already in the loadout in `LoadoutEditor` keeps its configured count instead of resetting it to 1.
+- [ ] Gear up tooltip carried wearable parity (`loadout.gearup.tooltip_owned_wearable_not_listed_as_pickup`): a wearable already carried in a bot's pocket is claimed for the wearable slot and not listed as missing or under "Will pick up" in the Gear up tooltip.
 - [ ] "Gear up" overrides idle work but yields to combat and self-preservation.
 - [ ] Hovering "Gear up" on a bot lists the missing items it will pick up and the loadout(s) each item came from.
 - [ ] Assignments survive save/load and respawn, and are removed when the bot is fired.

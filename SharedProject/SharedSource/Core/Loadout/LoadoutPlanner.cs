@@ -345,7 +345,15 @@ public static class LoadoutPlanner
                 }
                 else
                 {
-                    missing.Add(entry with { Count = 1 });
+                    ItemSnapshot? carried = FindBestOwnedMatch(ownedItems, claimedOwned, entry.PrefabId);
+                    if (carried != null)
+                    {
+                        claimedOwned.Add(carried.Value.ItemId);
+                    }
+                    else
+                    {
+                        missing.Add(entry with { Count = 1 });
+                    }
                 }
                 continue;
             }

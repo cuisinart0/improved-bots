@@ -357,6 +357,15 @@ internal static class LoadoutScenarios
             TimeoutSeconds = 10f,
             Run = EditorPickerPreservesExistingCount
         });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "loadout.gearup.tooltip_owned_wearable_not_listed_as_pickup",
+            Description = "A wearable carried in pocket is not reported as missing or listed for pickup in the Gear up tooltip.",
+            TimeoutSeconds = 15f,
+            RequiredSub = SandboxSub,
+            Run = TooltipOwnedWearableNotListedAsPickup
+        });
     }
 
     private static IEnumerable<GameTestWait?> SchedulerIntervalAndWake(GameTestContext ctx)
@@ -2792,6 +2801,56 @@ internal static class LoadoutScenarios
         ctx.Assert(true, "Client-only UI helper test skipped on server.");
 #endif
         yield break;
+    }
+
+    private static IEnumerable<GameTestWait?> TooltipOwnedWearableNotListedAsPickup(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        var baseBot = ctx.RequireBot();
+
+        const string presetId = "test_tooltip_owned";
+        var botGetter = QueueTempCrewBot(ctx, "TooltipOwnedBot", baseBot.WorldPosition);
+        yield return GameTestWait.Until(() => botGetter() != null, 5f, "TooltipOwnedBot spawned");
+        var tempBot = botGetter()!;
+        int charKey = LoadoutAssignments.GetCharacterKey(tempBot.Info!);
+
+        ctx.OnCleanup(() =>
+        {
+            LoadoutAssignments.SetAssigned(charKey, presetId, false);
+            LoadoutRegistry.Delete(presetId, save: false);
+        });
+
+        var mask = ctx.SpawnItem("clownmask", tempBot.WorldPosition);
+        yield return GameTestWait.Until(() => mask.IsSpawned, 5f, "clownmask spawned");
+
+        // Place clownmask in an Any pocket (NOT worn in Head slot).
+        bool putInPocket = tempBot.Inventory.TryPutItem(mask.Value!, tempBot, new[] { InvSlotType.Any }, createNetworkEvent: true);
+        ctx.Assert(putInPocket, "Expected clownmask placed into Any pocket.");
+        ctx.Assert(tempBot.Inventory.GetItemInLimbSlot(InvSlotType.Head) != mask.Value,
+            "Expected clownmask to be in pocket, not worn in Head slot.");
+
+        var preset = new Core.Loadout.Loadout(presetId, "Tooltip Owned");
+        preset.SetSlot(LoadoutSlot.Headgear, "clownmask");
+        LoadoutRegistry.Upsert(preset, save: false);
+        LoadoutAssignments.SetAssigned(charKey, presetId, true);
+
+        var attributed = LoadoutResolver.ResolveWithSources(
+            new[] { preset },
+            LoadoutHelpers.IsNonPocketableTwoHanded,
+            LoadoutHelpers.CanUseBagSlot);
+        var owned = LoadoutHelpers.BuildInventorySnapshots(tempBot);
+        var missing = LoadoutPlanner.GetMissingItemsWithSources(attributed, owned);
+        ctx.Assert(missing.Count == 0,
+            $"Carried unequipped wearable must not be listed as missing (got {missing.Count}: {string.Join(", ", missing.Select(m => m.PrefabId))}).");
+
+#if CLIENT
+        if (ExtendedCommandRegistry.TryGetCommand("improvedbots.loadouts.gearup".ToIdentifier(), out var cmd) && cmd != null)
+        {
+            string? desc = cmd.GetDescription(tempBot, null);
+            ctx.Assert(desc == null || !desc.Contains("Will pick up", StringComparison.OrdinalIgnoreCase),
+                $"Gear up tooltip must not list carried wearable under 'Will pick up': {desc}");
+        }
+#endif
     }
 
     private static Func<Character?> QueueTempCrewBot(

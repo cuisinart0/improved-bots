@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **Gear Up Tooltip Accuracy for Carried Wearables**: Hovering **Gear up** no longer lists wearable items that a bot is already carrying in its pockets as items it needs to pick up, and no longer double-counts a single carried wearable toward both a wearable slot and a general item entry.
 - **Bot Loadouts Item Picker Count Preservation**: Re-selecting an item that is already in a loadout from the **Bot Loadouts** item picker now keeps its existing count instead of resetting it to 1.
 - **Loadout Nested Container Tracking**: Moving items directly into or out of a bot's carried toolbelt or backpack now immediately updates which items the bot treats as protected by its assigned loadout.
 - **Loadout Busy-Bot Reservations & Player Takeover**: Prevented bots working on higher-priority orders from reserving loadout items they cannot immediately pick up, and cleared active **Gear up** tasks and reservations right away when a player takes control of a bot or when the bot leaves allowed submarines.
