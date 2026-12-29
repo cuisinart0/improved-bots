@@ -71,6 +71,7 @@ internal static class LoadoutEditor
             Plugin.HookService.RegisterHook<PluginRoundEndedDelegate>(OnRoundEnded);
         }
 
+        RecalculateLayoutTree(_window.Content);
         RefreshFromRegistry();
     }
 
@@ -324,6 +325,7 @@ internal static class LoadoutEditor
         {
             _selectedId = null;
             _editingCopy = null;
+            RecalculateLayoutTree(_presetList);
             RebuildRightPaneContents();
             return;
         }
@@ -356,6 +358,8 @@ internal static class LoadoutEditor
                 _presetList.Select(preset, GUIListBox.Force.Yes);
             }
         }
+
+        RecalculateLayoutTree(_presetList);
 
         if (_deleteButton != null)
         {
@@ -463,13 +467,17 @@ internal static class LoadoutEditor
             Sprite? icon = prefab?.InventoryIcon ?? prefab?.Sprite;
             if (icon != null)
             {
+                Color iconColor = prefab?.InventoryIconColor ?? Color.White;
                 new GUIImage(
                     new RectTransform(new Vector2(0.85f, 0.85f), pickBtn.RectTransform, Anchor.Center),
                     icon,
                     scaleToFit: true)
                 {
                     CanBeFocused = false,
-                    Color = prefab?.InventoryIconColor ?? Color.White
+                    Color = iconColor,
+                    HoverColor = iconColor,
+                    PressedColor = iconColor,
+                    SelectedColor = iconColor
                 };
             }
             else if (string.IsNullOrEmpty(prefabId))
@@ -500,6 +508,8 @@ internal static class LoadoutEditor
                 CanBeFocused = false
             };
         }
+
+        RecalculateLayoutTree(_slotsContainer);
     }
 
     private static void RebuildItemsList()
@@ -531,13 +541,17 @@ internal static class LoadoutEditor
             Sprite? icon = prefab?.InventoryIcon ?? prefab?.Sprite;
             if (icon != null)
             {
+                Color iconColor = prefab?.InventoryIconColor ?? Color.White;
                 new GUIImage(
                     new RectTransform(new Vector2(0.90f, 0.90f), row.RectTransform, scaleBasis: ScaleBasis.BothHeight),
                     icon,
                     scaleToFit: true)
                 {
                     CanBeFocused = false,
-                    Color = prefab?.InventoryIconColor ?? Color.White
+                    Color = iconColor,
+                    HoverColor = iconColor,
+                    PressedColor = iconColor,
+                    SelectedColor = iconColor
                 };
             }
 
@@ -547,36 +561,34 @@ internal static class LoadoutEditor
                 textAlignment: Alignment.CenterLeft);
 
             // - / count / +
-            new GUIButton(
+            var minusBtn = new GUIButton(
                 new RectTransform(new Vector2(0.06f, 0.80f), row.RectTransform),
-                "-")
-            {
-                OnClicked = (_, _) =>
-                {
-                    if (entry.Count > 1)
-                    {
-                        entry.Count--;
-                        RebuildItemsList();
-                    }
-                    return true;
-                }
-            };
+                "-");
 
-            new GUITextBlock(
+            var countText = new GUITextBlock(
                 new RectTransform(new Vector2(0.07f, 1.0f), row.RectTransform),
                 entry.Count.ToString(CultureInfo.InvariantCulture),
                 textAlignment: Alignment.Center);
 
-            new GUIButton(
+            var plusBtn = new GUIButton(
                 new RectTransform(new Vector2(0.06f, 0.80f), row.RectTransform),
-                "+")
+                "+");
+
+            minusBtn.OnClicked = (_, _) =>
             {
-                OnClicked = (_, _) =>
+                if (entry.Count > 1)
                 {
-                    entry.Count = Math.Min(99, entry.Count + 1);
-                    RebuildItemsList();
-                    return true;
+                    entry.Count--;
+                    countText.Text = entry.Count.ToString(CultureInfo.InvariantCulture);
                 }
+                return true;
+            };
+
+            plusBtn.OnClicked = (_, _) =>
+            {
+                entry.Count = Math.Min(99, entry.Count + 1);
+                countText.Text = entry.Count.ToString(CultureInfo.InvariantCulture);
+                return true;
             };
 
             new GUIButton(
@@ -594,6 +606,8 @@ internal static class LoadoutEditor
                 }
             };
         }
+
+        RecalculateLayoutTree(_itemsList);
     }
 
     private static void CommitCurrentEdits()
@@ -758,13 +772,17 @@ internal static class LoadoutEditor
                 Sprite? icon = prefab.InventoryIcon ?? prefab.Sprite;
                 if (icon != null)
                 {
+                    Color iconColor = prefab.InventoryIconColor;
                     new GUIImage(
                         new RectTransform(new Vector2(0.90f, 0.90f), row.RectTransform, scaleBasis: ScaleBasis.BothHeight),
                         icon,
                         scaleToFit: true)
                     {
                         CanBeFocused = false,
-                        Color = prefab.InventoryIconColor
+                        Color = iconColor,
+                        HoverColor = iconColor,
+                        PressedColor = iconColor,
+                        SelectedColor = iconColor
                     };
                 }
 
@@ -786,6 +804,8 @@ internal static class LoadoutEditor
                     CanBeFocused = false
                 };
             }
+
+            RecalculateLayoutTree(resultsList);
         }
 
         searchBox.OnTextChanged += (_, text) =>
@@ -794,6 +814,7 @@ internal static class LoadoutEditor
             return true;
         };
 
+        RecalculateLayoutTree(modal.Content);
         PopulateResults(string.Empty);
         _pickerModal = modal;
     }
@@ -813,6 +834,25 @@ internal static class LoadoutEditor
         {
             _confirmModal.Close();
             _confirmModal = null;
+        }
+    }
+
+    private static void RecalculateLayoutTree(GUIComponent root)
+    {
+        if (root is GUILayoutGroup layoutGroup)
+        {
+            layoutGroup.Recalculate();
+        }
+        else if (root is GUIListBox listBox)
+        {
+            listBox.UpdateScrollBarSize();
+            listBox.UpdateDimensions();
+            listBox.RecalculateChildren();
+        }
+
+        foreach (var child in root.Children)
+        {
+            RecalculateLayoutTree(child);
         }
     }
 
