@@ -336,6 +336,15 @@ internal static class AutoBuildScenarios
             RequiredSub = FabricatorSub,
             Run = DisallowedDeviceContainers
         });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "autobuild.store_output_skips_hazardous_container",
+            Description = "When the first preferred container for a crafted item is in a flooded hull, Auto-build ignores it and stores the output in a safe dry container instead of dropping it on the floor.",
+            TimeoutSeconds = 70f,
+            RequiredSub = FabricatorSub,
+            Run = StoreOutputSkipsHazardousContainer
+        });
     }
 
     private static void PreserveConfig(GameTestContext ctx)
@@ -3427,6 +3436,177 @@ internal static class AutoBuildScenarios
         if (AutoBuildHelpers.IsAllowedIngredientItem(dcShell, bot!, targetFabricator: null, allowedSubs, allowZeroCondition: false)) { failures.Add("IsAllowedIngredientItem(depthchargeshell in depthchargeloader)=true"); }
 
         ctx.Assert(failures.Count == 0, $"Disallowed device container checks failed: {string.Join("; ", failures)}");
+    }
+
+    private static IEnumerable<GameTestWait?> StoreOutputSkipsHazardousContainer(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        PreserveConfig(ctx);
+
+        var fab = FindFabricator(ctx, "weldingtool");
+        var fabHull = fab.Item.CurrentHull;
+        ctx.Assert(fabHull != null, "Expected fabricator to be inside a hull.");
+
+        var fabOutCont = fab.Item.GetComponent<Fabricator>()?.OutputContainer;
+        ctx.Assert(fabOutCont != null, "Expected fabricator OutputContainer.");
+
+        Character? bot = null;
+        var getBot = QueueTempCrewBot(ctx, "HazardStoreBot", fab.Item.WorldPosition, "mechanical", 100f);
+        yield return GameTestWait.Until(() => (bot = getBot()) != null, 5f, "builder bot spawned");
+
+        // Wait until the bot is settled inside the fabricator hull
+        yield return GameTestWait.Until(() => bot!.Submarine == Submarine.MainSub && bot.CurrentHull != null, 5f, "bot settled in sub");
+
+        // Pick a craftable item whose first FindSuitableContainer result is in a DIFFERENT hull from the fabricator.
+        string[] candidatePrefabs = { "weldingtool", "oxygentank", "wrench", "screwdriver", "batterycell", "bandages" };
+        string? chosenPrefabId = null;
+        Item? preferredContainer = null;
+        Hull? floodedHull = null;
+
+        foreach (string candidateId in candidatePrefabs)
+        {
+            var candPrefab = ctx.RequireItemPrefab(candidateId);
+            var candFab = Item.ItemList
+                .Where(it => !it.Removed && it.Submarine == Submarine.MainSub && it.Condition > 0f)
+                .Select(it => it.GetComponent<Fabricator>())
+                .FirstOrDefault(f => f != null &&
+                                     f.InputContainer != null &&
+                                     f.OutputContainer != null &&
+                                     AutoBuildHelpers.FindRecipeForFabricator(candPrefab, f, checker: null, out _) != null);
+            if (candFab == null || candFab.Item.CurrentHull == null) { continue; }
+
+            var probeHandle = SpawnInContainer(ctx, candidateId, candFab.OutputContainer);
+            yield return GameTestWait.Until(() => probeHandle.IsSpawned, 5f, $"probe {candidateId} spawned");
+            var probe = probeHandle.Value!;
+
+            var ignored = new List<Item>();
+            int idx = 0;
+            Item? target = null;
+            int guard = 0;
+            while (!HumanAIController.FindSuitableContainer(bot!, probe, ignored, ref idx, out target) && guard++ < 500) { }
+
+            if (target != null &&
+                !AutoBuildHelpers.IsDisallowedStorageContainer(target) &&
+                target.CurrentHull != null &&
+                target.CurrentHull != candFab.Item.CurrentHull &&
+                target.Submarine == Submarine.MainSub)
+            {
+                chosenPrefabId = candidateId;
+                preferredContainer = target;
+                floodedHull = target.CurrentHull;
+                fab = candFab;
+                fabHull = candFab.Item.CurrentHull;
+            }
+
+            // Despawn probe so it doesn't count toward stock or fill the output slot
+            if (!probe.Removed)
+            {
+                Entity.Spawner?.AddEntityToRemoveQueue(probe);
+            }
+            yield return GameTestWait.Until(() => probe.Removed, 5f, $"probe {candidateId} removed");
+
+            if (chosenPrefabId != null) { break; }
+        }
+
+        ctx.Assert(chosenPrefabId != null && preferredContainer != null && floodedHull != null,
+            "Could not find a craftable prefab whose first preferred container is in a different hull from its fabricator.");
+
+        TrackCreatedItemsForCleanup(ctx, chosenPrefabId!);
+
+        // Flood the preferred container's hull (and pause pumps in it so it stays flooded), restoring in cleanup.
+        float origWaterVolume = floodedHull!.WaterVolume;
+        var hullPumps = Item.ItemList
+            .Where(it => !it.Removed && it.CurrentHull == floodedHull)
+            .Select(it => it.GetComponent<Pump>())
+            .Where(p => p != null)
+            .Select(p => (Pump: p!, WasActive: p!.IsActive, OrigTarget: p.TargetLevel))
+            .ToList();
+
+        ctx.OnCleanup(() =>
+        {
+            floodedHull.WaterVolume = origWaterVolume;
+            foreach (var (pump, wasActive, origTarget) in hullPumps)
+            {
+                if (!pump.Item.Removed)
+                {
+                    pump.TargetLevel = origTarget;
+                    pump.IsActive = wasActive;
+                }
+            }
+        });
+
+        foreach (var (pump, _, _) in hullPumps)
+        {
+            pump.TargetLevel = 100f;
+            pump.IsActive = false;
+        }
+        floodedHull.WaterVolume = floodedHull.Volume;
+
+        yield return GameTestWait.Until(
+            () => LoadoutHelpers.IsHullHazardous(floodedHull, bot!),
+            5f,
+            "preferred container hull flagged hazardous");
+
+        // Ensure there is a safe dry fallback container in a non-hazardous hull (fabricator's hull).
+        var safeContainer = Item.ItemList
+            .Where(it => !it.Removed && it.Submarine == Submarine.MainSub && it.CurrentHull == fabHull && !AutoBuildHelpers.IsDisallowedStorageContainer(it))
+            .Select(it => it.GetComponent<ItemContainer>())
+            .FirstOrDefault(c => c != null && !c.Inventory.IsFull(takeStacksIntoAccount: false));
+        ctx.Assert(safeContainer != null, "Expected at least one safe dry container with free slots in the fabricator hull.");
+
+        var prefabId = chosenPrefabId!.ToIdentifier();
+        var existingIds = Item.ItemList
+            .Where(it => !it.Removed && it.Prefab.Identifier == prefabId)
+            .Select(it => it.ID)
+            .ToHashSet();
+
+        // Spawn recipe ingredients into the fabricator's input container (or nearby container)
+        var ingHandle = SpawnIngredientsForRecipe(ctx, fab, chosenPrefabId!, safeContainer!);
+        yield return GameTestWait.Until(() => ingHandle.All(h => h.IsSpawned), 5f, "ingredients spawned");
+
+        int existingCount = CountStorage(prefabId);
+        var cfg = new AutoBuildConfig { Enabled = true };
+        cfg.Entries.Add(new AutoBuildEntry(chosenPrefabId!, minCount: existingCount + 1));
+        AutoBuildRegistry.SetConfig(cfg);
+        ItemIndex.Rebuild();
+        UpdateScheduler.Wake(AutoBuildCoordinator.ScanTaskId);
+
+        Item? crafted = null;
+        float deadline = (float)Timing.TotalTimeUnpaused + 55f;
+        while ((float)Timing.TotalTimeUnpaused < deadline)
+        {
+            // Keep the test hull flooded during fabrication/storage
+            floodedHull.WaterVolume = floodedHull.Volume;
+
+            var candidate = Item.ItemList.FirstOrDefault(it =>
+                !it.Removed &&
+                it.Prefab.Identifier == prefabId &&
+                !existingIds.Contains(it.ID));
+            if (candidate != null)
+            {
+                // Wait until the job finishes storing/dropping it (not held by bot, not inside fabricator output)
+                bool inFabOutput = candidate.ParentInventory?.Owner == fab.Item;
+                bool heldByBot = candidate.GetRootInventoryOwner() == bot;
+                if (!inFabOutput && !heldByBot)
+                {
+                    crafted = candidate;
+                    break;
+                }
+            }
+            yield return null;
+        }
+
+        ctx.Assert(crafted != null,
+            $"Timed out waiting for crafted {chosenPrefabId} to leave the fabricator and bot.");
+
+        var ownerEntity = crafted!.ParentInventory?.Owner;
+        var ownerItem = ownerEntity as Item;
+        string diag = $"prefab={chosenPrefabId}, preferredContainer={preferredContainer!.Name} (hull={floodedHull.RoomName}), craftedContainer={ownerItem?.Name ?? ownerEntity?.ToString() ?? "FLOOR"}, craftedHull={ownerItem?.CurrentHull?.RoomName ?? crafted.CurrentHull?.RoomName ?? "null"}";
+
+        ctx.Assert(crafted.ParentInventory != null,
+            $"Expected crafted {chosenPrefabId} to be stored in a safe dry container, NOT dropped on the floor. [{diag}]");
+        ctx.Assert(ownerItem != null && ownerItem != preferredContainer && ownerItem.CurrentHull != floodedHull && !LoadoutHelpers.IsHullHazardous(ownerItem.CurrentHull, bot!),
+            $"Expected crafted {chosenPrefabId} to be stored inside a safe dry container (not the flooded preferred container). [{diag}]");
     }
 }
 #endif

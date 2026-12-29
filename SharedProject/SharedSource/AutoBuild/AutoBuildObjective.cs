@@ -673,12 +673,32 @@ public sealed class AutoBuildObjective : AIObjective
         {
             _needBothHands = RequiresTwoHands(outItem);
             Entity root = outItem.GetRootInventoryOwner() ?? outItem;
+            Hull? targetHull = (root as Item)?.CurrentHull ?? outItem.CurrentHull;
+            if (LoadoutHelpers.IsHullHazardous(targetHull, character) || LoadoutHelpers.HullHasEnemy(targetHull, character))
+            {
+                AutoBuildCoordinator.MarkEntityUnreachableForBot(character.ID, root.ID, Timing.TotalTimeUnpaused);
+                if (ActiveJobId.HasValue)
+                {
+                    AutoBuildCoordinator.DetachBotFromJob(ActiveJobId.Value, abortIfUnstarted: false);
+                }
+                ClearJob(resort: false);
+                waiting = true;
+                return false;
+            }
             if (!IsWithinReach(root))
             {
                 waiting = true;
                 if (!HasActiveGoTo())
                 {
-                    NavigateTo(root, () => { if (!outItem.Removed) { TryAcquireItem(outItem); } }, () => outItem.Drop(character, true));
+                    NavigateTo(root, () => { if (!outItem.Removed) { TryAcquireItem(outItem); } }, () =>
+                    {
+                        AutoBuildCoordinator.MarkEntityUnreachableForBot(character.ID, root.ID, Timing.TotalTimeUnpaused);
+                        if (ActiveJobId.HasValue)
+                        {
+                            AutoBuildCoordinator.DetachBotFromJob(ActiveJobId.Value, abortIfUnstarted: false);
+                        }
+                        ClearJob(resort: false);
+                    });
                 }
                 return false;
             }
@@ -706,26 +726,36 @@ public sealed class AutoBuildObjective : AIObjective
                 waiting = true;
                 return false;
             }
-
-            if (_targetStoreContainer != null &&
-                AutoBuildHelpers.IsDisallowedStorageContainer(_targetStoreContainer))
-            {
-                _ignoredContainers.Add(_targetStoreContainer);
-                _targetStoreContainer = null;
-                _findContainerIndex = 0;
-                waiting = true;
-                return false;
-            }
         }
 
         Item? suitableContainer = _targetStoreContainer;
-        if (suitableContainer == null ||
-            suitableContainer.Removed ||
-            suitableContainer.Submarine == null ||
-            !allowedSubs.Contains(suitableContainer.Submarine) ||
-            LoadoutHelpers.IsHullHazardous(suitableContainer.CurrentHull, character) ||
-            LoadoutHelpers.HullHasEnemy(suitableContainer.CurrentHull, character))
+        if (suitableContainer != null &&
+            (suitableContainer.Removed ||
+             suitableContainer.Submarine == null ||
+             !allowedSubs.Contains(suitableContainer.Submarine) ||
+             AutoBuildHelpers.IsDisallowedStorageContainer(suitableContainer) ||
+             LoadoutHelpers.IsHullHazardous(suitableContainer.CurrentHull, character) ||
+             LoadoutHelpers.HullHasEnemy(suitableContainer.CurrentHull, character)))
         {
+            return IgnoreStoreContainerAndRetry(suitableContainer, out waiting);
+        }
+
+        if (suitableContainer == null)
+        {
+            if (outItem.Removed)
+            {
+                _targetStoreContainer = null;
+                _needBothHands = false;
+                return true;
+            }
+
+            if (outItem.GetRootInventoryOwner() != character)
+            {
+                _targetStoreContainer = null;
+                waiting = true;
+                return false;
+            }
+
             // No storage available on our sub: drop on our sub floor
             outItem.Drop(character, createNetworkEvent: true);
             _targetStoreContainer = null;
@@ -751,16 +781,21 @@ public sealed class AutoBuildObjective : AIObjective
         var containerComp = suitableContainer.GetComponent<ItemContainer>();
         if (containerComp == null || !containerComp.Inventory.TryPutItem(outItem, character, createNetworkEvent: true))
         {
-            _ignoredContainers.Add(suitableContainer);
-            _targetStoreContainer = null;
-            _findContainerIndex = 0;
-            waiting = true;
-            return false;
+            return IgnoreStoreContainerAndRetry(suitableContainer, out waiting);
         }
 
         _targetStoreContainer = null;
         _needBothHands = false;
         return true;
+    }
+
+    private bool IgnoreStoreContainerAndRetry(Item container, out bool waiting)
+    {
+        _ignoredContainers.Add(container);
+        _targetStoreContainer = null;
+        _findContainerIndex = 0;
+        waiting = true;
+        return false;
     }
 
     private void ActDeconstructItem(AutoBuildJob job, HashSet<Submarine> allowedSubs)
