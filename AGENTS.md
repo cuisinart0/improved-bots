@@ -9,34 +9,16 @@
 
 ## Build & Workflow
 - **Dev Setup:** `pwsh -NoProfile -ExecutionPolicy Bypass -File Scripts/setup.ps1` (also works with `powershell` 5.1) or `mise run setup` (checks WinGet, Git, `mise`, PowerShell 7+, .NET SDK/Runtime >= 8.0, Windows Build >= 19041, and `UserBuildData.props`; supports `--check` / `-CheckOnly` and `--yes` / `-Yes` to install missing tools via `winget`).
-- **Dev Setup:** `pwsh -NoProfile -ExecutionPolicy Bypass -File Scripts/setup.ps1` (also works with `powershell` 5.1) or `mise run setup` (checks WinGet, Git, `mise`, PowerShell 7+, .NET SDK/Runtime >= 8.0, Windows Build >= 19041, and `UserBuildData.props`; supports `--check` / `-CheckOnly` and `--yes` / `-Yes` to install missing tools via `winget`).
 - **Build:** `pwsh -NoProfile -ExecutionPolicy Bypass -File build.ps1 [-StopGame] [-NoDeploy]` (`-StopGame` closes `Barotrauma.exe` before deploying to `LocalMods`; `-NoDeploy` compile-checks to `bin\TempDeploy` while the game is running).
-- **Localization:** All user-facing text must be localized via Barotrauma `<infotexts>` XML files under `ContentPackageBuilder\Content\Texts\` for all 13 official Barotrauma languages (`English`, `BrazilianPortuguese`, `CastilianSpanish`, `French`, `German`, `Japanese`, `Korean`, `LatinamericanSpanish`, `Polish`, `Russian`, `SimplifiedChinese`, `TraditionalChinese`, `Turkish`), registered in `ContentPackageBuilder\filelist.xml` and retrieved through `Localization` / `TextManager`.
-- **Performance (Hot Paths):** Never allocate, clone presets, run LINQ, or scan `Item.ItemList` / full inventories inside per-frame update loops or Harmony patches on frequently queried AI/inventory getters (`KeepDivingGearOn`, `AllowAutomaticItemUnequipping`, `IsValidTarget`, etc.). Schedule periodic work through `UpdateScheduler` (with per-character staggering), query `ItemIndex`, and use O(1) per-bot caches invalidated on state/inventory changes.
-- **Changelog:** Always update `CHANGELOG.md` (under `## [Unreleased]`) for any bugfix, feature change, or new feature. Not needed for cleanups or nits. Write entries in plain, player-facing language describing *what* was added or *what behavior* was fixed — never reference code symbols, class/method/property names, XML tags/attributes, internal slot/enum names, or raw prefab IDs (e.g., write "assault rifle", "back slot", or "Bot Loadouts editor", not `assaultrifle`, `InvSlotType.Bag`, `DepletedConsumableSwap`, or `LoadoutEditor`).
+- **Localization:** All user-facing text must be localized across all 13 Barotrauma languages (see `.agents/rules/localization.md`).
+- **Changelog:** Always update `CHANGELOG.md` under `## [Unreleased]` for any bugfix, feature change, or new feature; not needed for cleanups or nits (see `.agents/rules/changelog.md`).
+- **Feature Specs:** Feature specifications live under `docs/features/`. Update the matching file when extending a feature or adding test scenarios (see `.agents/rules/feature-specs.md`).
+- **In-Game Testing:** Verify features through `DebugBridge` (`POST /test`) on `DevSandbox`; read [TESTING.md](TESTING.md) before writing or running tests (see `.agents/rules/testing.md`).
 - **In-Game Prerequisites:** **ImprovedBots** enabled in **Settings -> Mods**, and **Pause on Focus Lost** unchecked.
-
-## Lifecycle & Edge Cases
-All features must explicitly handle these runtime transitions:
-- **Death, revive & entity removal:** Immediately release reservations, caches, and active objectives on `Character.Kill` / `Character.Remove`; resume cleanly on revive or respawn.
-- **Crew firing & renames:** Clear live bot state immediately on `CrewManager.RemoveCharacterInfo` (before the bot despawns next round), broadcast removals in multiplayer, and key per-crew data by `CharacterInfo.GetIdentifierUsingOriginalName()`.
-- **Leaving the sub / undocking / player takeover:** Clear sub-bound tasks and temporary orders when a bot exits its allowed sub(s) (open water, outposts, wrecks, undocked shuttles) or becomes player-controlled.
-- **Round transitions & campaign saves:** Persist via `PluginCampaignSaveDelegate` / `PluginCampaignLoadDelegate`, prune permanently dead or removed crew, and close open modal UIs on `PluginRoundEndedDelegate`.
-- **Multiplayer disconnect & reconnect:** Re-sync full state on `PluginClientJoinedRoundDelegate`; on client disconnect (`GameClient.Quit`), close modals, clear server-synced session state, and reload local presets from disk so singleplayer data is never overwritten.
-
-## In-Game Testing
-
-Features are verified in a running game through `DebugBridge` (`POST /test`) on a `DevSandbox` sub (auto-stabilized before each scenario). Tests must clean up everything they spawn via `ctx.OnCleanup(...)`. Read [TESTING.md](TESTING.md) before writing or running in-game tests for scenario setup, AI pitfalls, and diagnostics.
 
 ## Skills
 
 Workspace skills under `.agents/skills/` cover the interactive game loop:
 - `launch` — launch/restart Barotrauma visibly via Steam, advance past startup prompts, and wait for `DebugBridge`.
 - `screenshot` — capture a PNG screenshot of the visible Barotrauma window.
-- `debug-bridge` — `DebugBridge` endpoints (`http://127.0.0.1:17777/` Client, `17778` Server) and PowerShell test commands (`/quickstart`, `/command`, `/characters`, `/status`). Any time `DebugBridge` is modified, update `.agents/skills/debug-bridge/SKILL.md` to match.
-
-## Feature Specifications
-
-Feature specifications live under `docs/features/`. When extending a feature or adding test scenarios, update the matching file.
-
-- **No design journey:** Specs describe the **current** design only. Do not keep narratives about approaches tried, superseded implementations, removed features, or “we used to do X.” Delete obsolete sections when replacing them; release history belongs in `CHANGELOG.md`, not feature docs.
+- `debug-bridge` — `DebugBridge` endpoints (`http://127.0.0.1:17777/` Client, `17778` Server) and PowerShell test commands (`/quickstart`, `/command`, `/characters`, `/status`).
