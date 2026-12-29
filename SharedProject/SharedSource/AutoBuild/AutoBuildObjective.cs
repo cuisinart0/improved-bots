@@ -121,10 +121,23 @@ public sealed class AutoBuildObjective : AIObjective
         if (!ActiveJobId.HasValue) { return; }
 
         var job = AutoBuildCoordinator.GetJob(ActiveJobId.Value);
-        if (job != null && !job.FabricationStarted)
+        if (job == null) { return; }
+
+        if (!job.FabricationStarted)
         {
             AutoBuildCoordinator.DetachBotFromJob(job.Id, abortIfUnstarted: true);
-            ClearJob();
+            ClearJob(resort: false);
+            return;
+        }
+
+        if (job.Phase is AutoBuildJobPhase.WaitingForFabricator or AutoBuildJobPhase.CollectingOutput or AutoBuildJobPhase.StoringOutput &&
+            !AutoBuildCoordinator.IsProducedOutputCarriedByLivingCharacter(job))
+        {
+            // Leave fabricator/output alive and hand off collection to a free bot.
+            // If this bot is already carrying the produced output in its own inventory,
+            // keep AssignedBotId so no other bot gets sent to take items from a living crewmate.
+            AutoBuildCoordinator.DetachBotFromJob(job.Id, abortIfUnstarted: false);
+            ClearJob(resort: false);
         }
     }
 

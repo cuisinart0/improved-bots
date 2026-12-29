@@ -291,6 +291,15 @@ internal static class AutoBuildScenarios
             RequiredSub = FabricatorSub,
             Run = MultiFabricatorLockedInput
         });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "autobuild.mid_fabrication_interruption_handoff",
+            Description = "Interrupting the builder bot mid-fabrication with a standing player order detaches the busy bot so a free collector bot stores the output and releases the fabricator reservation.",
+            TimeoutSeconds = 70f,
+            RequiredSub = FabricatorSub,
+            Run = MidFabricationInterruptionHandoff
+        });
     }
 
     private static void PreserveConfig(GameTestContext ctx)
@@ -2918,6 +2927,106 @@ internal static class AutoBuildScenarios
             $"Expected Auto-build to dispatch to free Fab #2 while Fab #1 is active (sawFab2={sawFab2Dispatched}, fab1Active={fab1.IsActive}). [{diag}]");
         ctx.Assert(completedWhileFab1Active,
             $"Expected '{targetPrefabId}' craft to complete on Fab #2 while Fab #1 is still active (before={before}, after={CountStorage(targetPrefabId.ToIdentifier())}, fab1Active={fab1.IsActive}). [{diag}]");
+    }
+
+    private static IEnumerable<GameTestWait?> MidFabricationInterruptionHandoff(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        PreserveConfig(ctx);
+        TrackCreatedItemsForCleanup(ctx, "weldingtool");
+
+        var fab = FindFabricator(ctx, "weldingtool");
+        float originalSpeed = fab.FabricationSpeed;
+        fab.FabricationSpeed = 1f;
+        ctx.OnCleanup(() =>
+        {
+            if (fab.Item != null && !fab.Item.Removed)
+            {
+                FabricatorAccess.CancelFabricating(fab);
+                fab.FabricationSpeed = originalSpeed;
+            }
+        });
+
+        Character? bot1 = null;
+        Character? bot2 = null;
+        var getBot1 = QueueTempCrewBot(ctx, "InterruptedBuilder", fab.Item.WorldPosition, "mechanical", 100f);
+        var getBot2 = QueueTempCrewBot(ctx, "CollectorFallback", fab.Item.WorldPosition + new Vector2(60f, 0f), "mechanical", 50f);
+        yield return GameTestWait.Until(() => (bot1 = getBot1()) != null && (bot2 = getBot2()) != null, 5f, "builder and collector bots spawned");
+
+        var steelPrefab = ctx.RequireItemPrefab("steel");
+        var container = FindAccessibleContainer(ctx, bot1!, steelPrefab, fab.Item.WorldPosition, minEmptySlots: 4);
+        var ingHandles = SpawnIngredientsForRecipe(ctx, fab, "weldingtool", container!);
+        yield return GameTestWait.Until(() => ingHandles.All(h => h.IsSpawned), 5f, "weldingtool ingredients spawned");
+
+        int bot1CharId = LoadoutAssignments.GetCharacterKey(bot1!.Info!);
+        int before = CountStorage("weldingtool".ToIdentifier());
+        var cfg = new AutoBuildConfig { Enabled = true };
+        cfg.Entries.Add(new AutoBuildEntry("weldingtool", minCount: before + 1, preferredBotCharacterId: bot1CharId));
+        AutoBuildRegistry.SetConfig(cfg);
+        ItemIndex.Rebuild();
+        UpdateScheduler.Wake(AutoBuildCoordinator.ScanTaskId);
+
+        // Wait until Bot 1 has started fabrication and is waiting at the fabricator.
+        Guid jobId = Guid.Empty;
+        yield return GameTestWait.Until(() =>
+        {
+            var job = AutoBuildCoordinator.GetJobForBot(bot1.ID);
+            if (job != null && job.FabricationStarted && fab.IsActive)
+            {
+                jobId = job.Id;
+                return true;
+            }
+            return false;
+        }, 20f, "bot1 starts weldingtool fabrication");
+
+        // Interrupt Bot 1 with a persistent standing player order ('wait').
+        var waitOrderPrefab = OrderPrefab.Prefabs["wait".ToIdentifier()];
+        ctx.Assert(waitOrderPrefab != null, "Expected vanilla 'wait' order prefab to exist.");
+        var waitOrder = new Order(waitOrderPrefab, null, null)
+            .WithManualPriority(1);
+        bot1.SetOrder(waitOrder, isNewOrder: true, speak: false);
+        ctx.OnCleanup(() =>
+        {
+            if (bot1 != null && !bot1.Removed)
+            {
+                bot1.SetOrder(null, isNewOrder: false, speak: false);
+            }
+        });
+
+        // Speed fabrication back up so it finishes promptly while Bot 1 stays busy with 'wait'.
+        fab.FabricationSpeed = 50f;
+
+        bool sawOtherBotAssigned = false;
+        ushort? collectorBotId = null;
+        bool stored = false;
+        bool fabReleased = false;
+        float deadline = (float)Timing.TotalTime + 35f;
+        while (Timing.TotalTime < deadline)
+        {
+            var liveJob = AutoBuildCoordinator.GetJob(jobId);
+            if (liveJob != null && liveJob.AssignedBotId.HasValue && liveJob.AssignedBotId.Value != bot1.ID)
+            {
+                sawOtherBotAssigned = true;
+                collectorBotId = liveJob.AssignedBotId.Value;
+            }
+
+            stored = CountStorage("weldingtool".ToIdentifier()) >= before + 1;
+            fabReleased = !AutoBuildCoordinator.Reservations.IsMachineReserved(fab.Item.ID, Timing.TotalTimeUnpaused);
+            if (stored && fabReleased)
+            {
+                break;
+            }
+            yield return GameTestWait.Frames(2);
+        }
+
+        bool outputEmpty = fab.OutputContainer.Inventory.AllItems.All(it => it == null || it.Removed || it.Prefab.Identifier != "weldingtool".ToIdentifier());
+        var finalJob = AutoBuildCoordinator.GetJob(jobId);
+        string diag = $"jobPhase={finalJob?.Phase}, assignedBotId={finalJob?.AssignedBotId}, bot1Id={bot1.ID}, bot2Id={bot2!.ID}, collectorBotId={collectorBotId}, sawOtherBot={sawOtherBotAssigned}, stored={stored} ({CountStorage("weldingtool".ToIdentifier())}/{before + 1}), outputEmpty={outputEmpty}, fabReserved={!fabReleased}";
+
+        ctx.Assert(sawOtherBotAssigned, $"Expected a free crew bot (not busy Bot 1) to take over collecting output after Bot 1 was interrupted mid-fabrication. [{diag}]");
+        ctx.Assert(stored, $"Expected crafted weldingtool to be stored in storage while Bot 1 stayed on 'wait'. [{diag}]");
+        ctx.Assert(outputEmpty, $"Expected fabricator OutputContainer to be emptied. [{diag}]");
+        ctx.Assert(fabReleased, $"Expected fabricator reservation to be released after handoff completion. [{diag}]");
     }
 }
 #endif

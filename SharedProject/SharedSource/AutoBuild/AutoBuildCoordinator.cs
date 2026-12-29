@@ -327,6 +327,25 @@ public static class AutoBuildCoordinator
         Reservations.RefreshJob(jobId, botId: null, Timing.TotalTimeUnpaused);
     }
 
+    internal static bool IsProducedOutputCarriedByLivingCharacter(AutoBuildJob job)
+    {
+        lock (JobsLock)
+        {
+            for (int i = 0; i < job.ProducedItemIds.Count; i++)
+            {
+                if (Entity.FindEntityByID(job.ProducedItemIds[i]) is Item item &&
+                    !item.Removed &&
+                    item.GetRootInventoryOwner() is Character owner &&
+                    !owner.Removed &&
+                    !owner.IsDead)
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     public static void OnBotDiedOrRemoved(Character? bot)
     {
         if (bot == null) { return; }
@@ -811,7 +830,26 @@ public static class AutoBuildCoordinator
                 }
             }
 
-            if (job.Phase == AutoBuildJobPhase.CollectingOutput && !job.AssignedBotId.HasValue)
+            if (job.AssignedBotId.HasValue &&
+                job.Phase is AutoBuildJobPhase.WaitingForFabricator or AutoBuildJobPhase.CollectingOutput or AutoBuildJobPhase.StoringOutput &&
+                Entity.FindEntityByID(job.AssignedBotId.Value) is Character activeBot &&
+                activeBot.AIController is HumanAIController activeHai &&
+                activeHai.ObjectiveManager.CurrentObjective is not AutoBuildObjective &&
+                IsBotOccupiedByOtherTask(activeBot, out _) &&
+                !IsProducedOutputCarriedByLivingCharacter(job))
+            {
+                // Safety net if OnDeselected did not fire or the assigned bot became busy with
+                // a higher-priority task/order while waiting for or collecting fabricator output.
+                DetachBotFromJob(job.Id, abortIfUnstarted: false);
+                var obj = activeHai.ObjectiveManager.GetObjective<AutoBuildObjective>();
+                if (obj != null && obj.ActiveJobId == job.Id)
+                {
+                    obj.ClearJob(resort: false);
+                }
+            }
+
+            if (job.Phase is AutoBuildJobPhase.CollectingOutput or AutoBuildJobPhase.StoringOutput &&
+                !job.AssignedBotId.HasValue)
             {
                 TryAssignCollectorBot(job, allowedSubs, now);
             }
@@ -1274,8 +1312,14 @@ public static class AutoBuildCoordinator
     private static bool IsBotBusyForAutoBuild(Character bot, out bool idleTurretPreemptible)
     {
         idleTurretPreemptible = false;
-        if (AwayTeamCoordinator.IsMember(bot)) { return true; }
         if (GetJobForBot(bot.ID) != null) { return true; }
+        return IsBotOccupiedByOtherTask(bot, out idleTurretPreemptible);
+    }
+
+    private static bool IsBotOccupiedByOtherTask(Character bot, out bool idleTurretPreemptible)
+    {
+        idleTurretPreemptible = false;
+        if (AwayTeamCoordinator.IsMember(bot)) { return true; }
         if (bot.AIController is not HumanAIController hai) { return true; }
 
         // Busy only when a craft could not take over (orders, gear-up, repairs, leaks, fires,
