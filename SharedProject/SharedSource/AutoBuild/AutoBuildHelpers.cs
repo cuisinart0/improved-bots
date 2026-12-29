@@ -964,21 +964,34 @@ public static class AutoBuildHelpers
         if (bot.AIController is not HumanAIController) { return false; }
 #if CLIENT
         if (Character.Controlled == bot) { return false; }
+#endif
         var crewManager = GameMain.GameSession?.CrewManager;
         if (crewManager != null)
         {
+            if (bot.Info == null) { return false; }
             bool inCrew = false;
-            foreach (var c in crewManager.GetCharacters())
+            foreach (var info in crewManager.GetCharacterInfos())
             {
-                if (c == bot)
+                if (info == bot.Info)
                 {
                     inCrew = true;
                     break;
                 }
             }
             if (!inCrew) { return false; }
-        }
+#if CLIENT
+            bool inClientCrew = false;
+            foreach (var c in crewManager.GetCharacters())
+            {
+                if (c == bot)
+                {
+                    inClientCrew = true;
+                    break;
+                }
+            }
+            if (!inClientCrew) { return false; }
 #endif
+        }
         return bot.TeamID == CharacterTeamType.Team1;
     }
 

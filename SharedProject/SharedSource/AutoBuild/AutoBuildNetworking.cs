@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Xml.Linq;
 using ImprovedBots.Core.AutoBuild;
 using Barotrauma;
@@ -23,6 +24,12 @@ public readonly record struct NetAutoBuildPreset(string PresetXml) : INetSeriali
 
 [NetworkSerialize]
 public readonly record struct NetAutoBuildId(string PresetId) : INetSerializableStruct;
+
+[NetworkSerialize]
+public readonly record struct NetAutoBuildActiveBots(string ActiveBotIdsCsv) : INetSerializableStruct;
+
+[NetworkSerialize]
+public readonly record struct NetAutoBuildCancelBotJob(ushort CharacterEntityId) : INetSerializableStruct;
 
 public sealed record AutoBuildEntryStatusSnapshot(
     string PrefabId,
@@ -48,6 +55,8 @@ public static class AutoBuildNetworking
 
     private static readonly object StatusLock = new();
     private static readonly List<AutoBuildEntryStatusSnapshot> LatestStatuses = new();
+    private static readonly object ClientActiveBotsLock = new();
+    private static readonly HashSet<ushort> ClientActiveBotIds = new();
     private static string _lastStatusXml = string.Empty;
     private static bool _initialized;
 
@@ -64,11 +73,13 @@ public static class AutoBuildNetworking
 #if CLIENT
         net.RegisterHandler<PluginNetHeader, NetAutoBuildSyncAll>(PluginNetHeader.AutoBuildSyncAll, OnClientReceiveSyncAll);
         net.RegisterHandler<PluginNetHeader, NetAutoBuildSyncStatus>(PluginNetHeader.AutoBuildSyncStatus, OnClientReceiveSyncStatus);
+        net.RegisterHandler<PluginNetHeader, NetAutoBuildActiveBots>(PluginNetHeader.AutoBuildSyncActiveBots, OnClientReceiveActiveBots);
 #elif SERVER
         net.RegisterHandler<PluginNetHeader, NetAutoBuildConfig>(PluginNetHeader.AutoBuildClientUpdateConfig, OnServerUpdateConfig);
         net.RegisterHandler<PluginNetHeader, NetAutoBuildPreset>(PluginNetHeader.AutoBuildClientUpsertPreset, OnServerUpsertPreset);
         net.RegisterHandler<PluginNetHeader, NetAutoBuildId>(PluginNetHeader.AutoBuildClientDeletePreset, OnServerDeletePreset);
         net.RegisterHandler<PluginNetHeader, NetAutoBuildId>(PluginNetHeader.AutoBuildClientLoadPreset, OnServerLoadPreset);
+        net.RegisterHandler<PluginNetHeader, NetAutoBuildCancelBotJob>(PluginNetHeader.AutoBuildClientCancelBotJob, OnServerCancelBotJob);
         Plugin.HookService.RegisterHook<PluginClientJoinedRoundDelegate>(OnClientJoinedRound);
 #endif
     }
@@ -94,9 +105,75 @@ public static class AutoBuildNetworking
             LatestStatuses.Clear();
             _lastStatusXml = string.Empty;
         }
+        lock (ClientActiveBotsLock)
+        {
+            ClientActiveBotIds.Clear();
+        }
 
         AuthorityConfigChanged = null;
         StatusUpdated = null;
+    }
+
+    public static bool IsClientBotBuilding(ushort botId)
+    {
+        if (botId == 0) { return false; }
+        lock (ClientActiveBotsLock)
+        {
+            return ClientActiveBotIds.Contains(botId);
+        }
+    }
+
+    public static void ApplyClientSyncedActiveBots(IEnumerable<ushort>? botIds)
+    {
+        lock (ClientActiveBotsLock)
+        {
+            ClientActiveBotIds.Clear();
+            if (botIds == null) { return; }
+            foreach (var id in botIds)
+            {
+                if (id != 0)
+                {
+                    ClientActiveBotIds.Add(id);
+                }
+            }
+        }
+    }
+
+    internal static string FormatBotIdsCsv(IEnumerable<ushort>? activeBotIds)
+    {
+        if (activeBotIds == null) { return string.Empty; }
+        return string.Join(",", activeBotIds.Where(id => id != 0).Distinct().OrderBy(id => id));
+    }
+
+    internal static List<ushort> ParseBotIdsCsv(string? csv)
+    {
+        var ids = new List<ushort>();
+        if (string.IsNullOrWhiteSpace(csv)) { return ids; }
+
+        foreach (string part in csv.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            if (ushort.TryParse(part, NumberStyles.Integer, CultureInfo.InvariantCulture, out ushort id) && id != 0)
+            {
+                ids.Add(id);
+            }
+        }
+        return ids;
+    }
+
+    public static void RequestCancelBotJob(Character bot)
+    {
+        if (bot == null || bot.Removed) { return; }
+        if (GameMain.IsSingleplayer)
+        {
+            AutoBuildCoordinator.CancelJobForBot(bot);
+            return;
+        }
+
+#if CLIENT
+        Plugin.GameNetwork.Send(PluginNetHeader.AutoBuildClientCancelBotJob, new NetAutoBuildCancelBotJob(bot.ID));
+#elif SERVER
+        AutoBuildCoordinator.CancelJobForBot(bot);
+#endif
     }
 
     public static IReadOnlyList<AutoBuildEntryStatusSnapshot> GetLatestStatuses()
@@ -113,6 +190,10 @@ public static class AutoBuildNetworking
         {
             LatestStatuses.Clear();
             _lastStatusXml = string.Empty;
+        }
+        lock (ClientActiveBotsLock)
+        {
+            ClientActiveBotIds.Clear();
         }
         StatusUpdated?.Invoke();
     }
@@ -319,11 +400,26 @@ public static class AutoBuildNetworking
             Plugin.DebugConsole.NewMessage($"[ImprovedBots] Failed to read auto-build status packet: {ex.Message}", Color.Orange);
         }
     }
+
+    private static void OnClientReceiveActiveBots(NetAutoBuildActiveBots data)
+    {
+        if (GameMain.IsSingleplayer) { return; }
+        ApplyClientSyncedActiveBots(ParseBotIdsCsv(data.ActiveBotIdsCsv));
+    }
 #elif SERVER
     public static void BroadcastSyncAll()
     {
         if (GameMain.Server == null) { return; }
         Plugin.GameNetwork.Broadcast(PluginNetHeader.AutoBuildSyncAll, BuildSyncPacket());
+    }
+
+    public static void BroadcastActiveBots(IEnumerable<ushort> activeBotIds) =>
+        BroadcastActiveBotsCsv(FormatBotIdsCsv(activeBotIds));
+
+    public static void BroadcastActiveBotsCsv(string csv)
+    {
+        if (GameMain.Server == null) { return; }
+        Plugin.GameNetwork.Broadcast(PluginNetHeader.AutoBuildSyncActiveBots, new NetAutoBuildActiveBots(csv ?? string.Empty));
     }
 
     private static void OnClientJoinedRound(Client client)
@@ -339,6 +435,8 @@ public static class AutoBuildNetworking
         {
             Plugin.GameNetwork.SendToClient(client, PluginNetHeader.AutoBuildSyncStatus, new NetAutoBuildSyncStatus(statusXml));
         }
+        string activeCsv = FormatBotIdsCsv(AutoBuildCoordinator.GetActiveBotIds());
+        Plugin.GameNetwork.SendToClient(client, PluginNetHeader.AutoBuildSyncActiveBots, new NetAutoBuildActiveBots(activeCsv));
     }
 
     private static NetAutoBuildSyncAll BuildSyncPacket() =>
@@ -403,6 +501,15 @@ public static class AutoBuildNetworking
             AuthorityConfigChanged?.Invoke();
             BroadcastSyncAll();
         }
+    }
+
+    private static void OnServerCancelBotJob(NetAutoBuildCancelBotJob data, Client client)
+    {
+        if (!AutoBuildSettings.Enabled) { return; }
+        if (!BotPermissions.CanIssueBotOrder(client)) { return; }
+        var bot = Entity.FindEntityByID(data.CharacterEntityId) as Character;
+        if (bot == null || bot.Removed || bot.IsDead || !bot.IsBot) { return; }
+        AutoBuildCoordinator.CancelJobForBot(bot);
     }
 #endif
 

@@ -223,8 +223,8 @@ internal static class CrewListMissionBadges
             ToolTip: _autoBuildTooltip,
             OnCancel: static c =>
             {
-                if (c.Removed || c.IsDead) { return; }
-                AutoBuildCoordinator.CancelJobForBot(c);
+                if (c.Removed || c.IsDead || !AutoBuildCoordinator.IsBotBuilding(c)) { return; }
+                AutoBuildNetworking.RequestCancelBotJob(c);
             });
     }
 

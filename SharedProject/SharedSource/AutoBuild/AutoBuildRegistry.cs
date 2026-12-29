@@ -288,6 +288,9 @@ public static class AutoBuildRegistry
             : new AutoBuildConfig();
 
         SetConfig(loaded);
+#if SERVER
+        AutoBuildNetworking.BroadcastSyncAll();
+#endif
     }
 
     private static void OnCampaignSave(CampaignMode mode, XElement save)

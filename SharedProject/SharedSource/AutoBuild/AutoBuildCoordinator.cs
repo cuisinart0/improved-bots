@@ -34,6 +34,9 @@ public static class AutoBuildCoordinator
     private static readonly object JobsLock = new();
     private static readonly Dictionary<Guid, AutoBuildJob> ActiveJobs = new();
     private static readonly Dictionary<(ushort BotId, ushort EntityId), double> UnreachableUntil = new();
+#if SERVER
+    private static string _lastBroadcastActiveBotsCsv = string.Empty;
+#endif
     private static readonly Dictionary<Identifier, int> EquippedCountsBuffer = new();
     private static readonly HashSet<Hull> EnemyHullsBuffer = new();
     private static readonly HashSet<Submarine> ThreatScanSubsBuffer = new();
@@ -264,12 +267,49 @@ public static class AutoBuildCoordinator
         }
     }
 
+    public static List<ushort> GetActiveBotIds()
+    {
+        var result = new List<ushort>();
+        lock (JobsLock)
+        {
+            foreach (var job in ActiveJobs.Values)
+            {
+                if (job.AssignedBotId is > 0 &&
+                    job.Phase is not (AutoBuildJobPhase.Completed or AutoBuildJobPhase.Cancelled))
+                {
+                    result.Add(job.AssignedBotId.Value);
+                }
+            }
+        }
+        return result;
+    }
+
+    private static void SyncActiveBotsIfChanged()
+    {
+#if SERVER
+        if (GameMain.Server == null) { return; }
+        string csv = AutoBuildNetworking.FormatBotIdsCsv(GetActiveBotIds());
+        if (!string.Equals(csv, _lastBroadcastActiveBotsCsv, StringComparison.Ordinal))
+        {
+            _lastBroadcastActiveBotsCsv = csv;
+            AutoBuildNetworking.BroadcastActiveBotsCsv(csv);
+        }
+#endif
+    }
+
     /// <summary>
-    /// True while this bot is assigned to an in-flight Auto-build job (authority / singleplayer).
+    /// True while this bot is assigned to an in-flight Auto-build job.
+    /// On multiplayer clients, reflects the server-synced active builder set.
     /// </summary>
     public static bool IsBotBuilding(Character? bot)
     {
         if (bot == null || bot.Removed || bot.IsDead) { return false; }
+#if CLIENT
+        if (!GameMain.IsSingleplayer)
+        {
+            return AutoBuildNetworking.IsClientBotBuilding(bot.ID);
+        }
+#endif
         return GetJobForBot(bot.ID) != null;
     }
 
@@ -349,6 +389,7 @@ public static class AutoBuildCoordinator
         job.Phase = AutoBuildJobPhase.Completed;
         UnhookFabricatorOutput(job);
         Reservations.ReleaseJob(jobId);
+        SyncActiveBotsIfChanged();
         UpdateScheduler.Wake(ScanTaskId);
     }
 
@@ -388,6 +429,7 @@ public static class AutoBuildCoordinator
         }
 
         Reservations.ReleaseJob(jobId);
+        SyncActiveBotsIfChanged();
     }
 
     public static void DetachBotFromJob(Guid jobId, bool abortIfUnstarted)
@@ -403,6 +445,7 @@ public static class AutoBuildCoordinator
 
         job.AssignedBotId = null;
         Reservations.RefreshJob(jobId, botId: null, Timing.TotalTimeUnpaused);
+        SyncActiveBotsIfChanged();
     }
 
     internal static bool IsProducedOutputCarriedByLivingCharacter(AutoBuildJob job)
@@ -540,6 +583,13 @@ public static class AutoBuildCoordinator
         BestBotGraceTracker.Clear();
         AutoBuildHelpers.ClearCaches();
         AutoBuildNetworking.ResetClientSession();
+#if SERVER
+        if (!string.IsNullOrEmpty(_lastBroadcastActiveBotsCsv))
+        {
+            _lastBroadcastActiveBotsCsv = string.Empty;
+            AutoBuildNetworking.BroadcastActiveBotsCsv(string.Empty);
+        }
+#endif
     }
 
     private static void OnThreatScan()
@@ -778,6 +828,7 @@ public static class AutoBuildCoordinator
         }
 
         AutoBuildNetworking.PublishStatusSnapshots(plan.Statuses);
+        SyncActiveBotsIfChanged();
     }
 
     private static void ValidateActiveJobs(
@@ -1666,7 +1717,12 @@ public static class AutoBuildCoordinator
             ActiveJobs[job.Id] = job;
         }
 
-        return AssignObjective(hai, job);
+        bool assigned = AssignObjective(hai, job);
+        if (assigned)
+        {
+            SyncActiveBotsIfChanged();
+        }
+        return assigned;
     }
 
     /// <summary>

@@ -363,6 +363,14 @@ internal static class AutoBuildScenarios
             RequiredSub = FabricatorSub,
             Run = RecycleAmmoBoxWithAutoDeconstructEnabled
         });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "autobuild.mp_active_bot_sync_and_fired_exclusion",
+            Description = "Auto-Build excludes fired bots after RemoveCharacterInfo and tracks/resets client-synced active builder bot IDs and CSV round-tripping.",
+            TimeoutSeconds = 25f,
+            Run = MpActiveBotSyncAndFiredExclusion
+        });
     }
 
     private static void PreserveConfig(GameTestContext ctx)
@@ -3805,6 +3813,48 @@ internal static class AutoBuildScenarios
             () => CountStorage("coilgunammobox".ToIdentifier()) >= before + 1,
             35f,
             "coilgunammobox recycled by Auto-Build while Auto-Deconstruct is enabled");
+    }
+
+    private static IEnumerable<GameTestWait?> MpActiveBotSyncAndFiredExclusion(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        var baseBot = ctx.RequireBot();
+        var crewManager = GameMain.GameSession?.CrewManager;
+        ctx.Assert(crewManager != null, "Expected active CrewManager.");
+
+        Character? tempBot = null;
+        var getBot = QueueTempCrewBot(ctx, "MpParityBot", baseBot.WorldPosition, "mechanical", 50f);
+        yield return GameTestWait.Until(
+            () => (tempBot = getBot()) != null && tempBot.Submarine != null && tempBot.CurrentHull != null,
+            8f,
+            "temp crew bot spawned");
+        ctx.Assert(tempBot != null && tempBot.Info != null, "temp crew bot should have CharacterInfo.");
+
+        ctx.OnCleanup(() => AutoBuildNetworking.ResetClientSession());
+
+        // 1. Active crew bot is eligible; firing (RemoveCharacterInfo) excludes it on both Client and Server.
+        ctx.Assert(AutoBuildHelpers.IsCrewBotCandidate(tempBot), "Spawned crew bot should be an Auto-Build candidate.");
+        crewManager!.RemoveCharacterInfo(tempBot!.Info!);
+        ctx.Assert(!AutoBuildHelpers.IsCrewBotCandidate(tempBot),
+            "Bot removed via CrewManager.RemoveCharacterInfo must be excluded by IsCrewBotCandidate.");
+
+        // 2. Client-synced active Auto-Build bot IDs set/clear cleanly and CSV round-trips.
+        ctx.Assert(!AutoBuildNetworking.IsClientBotBuilding(tempBot.ID),
+            "Fresh client session should not mark tempBot as building.");
+        AutoBuildNetworking.ApplyClientSyncedActiveBots(new ushort[] { tempBot.ID, 42, 42, 0 });
+        ctx.Assert(AutoBuildNetworking.IsClientBotBuilding(tempBot.ID) && AutoBuildNetworking.IsClientBotBuilding(42),
+            "ApplyClientSyncedActiveBots should mark synced bot IDs as building.");
+        ctx.Assert(!AutoBuildNetworking.IsClientBotBuilding(0),
+            "Zero bot ID must never be tracked as building.");
+
+        string csv = AutoBuildNetworking.FormatBotIdsCsv(new ushort[] { tempBot.ID, 42, 42, 0 });
+        var parsed = AutoBuildNetworking.ParseBotIdsCsv(csv);
+        ctx.Assert(parsed.Count == 2 && parsed.Contains(tempBot.ID) && parsed.Contains((ushort)42),
+            $"Expected CSV round-trip to preserve [{tempBot.ID}, 42], got '{csv}' -> [{string.Join(",", parsed)}].");
+
+        AutoBuildNetworking.ResetClientSession();
+        ctx.Assert(!AutoBuildNetworking.IsClientBotBuilding(tempBot.ID),
+            "ResetClientSession must clear client-synced active Auto-Build bot IDs.");
     }
 }
 #endif
