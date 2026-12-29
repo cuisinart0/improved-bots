@@ -327,6 +327,15 @@ internal static class AutoBuildScenarios
             RequiredSub = FabricatorSub,
             Run = QualityReplaceMultiOutputFailure
         });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "autobuild.disallowed_device_containers",
+            Description = "Propulsion (underwaterscooter), Projectile (railgunshell), and depthchargeammosource (depthchargeloader) are excluded as storage/ingredient containers.",
+            TimeoutSeconds = 25f,
+            RequiredSub = FabricatorSub,
+            Run = DisallowedDeviceContainers
+        });
     }
 
     private static void PreserveConfig(GameTestContext ctx)
@@ -3346,6 +3355,78 @@ internal static class AutoBuildScenarios
         bool out2HandledAsFailure = o2.Removed || o2.ParentInventory == null || o2.ParentInventory.Owner == decon.Item;
         ctx.Assert(out2HandledAsFailure,
             $"Expected second failed output (out2) to be removed, in deconstructor, or dropped on the floor (not abandoned or stored). [{diag}]");
+    }
+
+    private static IEnumerable<GameTestWait?> DisallowedDeviceContainers(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        var fab = FindFabricator(ctx, "weldingtool");
+        var hull = fab.Item.CurrentHull;
+        ctx.Assert(hull != null, "Expected fabricator to be inside a hull.");
+
+        Character? bot = null;
+        var getBot = QueueTempCrewBot(ctx, "FilterCheckBot", fab.Item.WorldPosition, "mechanical", 50f);
+        yield return GameTestWait.Until(() => (bot = getBot()) != null, 5f, "check bot spawned");
+
+        var sub = Submarine.MainSub;
+        var spawnWorldPos = fab.Item.WorldPosition;
+
+        var scooterHandle = ctx.SpawnItem("underwaterscooter", spawnWorldPos);
+        var shellHandle = ctx.SpawnItem("railgunshell", spawnWorldPos);
+
+        var existingDcLoader = Item.ItemList.FirstOrDefault(it =>
+            !it.Removed &&
+            it.Submarine == sub &&
+            it.HasTag("depthchargeammosource".ToIdentifier()) &&
+            it.GetComponent<ItemContainer>() != null);
+        SpawnHandle<Item>? spawnedDcLoaderHandle = null;
+        if (existingDcLoader == null)
+        {
+            spawnedDcLoaderHandle = ctx.SpawnItem("depthchargeloader", spawnWorldPos);
+        }
+
+        yield return GameTestWait.Until(
+            () => scooterHandle.IsSpawned && shellHandle.IsSpawned && (existingDcLoader != null || spawnedDcLoaderHandle!.IsSpawned),
+            5f,
+            "device containers spawned");
+
+        var scooter = scooterHandle.Value!;
+        var shell = shellHandle.Value!;
+        var dcLoader = existingDcLoader ?? spawnedDcLoaderHandle!.Value!;
+
+        var scooterCont = scooter.GetComponent<ItemContainer>();
+        var shellCont = shell.GetComponent<ItemContainer>();
+        var dcLoaderCont = dcLoader.GetComponent<ItemContainer>();
+        ctx.Assert(scooterCont != null && shellCont != null && dcLoaderCont != null,
+            "Expected underwaterscooter, railgunshell, and depthchargeloader to have ItemContainers.");
+
+        var batteryHandle = SpawnInContainer(ctx, "batterycell", scooterCont!);
+        var c4Handle = SpawnInContainer(ctx, "c4block", shellCont!);
+        var dcShellHandle = SpawnInContainer(ctx, "depthchargeshell", dcLoaderCont!);
+        yield return GameTestWait.Until(
+            () => batteryHandle.IsSpawned && c4Handle.IsSpawned && dcShellHandle.IsSpawned,
+            5f,
+            "items spawned inside device containers");
+
+        var battery = batteryHandle.Value!;
+        var c4 = c4Handle.Value!;
+        var dcShell = dcShellHandle.Value!;
+        var allowedSubs = AutoBuildHelpers.GetAllowedSubmarines();
+
+        var failures = new List<string>();
+        if (!AutoBuildHelpers.IsDisallowedStorageContainer(scooter)) { failures.Add("IsDisallowedStorageContainer(underwaterscooter)=false"); }
+        if (!AutoBuildHelpers.IsDisallowedStorageContainer(shell)) { failures.Add("IsDisallowedStorageContainer(railgunshell)=false"); }
+        if (!AutoBuildHelpers.IsDisallowedStorageContainer(dcLoader)) { failures.Add("IsDisallowedStorageContainer(depthchargeloader)=false"); }
+
+        if (AutoBuildHelpers.IsAllowedStorageItem(battery, allowedSubs)) { failures.Add("IsAllowedStorageItem(batterycell in underwaterscooter)=true"); }
+        if (AutoBuildHelpers.IsAllowedStorageItem(c4, allowedSubs)) { failures.Add("IsAllowedStorageItem(c4block in railgunshell)=true"); }
+        if (AutoBuildHelpers.IsAllowedStorageItem(dcShell, allowedSubs)) { failures.Add("IsAllowedStorageItem(depthchargeshell in depthchargeloader)=true"); }
+
+        if (AutoBuildHelpers.IsAllowedIngredientItem(battery, bot!, targetFabricator: null, allowedSubs, allowZeroCondition: false)) { failures.Add("IsAllowedIngredientItem(batterycell in underwaterscooter)=true"); }
+        if (AutoBuildHelpers.IsAllowedIngredientItem(c4, bot!, targetFabricator: null, allowedSubs, allowZeroCondition: false)) { failures.Add("IsAllowedIngredientItem(c4block in railgunshell)=true"); }
+        if (AutoBuildHelpers.IsAllowedIngredientItem(dcShell, bot!, targetFabricator: null, allowedSubs, allowZeroCondition: false)) { failures.Add("IsAllowedIngredientItem(depthchargeshell in depthchargeloader)=true"); }
+
+        ctx.Assert(failures.Count == 0, $"Disallowed device container checks failed: {string.Join("; ", failures)}");
     }
 }
 #endif

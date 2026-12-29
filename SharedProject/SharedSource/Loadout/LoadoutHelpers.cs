@@ -684,7 +684,7 @@ public static class LoadoutHelpers
         "Projectile"
     };
 
-    private static bool IsDisallowedContainerDevice(Item container)
+    public static bool IsDisallowedContainerDevice(Item container)
     {
         if (container.HasTag(Tags.DivingGear) ||
             container.HasTag(Tags.HeavyDivingGear) ||

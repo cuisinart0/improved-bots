@@ -1324,23 +1324,6 @@ public static class AutoBuildHelpers
         }
     }
 
-    private static readonly HashSet<string> DisallowedComponentTypeNames = new(StringComparer.Ordinal)
-    {
-        "Fabricator",
-        "Deconstructor",
-        "ResearchStation",
-        "GeneticResearchStation",
-        "Reactor",
-        "Turret",
-        "RangedWeapon",
-        "MeleeWeapon",
-        "RepairTool",
-        "Sonar",
-        "StatusHUD"
-    };
-
-    private static readonly Identifier TurretAmmoSourceTag = "turretammosource".ToIdentifier();
-
     private static bool IsCraftingMachineContainer(Item container)
     {
         var comps = container.Components;
@@ -1363,43 +1346,6 @@ public static class AutoBuildHelpers
         return false;
     }
 
-    public static bool IsDisallowedStorageContainer(Item container)
-    {
-        if (container.HasTag(Tags.DivingGear) ||
-            container.HasTag(Tags.HeavyDivingGear) ||
-            container.HasTag(Tags.LightDivingGear) ||
-            container.HasTag("turretammosource".ToIdentifier()))
-        {
-            return true;
-        }
-
-        // Handheld lights (flashlight, etc.) hold batteries and must not count as storage.
-        // Fixture cabinets may also have decorative LightComponents (e.g. Home & Harbor
-        // descendantbasicstorage on DAV Knuckleduster) and those must remain allowed.
-        if (container.GetComponent<LightComponent>() != null &&
-            container.GetComponent<Holdable>() != null)
-        {
-            return true;
-        }
-
-        var comps = container.Components;
-        for (int i = 0; i < comps.Count; i++)
-        {
-            var comp = comps[i];
-            if (comp is ItemContainer or LightComponent or Pickable or Holdable or Repairable or ConnectionPanel)
-            {
-                continue;
-            }
-            if (comp is Fabricator or Deconstructor or ReactorBase or Turret or RangedWeapon or RepairTool)
-            {
-                return true;
-            }
-            if (DisallowedComponentTypeNames.Contains(comp.GetType().Name))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
+    public static bool IsDisallowedStorageContainer(Item container) =>
+        LoadoutHelpers.IsDisallowedContainerDevice(container);
 }
