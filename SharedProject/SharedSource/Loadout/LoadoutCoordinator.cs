@@ -111,6 +111,7 @@ public static class LoadoutCoordinator
         if (bot.AIController is not HumanAIController hai) { return; }
 
         Backoff.ClearBot(bot.ID);
+        ItemIndex.Rebuild();
         var objective = EnsureObjective(bot, hai, isGearUp: true);
         objective.IsGearUp = true;
         EvaluateBot(bot, isGearUp: true);
@@ -600,19 +601,22 @@ public static class LoadoutCoordinator
             var item = entry.Item;
             if (!seenItemIds.Add(item.ID)) { continue; }
             if (Backoff.IsItemIgnored(bot.ID, item.ID, now)) { continue; }
-            if (entry.Hull != null && enemyHulls.Contains(entry.Hull)) { continue; }
+            Entity liveRoot = item.GetRootInventoryOwner() ?? item;
+            Hull? liveHull = (liveRoot as Item)?.CurrentHull ?? (liveRoot as Character)?.CurrentHull ?? item.CurrentHull;
+            Vector2 livePos = liveRoot.WorldPosition;
+            if (liveHull != null && enemyHulls.Contains(liveHull)) { continue; }
             if (!LoadoutHelpers.IsAllowedSource(item, bot, allowedSubs)) { continue; }
-            if (LoadoutHelpers.IsHullHazardous(entry.Hull, bot)) { continue; }
+            if (LoadoutHelpers.IsHullHazardous(liveHull, bot)) { continue; }
 
             bool available = !Reservations.IsReservedByOther(item.ID, bot.ID, now) &&
                              !AutoBuildCoordinator.IsItemReservedByOther(item.ID, bot.ID, now);
-            float distance = Vector2.Distance(bot.WorldPosition, entry.WorldPosition);
+            float distance = Vector2.Distance(bot.WorldPosition, livePos);
 
             list.Add(new SourceCandidate(
                 ItemId: item.ID,
                 PrefabId: prefabId,
-                Quality: entry.Quality,
-                ConditionPercentage: entry.ConditionPercentage,
+                Quality: item.Quality,
+                ConditionPercentage: item.ConditionPercentage,
                 Distance: distance,
                 IsAvailable: available));
         }

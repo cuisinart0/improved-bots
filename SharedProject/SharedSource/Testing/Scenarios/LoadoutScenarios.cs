@@ -294,6 +294,15 @@ internal static class LoadoutScenarios
             RequiredSub = SandboxSub,
             Run = TwoHandedHandsProtectOrderToolAndNoPartialDrop
         });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "loadout.gearup.fresh_index_and_source_transition_wake",
+            Description = "TriggerGearUp refreshes a stale ItemIndex, and moving an already-indexed item from a character into a cabinet clears backoff and wakes scan.",
+            TimeoutSeconds = 30f,
+            RequiredSub = SandboxSub,
+            Run = FreshIndexAndSourceTransitionWake
+        });
     }
 
     private static IEnumerable<GameTestWait?> SchedulerIntervalAndWake(GameTestContext ctx)
@@ -1831,6 +1840,84 @@ internal static class LoadoutScenarios
         ctx.Assert(inv.Contains(screwdriver.Value!), "RightHand junk must not be dropped when LeftHand loadout item blocks 2H equip.");
         ctx.Assert(inv.Contains(knife.Value!), "LeftHand loadout divingknife must not be dropped.");
         ctx.Assert(!inv.Contains(rifle.Value!), "Rifle should not have been equipped while LeftHand held a loadout item.");
+    }
+
+    private static IEnumerable<GameTestWait?> FreshIndexAndSourceTransitionWake(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        var baseBot = ctx.RequireBot();
+        var cabinet = FindAccessibleContainer(baseBot, ctx.RequireItemPrefab("clownmask"), minEmptySlots: 2, "steelcabinet", "suppliescabinet", "mediumsteelcabinet");
+        ctx.Assert(cabinet != null, "No accessible cabinet with 2 empty slots found on submarine.");
+
+        Character? tempBot = null;
+        var getBot = QueueTempCrewBot(ctx, "FreshIndexBot", cabinet!.Item.WorldPosition);
+        yield return GameTestWait.Until(
+            () => (tempBot = getBot()) != null && tempBot.Submarine != null && tempBot.CurrentHull != null,
+            8f,
+            "temp bot spawned aboard");
+        ctx.Assert(tempBot != null, "Temp bot failed to spawn.");
+        int charId = LoadoutAssignments.GetCharacterKey(tempBot!.Info!);
+
+        // Part A: immediate TriggerGearUp without manual ItemIndex.Rebuild()
+        ItemIndex.Rebuild();
+        var mask = ctx.SpawnItem("clownmask", cabinet.Inventory);
+        yield return GameTestWait.Until(() => mask.IsSpawned, 5f, "clownmask spawned in cabinet");
+
+        const string testIdA = "test_fresh_index_a";
+        var presetA = new Core.Loadout.Loadout(testIdA, "Fresh Index A");
+        presetA.SetSlot(LoadoutSlot.Headgear, "clownmask");
+        ctx.OnCleanup(() =>
+        {
+            LoadoutAssignments.SetAssigned(charId, testIdA, false);
+            LoadoutRegistry.Delete(testIdA, save: false);
+        });
+
+        LoadoutRegistry.Upsert(presetA, save: false);
+        LoadoutAssignments.SetAssigned(charId, testIdA, true);
+        LoadoutCoordinator.TriggerGearUp(tempBot);
+        ctx.Assert(
+            !LoadoutCoordinator.Backoff.IsInBackoff(tempBot.ID, "clownmask", Timing.TotalTimeUnpaused),
+            "clownmask must not enter backoff immediately after TriggerGearUp (stale ItemIndex).");
+
+        yield return GameTestWait.Until(
+            () => tempBot.Inventory.GetItemInLimbSlot(InvSlotType.Head) == mask.Value,
+            8f,
+            "TriggerGearUp equips newly spawned clownmask without prior manual ItemIndex.Rebuild()");
+        ctx.Assert(
+            !LoadoutCoordinator.Backoff.IsInBackoff(tempBot.ID, "clownmask", Timing.TotalTimeUnpaused),
+            "clownmask must not be in backoff after TriggerGearUp.");
+
+        // Part B: moving already-indexed item from character into cabinet clears backoff and wakes scan
+        var horn = ctx.SpawnItem("bikehorn", baseBot.Inventory);
+        yield return GameTestWait.Until(() => horn.IsSpawned, 5f, "bikehorn spawned in baseBot inventory");
+        ItemIndex.Rebuild();
+        ItemIndex.ConsumePendingNewPrefabs(new List<string>());
+
+        const string testIdB = "test_fresh_index_b";
+        var presetB = new Core.Loadout.Loadout(testIdB, "Fresh Index B");
+        presetB.AddOrUpdateItem("bikehorn", 1);
+        ctx.OnCleanup(() =>
+        {
+            LoadoutAssignments.SetAssigned(charId, testIdB, false);
+            LoadoutRegistry.Delete(testIdB, save: false);
+        });
+
+        LoadoutRegistry.Upsert(presetB, save: false);
+        LoadoutAssignments.SetAssigned(charId, testIdB, true);
+        LoadoutCoordinator.EvaluateBot(tempBot, isGearUp: false);
+
+        ctx.Assert(
+            LoadoutCoordinator.Backoff.IsInBackoff(tempBot.ID, "bikehorn", Timing.TotalTimeUnpaused),
+            "Expected tempBot to enter backoff for bikehorn while only held by another character.");
+
+        ctx.Assert(
+            cabinet.Inventory.TryPutItem(horn.Value!, baseBot, createNetworkEvent: true),
+            "Failed to move bikehorn from baseBot to cabinet.");
+
+        yield return GameTestWait.Until(
+            () => tempBot.Inventory.Contains(horn.Value!),
+            8f,
+            "moving already-indexed bikehorn into cabinet clears backoff and wakes bot scan");
     }
 
     private static IEnumerable<GameTestWait?> DepletedVsQualityNoOscillation(GameTestContext ctx)

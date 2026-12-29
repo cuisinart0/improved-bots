@@ -123,7 +123,7 @@ public static class ItemIndex
             NewlyAppearedTags.Clear();
             _currentIds.Clear();
 
-            bool hadPrevious = _previousIds.Count > 0;
+            bool hadPrevious = Version > 0;
             var mainSub = Submarine.MainSub;
             var items = Item.ItemList;
 
@@ -160,7 +160,13 @@ public static class ItemIndex
                 var prefabId = item.Prefab.Identifier;
                 AddToBucket(_back.ByPrefab, prefabId, indexed);
 
-                bool isNew = _currentIds.Add(item.ID) && hadPrevious && !_previousIds.Contains(item.ID);
+                bool isAvailableSource =
+                    rootOwner is not Character &&
+                    item.ConditionPercentage > 0f &&
+                    (item.Container == null ||
+                     (item.Container.GetComponent<Fabricator>() == null &&
+                      item.Container.GetComponent<Deconstructor>() == null));
+                bool isNew = isAvailableSource && _currentIds.Add(item.ID) && hadPrevious && !_previousIds.Contains(item.ID);
                 if (isNew)
                 {
                     NewlyAppearedPrefabs.Add(prefabId);
