@@ -767,4 +767,398 @@ public sealed class AutoBuildPlannerTests
         result.Statuses[0].Status.Should().Be(AutoBuildStatusCode.NoFabricator);
         result.Statuses[1].Status.Should().Be(AutoBuildStatusCode.NoDeconstructor);
     }
+
+    [Fact]
+    public void DeconstructExcess_ActiveJob_DoesNotDispatchSecondJob_AndReportsDeconstructing()
+    {
+        var config = new AutoBuildConfig { Enabled = true };
+        config.Entries.Add(new AutoBuildEntry("wrench", minCount: 0, maxCount: 1));
+        var activeDeconId = Guid.NewGuid();
+
+        var result = AutoBuildPlanner.Evaluate(new AutoBuildPlanInput
+        {
+            Config = config,
+            NowSeconds = 100.0,
+            Machines =
+            [
+                new MachineSnapshot(300, IsFree: false, IsDeconstructor: true),
+                new MachineSnapshot(301, IsFree: true, IsDeconstructor: true)
+            ],
+            ActiveJobs =
+            [
+                new ActiveJobSnapshot(
+                    activeDeconId,
+                    AutoBuildActionKind.DeconstructExcess,
+                    "wrench",
+                    MachineItemId: 300,
+                    AssignedBotId: 1,
+                    TargetOldItemId: null,
+                    TargetDeconstructItemId: 10,
+                    BatchOutputAmount: 1,
+                    FabricationStarted: false,
+                    IsPostFabrication: false)
+            ],
+            Entries =
+            [
+                new EntryEvaluationInput
+                {
+                    Entry = config.Entries[0],
+                    CanDeconstruct = true,
+                    StorageCount = 2,
+                    StorageItems =
+                    [
+                        new StorageItemSnapshot(10, Quality: 0, ConditionPercentage: 50f, IsReserved: true, CanSafelyDeconstruct: true),
+                        new StorageItemSnapshot(11, Quality: 2, ConditionPercentage: 100f, IsReserved: false, CanSafelyDeconstruct: true)
+                    ],
+                    DeconstructorBots =
+                    [
+                        new DeconstructorBotSnapshot(1, "BotA", 0f, 1.0f, IsBusy: true, 10f),
+                        new DeconstructorBotSnapshot(2, "BotB", 0f, 1.0f, IsBusy: false, 20f)
+                    ]
+                }
+            ]
+        });
+
+        result.JobIdsToCancel.Should().BeEmpty();
+        result.Actions.Should().BeEmpty();
+        result.Statuses.Should().ContainSingle();
+        result.Statuses[0].Status.Should().Be(AutoBuildStatusCode.Deconstructing);
+    }
+
+    [Fact]
+    public void DeconstructExcess_ActiveJob_WhenHaulingAndStorageDroppedToMax_ReportsDeconstructing_AndIsNotCancelled()
+    {
+        var config = new AutoBuildConfig { Enabled = true };
+        config.Entries.Add(new AutoBuildEntry("wrench", minCount: 0, maxCount: 1));
+        var activeDeconId = Guid.NewGuid();
+
+        var result = AutoBuildPlanner.Evaluate(new AutoBuildPlanInput
+        {
+            Config = config,
+            NowSeconds = 100.0,
+            Machines = [new MachineSnapshot(300, IsFree: false, IsDeconstructor: true)],
+            ActiveJobs =
+            [
+                new ActiveJobSnapshot(
+                    activeDeconId,
+                    AutoBuildActionKind.DeconstructExcess,
+                    "wrench",
+                    MachineItemId: 300,
+                    AssignedBotId: 1,
+                    TargetOldItemId: null,
+                    TargetDeconstructItemId: 10, // picked up by bot, no longer in StorageItems
+                    BatchOutputAmount: 1,
+                    FabricationStarted: false,
+                    IsPostFabrication: false)
+            ],
+            Entries =
+            [
+                new EntryEvaluationInput
+                {
+                    Entry = config.Entries[0],
+                    CanDeconstruct = true,
+                    StorageCount = 1, // dropped to Max because bot picked up item 10
+                    StorageItems =
+                    [
+                        new StorageItemSnapshot(11, Quality: 2, ConditionPercentage: 100f, IsReserved: false, CanSafelyDeconstruct: true)
+                    ],
+                    DeconstructorBots = [new DeconstructorBotSnapshot(1, "BotA", 0f, 1.0f, IsBusy: true, 10f)]
+                }
+            ]
+        });
+
+        result.JobIdsToCancel.Should().BeEmpty();
+        result.Actions.Should().BeEmpty();
+        result.Statuses.Should().ContainSingle();
+        result.Statuses[0].Status.Should().Be(AutoBuildStatusCode.Deconstructing);
+    }
+
+    [Fact]
+    public void DeconstructExcess_ActiveJob_Suspended_CancelsJob()
+    {
+        var config = new AutoBuildConfig { Enabled = true };
+        config.Entries.Add(new AutoBuildEntry("wrench", minCount: 0, maxCount: 1, suspended: true));
+        var activeDeconId = Guid.NewGuid();
+
+        var result = AutoBuildPlanner.Evaluate(new AutoBuildPlanInput
+        {
+            Config = config,
+            NowSeconds = 100.0,
+            ActiveJobs =
+            [
+                new ActiveJobSnapshot(
+                    activeDeconId,
+                    AutoBuildActionKind.DeconstructExcess,
+                    "wrench",
+                    300,
+                    1,
+                    null,
+                    10,
+                    1,
+                    FabricationStarted: false,
+                    IsPostFabrication: false)
+            ],
+            Entries =
+            [
+                new EntryEvaluationInput
+                {
+                    Entry = config.Entries[0],
+                    CanDeconstruct = true,
+                    StorageCount = 2,
+                    StorageItems = [new StorageItemSnapshot(10, 0, 100f, true, true)]
+                }
+            ]
+        });
+
+        result.JobIdsToCancel.Should().Equal(activeDeconId);
+        result.Statuses.Should().ContainSingle();
+        result.Statuses[0].Status.Should().Be(AutoBuildStatusCode.Suspended);
+    }
+
+    [Fact]
+    public void DeconstructExcess_ActiveJob_MaxCleared_CancelsJob()
+    {
+        var config = new AutoBuildConfig { Enabled = true };
+        config.Entries.Add(new AutoBuildEntry("wrench", minCount: 0, maxCount: null));
+        var activeDeconId = Guid.NewGuid();
+
+        var result = AutoBuildPlanner.Evaluate(new AutoBuildPlanInput
+        {
+            Config = config,
+            NowSeconds = 100.0,
+            ActiveJobs =
+            [
+                new ActiveJobSnapshot(
+                    activeDeconId,
+                    AutoBuildActionKind.DeconstructExcess,
+                    "wrench",
+                    300,
+                    1,
+                    null,
+                    10,
+                    1,
+                    FabricationStarted: false,
+                    IsPostFabrication: false)
+            ],
+            Entries =
+            [
+                new EntryEvaluationInput
+                {
+                    Entry = config.Entries[0],
+                    CanDeconstruct = true,
+                    StorageCount = 2,
+                    StorageItems = [new StorageItemSnapshot(10, 0, 100f, true, true)]
+                }
+            ]
+        });
+
+        result.JobIdsToCancel.Should().Equal(activeDeconId);
+        result.Statuses.Should().ContainSingle();
+        result.Statuses[0].Status.Should().Be(AutoBuildStatusCode.Stocked);
+    }
+
+    [Fact]
+    public void DeconstructExcess_ActiveJob_MaxRaised_CancelsWhetherTargetInStorageOrCarried()
+    {
+        var config = new AutoBuildConfig { Enabled = true };
+        config.Entries.Add(new AutoBuildEntry("wrench", minCount: 0, maxCount: 2));
+        var inStorageJobId = Guid.NewGuid();
+
+        // Target still in storage: StorageCount == 2 == Max
+        var inStorageResult = AutoBuildPlanner.Evaluate(new AutoBuildPlanInput
+        {
+            Config = config,
+            NowSeconds = 100.0,
+            ActiveJobs =
+            [
+                new ActiveJobSnapshot(
+                    inStorageJobId, AutoBuildActionKind.DeconstructExcess, "wrench", 300, 1, null, 10, 1,
+                    FabricationStarted: false, IsPostFabrication: false)
+            ],
+            Entries =
+            [
+                new EntryEvaluationInput
+                {
+                    Entry = config.Entries[0],
+                    CanDeconstruct = true,
+                    StorageCount = 2,
+                    StorageItems =
+                    [
+                        new StorageItemSnapshot(10, 0, 100f, true, true),
+                        new StorageItemSnapshot(11, 1, 100f, false, true)
+                    ]
+                }
+            ]
+        });
+
+        inStorageResult.JobIdsToCancel.Should().Equal(inStorageJobId);
+
+        // Target already picked up by bot: StorageCount == 1, plus carried item 10 == 2 == Max
+        var carriedJobId = Guid.NewGuid();
+        var carriedResult = AutoBuildPlanner.Evaluate(new AutoBuildPlanInput
+        {
+            Config = config,
+            NowSeconds = 100.0,
+            ActiveJobs =
+            [
+                new ActiveJobSnapshot(
+                    carriedJobId, AutoBuildActionKind.DeconstructExcess, "wrench", 300, 1, null, 10, 1,
+                    FabricationStarted: false, IsPostFabrication: false)
+            ],
+            Entries =
+            [
+                new EntryEvaluationInput
+                {
+                    Entry = config.Entries[0],
+                    CanDeconstruct = true,
+                    StorageCount = 1,
+                    StorageItems = [new StorageItemSnapshot(11, 1, 100f, false, true)]
+                }
+            ]
+        });
+
+        carriedResult.JobIdsToCancel.Should().Equal(carriedJobId);
+    }
+
+    [Fact]
+    public void DeconstructExcess_ActiveSpentRecycleJob_NotCancelledWhenStorageAtOrBelowMax()
+    {
+        var config = new AutoBuildConfig { Enabled = true };
+        config.Entries.Add(new AutoBuildEntry("fuelrod", minCount: 0, maxCount: 2));
+        var spentInStorageJobId = Guid.NewGuid();
+        var spentCarriedJobId = Guid.NewGuid();
+
+        var result = AutoBuildPlanner.Evaluate(new AutoBuildPlanInput
+        {
+            Config = config,
+            NowSeconds = 100.0,
+            ActiveJobs =
+            [
+                new ActiveJobSnapshot(
+                    spentInStorageJobId, AutoBuildActionKind.DeconstructExcess, "fuelrod", 300, 1, null, 11, 1,
+                    FabricationStarted: false, IsPostFabrication: false, TargetDeconstructIsSpent: false),
+                new ActiveJobSnapshot(
+                    spentCarriedJobId, AutoBuildActionKind.DeconstructExcess, "fuelrod", 301, 2, null, 12, 1,
+                    FabricationStarted: false, IsPostFabrication: false, TargetDeconstructIsSpent: true)
+            ],
+            Entries =
+            [
+                new EntryEvaluationInput
+                {
+                    Entry = config.Entries[0],
+                    CanDeconstruct = true,
+                    StorageCount = 1, // usable only; below Max of 2
+                    StorageItems =
+                    [
+                        new StorageItemSnapshot(10, Quality: 0, ConditionPercentage: 100f, IsReserved: false, CanSafelyDeconstruct: true),
+                        new StorageItemSnapshot(11, Quality: 0, ConditionPercentage: 0f, IsReserved: true, CanSafelyDeconstruct: true)
+                    ]
+                }
+            ]
+        });
+
+        result.JobIdsToCancel.Should().BeEmpty();
+        result.Statuses.Should().ContainSingle();
+        result.Statuses[0].Status.Should().Be(AutoBuildStatusCode.Deconstructing);
+    }
+
+    [Fact]
+    public void DeconstructExcess_CarriedUsableItem_DoesNotDoubleSubtractFromStorageCount()
+    {
+        var config = new AutoBuildConfig { Enabled = true };
+        config.Entries.Add(new AutoBuildEntry("wrench", minCount: 0, maxCount: 1));
+        var activeDeconId = Guid.NewGuid();
+
+        var result = AutoBuildPlanner.Evaluate(new AutoBuildPlanInput
+        {
+            Config = config,
+            NowSeconds = 100.0,
+            Machines =
+            [
+                new MachineSnapshot(300, IsFree: false, IsDeconstructor: true),
+                new MachineSnapshot(301, IsFree: true, IsDeconstructor: true)
+            ],
+            ActiveJobs =
+            [
+                new ActiveJobSnapshot(
+                    activeDeconId, AutoBuildActionKind.DeconstructExcess, "wrench", 300, 1, null, 10, 1,
+                    FabricationStarted: false, IsPostFabrication: false)
+            ],
+            Entries =
+            [
+                new EntryEvaluationInput
+                {
+                    Entry = config.Entries[0],
+                    CanDeconstruct = true,
+                    StorageCount = 2, // items 11 and 12 still in storage; item 10 already picked up by BotA
+                    StorageItems =
+                    [
+                        new StorageItemSnapshot(11, Quality: 0, ConditionPercentage: 50f, IsReserved: false, CanSafelyDeconstruct: true),
+                        new StorageItemSnapshot(12, Quality: 2, ConditionPercentage: 100f, IsReserved: false, CanSafelyDeconstruct: true)
+                    ],
+                    DeconstructorBots =
+                    [
+                        new DeconstructorBotSnapshot(1, "BotA", 0f, 1.0f, IsBusy: true, 10f),
+                        new DeconstructorBotSnapshot(2, "BotB", 0f, 1.0f, IsBusy: false, 20f)
+                    ]
+                }
+            ]
+        });
+
+        result.JobIdsToCancel.Should().BeEmpty();
+        result.Actions.Should().ContainSingle();
+        result.Actions[0].Kind.Should().Be(AutoBuildActionKind.DeconstructExcess);
+        result.Actions[0].TargetDeconstructItemId.Should().Be(11);
+        result.Actions[0].BotId.Should().Be(2);
+    }
+
+    [Fact]
+    public void DeconstructExcess_SpentRecycleJob_DoesNotSubtractFromUsableStorageCount()
+    {
+        var config = new AutoBuildConfig { Enabled = true };
+        config.Entries.Add(new AutoBuildEntry("fuelrod", minCount: 0, maxCount: 1));
+        var activeSpentId = Guid.NewGuid();
+
+        var result = AutoBuildPlanner.Evaluate(new AutoBuildPlanInput
+        {
+            Config = config,
+            NowSeconds = 100.0,
+            Machines =
+            [
+                new MachineSnapshot(300, IsFree: false, IsDeconstructor: true),
+                new MachineSnapshot(301, IsFree: true, IsDeconstructor: true)
+            ],
+            ActiveJobs =
+            [
+                new ActiveJobSnapshot(
+                    activeSpentId, AutoBuildActionKind.DeconstructExcess, "fuelrod", 300, 1, null, 10, 1,
+                    FabricationStarted: false, IsPostFabrication: false, TargetDeconstructIsSpent: true)
+            ],
+            Entries =
+            [
+                new EntryEvaluationInput
+                {
+                    Entry = config.Entries[0],
+                    CanDeconstruct = true,
+                    StorageCount = 2, // 2 usable rods above Max=1
+                    StorageItems =
+                    [
+                        new StorageItemSnapshot(11, Quality: 0, ConditionPercentage: 50f, IsReserved: false, CanSafelyDeconstruct: true),
+                        new StorageItemSnapshot(12, Quality: 2, ConditionPercentage: 100f, IsReserved: false, CanSafelyDeconstruct: true)
+                    ],
+                    DeconstructorBots =
+                    [
+                        new DeconstructorBotSnapshot(1, "BotA", 0f, 1.0f, IsBusy: true, 10f),
+                        new DeconstructorBotSnapshot(2, "BotB", 0f, 1.0f, IsBusy: false, 20f)
+                    ]
+                }
+            ]
+        });
+
+        result.JobIdsToCancel.Should().BeEmpty();
+        result.Actions.Should().ContainSingle();
+        result.Actions[0].Kind.Should().Be(AutoBuildActionKind.DeconstructExcess);
+        result.Actions[0].TargetDeconstructItemId.Should().Be(11);
+        result.Actions[0].BotId.Should().Be(2);
+    }
 }

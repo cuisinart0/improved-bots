@@ -71,7 +71,8 @@ public readonly record struct ActiveJobSnapshot(
     int BatchOutputAmount,
     bool FabricationStarted,
     bool IsPostFabrication = false,
-    uint RecipeHash = 0);
+    uint RecipeHash = 0,
+    bool TargetDeconstructIsSpent = false);
 
 public sealed class EntryEvaluationInput
 {
@@ -166,8 +167,39 @@ public static class AutoBuildPlanner
             }
         }
 
+        // Pre-count carried usable DeconstructExcess targets per entry so raising MaxCount cancels
+        // excess jobs accurately without falsely cancelling jobs whose target was already picked up.
+        // Allocate lazily so scans without active DeconstructExcess jobs avoid dictionary allocations.
+        Dictionary<string, int>? carriedUsableDeconByKey = null;
+        for (int i = 0; i < input.ActiveJobs.Count; i++)
+        {
+            var job = input.ActiveJobs[i];
+            if (job.Kind != AutoBuildActionKind.DeconstructExcess ||
+                job.IsPostFabrication ||
+                job.TargetDeconstructIsSpent ||
+                !job.TargetDeconstructItemId.HasValue)
+            {
+                continue;
+            }
+            string jobKey = AutoBuildEntry.BuildEntryKey(job.PrefabId, job.RecipeHash);
+            if (!entriesByKey.TryGetValue(jobKey, out var eval) &&
+                !entriesByPrefab.TryGetValue(job.PrefabId, out eval))
+            {
+                continue;
+            }
+            if (eval.Entry.Suspended || !eval.Entry.MaxCount.HasValue) { continue; }
+
+            if (!TryFindStorageItem(eval.StorageItems, job.TargetDeconstructItemId.Value, out _))
+            {
+                carriedUsableDeconByKey ??= new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+                string key = eval.Entry.EntryKey;
+                carriedUsableDeconByKey[key] = carriedUsableDeconByKey.GetValueOrDefault(key) + 1;
+            }
+        }
+
         // 1. Validate active jobs for live cancellation.
         var cancelledJobIds = new HashSet<Guid>();
+        Dictionary<string, int>? keptUsableDeconByKey = null;
         for (int i = 0; i < input.ActiveJobs.Count; i++)
         {
             var job = input.ActiveJobs[i];
@@ -201,11 +233,42 @@ public static class AutoBuildPlanner
             else if (job.Kind == AutoBuildActionKind.QualityReplace)
             {
                 bool targetStillExists = job.TargetOldItemId.HasValue &&
-                    eval.StorageItems.Any(s => s.ItemId == job.TargetOldItemId.Value);
+                    TryFindStorageItem(eval.StorageItems, job.TargetOldItemId.Value, out _);
                 if (!eval.Entry.ReplaceLowerQuality || !targetStillExists)
                 {
                     result.JobIdsToCancel.Add(job.JobId);
                     cancelledJobIds.Add(job.JobId);
+                }
+            }
+            else if (job.Kind == AutoBuildActionKind.DeconstructExcess)
+            {
+                if (!eval.Entry.MaxCount.HasValue)
+                {
+                    result.JobIdsToCancel.Add(job.JobId);
+                    cancelledJobIds.Add(job.JobId);
+                    continue;
+                }
+
+                bool isSpent = job.TargetDeconstructIsSpent ||
+                    (job.TargetDeconstructItemId.HasValue &&
+                     TryFindStorageItem(eval.StorageItems, job.TargetDeconstructItemId.Value, out var deconItem) &&
+                     deconItem.ConditionPercentage <= 0f);
+                if (!isSpent)
+                {
+                    keptUsableDeconByKey ??= new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+                    string key = eval.Entry.EntryKey;
+                    int carried = carriedUsableDeconByKey?.GetValueOrDefault(key) ?? 0;
+                    int totalUsable = eval.StorageCount + carried;
+                    int kept = keptUsableDeconByKey.GetValueOrDefault(key);
+                    if (totalUsable - kept <= eval.Entry.MaxCount.Value)
+                    {
+                        result.JobIdsToCancel.Add(job.JobId);
+                        cancelledJobIds.Add(job.JobId);
+                    }
+                    else
+                    {
+                        keptUsableDeconByKey[key] = kept + 1;
+                    }
                 }
             }
         }
@@ -329,7 +392,13 @@ public static class AutoBuildPlanner
                 }
                 else if (job.Kind == AutoBuildActionKind.DeconstructExcess)
                 {
-                    inFlightDeconstruct++;
+                    if (!job.TargetDeconstructIsSpent &&
+                        job.TargetDeconstructItemId.HasValue &&
+                        TryFindStorageItem(eval.StorageItems, job.TargetDeconstructItemId.Value, out var deconItem) &&
+                        deconItem.ConditionPercentage > 0f)
+                    {
+                        inFlightDeconstruct++;
+                    }
                     activeDeconJob ??= job;
                 }
             }
@@ -513,6 +582,23 @@ public static class AutoBuildPlanner
         }
 
         return result;
+    }
+
+    private static bool TryFindStorageItem(
+        IReadOnlyList<StorageItemSnapshot> items,
+        ushort itemId,
+        out StorageItemSnapshot found)
+    {
+        for (int i = 0; i < items.Count; i++)
+        {
+            if (items[i].ItemId == itemId)
+            {
+                found = items[i];
+                return true;
+            }
+        }
+        found = default;
+        return false;
     }
 
     /// <summary>

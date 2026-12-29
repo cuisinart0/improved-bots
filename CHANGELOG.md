@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Auto-Build Excess Deconstruction Tracking & Cancellation**: Excess deconstruction jobs now correctly report **Deconstructing** while in progress, prevent a second bot from being dispatched to over-deconstruct below the maximum count, and cancel cleanly when you suspend an entry, clear its maximum count, or raise its maximum count—without falsely cancelling a job after the bot has already picked up the item or while recycling a spent item.
+
 ## [0.4.9] - 2026-12-29
 
 ### Fixed

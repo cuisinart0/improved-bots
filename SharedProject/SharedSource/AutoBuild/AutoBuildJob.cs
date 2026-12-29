@@ -40,6 +40,7 @@ public sealed class AutoBuildJob
     public ushort? TargetOldItemId { get; set; }
     public int TargetOldItemQuality { get; set; }
     public ushort? TargetDeconstructItemId { get; set; }
+    public bool TargetDeconstructIsSpent { get; set; }
 
     public int BotCapabilitySignature { get; set; }
     public int BatchOutputAmount { get; set; } = 1;
@@ -56,4 +57,16 @@ public sealed class AutoBuildJob
 
     public Fabricator? HookedFabricator { get; set; }
     public Action<Item, Character>? OnItemFabricatedHandler { get; set; }
+
+    /// <summary>
+    /// True once a fabrication job (<see cref="AutoBuildActionKind.Build"/> or
+    /// <see cref="AutoBuildActionKind.QualityReplace"/>) has moved past crafting into
+    /// output collection, storage, or post-craft deconstruction.
+    /// <see cref="AutoBuildActionKind.DeconstructExcess"/> jobs have no fabrication step
+    /// and are never post-fabrication.
+    /// </summary>
+    public bool IsPostFabrication =>
+        Kind != AutoBuildActionKind.DeconstructExcess &&
+        (Phase is AutoBuildJobPhase.CollectingOutput or AutoBuildJobPhase.StoringOutput or AutoBuildJobPhase.DeconstructingItem ||
+         ProducedItemIds.Count > 0);
 }

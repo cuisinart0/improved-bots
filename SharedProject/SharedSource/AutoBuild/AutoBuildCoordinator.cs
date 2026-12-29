@@ -640,9 +640,9 @@ public static class AutoBuildCoordinator
             j.TargetDeconstructItemId,
             j.BatchOutputAmount,
             j.FabricationStarted,
-            j.Phase is AutoBuildJobPhase.CollectingOutput or AutoBuildJobPhase.StoringOutput or AutoBuildJobPhase.DeconstructingItem ||
-            j.ProducedItemIds.Count > 0,
-            j.RecipeHash)).ToList();
+            j.IsPostFabrication,
+            j.RecipeHash,
+            j.TargetDeconstructIsSpent)).ToList();
 
         var entryInputs = new List<EntryEvaluationInput>(config.Entries.Count);
         for (int i = 0; i < config.Entries.Count; i++)
@@ -1433,6 +1433,14 @@ public static class AutoBuildCoordinator
             batchAmt = AutoBuildHelpers.EstimateFabricationOutputAmount(recipe, bot);
         }
 
+        bool targetDeconstructIsSpent = false;
+        if (action.Kind == AutoBuildActionKind.DeconstructExcess &&
+            action.TargetDeconstructItemId.HasValue &&
+            Entity.FindEntityByID(action.TargetDeconstructItemId.Value) is Item targetDeconItem)
+        {
+            targetDeconstructIsSpent = targetDeconItem.ConditionPercentage <= 0f;
+        }
+
         var job = new AutoBuildJob
         {
             Kind = action.Kind,
@@ -1447,6 +1455,7 @@ public static class AutoBuildCoordinator
             TargetOldItemId = action.TargetOldItemId,
             TargetOldItemQuality = action.TargetOldItemQuality,
             TargetDeconstructItemId = action.TargetDeconstructItemId,
+            TargetDeconstructIsSpent = targetDeconstructIsSpent,
             BotCapabilitySignature = action.BotCapabilitySignature,
             BatchOutputAmount = batchAmt
         };

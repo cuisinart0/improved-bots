@@ -246,6 +246,15 @@ internal static class AutoBuildScenarios
             RequiredSub = FabricatorSub,
             Run = FabricatorFullInputAndOutputClear
         });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "autobuild.deconstruct_excess_live_tracking",
+            Description = "Active DeconstructExcess job reports Deconstructing (not Stocked) and cancels when Max is cleared or entry is suspended.",
+            TimeoutSeconds = 40f,
+            RequiredSub = FabricatorSub,
+            Run = DeconstructExcessLiveTracking
+        });
     }
 
     private static void PreserveConfig(GameTestContext ctx)
@@ -2335,5 +2344,84 @@ internal static class AutoBuildScenarios
         string skillId,
         float skillLevel) =>
         ctx.SpawnCrewBot(name, worldPos, (_, info) => info.SetSkillLevel(skillId.ToIdentifier(), skillLevel));
+
+    private static IEnumerable<GameTestWait?> DeconstructExcessLiveTracking(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        PreserveConfig(ctx);
+
+        var decon = FindNormalDeconstructor(ctx);
+        Character? bot = null;
+        var getBot = QueueTempCrewBot(ctx, "DeconTrackBot", decon.Item.WorldPosition, "mechanical", 60f);
+        yield return GameTestWait.Until(() => (bot = getBot()) != null, 5f, "bot spawned");
+
+        var wrenchPrefab = ctx.RequireItemPrefab("wrench");
+        var container = FindAccessibleContainer(ctx, bot!, wrenchPrefab, decon.Item.WorldPosition, minEmptySlots: 2);
+
+        int baseCount = CountStorage("wrench".ToIdentifier());
+        var w1 = SpawnInContainer(ctx, "wrench", container, quality: 0, condition: 50f);
+        var w2 = SpawnInContainer(ctx, "wrench", container, quality: 2);
+        yield return GameTestWait.Until(() => w1.IsSpawned && w2.IsSpawned, 5f, "wrenches spawned");
+
+        var cfg = new AutoBuildConfig { Enabled = true };
+        cfg.Entries.Add(new AutoBuildEntry("wrench", minCount: 0, maxCount: baseCount + 1));
+        AutoBuildRegistry.SetConfig(cfg);
+        ItemIndex.Rebuild();
+        UpdateScheduler.Wake(AutoBuildCoordinator.ScanTaskId);
+
+        AutoBuildJob? activeJob = null;
+        yield return GameTestWait.Until(() =>
+        {
+            var j = AutoBuildCoordinator.GetJobForBot(bot!.ID);
+            if (j != null && j.Kind == AutoBuildActionKind.DeconstructExcess && j.PrefabId == "wrench")
+            {
+                activeJob = j;
+                return true;
+            }
+            return false;
+        }, 12f, "DeconstructExcess job dispatched");
+
+        // Trigger a fresh scan while the DeconstructExcess job is active.
+        AutoBuildCoordinator.OnScan();
+        var activeStatus = AutoBuildNetworking.GetLatestStatuses().FirstOrDefault(s => s.PrefabId == "wrench");
+        ctx.Assert(
+            activeStatus?.Status == AutoBuildStatusCode.Deconstructing,
+            $"Expected status Deconstructing while DeconstructExcess job is active, got {activeStatus?.Status}.");
+
+        // Clearing MaxCount must cancel the active DeconstructExcess job immediately on scan.
+        var clearedCfg = new AutoBuildConfig { Enabled = true };
+        clearedCfg.Entries.Add(new AutoBuildEntry("wrench", minCount: 0, maxCount: null));
+        AutoBuildRegistry.SetConfig(clearedCfg);
+        AutoBuildCoordinator.OnScan();
+
+        ctx.Assert(
+            AutoBuildCoordinator.GetJobForBot(bot!.ID) == null,
+            "Active DeconstructExcess job should be cancelled when MaxCount is cleared.");
+        ctx.Assert(
+            AutoBuildCoordinator.GetJob(activeJob!.Id) == null,
+            "DeconstructExcess job should be removed from ActiveJobs when MaxCount is cleared.");
+
+        // Re-enable MaxCount to verify Suspended cancellation as well.
+        var reCfg = new AutoBuildConfig { Enabled = true };
+        reCfg.Entries.Add(new AutoBuildEntry("wrench", minCount: 0, maxCount: baseCount + 1));
+        AutoBuildRegistry.SetConfig(reCfg);
+        ItemIndex.Rebuild();
+        AutoBuildCoordinator.OnScan();
+
+        yield return GameTestWait.Until(() =>
+        {
+            var j = AutoBuildCoordinator.GetJobForBot(bot!.ID);
+            return j != null && j.Kind == AutoBuildActionKind.DeconstructExcess && j.PrefabId == "wrench";
+        }, 12f, "DeconstructExcess job re-dispatched");
+
+        var suspendedCfg = new AutoBuildConfig { Enabled = true };
+        suspendedCfg.Entries.Add(new AutoBuildEntry("wrench", minCount: 0, maxCount: baseCount + 1, suspended: true));
+        AutoBuildRegistry.SetConfig(suspendedCfg);
+        AutoBuildCoordinator.OnScan();
+
+        ctx.Assert(
+            AutoBuildCoordinator.GetJobForBot(bot!.ID) == null,
+            "Active DeconstructExcess job should be cancelled when entry is suspended.");
+    }
 }
 #endif
