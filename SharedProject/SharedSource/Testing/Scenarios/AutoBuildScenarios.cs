@@ -309,6 +309,15 @@ internal static class AutoBuildScenarios
             RequiredSub = FabricatorSub,
             Run = MultiRecipeEntryIsolation
         });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "autobuild.wait_for_fabricator_power_loss_yield",
+            Description = "Bot waiting >100px from fabricator (within CanInteractWith) tracks power loss and yields after ~10s, then restores power and finishes collecting output.",
+            TimeoutSeconds = 60f,
+            RequiredSub = FabricatorSub,
+            Run = WaitForFabricatorPowerLossYield
+        });
     }
 
     private static void PreserveConfig(GameTestContext ctx)
@@ -3112,6 +3121,126 @@ internal static class AutoBuildScenarios
             $"Expected distinct status snapshots for unpinned 'fuelrod' (RecipeHash=0, non-Suspended) and pinned 'fuelrod#{concreteHash}' (Suspended). Final=[{string.Join(", ", finalSnaps)}]");
         ctx.Assert(completed,
             $"Expected unpinned 'fuelrod' craft to complete without being cancelled by suspended sibling 'fuelrod#{concreteHash}' (before={before}, after={CountStorage("fuelrod".ToIdentifier())}). Final=[{string.Join(", ", finalSnaps)}]");
+    }
+
+    private static IEnumerable<GameTestWait?> WaitForFabricatorPowerLossYield(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        PreserveConfig(ctx);
+        TrackCreatedItemsForCleanup(ctx, "weldingtool");
+
+        var fab = FindFabricator(ctx, "weldingtool");
+        float originalSpeed = fab.FabricationSpeed;
+        float originalMinVoltage = fab.MinVoltage;
+        fab.FabricationSpeed = 0.5f;
+        ctx.OnCleanup(() =>
+        {
+            if (fab.Item != null && !fab.Item.Removed)
+            {
+                fab.MinVoltage = originalMinVoltage;
+                fab.FabricationSpeed = originalSpeed;
+                FabricatorAccess.CancelFabricating(fab);
+            }
+        });
+
+        Character? bot = null;
+        var getBot = QueueTempCrewBot(ctx, "PowerLossBot", fab.Item.WorldPosition, "mechanical", 100f);
+        yield return GameTestWait.Until(() => (bot = getBot()) != null, 5f, "builder bot spawned");
+
+        var steelPrefab = ctx.RequireItemPrefab("steel");
+        var container = FindAccessibleContainer(ctx, bot!, steelPrefab, fab.Item.WorldPosition, minEmptySlots: 4);
+        var ingHandles = SpawnIngredientsForRecipe(ctx, fab, "weldingtool", container!);
+        yield return GameTestWait.Until(() => ingHandles.All(h => h.IsSpawned), 5f, "weldingtool ingredients spawned");
+
+        int botCharId = LoadoutAssignments.GetCharacterKey(bot!.Info!);
+        int before = CountStorage("weldingtool".ToIdentifier());
+        var cfg = new AutoBuildConfig { Enabled = true };
+        cfg.Entries.Add(new AutoBuildEntry("weldingtool", minCount: before + 1, preferredBotCharacterId: botCharId));
+        AutoBuildRegistry.SetConfig(cfg);
+        ItemIndex.Rebuild();
+        UpdateScheduler.Wake(AutoBuildCoordinator.ScanTaskId);
+
+        Guid jobId = Guid.Empty;
+        yield return GameTestWait.Until(() =>
+        {
+            var job = AutoBuildCoordinator.GetJobForBot(bot.ID);
+            if (job != null && job.Phase == AutoBuildJobPhase.WaitingForFabricator && job.FabricationStarted && fab.IsActive)
+            {
+                jobId = job.Id;
+                return true;
+            }
+            return false;
+        }, 20f, "bot enters WaitingForFabricator");
+
+        // Place bot > DefaultReach (100px) from the fabricator center while still within CanInteractWith reach.
+        Vector2 farPos = fab.Item.WorldPosition + new Vector2(130f, 0f);
+        bot.TeleportTo(farPos);
+        if (!bot.CanInteractWith(fab.Item, checkLinked: false))
+        {
+            farPos = fab.Item.WorldPosition + new Vector2(-130f, 0f);
+            bot.TeleportTo(farPos);
+        }
+        yield return GameTestWait.Frames(2);
+
+        float distBeforeCut = Vector2.Distance(bot.WorldPosition, fab.Item.WorldPosition);
+        bool canInteractBeforeCut = bot.CanInteractWith(fab.Item, checkLinked: false);
+        ctx.Assert(distBeforeCut > AIObjectiveGetItem.DefaultReach,
+            $"Expected test setup to place bot > DefaultReach ({AIObjectiveGetItem.DefaultReach}px) from fabricator, got {distBeforeCut:F1}px.");
+        ctx.Assert(canInteractBeforeCut,
+            $"Expected bot at {distBeforeCut:F1}px from fabricator to satisfy CanInteractWith.");
+
+        // Cut power to the fabricator so FabricatorAccess.IsPaused(fab) becomes true.
+        fab.MinVoltage = 100f;
+        yield return GameTestWait.Until(() => FabricatorAccess.IsPaused(fab), 5f, "fabricator pauses on power loss");
+
+        // Wait up to 15s for the bot to yield after PowerLossYieldSeconds (10s).
+        bool yielded = false;
+        float yieldDeadline = (float)Timing.TotalTimeUnpaused + 15f;
+        while (Timing.TotalTimeUnpaused < yieldDeadline)
+        {
+            if (AutoBuildCoordinator.GetJobForBot(bot.ID) == null)
+            {
+                yielded = true;
+                break;
+            }
+            yield return GameTestWait.Frames(2);
+        }
+
+        var jobAtYield = AutoBuildCoordinator.GetJob(jobId);
+        float distAtYield = Vector2.Distance(bot.WorldPosition, fab.Item.WorldPosition);
+        ctx.Assert(yielded,
+            $"Expected bot waiting at {distAtYield:F1}px (paused={FabricatorAccess.IsPaused(fab)}, powerLostSince={jobAtYield?.PowerLostSince:F1}) to yield after power loss > {AutoBuildObjective.PowerLossYieldSeconds}s.");
+        ctx.Assert(jobAtYield != null && !jobAtYield.AssignedBotId.HasValue,
+            $"Expected job {jobId} to remain active and unassigned after power-loss yield (phase={jobAtYield?.Phase}, assignedBot={jobAtYield?.AssignedBotId}).");
+
+        // Restore power and shorten remaining craft time (FabricationSpeed is only read at StartFabricating);
+        // verify the craft finishes and output is collected & stored.
+        fab.MinVoltage = originalMinVoltage;
+        var timeUntilReadyField = HarmonyLib.AccessTools.Field(typeof(Fabricator), "timeUntilReady");
+        ctx.Assert(timeUntilReadyField != null, "Expected Fabricator.timeUntilReady field to exist.");
+        if (timeUntilReadyField!.GetValue(fab) is float remaining && remaining > 0.5f)
+        {
+            timeUntilReadyField.SetValue(fab, 0.5f);
+        }
+        bool storedAfterRestore = false;
+        float restoreDeadline = (float)Timing.TotalTimeUnpaused + 25f;
+        while (Timing.TotalTimeUnpaused < restoreDeadline)
+        {
+            if (CountStorage("weldingtool".ToIdentifier()) >= before + 1)
+            {
+                storedAfterRestore = true;
+                break;
+            }
+            yield return GameTestWait.Frames(2);
+        }
+
+        if (!storedAfterRestore)
+        {
+            var postJob = AutoBuildCoordinator.GetJob(jobId);
+            int outCount = fab.OutputContainer?.Inventory?.AllItems?.Count(it => it != null && !it.Removed && it.Prefab.Identifier == "weldingtool".ToIdentifier()) ?? 0;
+            ctx.Info($"DIAG restore: storage={CountStorage("weldingtool".ToIdentifier())}/{before + 1}, fabActive={fab.IsActive}, fabHasPower={fab.HasPower}, fabPaused={FabricatorAccess.IsPaused(fab)}, jobPhase={postJob?.Phase}, assignedBot={postJob?.AssignedBotId}, produced={postJob?.ProducedItemIds.Count}, fabOutCount={outCount}, botObj={(bot.AIController as HumanAIController)?.ObjectiveManager?.CurrentObjective?.ToString() ?? "null"}");
+        }
+        ctx.Assert(storedAfterRestore, "weldingtool collected and stored after power restored");
     }
 }
 #endif

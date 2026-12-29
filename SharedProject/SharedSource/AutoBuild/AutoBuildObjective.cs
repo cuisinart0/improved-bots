@@ -500,17 +500,6 @@ public sealed class AutoBuildObjective : AIObjective
             return;
         }
 
-        if (Vector2.Distance(character.WorldPosition, fab.Item.WorldPosition) > AIObjectiveGetItem.DefaultReach)
-        {
-            if (!HasActiveGoTo())
-            {
-                NavigateTo(fab.Item, null, null);
-            }
-            return;
-        }
-
-        character.AIController.SteeringManager.Reset();
-
         if (FabricatorAccess.IsPaused(fab))
         {
             double now = Timing.TotalTimeUnpaused;
@@ -523,12 +512,29 @@ public sealed class AutoBuildObjective : AIObjective
                 // Yield bot so it can go fix the reactor, leaving ActiveFabricatorJob alive.
                 AutoBuildCoordinator.DetachBotFromJob(job.Id, abortIfUnstarted: false);
                 ClearJob();
+                return;
             }
         }
         else
         {
             job.PowerLostSince = 0.0;
         }
+
+        if (!IsWithinReach(fab.Item))
+        {
+            if (!HasActiveGoTo())
+            {
+                NavigateTo(fab.Item, null, () =>
+                {
+                    AutoBuildCoordinator.MarkEntityUnreachableForBot(character.ID, fab.Item.ID, Timing.TotalTimeUnpaused);
+                    AutoBuildCoordinator.DetachBotFromJob(job.Id, abortIfUnstarted: false);
+                    ClearJob(resort: false);
+                });
+            }
+            return;
+        }
+
+        character.AIController.SteeringManager.Reset();
     }
 
     private void ActCollectAndStoreOutput(AutoBuildJob job, HashSet<Submarine> allowedSubs)
