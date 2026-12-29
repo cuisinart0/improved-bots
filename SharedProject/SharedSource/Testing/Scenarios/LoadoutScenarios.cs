@@ -375,6 +375,15 @@ internal static class LoadoutScenarios
             RequiredSub = SandboxSub,
             Run = ReassignAfterEmptyClearsAbandon
         });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "loadout.wearable.multislot_exosuit_equips_all_slots",
+            Description = "Multi-slot wearable (clownexosuit, OuterClothes+RightHand) clears occupied hand slot and equips into all required slots.",
+            TimeoutSeconds = 25f,
+            RequiredSub = SandboxSub,
+            Run = MultislotExosuitEquipsAllSlots
+        });
     }
 
     private static IEnumerable<GameTestWait?> SchedulerIntervalAndWake(GameTestContext ctx)
@@ -2927,6 +2936,98 @@ internal static class LoadoutScenarios
             () => tempBot.Inventory.GetItemInLimbSlot(InvSlotType.Head) == mask.Value,
             10f,
             "AbandonReuseBot equipped clownmask after reassigning non-empty loadout");
+    }
+
+    private static IEnumerable<GameTestWait?> MultislotExosuitEquipsAllSlots(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        var baseBot = ctx.RequireBot();
+
+        Character? tempBot = null;
+        var getBot = QueueTempCrewBot(ctx, "ExosuitBot", baseBot.WorldPosition);
+        yield return GameTestWait.Until(() => (tempBot = getBot()) != null, 5f, "ExosuitBot spawned");
+        ctx.Assert(tempBot != null, "ExosuitBot failed to spawn.");
+
+        const string presetId = "test_multislot_exosuit";
+        int charKey = LoadoutAssignments.GetCharacterKey(tempBot!.Info!);
+        ctx.OnCleanup(() =>
+        {
+            LoadoutAssignments.SetAssigned(charKey, presetId, false);
+            LoadoutRegistry.Delete(presetId, save: false);
+            ItemIndex.Rebuild();
+        });
+
+        // Drop any existing Bag and clear all Any pocket items and hands.
+        tempBot.Inventory.GetItemInLimbSlot(InvSlotType.Bag)?.Drop(tempBot, createNetworkEvent: true);
+        tempBot.Inventory.GetItemInLimbSlot(InvSlotType.RightHand)?.Drop(tempBot, createNetworkEvent: true);
+        tempBot.Inventory.GetItemInLimbSlot(InvSlotType.LeftHand)?.Drop(tempBot, createNetworkEvent: true);
+        for (int i = 0; i < tempBot.Inventory.Capacity; i++)
+        {
+            if (tempBot.Inventory.SlotTypes[i] == InvSlotType.Any)
+            {
+                tempBot.Inventory.GetItemAt(i)?.Drop(tempBot, createNetworkEvent: true);
+            }
+        }
+
+        // Count Any pocket slots and spawn filler wrenches, a non-loadout screwdriver, and clownexosuit.
+        var wrenches = new List<SpawnHandle<Item>>();
+        for (int i = 0; i < tempBot.Inventory.Capacity; i++)
+        {
+            if (tempBot.Inventory.SlotTypes[i] == InvSlotType.Any)
+            {
+                wrenches.Add(ctx.SpawnItem("wrench", tempBot.WorldPosition));
+            }
+        }
+        var screwdriver = ctx.SpawnItem("screwdriver", tempBot.WorldPosition);
+        var exosuit = ctx.SpawnItem("clownexosuit", tempBot.WorldPosition);
+
+        yield return GameTestWait.Until(
+            () => screwdriver.IsSpawned && exosuit.IsSpawned && wrenches.All(w => w.IsSpawned),
+            8f,
+            "wrenches, screwdriver, and clownexosuit spawned");
+
+        int wrenchCount = 0;
+        for (int i = 0; i < tempBot.Inventory.Capacity; i++)
+        {
+            if (tempBot.Inventory.SlotTypes[i] != InvSlotType.Any) { continue; }
+            if (wrenchCount < wrenches.Count)
+            {
+                if (tempBot.Inventory.TryPutItem(wrenches[wrenchCount].Value!, i, allowSwapping: false, allowCombine: false, user: tempBot, createNetworkEvent: true))
+                {
+                    wrenchCount++;
+                }
+            }
+        }
+        ctx.Assert(wrenchCount > 0, "Expected at least one wrench placed in Any pocket slots.");
+
+        int rightHandSlot = tempBot.Inventory.FindLimbSlot(InvSlotType.RightHand);
+        ctx.Assert(rightHandSlot >= 0, "Expected RightHand slot on ExosuitBot.");
+        tempBot.Inventory.TryPutItem(screwdriver.Value!, rightHandSlot, allowSwapping: false, allowCombine: false, user: tempBot, createNetworkEvent: true);
+        ctx.Assert(
+            tempBot.Inventory.GetItemInLimbSlot(InvSlotType.RightHand) == screwdriver.Value,
+            "Expected screwdriver equipped in RightHand.");
+
+        var preset = new Core.Loadout.Loadout(presetId, "Multislot Exosuit");
+        preset.SetSlot(LoadoutSlot.Outer, "clownexosuit");
+        preset.AddOrUpdateItem("wrench", wrenchCount);
+        LoadoutRegistry.Upsert(preset, save: false);
+        LoadoutAssignments.SetAssigned(charKey, presetId, true);
+
+        ItemIndex.Rebuild();
+        LoadoutCoordinator.TriggerGearUp(tempBot);
+
+        yield return GameTestWait.Until(
+            () => tempBot.Inventory.GetItemInLimbSlot(InvSlotType.OuterClothes) == exosuit.Value,
+            10f,
+            "bot equipped clownexosuit into OuterClothes");
+
+        ctx.Assert(
+            tempBot.Inventory.GetItemInLimbSlot(InvSlotType.RightHand) == exosuit.Value,
+            "Multi-slot clownexosuit must occupy RightHand immediately when equipped into OuterClothes (must not partially equip).");
+
+        ctx.Assert(
+            !LoadoutCoordinator.IsBotGearingUp(tempBot),
+            "Expected Gear up to finish after equipping clownexosuit into all required slots.");
     }
 
     private static Func<Character?> QueueTempCrewBot(

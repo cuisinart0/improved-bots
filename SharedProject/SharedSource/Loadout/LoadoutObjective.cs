@@ -404,6 +404,47 @@ public sealed class LoadoutObjective : AIObjective
         int slotIndex = character.Inventory.FindLimbSlot(invSlot);
         if (slotIndex < 0) { return false; }
 
+        InvSlotType targetCombo = item.AllowedSlots.FirstOrDefault(s => s.HasFlag(invSlot));
+        if (targetCombo == InvSlotType.None)
+        {
+            targetCombo = invSlot;
+        }
+
+        // For multi-slot wearables (e.g. OuterClothes | RightHand), check extra hand slots before
+        // vacating the primary wearable slot so failure is non-destructive.
+        Item? extraRight = null;
+        Item? extraLeft = null;
+        if (targetCombo != invSlot)
+        {
+            if (targetCombo.HasFlag(InvSlotType.RightHand) && invSlot != InvSlotType.RightHand)
+            {
+                var right = character.Inventory.GetItemInLimbSlot(InvSlotType.RightHand);
+                if (right != null && right != item)
+                {
+                    if (!CanClearHeldItem(right, desiredIds)) { return false; }
+                    extraRight = right;
+                }
+            }
+            if (targetCombo.HasFlag(InvSlotType.LeftHand) && invSlot != InvSlotType.LeftHand)
+            {
+                var left = character.Inventory.GetItemInLimbSlot(InvSlotType.LeftHand);
+                if (left != null && left != item && left != extraRight)
+                {
+                    if (!CanClearHeldItem(left, desiredIds)) { return false; }
+                    extraLeft = left;
+                }
+            }
+
+            if (extraRight != null)
+            {
+                StowOrDropHeldItemForLoadout(extraRight, desiredIds);
+            }
+            if (extraLeft != null)
+            {
+                StowOrDropHeldItemForLoadout(extraLeft, desiredIds);
+            }
+        }
+
         // Vacate existing item in that wearable slot if needed.
         var existing = character.Inventory.GetItemInLimbSlot(invSlot);
         bool droppedExisting = false;
@@ -418,8 +459,10 @@ public sealed class LoadoutObjective : AIObjective
             }
         }
 
-        bool equipped = character.Inventory.TryPutItem(item, slotIndex, allowSwapping: false, allowCombine: false, user: character, createNetworkEvent: true) ||
-                        character.Inventory.TryPutItem(item, character, new[] { invSlot }, createNetworkEvent: true);
+        bool equipped = targetCombo != invSlot
+            ? character.Inventory.TryPutItem(item, character, new[] { targetCombo }, createNetworkEvent: true)
+            : character.Inventory.TryPutItem(item, slotIndex, allowSwapping: false, allowCombine: false, user: character, createNetworkEvent: true) ||
+              character.Inventory.TryPutItem(item, character, new[] { targetCombo }, createNetworkEvent: true);
 
         if (equipped)
         {

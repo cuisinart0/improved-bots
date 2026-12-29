@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **Loadout Multi-Slot Wearable Equipping**: Equipping a wearable that also occupies a hand slot (such as a clown exosuit) now checks and clears the required hand slot first and equips the item into all required slots at once, instead of only partially equipping it while a hand is occupied.
 - **Loadout Reassignment Immediately After Empty Loadout**: Reassigning a non-empty loadout right after switching a bot to an empty loadout now keeps **Gear up** active and properly resumes fetching items instead of discarding the task.
 - **Gear Up Tooltip Accuracy for Carried Wearables**: Hovering **Gear up** no longer lists wearable items that a bot is already carrying in its pockets as items it needs to pick up, and no longer double-counts a single carried wearable toward both a wearable slot and a general item entry.
 - **Bot Loadouts Item Picker Count Preservation**: Re-selecting an item that is already in a loadout from the **Bot Loadouts** item picker now keeps its existing count instead of resetting it to 1.
