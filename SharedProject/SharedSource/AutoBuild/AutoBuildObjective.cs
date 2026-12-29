@@ -554,10 +554,12 @@ public sealed class AutoBuildObjective : AIObjective
             return;
         }
 
-        // Quality replacement evaluation on first collected output item
-        if (job.Kind == AutoBuildActionKind.QualityReplace && job.TargetOldItemId.HasValue)
+        // Quality replacement evaluation on produced output items.
+        // Once a batch is judged failed (QualityReplaceFailed), every remaining item in
+        // ProducedItemIds must also be deconstructed or dropped rather than stored as a success.
+        if (job.Kind == AutoBuildActionKind.QualityReplace && (job.TargetOldItemId.HasValue || job.QualityReplaceFailed))
         {
-            if (outItem.Quality > job.TargetOldItemQuality)
+            if (!job.QualityReplaceFailed && job.TargetOldItemId.HasValue && outItem.Quality > job.TargetOldItemQuality)
             {
                 AutoBuildCoordinator.RetryTracker.RecordSuccess(job.TargetOldItemId.Value);
                 if (!StoreSingleItem(outItem, allowedSubs, out bool waiting))
@@ -565,6 +567,7 @@ public sealed class AutoBuildObjective : AIObjective
                     if (waiting) { return; }
                 }
                 job.ProducedItemIds.RemoveAt(0);
+                ResetStoreContainerSearch();
 
                 if (job.ProducedItemIds.Count == 0)
                 {
@@ -581,8 +584,7 @@ public sealed class AutoBuildObjective : AIObjective
                         job.TargetDeconstructItemId = job.TargetOldItemId;
                         job.TargetOldItemId = null;
                         job.Phase = AutoBuildJobPhase.DeconstructingItem;
-                        _findContainerIndex = 0;
-                        _ignoredContainers.Clear();
+                        ResetStoreContainerSearch();
                         return;
                     }
 
@@ -595,10 +597,20 @@ public sealed class AutoBuildObjective : AIObjective
             }
             else
             {
-                AutoBuildCoordinator.RetryTracker.RecordFailure(
-                    job.TargetOldItemId.Value,
-                    job.BotCapabilitySignature,
-                    Timing.TotalTimeUnpaused);
+                if (!job.QualityReplaceFailed)
+                {
+                    job.QualityReplaceFailed = true;
+                    if (job.TargetOldItemId.HasValue)
+                    {
+                        AutoBuildCoordinator.RetryTracker.RecordFailure(
+                            job.TargetOldItemId.Value,
+                            job.BotCapabilitySignature,
+                            Timing.TotalTimeUnpaused);
+                    }
+                    job.TargetOldItemId = null;
+                }
+
+                job.ProducedItemIds.RemoveAt(0);
 
                 var decons = AutoBuildHelpers.FindOnboardNormalDeconstructors(allowedSubs);
                 var freeDecon = decons.Find(d =>
@@ -610,16 +622,21 @@ public sealed class AutoBuildObjective : AIObjective
                 {
                     job.MachineItemId = freeDecon.Item.ID;
                     job.TargetDeconstructItemId = outItem.ID;
-                    job.TargetOldItemId = null;
                     job.Phase = AutoBuildJobPhase.DeconstructingItem;
+                    ResetStoreContainerSearch();
                     return;
                 }
 
-                // Fallback: drop failed roll next to fabricator if no deconstructor is free
+                // Fallback: drop failed roll next to fabricator if no deconstructor is free.
+                // Keep processing remaining items in ProducedItemIds before completing the job.
                 outItem.Drop(character, createNetworkEvent: true);
-                job.ProducedItemIds.RemoveAt(0);
-                AutoBuildCoordinator.CompleteJob(job.Id);
-                ClearJob();
+                ResetStoreContainerSearch();
+                if (job.ProducedItemIds.Count == 0)
+                {
+                    (character.AIController as HumanAIController)?.ReequipUnequipped();
+                    AutoBuildCoordinator.CompleteJob(job.Id);
+                    ClearJob();
+                }
                 return;
             }
         }
@@ -631,9 +648,7 @@ public sealed class AutoBuildObjective : AIObjective
         }
 
         job.ProducedItemIds.RemoveAt(0);
-        _findContainerIndex = 0;
-        _targetStoreContainer = null;
-        _ignoredContainers.Clear();
+        ResetStoreContainerSearch();
 
         if (job.ProducedItemIds.Count == 0)
         {
@@ -754,8 +769,7 @@ public sealed class AutoBuildObjective : AIObjective
             Entity.FindEntityByID(job.TargetDeconstructItemId.Value) is not Item targetItem ||
             targetItem.Removed)
         {
-            AutoBuildCoordinator.CompleteJob(job.Id);
-            ClearJob();
+            FinishCurrentDeconstructOrContinue(job);
             return;
         }
 
@@ -826,10 +840,31 @@ public sealed class AutoBuildObjective : AIObjective
 
         decon.SetActive(true, character, createNetworkEvent: true);
         _needBothHands = false;
+        FinishCurrentDeconstructOrContinue(job);
+    }
+
+    private void FinishCurrentDeconstructOrContinue(AutoBuildJob job)
+    {
+        job.TargetDeconstructItemId = null;
+        if (job.Kind == AutoBuildActionKind.QualityReplace &&
+            job.QualityReplaceFailed &&
+            job.ProducedItemIds.Count > 0)
+        {
+            job.Phase = AutoBuildJobPhase.CollectingOutput;
+            ResetStoreContainerSearch();
+            return;
+        }
 
         (character.AIController as HumanAIController)?.ReequipUnequipped();
         AutoBuildCoordinator.CompleteJob(job.Id);
         ClearJob();
+    }
+
+    private void ResetStoreContainerSearch()
+    {
+        _findContainerIndex = 0;
+        _targetStoreContainer = null;
+        _ignoredContainers.Clear();
     }
 
     private bool EnsureContainerSpaceFor(ItemContainer container, Item itemToPut, List<ushort> protectedIds)

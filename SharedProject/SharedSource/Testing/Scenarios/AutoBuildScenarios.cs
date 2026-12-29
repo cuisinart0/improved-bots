@@ -318,6 +318,15 @@ internal static class AutoBuildScenarios
             RequiredSub = FabricatorSub,
             Run = WaitForFabricatorPowerLossYield
         });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "autobuild.quality_replace_multi_output_failure",
+            Description = "Multi-output QualityReplace failure clears all produced items from Fabricator.OutputContainer instead of abandoning items #2..N.",
+            TimeoutSeconds = 55f,
+            RequiredSub = FabricatorSub,
+            Run = QualityReplaceMultiOutputFailure
+        });
     }
 
     private static void PreserveConfig(GameTestContext ctx)
@@ -3241,6 +3250,102 @@ internal static class AutoBuildScenarios
             ctx.Info($"DIAG restore: storage={CountStorage("weldingtool".ToIdentifier())}/{before + 1}, fabActive={fab.IsActive}, fabHasPower={fab.HasPower}, fabPaused={FabricatorAccess.IsPaused(fab)}, jobPhase={postJob?.Phase}, assignedBot={postJob?.AssignedBotId}, produced={postJob?.ProducedItemIds.Count}, fabOutCount={outCount}, botObj={(bot.AIController as HumanAIController)?.ObjectiveManager?.CurrentObjective?.ToString() ?? "null"}");
         }
         ctx.Assert(storedAfterRestore, "weldingtool collected and stored after power restored");
+    }
+
+    private static IEnumerable<GameTestWait?> QualityReplaceMultiOutputFailure(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        PreserveConfig(ctx);
+        TrackCreatedItemsForCleanup(ctx, "weldingtool");
+        TrackCreatedItemsForCleanup(ctx, "steel");
+        TrackCreatedItemsForCleanup(ctx, "plastic");
+
+        var fab = FindFabricator(ctx, "weldingtool");
+        var decon = FindNormalDeconstructor(ctx);
+        float originalSpeed = fab.FabricationSpeed;
+        fab.FabricationSpeed = 0.2f;
+        ctx.OnCleanup(() =>
+        {
+            if (fab.Item != null && !fab.Item.Removed)
+            {
+                fab.FabricationSpeed = originalSpeed;
+                FabricatorAccess.CancelFabricating(fab);
+            }
+        });
+
+        Character? bot = null;
+        var getBot = QueueTempCrewBot(ctx, "MultiOutCrafter", fab.Item.WorldPosition, "mechanical", 100f);
+        yield return GameTestWait.Until(() => (bot = getBot()) != null, 5f, "master crafter spawned");
+
+        var toolPrefab = ctx.RequireItemPrefab("weldingtool");
+        var container = FindAccessibleContainer(ctx, bot!, toolPrefab, fab.Item.WorldPosition, minEmptySlots: 5);
+
+        var q0Tool = SpawnInContainer(ctx, "weldingtool", container, quality: 0, condition: 50f);
+        var spawnedIngs = SpawnIngredientsForRecipe(ctx, fab, "weldingtool", container!);
+        yield return GameTestWait.Until(() => q0Tool.IsSpawned && spawnedIngs.All(h => h.IsSpawned), 5f, "items spawned");
+
+        int existingCount = CountStorage("weldingtool".ToIdentifier());
+        var cfg = new AutoBuildConfig { Enabled = true, QualityThresholdPercent = 50 };
+        cfg.Entries.Add(new AutoBuildEntry("weldingtool", minCount: existingCount, maxCount: null, includeEquipped: false, replaceLowerQuality: true));
+        AutoBuildRegistry.SetConfig(cfg);
+        ItemIndex.Rebuild();
+        UpdateScheduler.Wake(AutoBuildCoordinator.ScanTaskId);
+
+        // Wait until the real QualityReplace job has started fabricating.
+        Guid jobId = Guid.Empty;
+        yield return GameTestWait.Until(() =>
+        {
+            var j = AutoBuildCoordinator.GetJobForBot(bot!.ID);
+            if (j != null &&
+                j.Kind == AutoBuildActionKind.QualityReplace &&
+                j.Phase == AutoBuildJobPhase.WaitingForFabricator &&
+                j.FabricationStarted &&
+                fab.IsActive)
+            {
+                jobId = j.Id;
+                return true;
+            }
+            return false;
+        }, 25f, "QualityReplace job starts fabricating");
+
+        // Simulate a multi-output batch of 2 failed Q0 rolls: out1 in Fabricator.OutputContainer
+        // (Humpback's fabricator output has capacity 1) and out2 in the nearby cabinet.
+        var out1 = SpawnInContainer(ctx, "weldingtool", fab.OutputContainer, quality: 0, condition: 100f);
+        var out2 = SpawnInContainer(ctx, "weldingtool", container, quality: 0, condition: 100f);
+        yield return GameTestWait.Until(() => out1.IsSpawned && out2.IsSpawned, 5f, "failed batch outputs spawned");
+
+        var o1Pre = out1.Value!;
+        var o2Pre = out2.Value!;
+        ctx.Assert(o1Pre.ParentInventory == fab.OutputContainer.Inventory && o2Pre.ParentInventory == container!.Inventory,
+            $"Expected out1 in fab.OutputContainer and out2 in cabinet, got out1={o1Pre.ParentInventory?.Owner?.ToString() ?? "floor"}, out2={o2Pre.ParentInventory?.Owner?.ToString() ?? "floor"}.");
+
+        var job = AutoBuildCoordinator.GetJob(jobId);
+        ctx.Assert(job != null, "Expected QualityReplace job to still be active.");
+        FabricatorAccess.CancelFabricating(fab);
+        job!.ProducedItemIds.Clear();
+        job.ProducedItemIds.Add(out1.Value!.ID);
+        job.ProducedItemIds.Add(out2.Value!.ID);
+        job.Phase = AutoBuildJobPhase.CollectingOutput;
+
+        // Wait for the job to finish handling the failed multi-output batch.
+        yield return GameTestWait.Until(
+            () => AutoBuildCoordinator.GetJob(jobId) == null,
+            25f,
+            "QualityReplace multi-output failure job completes");
+
+        // Neither failed output may remain abandoned inside Fabricator.OutputContainer,
+        // and both must have been handled as failed outputs (removed, in deconstructor, or dropped on the floor — NOT stored in a cabinet).
+        var abandonedInFab = fab.OutputContainer.Inventory.AllItems
+            .Where(it => it != null && !it.Removed && it.Prefab.Identifier == "weldingtool".ToIdentifier())
+            .ToList();
+        var o1 = out1.Value!;
+        var o2 = out2.Value!;
+        string diag = $"out1(id={o1.ID}, removed={o1.Removed}, container={o1.ParentInventory?.Owner?.ToString() ?? "floor"}), out2(id={o2.ID}, removed={o2.Removed}, container={o2.ParentInventory?.Owner?.ToString() ?? "floor"}), deconActive={decon.IsActive}";
+        ctx.Assert(abandonedInFab.Count == 0,
+            $"Expected Fabricator.OutputContainer to be empty after failed multi-output QualityReplace, but found {abandonedInFab.Count} weldingtool(s). [{diag}]");
+        bool out2HandledAsFailure = o2.Removed || o2.ParentInventory == null || o2.ParentInventory.Owner == decon.Item;
+        ctx.Assert(out2HandledAsFailure,
+            $"Expected second failed output (out2) to be removed, in deconstructor, or dropped on the floor (not abandoned or stored). [{diag}]");
     }
 }
 #endif

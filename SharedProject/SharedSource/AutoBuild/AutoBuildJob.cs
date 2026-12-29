@@ -40,6 +40,7 @@ public sealed class AutoBuildJob
 
     public ushort? TargetOldItemId { get; set; }
     public int TargetOldItemQuality { get; set; }
+    public bool QualityReplaceFailed { get; set; }
     public ushort? TargetDeconstructItemId { get; set; }
     public bool TargetDeconstructIsSpent { get; set; }
 
