@@ -354,6 +354,15 @@ internal static class AutoBuildScenarios
             RequiredSub = FabricatorSub,
             Run = IngredientAcrossHullBoundary
         });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "autobuild.recycle_ammo_box_with_autodeconstruct_enabled",
+            Description = "With Auto-Deconstruct empty ammo boxes enabled, a 0% coilgunammobox needed for an active Auto-Build recycle entry is not marked in Item.DeconstructItems and gets recycled.",
+            TimeoutSeconds = 55f,
+            RequiredSub = FabricatorSub,
+            Run = RecycleAmmoBoxWithAutoDeconstructEnabled
+        });
     }
 
     private static void PreserveConfig(GameTestContext ctx)
@@ -3734,6 +3743,68 @@ internal static class AutoBuildScenarios
             () => ingItems.Any(it => it.Removed || it.GetRootInventoryOwner() == bot || it.GetRootInventoryOwner() == fab.Item),
             12f,
             "bot grabbed ingredient across hull boundary");
+    }
+
+    private static IEnumerable<GameTestWait?> RecycleAmmoBoxWithAutoDeconstructEnabled(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        PreserveConfig(ctx);
+        TrackCreatedItemsForCleanup(ctx, "coilgunammobox");
+        TrackCreatedItemsForCleanup(ctx, "lead");
+
+        AutoDeconstructSettings.SetDeconstructEmptyAmmoBoxesForTesting(true);
+        ctx.OnCleanup(() => AutoDeconstructSettings.SetDeconstructEmptyAmmoBoxesForTesting(null));
+
+        var fab = FindFabricator(ctx, "coilgunammobox");
+        var ammoPrefab = ctx.RequireItemPrefab("coilgunammobox");
+        AutoBuildHelpers.CollectRecipesForFabricator(ammoPrefab, fab, checker: null, out var unlocked, out _);
+        var recycleRecipe = unlocked.FirstOrDefault(AutoBuildHelpers.IsRecycleRecipe);
+        ctx.Assert(recycleRecipe != null, "coilgunammobox must expose a recycle fabricator recipe.");
+
+        Character? bot = null;
+        var getBot = QueueTempCrewBot(ctx, "AmmoRecycleADBot", fab.Item.WorldPosition, "weapons", 100f);
+        yield return GameTestWait.Until(
+            () => (bot = getBot()) != null && bot.Submarine == Submarine.MainSub && bot.CurrentHull != null,
+            8f,
+            "bot spawned aboard");
+
+        var container = FindAccessibleContainer(ctx, bot!, null, fab.Item.WorldPosition, minEmptySlots: 4);
+        var spawnedHandles = new List<SpawnHandle<Item>>();
+        var emptyHandle = SpawnInContainer(ctx, "coilgunammobox", container, condition: 0f);
+        spawnedHandles.Add(emptyHandle);
+        foreach (var req in recycleRecipe!.RequiredItems)
+        {
+            if (req.ItemPrefabs.Any(p => p.Identifier == ammoPrefab.Identifier)) { continue; }
+            var p = req.ItemPrefabs.FirstOrDefault();
+            if (p == null) { continue; }
+            for (int i = 0; i < req.Amount; i++)
+            {
+                spawnedHandles.Add(SpawnInContainer(ctx, p.Identifier.Value, container));
+            }
+        }
+        yield return GameTestWait.Until(() => spawnedHandles.All(h => h.IsSpawned), 5f, "spent box and recycle ingredients spawned");
+
+        var emptyBox = emptyHandle.Value!;
+        emptyBox.Condition = 0f;
+
+        int before = CountStorage("coilgunammobox".ToIdentifier());
+        var cfg = new AutoBuildConfig { Enabled = true };
+        cfg.Entries.Add(new AutoBuildEntry("coilgunammobox", minCount: before + 1));
+        AutoBuildRegistry.SetConfig(cfg);
+        ItemIndex.Rebuild();
+        UpdateScheduler.Wake("AutoDeconstructCoordinator");
+        UpdateScheduler.Wake(AutoBuildCoordinator.ScanTaskId);
+
+        // Let AutoDeconstruct scan at least once before checking that the spent box stays unprotected? No, stays protected!
+        yield return GameTestWait.Seconds(3f);
+
+        ctx.Assert(!Item.DeconstructItems.Contains(emptyBox),
+            "Expected 0% coilgunammobox needed for an active Auto-Build recycle entry NOT to be marked in Item.DeconstructItems.");
+
+        yield return GameTestWait.Until(
+            () => CountStorage("coilgunammobox".ToIdentifier()) >= before + 1,
+            35f,
+            "coilgunammobox recycled by Auto-Build while Auto-Deconstruct is enabled");
     }
 }
 #endif

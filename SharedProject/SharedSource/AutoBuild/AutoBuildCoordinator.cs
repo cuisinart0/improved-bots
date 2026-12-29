@@ -125,8 +125,86 @@ public static class AutoBuildCoordinator
     public static bool IsItemReservedByOther(ushort itemId, ushort requesterBotId, double nowSeconds) =>
         Reservations.IsItemReservedByOther(itemId, requesterBotId, nowSeconds);
 
+    public static bool IsItemReservedByAnyJob(ushort itemId, double nowSeconds) =>
+        Reservations.IsItemReservedByAnyJob(itemId, nowSeconds);
+
     public static bool IsContainerReserved(ushort containerItemId, double nowSeconds) =>
         Reservations.IsMachineReserved(containerItemId, nowSeconds);
+
+    /// <summary>
+    /// Builds a per-scan predicate that returns <c>true</c> for spent (0% condition) items
+    /// matching an active, non-suspended Auto-Build entry with a stock shortfall and an unlocked
+    /// recycle recipe accepting that item. Returns <c>null</c> when no entries require protection.
+    /// </summary>
+    public static Func<Item, bool>? CreateSpentRecycleProtector(HashSet<Submarine> allowedSubs)
+    {
+        if (!AutoBuildSettings.Enabled || allowedSubs.Count == 0) { return null; }
+
+        var config = AutoBuildRegistry.GetConfig();
+        if (!config.Enabled || config.Entries.Count == 0) { return null; }
+
+        var fabricators = AutoBuildHelpers.FindOnboardFabricators(allowedSubs);
+        if (fabricators.Count == 0) { return null; }
+
+        HashSet<Identifier>? protectedPrefabs = null;
+
+        for (int e = 0; e < config.Entries.Count; e++)
+        {
+            var entry = config.Entries[e];
+            if (entry.Suspended || entry.MinCount <= 0) { continue; }
+            if (!ItemPrefab.Prefabs.TryGet(entry.PrefabId.ToIdentifier(), out var prefab) || prefab == null) { continue; }
+
+            var indexed = ItemIndex.FindByPrefab(prefab.Identifier);
+            int usableCount = 0;
+            for (int i = 0; i < indexed.Count; i++)
+            {
+                if (AutoBuildHelpers.IsAllowedStorageItem(indexed[i].Item, allowedSubs, allowZeroCondition: false))
+                {
+                    usableCount++;
+                }
+            }
+
+            if (entry.IncludeEquipped)
+            {
+                usableCount += AutoBuildHelpers.CountEquippedByLivingCrew(prefab.Identifier, CharacterTeamType.Team1);
+            }
+
+            if (usableCount >= entry.MinCount) { continue; }
+
+            for (int f = 0; f < fabricators.Count; f++)
+            {
+                AutoBuildHelpers.CollectRecipesForFabricator(
+                    prefab,
+                    fabricators[f],
+                    checker: null,
+                    out var unlocked,
+                    out _,
+                    entry.RecipeHash);
+
+                for (int r = 0; r < unlocked.Count; r++)
+                {
+                    var recipe = unlocked[r];
+                    if (!AutoBuildHelpers.IsRecycleRecipe(recipe)) { continue; }
+
+                    for (int reqIdx = 0; reqIdx < recipe.RequiredItems.Length; reqIdx++)
+                    {
+                        var req = recipe.RequiredItems[reqIdx];
+                        if (req.MaxCondition >= 1f - 1e-4f || req.MinCondition > 1e-4f) { continue; }
+
+                        protectedPrefabs ??= new HashSet<Identifier>();
+                        foreach (var reqPrefab in req.ItemPrefabs)
+                        {
+                            protectedPrefabs.Add(reqPrefab.Identifier);
+                        }
+                    }
+                }
+            }
+        }
+
+        if (protectedPrefabs == null || protectedPrefabs.Count == 0) { return null; }
+
+        return item => item.ConditionPercentage <= 0f && protectedPrefabs.Contains(item.Prefab.Identifier);
+    }
 
     public static void MarkEntityUnreachableForBot(ushort botId, ushort entityId, double nowSeconds)
     {

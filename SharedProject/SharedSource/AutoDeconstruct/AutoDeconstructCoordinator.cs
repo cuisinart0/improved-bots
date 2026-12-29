@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Barotrauma;
 using Barotrauma.Items.Components;
+using ImprovedBots.AutoBuild;
 using ImprovedBots.Core.AutoDeconstruct;
 using ImprovedBots.Scheduling;
 
@@ -229,6 +230,10 @@ public static class AutoDeconstructCoordinator
         results.Clear();
         SeenIdsBuffer.Clear();
         var seenIds = SeenIdsBuffer;
+        double now = Timing.TotalTimeUnpaused;
+        var spentRecycleProtector = deconstructAmmo
+            ? AutoBuildCoordinator.CreateSpentRecycleProtector(allowedSubs)
+            : null;
 
         if (deconstructAmmo)
         {
@@ -239,7 +244,9 @@ public static class AutoDeconstructCoordinator
                 if (!allowedSubs.Contains(indexed.Submarine)) { continue; }
                 var item = indexed.Item;
                 if (!seenIds.Add(item.ID)) { continue; }
-                if (IsEmptyAmmoBox(item) && IsCommonDeconstructEligible(item))
+                if (IsEmptyAmmoBox(item) &&
+                    IsCommonDeconstructEligible(item, now) &&
+                    (spentRecycleProtector == null || !spentRecycleProtector(item)))
                 {
                     results.Add(item);
                 }
@@ -255,7 +262,7 @@ public static class AutoDeconstructCoordinator
                 if (!allowedSubs.Contains(indexed.Submarine)) { continue; }
                 var item = indexed.Item;
                 if (!seenIds.Add(item.ID)) { continue; }
-                if (IsDeliveryCrate(item) && IsCommonDeconstructEligible(item))
+                if (IsDeliveryCrate(item) && IsCommonDeconstructEligible(item, now))
                 {
                     if (item.CampaignInteractionType == CampaignMode.InteractionType.Cargo)
                     {
@@ -288,9 +295,10 @@ public static class AutoDeconstructCoordinator
         return item.OwnInventory == null || item.OwnInventory.IsEmpty();
     }
 
-    private static bool IsCommonDeconstructEligible(Item item)
+    private static bool IsCommonDeconstructEligible(Item item, double now)
     {
         if (item.Removed || !item.AllowDeconstruct) { return false; }
+        if (AutoBuildCoordinator.IsItemReservedByAnyJob(item.ID, now)) { return false; }
         if (item.OrderedToBeIgnored || item.NonInteractable || item.NonPlayerTeamInteractable || item.IsHidden) { return false; }
 
         if (item.Prefab.DeconstructItems.Any() &&
