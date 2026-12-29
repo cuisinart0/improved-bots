@@ -681,7 +681,8 @@ internal static class LoadoutEditor
         var conflicts = LoadoutResolver.GetItemConflicts(
             _editingCopy.Slots,
             _editingCopy.Items,
-            LoadoutHelpers.IsTwoHandedWeapon);
+            LoadoutHelpers.IsNonPocketableTwoHanded,
+            LoadoutHelpers.CanUseBagSlot);
 
         int count = Math.Min(conflicts.Length, _itemStatusBlocks.Count);
         for (int i = 0; i < count; i++)

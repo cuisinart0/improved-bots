@@ -152,4 +152,63 @@ public sealed class LoadoutResolverTests
         attributed[0].PrefabId.Should().Be("toolbelt");
         attributed[1].PrefabId.Should().Be("assaultrifleammo");
     }
+
+    private static bool IsTestNonPocketableTwoHanded(string id) =>
+        id is "assaultrifle" or "shotgun" or "guitar" or "extinguisher";
+
+    private static bool TestCanUseBagSlot(string id) =>
+        id is "assaultrifle" or "shotgun" or "toolbelt";
+
+    [Fact]
+    public void NonBagTwoHandedItem_WithBackpack_IsAllowedWithoutConflict()
+    {
+        var loadout = new ImprovedBots.Core.Loadout.Loadout("bard", "Bard");
+        loadout.SetSlot(LoadoutSlot.Backpack, "toolbelt");
+        loadout.AddOrUpdateItem("guitar", 1);
+
+        var conflicts = LoadoutResolver.GetItemConflicts(
+            loadout.Slots,
+            loadout.Items,
+            IsTestNonPocketableTwoHanded,
+            TestCanUseBagSlot);
+        var effective = LoadoutResolver.Resolve([loadout], IsTestNonPocketableTwoHanded, TestCanUseBagSlot);
+
+        conflicts.Should().Equal(LoadoutItemConflict.None);
+        effective.Items.Should().BeEquivalentTo([new LoadoutEntry("guitar", 1)]);
+    }
+
+    [Fact]
+    public void BagUsingNonWeapon_WithBackpack_IsExcludedAndFlagged()
+    {
+        var loadout = new ImprovedBots.Core.Loadout.Loadout("eng", "Engineer");
+        loadout.SetSlot(LoadoutSlot.Backpack, "toolbelt");
+        loadout.AddOrUpdateItem("toolbelt", 1);
+
+        var conflicts = LoadoutResolver.GetItemConflicts(
+            loadout.Slots,
+            loadout.Items,
+            IsTestNonPocketableTwoHanded,
+            TestCanUseBagSlot);
+        var effective = LoadoutResolver.Resolve([loadout], IsTestNonPocketableTwoHanded, TestCanUseBagSlot);
+
+        conflicts.Should().Equal(LoadoutItemConflict.BackpackSlot);
+        effective.Items.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void NonWeaponTwoHanded_CountAboveOne_IsCappedToOneAndFlagged()
+    {
+        var loadout = new ImprovedBots.Core.Loadout.Loadout("fire", "Firefighter");
+        loadout.AddOrUpdateItem("extinguisher", 2);
+
+        var conflicts = LoadoutResolver.GetItemConflicts(
+            loadout.Slots,
+            loadout.Items,
+            IsTestNonPocketableTwoHanded,
+            TestCanUseBagSlot);
+        var effective = LoadoutResolver.Resolve([loadout], IsTestNonPocketableTwoHanded, TestCanUseBagSlot);
+
+        conflicts.Should().Equal(LoadoutItemConflict.MultipleTwoHandedWeapons);
+        effective.Items.Should().BeEquivalentTo([new LoadoutEntry("extinguisher", 1)]);
+    }
 }

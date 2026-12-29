@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Loadout Fresh Item Detection on Gear Up**: Issuing **Gear up** now refreshes the submarine item list immediately so newly placed items are found right away instead of briefly being treated as missing, and moving an existing item out of another character's inventory (or refilling it / taking it out of a machine) into storage now wakes waiting bots to pick it up.
 - **Loadout Diving Gear Protection**: Wearing non-diving outer armor (such as body armor) in a loadout no longer causes bots to keep emergency diving masks on indoors, and custom bot tasks (such as looting or mining) now respect assigned diving suits instead of taking them off.
 - **Loadout Multiplayer Gear Up & Editor Fixes**: Synced active **Gear up** status to multiplayer clients so the crew-list mission badge appears and can be cancelled by clients, stopped assignment-only sync updates from wiping unsaved edits in the **Bot Loadouts** editor, and prevented deleting the last remaining loadout.
+- **Loadout Two-Handed Conflicts & Multi-Order Tool Protection**: Improved conflict detection so non-weapon bulky items (such as duplicate fire extinguishers or toolbelts) are properly limited, stopped musical instruments like the guitar from being falsely flagged as backpack weapon conflicts, and protected tools needed by all assigned orders (not just the currently active one) from being dropped to make inventory space.
 
 ## [0.4.7] - 2026-12-28
 

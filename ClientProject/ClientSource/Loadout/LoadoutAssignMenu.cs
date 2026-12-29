@@ -124,7 +124,7 @@ internal static class LoadoutAssignMenu
         string loadoutNames = string.Join(", ", presets.Select(p => string.IsNullOrWhiteSpace(p.Name) ? p.Id : p.Name));
         sb.Append(Localization.GetFormatted("improvedbots.loadout.tooltip.loadouts", ("[loadouts]", loadoutNames)).Value);
 
-        var attributed = LoadoutResolver.ResolveWithSources(presets, LoadoutHelpers.IsTwoHandedWeapon);
+        var attributed = LoadoutResolver.ResolveWithSources(presets, LoadoutHelpers.IsNonPocketableTwoHanded, LoadoutHelpers.CanUseBagSlot);
         var owned = LoadoutHelpers.BuildInventorySnapshots(targetBot);
         var missing = LoadoutPlanner.GetMissingItemsWithSources(attributed, owned);
 

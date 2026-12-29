@@ -17,6 +17,7 @@ public static class LoadoutHelpers
     private static readonly object CacheLock = new();
     private static readonly Dictionary<Identifier, InvSlotType> PrefabSlotCache = new();
     private static readonly Dictionary<Identifier, bool> TwoHandedWeaponCache = new();
+    private static readonly Dictionary<Identifier, bool> NonPocketableTwoHandedCache = new();
     private static readonly Identifier MobileBatteryTag = "mobilebattery".ToIdentifier();
     private static readonly Identifier OxygenSourceTag = "oxygensource".ToIdentifier();
     private static readonly HashSet<string> BatteryOrOxygenIds = new(StringComparer.OrdinalIgnoreCase)
@@ -53,6 +54,7 @@ public static class LoadoutHelpers
         {
             PrefabSlotCache.Clear();
             TwoHandedWeaponCache.Clear();
+            NonPocketableTwoHandedCache.Clear();
         }
     }
 
@@ -105,6 +107,47 @@ public static class LoadoutHelpers
             TwoHandedWeaponCache[prefab.Identifier] = isTwoHanded;
         }
         return isTwoHanded;
+    }
+
+    public static bool IsNonPocketableTwoHanded(string? prefabId)
+    {
+        if (string.IsNullOrWhiteSpace(prefabId)) { return false; }
+        return ItemPrefab.Prefabs.TryGet(prefabId.ToIdentifier(), out var prefab) && IsNonPocketableTwoHanded(prefab);
+    }
+
+    public static bool IsNonPocketableTwoHanded(ItemPrefab? prefab)
+    {
+        if (prefab == null || prefab.Identifier.IsEmpty) { return false; }
+
+        lock (CacheLock)
+        {
+            if (NonPocketableTwoHandedCache.TryGetValue(prefab.Identifier, out bool cached))
+            {
+                return cached;
+            }
+        }
+
+        bool isNonPocketableTwoHanded =
+            (GetPrefabAllowedSlots(prefab) & InvSlotType.Any) == InvSlotType.None &&
+            HasTwoHandedSlotCombo(prefab, depth: 0);
+
+        lock (CacheLock)
+        {
+            NonPocketableTwoHandedCache[prefab.Identifier] = isNonPocketableTwoHanded;
+        }
+        return isNonPocketableTwoHanded;
+    }
+
+    public static bool CanUseBagSlot(string? prefabId)
+    {
+        if (string.IsNullOrWhiteSpace(prefabId)) { return false; }
+        return ItemPrefab.Prefabs.TryGet(prefabId.ToIdentifier(), out var prefab) && CanUseBagSlot(prefab);
+    }
+
+    public static bool CanUseBagSlot(ItemPrefab? prefab)
+    {
+        if (prefab == null) { return false; }
+        return (GetPrefabAllowedSlots(prefab) & InvSlotType.Bag) != InvSlotType.None;
     }
 
     private static bool HasTwoHandedSlotCombo(ItemPrefab prefab, int depth)
@@ -174,6 +217,7 @@ public static class LoadoutHelpers
     private static bool IsWeaponPrefab(ItemPrefab prefab, int depth)
     {
         if (depth > 4) { return false; }
+        if (prefab.Tags.Contains("instrument".ToIdentifier())) { return false; }
         if (prefab.Tags.Contains(Tags.Weapon)) { return true; }
 
         var config = prefab.ConfigElement;
@@ -728,9 +772,29 @@ public static class LoadoutHelpers
     {
         if (bot.AIController is not HumanAIController hai) { return false; }
         var currentOrder = hai.ObjectiveManager.CurrentOrder;
-        if (currentOrder == null) { return false; }
+        if (currentOrder != null && DoesOrderProtectItem(currentOrder.Identifier, item))
+        {
+            return true;
+        }
 
-        Identifier orderId = currentOrder.Identifier;
+        var currentOrders = hai.ObjectiveManager.CurrentOrders;
+        for (int i = 0; i < currentOrders.Count; i++)
+        {
+            var order = currentOrders[i];
+            if (order == null) { continue; }
+            if (DoesOrderProtectItem(order.Identifier, item) ||
+                (order.Objective != null && DoesOrderProtectItem(order.Objective.Identifier, item)))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool DoesOrderProtectItem(Identifier orderId, Item item)
+    {
+        if (orderId.IsEmpty) { return false; }
         if (orderId.Contains("leak") && (item.HasTag("weldingequipment".ToIdentifier()) || item.Prefab.Identifier == "weldingtool" || item.Prefab.Identifier == "weldingfueltank"))
         {
             return true;
@@ -766,10 +830,11 @@ public static class LoadoutHelpers
 
         var currentObj = hai.ObjectiveManager.CurrentObjective;
         var currentOrder = hai.ObjectiveManager.CurrentOrder;
-        if (currentOrder == null && currentObj is AIObjectiveIdle) { return protectedIds; }
+        bool hasAnyOrder = currentOrder != null || hai.ObjectiveManager.CurrentOrders.Count > 0;
+        if (!hasAnyOrder && currentObj is AIObjectiveIdle) { return protectedIds; }
 
         // Protect items targeted or required by active/ordered vanilla objectives (repair, leaks, fire, medical, combat).
-        if (currentOrder != null)
+        if (hasAnyOrder)
         {
             foreach (var item in allOwned)
             {

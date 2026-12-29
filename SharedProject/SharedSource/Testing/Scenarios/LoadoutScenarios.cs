@@ -322,6 +322,15 @@ internal static class LoadoutScenarios
             RequiredSub = SandboxSub,
             Run = DeleteGuardAndEditorSync
         });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "loadout.conflicts_and_multiorder_protection",
+            Description = "Non-weapon 2H conflicts and guitar exclusion work properly, and secondary orders in CurrentOrders protect their tools from being dropped.",
+            TimeoutSeconds = 30f,
+            RequiredSub = SandboxSub,
+            Run = ConflictsAndMultiOrderProtection
+        });
     }
 
     private static IEnumerable<GameTestWait?> SchedulerIntervalAndWake(GameTestContext ctx)
@@ -2469,6 +2478,154 @@ internal static class LoadoutScenarios
         ctx.Assert(LoadoutNetworking.IsClientBotGearingUp(tempBot.ID), "ApplyClientSyncedGearUpBots should mark the bot as gearing up.");
         LoadoutNetworking.ResetClientSession();
         ctx.Assert(!LoadoutNetworking.IsClientBotGearingUp(tempBot.ID), "ResetClientSession should clear client-synced Gear Up bots.");
+    }
+
+    private static IEnumerable<GameTestWait?> ConflictsAndMultiOrderProtection(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        var baseBot = ctx.RequireBot();
+
+        // Part A: non-weapon 2H conflicts & guitar not falsely flagged as two-handed weapon / Backpack conflict.
+        ctx.Assert(
+            !LoadoutHelpers.IsTwoHandedWeapon("guitar"),
+            "Musical instrument guitar should not be classified as a two-handed weapon.");
+
+        Character? tempBot = null;
+        var getBot = QueueTempCrewBot(ctx, "MultiOrderBot", baseBot.WorldPosition);
+        yield return GameTestWait.Until(
+            () => (tempBot = getBot()) != null && tempBot.Submarine != null && tempBot.CurrentHull != null,
+            8f,
+            "MultiOrderBot spawned");
+
+        int charKey = LoadoutAssignments.GetCharacterKey(tempBot!.Info!);
+
+        const string guitarPresetId = "test_guitar_backpack";
+        var guitarPreset = new Core.Loadout.Loadout(guitarPresetId, "Test Guitar Backpack");
+        guitarPreset.Slots[LoadoutSlot.Backpack] = "toolbelt";
+        guitarPreset.AddOrUpdateItem("guitar", 1);
+
+        const string extPresetId = "test_extinguisher_x2";
+        var extPreset = new Core.Loadout.Loadout(extPresetId, "Test Extinguisher x2");
+        extPreset.AddOrUpdateItem("extinguisher", 2);
+
+        const string toolbeltPresetId = "test_toolbelt_dup";
+        var toolbeltPreset = new Core.Loadout.Loadout(toolbeltPresetId, "Test Toolbelt Dup");
+        toolbeltPreset.Slots[LoadoutSlot.Backpack] = "toolbelt";
+        toolbeltPreset.AddOrUpdateItem("toolbelt", 1);
+
+        const string knifePresetId = "test_multiorder_knife";
+        var knifePreset = new Core.Loadout.Loadout(knifePresetId, "Test MultiOrder Knife");
+        knifePreset.AddOrUpdateItem("divingknife", 1);
+
+        ctx.OnCleanup(() =>
+        {
+            LoadoutAssignments.SetAssigned(charKey, guitarPresetId, false);
+            LoadoutAssignments.SetAssigned(charKey, extPresetId, false);
+            LoadoutAssignments.SetAssigned(charKey, toolbeltPresetId, false);
+            LoadoutAssignments.SetAssigned(charKey, knifePresetId, false);
+            LoadoutRegistry.Delete(guitarPresetId, save: false);
+            LoadoutRegistry.Delete(extPresetId, save: false);
+            LoadoutRegistry.Delete(toolbeltPresetId, save: false);
+            LoadoutRegistry.Delete(knifePresetId, save: false);
+        });
+
+        LoadoutRegistry.Upsert(guitarPreset, save: false);
+        LoadoutAssignments.SetAssigned(charKey, guitarPresetId, true);
+        var resolvedGuitar = LoadoutAssignments.ResolveFor(tempBot);
+        ctx.Assert(
+            resolvedGuitar.Items.Any(i => string.Equals(i.PrefabId, "guitar", StringComparison.OrdinalIgnoreCase) && i.Count == 1),
+            "Guitar in General Items should NOT be excluded when Backpack is assigned.");
+        LoadoutAssignments.SetAssigned(charKey, guitarPresetId, false);
+
+        LoadoutRegistry.Upsert(extPreset, save: false);
+        LoadoutAssignments.SetAssigned(charKey, extPresetId, true);
+        var resolvedExt = LoadoutAssignments.ResolveFor(tempBot);
+        var extEntry = resolvedExt.Items.FirstOrDefault(i => string.Equals(i.PrefabId, "extinguisher", StringComparison.OrdinalIgnoreCase));
+        ctx.Assert(
+            extEntry != null && extEntry.Count == 1,
+            $"Two extinguishers with no Backpack should be capped to count 1 (got {extEntry?.Count ?? 0}).");
+        LoadoutAssignments.SetAssigned(charKey, extPresetId, false);
+
+        LoadoutRegistry.Upsert(toolbeltPreset, save: false);
+        LoadoutAssignments.SetAssigned(charKey, toolbeltPresetId, true);
+        var resolvedTb = LoadoutAssignments.ResolveFor(tempBot);
+        ctx.Assert(
+            !resolvedTb.Items.Any(i => string.Equals(i.PrefabId, "toolbelt", StringComparison.OrdinalIgnoreCase)),
+            "Duplicate non-pocketable toolbelt in General Items should be excluded when Backpack is toolbelt.");
+        LoadoutAssignments.SetAssigned(charKey, toolbeltPresetId, false);
+
+        // Part B: multi-order drop protection across CurrentOrders.
+        var orderWait = OrderPrefab.Prefabs["wait".ToIdentifier()];
+        var orderFixLeaks = OrderPrefab.Prefabs["fixleaks".ToIdentifier()];
+        tempBot.SetOrder(new Order(orderWait, Identifier.Empty, null, null), isNewOrder: true, speak: false);
+        tempBot.SetOrder(new Order(orderFixLeaks, Identifier.Empty, null, null), isNewOrder: false, speak: false);
+
+        var hai = (HumanAIController)tempBot.AIController;
+        hai.ObjectiveManager.SortObjectives();
+
+        // Clear any existing pocket items so we can fill deterministically.
+        for (int i = 0; i < tempBot.Inventory.Capacity; i++)
+        {
+            if (tempBot.Inventory.SlotTypes[i] == InvSlotType.Any)
+            {
+                var existing = tempBot.Inventory.GetItemAt(i);
+                existing?.Drop(tempBot);
+            }
+        }
+
+        var weldingTool = ctx.SpawnItem("weldingtool", tempBot.WorldPosition);
+        var knife = ctx.SpawnItem("divingknife", tempBot.WorldPosition);
+        var wrenches = new List<SpawnHandle<Item>>();
+        for (int i = 0; i < tempBot.Inventory.Capacity; i++)
+        {
+            if (tempBot.Inventory.SlotTypes[i] == InvSlotType.Any)
+            {
+                wrenches.Add(ctx.SpawnItem("wrench", tempBot.WorldPosition));
+            }
+        }
+
+        yield return GameTestWait.Until(
+            () => weldingTool.IsSpawned && knife.IsSpawned && wrenches.All(w => w.IsSpawned),
+            8f,
+            "weldingtool, divingknife, and filler wrenches spawned");
+
+        // Place weldingtool in an Any pocket (not in hand) and fill remaining Any pockets with wrenches.
+        bool placedWelder = false;
+        int wrenchIdx = 0;
+        for (int i = 0; i < tempBot.Inventory.Capacity; i++)
+        {
+            if (tempBot.Inventory.SlotTypes[i] != InvSlotType.Any) { continue; }
+            if (!placedWelder)
+            {
+                tempBot.Inventory.TryPutItem(weldingTool.Value!, i, allowSwapping: false, allowCombine: false, user: tempBot, createNetworkEvent: true);
+                placedWelder = tempBot.Inventory.GetItemAt(i) == weldingTool.Value;
+            }
+            else if (wrenchIdx < wrenches.Count)
+            {
+                tempBot.Inventory.TryPutItem(wrenches[wrenchIdx++].Value!, i, allowSwapping: false, allowCombine: false, user: tempBot, createNetworkEvent: true);
+            }
+        }
+        ctx.Assert(placedWelder, "Expected weldingtool to be placed in an Any pocket slot.");
+        ctx.Assert(
+            tempBot.Inventory.AllItems.Contains(weldingTool.Value!) &&
+            tempBot.Inventory.GetItemInLimbSlot(InvSlotType.LeftHand) != weldingTool.Value &&
+            tempBot.Inventory.GetItemInLimbSlot(InvSlotType.RightHand) != weldingTool.Value,
+            "Expected weldingtool to be in pocket (not in hand).");
+
+        ctx.Assert(
+            LoadoutHelpers.IsItemProtectedByActiveOrder(tempBot, weldingTool.Value!),
+            "weldingtool must be protected when fixleaks is a secondary order in CurrentOrders.");
+
+        LoadoutRegistry.Upsert(knifePreset, save: false);
+        LoadoutAssignments.SetAssigned(charKey, knifePresetId, true);
+        ItemIndex.Rebuild();
+        LoadoutCoordinator.TriggerGearUp(tempBot);
+
+        yield return GameTestWait.Until(
+            () => tempBot.Inventory.AllItems.Contains(knife.Value!) &&
+                  tempBot.Inventory.AllItems.Contains(weldingTool.Value!),
+            10f,
+            "bot picked up divingknife by dropping a wrench while keeping weldingtool");
     }
 
     private static Func<Character?> QueueTempCrewBot(

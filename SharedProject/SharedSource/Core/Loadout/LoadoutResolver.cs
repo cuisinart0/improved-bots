@@ -50,7 +50,8 @@ public static class LoadoutResolver
     public static LoadoutItemConflict[] GetItemConflicts(
         IReadOnlyDictionary<LoadoutSlot, string>? slots,
         IReadOnlyList<LoadoutEntry>? items,
-        Func<string, bool>? isTwoHandedWeapon)
+        Func<string, bool>? isTwoHandedWeapon,
+        Func<string, bool>? canUseBagSlot = null)
     {
         if (items == null || items.Count == 0)
         {
@@ -63,26 +64,38 @@ public static class LoadoutResolver
             return conflicts;
         }
 
+        var usesBag = canUseBagSlot ?? isTwoHandedWeapon;
         string? backpackId = null;
         bool hasBackpack = slots != null &&
                            slots.TryGetValue(LoadoutSlot.Backpack, out backpackId) &&
                            !string.IsNullOrWhiteSpace(backpackId);
-        bool backpackIsTwoHanded = hasBackpack && isTwoHandedWeapon(backpackId!);
+        // Backpack slot occupies Bag (not hands), so it must not consume the single non-Bag two-handed slot.
         bool seenTwoHanded = false;
 
         for (int i = 0; i < items.Count; i++)
         {
             var entry = items[i];
-            if (entry == null || string.IsNullOrWhiteSpace(entry.PrefabId) || !isTwoHandedWeapon(entry.PrefabId))
+            if (entry == null || string.IsNullOrWhiteSpace(entry.PrefabId))
             {
                 continue;
             }
 
-            if (hasBackpack)
+            bool isDuplicateBackpack = hasBackpack &&
+                string.Equals(entry.PrefabId, backpackId, StringComparison.OrdinalIgnoreCase);
+            if (isDuplicateBackpack)
             {
-                conflicts[i] = backpackIsTwoHanded
-                    ? LoadoutItemConflict.MultipleTwoHandedWeapons
-                    : LoadoutItemConflict.BackpackSlot;
+                conflicts[i] = LoadoutItemConflict.BackpackSlot;
+                continue;
+            }
+
+            if (!isTwoHandedWeapon(entry.PrefabId))
+            {
+                continue;
+            }
+
+            if (hasBackpack && usesBag(entry.PrefabId))
+            {
+                conflicts[i] = LoadoutItemConflict.BackpackSlot;
             }
             else if (!seenTwoHanded)
             {
@@ -103,7 +116,8 @@ public static class LoadoutResolver
 
     public static EffectiveLoadout Resolve(
         IEnumerable<Loadout> assignedLoadoutsInOrder,
-        Func<string, bool>? isTwoHandedWeapon = null)
+        Func<string, bool>? isTwoHandedWeapon = null,
+        Func<string, bool>? canUseBagSlot = null)
     {
         if (assignedLoadoutsInOrder == null) { return EffectiveLoadout.Empty; }
 
@@ -148,6 +162,7 @@ public static class LoadoutResolver
 
         if (isTwoHandedWeapon != null && items.Count > 0)
         {
+            var usesBag = canUseBagSlot ?? isTwoHandedWeapon;
             bool hasBackpack = slots.TryGetValue(LoadoutSlot.Backpack, out var backpackId) &&
                                !string.IsNullOrWhiteSpace(backpackId);
             bool seenTwoHanded = false;
@@ -155,13 +170,18 @@ public static class LoadoutResolver
             for (int i = 0; i < items.Count; i++)
             {
                 var entry = items[i];
+                if (hasBackpack && string.Equals(entry.PrefabId, backpackId, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
                 if (!isTwoHandedWeapon(entry.PrefabId))
                 {
                     filtered.Add(entry);
                     continue;
                 }
 
-                if (hasBackpack || seenTwoHanded)
+                if ((hasBackpack && usesBag(entry.PrefabId)) || seenTwoHanded)
                 {
                     continue;
                 }
@@ -183,7 +203,8 @@ public static class LoadoutResolver
     /// </summary>
     public static IReadOnlyList<AttributedLoadoutItem> ResolveWithSources(
         IEnumerable<Loadout> assignedLoadoutsInOrder,
-        Func<string, bool>? isTwoHandedWeapon = null)
+        Func<string, bool>? isTwoHandedWeapon = null,
+        Func<string, bool>? canUseBagSlot = null)
     {
         if (assignedLoadoutsInOrder == null) { return Array.Empty<AttributedLoadoutItem>(); }
 
@@ -242,6 +263,7 @@ public static class LoadoutResolver
             }
         }
 
+        var usesBag = canUseBagSlot ?? isTwoHandedWeapon;
         bool hasBackpack = winningSlots.TryGetValue(LoadoutSlot.Backpack, out var backpackInfo) &&
                            !string.IsNullOrWhiteSpace(backpackInfo.PrefabId);
         bool seenTwoHanded = false;
@@ -249,10 +271,16 @@ public static class LoadoutResolver
         for (int i = 0; i < items.Count; i++)
         {
             var item = items[i];
+            if (isTwoHandedWeapon != null && hasBackpack &&
+                string.Equals(item.PrefabId, backpackInfo.PrefabId, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
             int count = item.Count;
             if (isTwoHandedWeapon != null && isTwoHandedWeapon(item.PrefabId))
             {
-                if (hasBackpack || seenTwoHanded)
+                if ((hasBackpack && usesBag!(item.PrefabId)) || seenTwoHanded)
                 {
                     continue;
                 }
