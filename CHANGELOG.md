@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.8] - 2026-12-28
+
 ### Changed
 - **Gear Up Mission Badge Icon**: Switched the Gear Up crew-list mission badge from the shared pickaxe/ore icon to its own tactical vest icon.
 
@@ -200,7 +202,8 @@ Thanks [lucasmitrak](https://steamcommunity.com/id/lucasmitrak) for the reports!
 - **Localization**: Localized text resource translations across all 13 official Barotrauma languages.
 - **Build & Release Tooling**: Automated task runner, automated GitHub Releases, and Steam Workshop publishing pipeline.
 
-[Unreleased]: https://github.com/cuisinart0/improved-bots/compare/0.4.7...HEAD
+[Unreleased]: https://github.com/cuisinart0/improved-bots/compare/0.4.8...HEAD
+[0.4.8]: https://github.com/cuisinart0/improved-bots/compare/0.4.7...0.4.8
 [0.4.7]: https://github.com/cuisinart0/improved-bots/compare/0.4.6...0.4.7
 [0.4.6]: https://github.com/cuisinart0/improved-bots/compare/0.4.5...0.4.6
 [0.4.5]: https://github.com/cuisinart0/improved-bots/compare/0.4.4...0.4.5
