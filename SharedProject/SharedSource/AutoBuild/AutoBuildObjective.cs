@@ -302,7 +302,7 @@ public sealed class AutoBuildObjective : AIObjective
             return;
         }
 
-        if (IsWithinReach(rootOwner) && character.CurrentHull == targetHull)
+        if (IsInDirectReach(rootOwner, targetHull))
         {
             if (!TryAcquireReachableIngredients(uncarried, out bool pickedAny) || !pickedAny)
             {
@@ -338,7 +338,7 @@ public sealed class AutoBuildObjective : AIObjective
             {
                 continue;
             }
-            if (!IsWithinReach(root) || character.CurrentHull != hull) { continue; }
+            if (!IsInDirectReach(root, hull)) { continue; }
 
             bool twoHanded = RequiresTwoHands(ing);
             if (twoHanded && pickedAny)
@@ -828,7 +828,7 @@ public sealed class AutoBuildObjective : AIObjective
                 return;
             }
 
-            if (IsWithinReach(root) && character.CurrentHull == targetHull)
+            if (IsInDirectReach(root, targetHull))
             {
                 if (!TryAcquireItem(targetItem))
                 {
@@ -1095,6 +1095,16 @@ public sealed class AutoBuildObjective : AIObjective
     {
         AutoBuildCoordinator.CancelJob(job.Id, cancelFabricatorIfActive: false);
         ClearJob();
+    }
+
+    private bool IsInDirectReach(Entity root, Hull? targetHull)
+    {
+        if (root == null || root.Removed) { return false; }
+        if (root is Item rootItem && character.CanInteractWith(rootItem, checkLinked: false))
+        {
+            return true;
+        }
+        return IsWithinReach(root) && character.CurrentHull == targetHull;
     }
 
     private bool IsWithinReach(Entity target)

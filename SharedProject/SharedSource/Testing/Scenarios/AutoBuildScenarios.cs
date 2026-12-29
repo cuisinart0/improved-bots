@@ -345,6 +345,15 @@ internal static class AutoBuildScenarios
             RequiredSub = FabricatorSub,
             Run = StoreOutputSkipsHazardousContainer
         });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "autobuild.ingredient_across_hull_boundary",
+            Description = "Bot standing in an adjacent hull across an open doorway can grab an ingredient directly when CanInteractWith is true without looping AIObjectiveGoTo.",
+            TimeoutSeconds = 35f,
+            RequiredSub = FabricatorSub,
+            Run = IngredientAcrossHullBoundary
+        });
     }
 
     private static void PreserveConfig(GameTestContext ctx)
@@ -3607,6 +3616,124 @@ internal static class AutoBuildScenarios
             $"Expected crafted {chosenPrefabId} to be stored in a safe dry container, NOT dropped on the floor. [{diag}]");
         ctx.Assert(ownerItem != null && ownerItem != preferredContainer && ownerItem.CurrentHull != floodedHull && !LoadoutHelpers.IsHullHazardous(ownerItem.CurrentHull, bot!),
             $"Expected crafted {chosenPrefabId} to be stored inside a safe dry container (not the flooded preferred container). [{diag}]");
+    }
+
+    private static IEnumerable<GameTestWait?> IngredientAcrossHullBoundary(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        PreserveConfig(ctx);
+        TrackCreatedItemsForCleanup(ctx, "weldingtool");
+
+        var fab = FindFabricator(ctx, "weldingtool");
+        var fabHull = fab.Item.CurrentHull;
+        ctx.Assert(fabHull != null, "Expected fabricator to be inside a hull.");
+
+        // Find a door separating two adjacent hulls (left/right boundary) with distinct RoomNames, preferring one touching fabHull.
+        var doors = Item.ItemList
+            .Where(it => !it.Removed && it.Submarine == Submarine.MainSub)
+            .Select(it => it.GetComponent<Door>())
+            .Where(d => d != null &&
+                        d.LinkedGap != null &&
+                        d.LinkedGap.linkedTo.Count >= 2 &&
+                        d.LinkedGap.linkedTo[0] is Hull h0 &&
+                        d.LinkedGap.linkedTo[1] is Hull h1 &&
+                        h0 != h1 &&
+                        h0.RoomName != h1.RoomName)
+            .OrderByDescending(d => d!.LinkedGap!.linkedTo.Contains(fabHull!))
+            .ToList();
+
+        Door? door = null;
+        Hull? hullA = null;
+        Hull? hullB = null;
+        Vector2 cabWorldPos = Vector2.Zero;
+        Vector2 botWorldPos = Vector2.Zero;
+
+        foreach (var d in doors)
+        {
+            var h0 = (Hull)d!.LinkedGap!.linkedTo[0];
+            var h1 = (Hull)d.LinkedGap.linkedTo[1];
+            float seamX = d.Item.WorldPosition.X;
+            float y = d.Item.WorldPosition.Y - 12f;
+
+            foreach (float sign in new[] { 1f, -1f })
+            {
+                Vector2 posA = new Vector2(seamX - sign * 32f, y);
+                Vector2 posB = new Vector2(seamX + sign * 32f, y);
+                var fA = Hull.FindHull(posA, useWorldCoordinates: true);
+                var fB = Hull.FindHull(posB, useWorldCoordinates: true);
+                if (fA != null && fB != null && fA != fB && fA.RoomName != fB.RoomName)
+                {
+                    door = d;
+                    hullA = fA;
+                    hullB = fB;
+                    botWorldPos = posA;
+                    cabWorldPos = posB;
+                    break;
+                }
+            }
+            if (door != null) { break; }
+        }
+        ctx.Assert(door != null && hullA != null && hullB != null,
+            $"Expected at least one door with distinct left/right hulls on MainSub. [candidateDoors={doors.Count}]");
+
+        bool origOpen = door!.IsOpen;
+        float origStuck = door.Stuck;
+        door.IsOpen = true;
+        door.Stuck = 100f;
+        ctx.OnCleanup(() =>
+        {
+            if (!door.Item.Removed)
+            {
+                door.Stuck = origStuck;
+                door.IsOpen = origOpen;
+            }
+        });
+
+        // Give the opened door a few frames to update gap state / collider.
+        yield return GameTestWait.Frames(5);
+
+        // Spawn a cabinet right inside hullB next to the open doorway.
+        var cabHandle = ctx.SpawnItem("steelcabinet", cabWorldPos);
+        yield return GameTestWait.Until(() => cabHandle.IsSpawned, 5f, "boundary cabinet spawned");
+        var cabinet = cabHandle.Value!;
+        var cabCont = cabinet.GetComponent<ItemContainer>();
+        ctx.Assert(cabCont != null, "Expected spawned steelcabinet to have an ItemContainer.");
+
+        // Spawn a pinned bot in hullA right across the open doorway.
+        Character? bot = null;
+        var getBot = QueueTempCrewBot(ctx, "BoundaryBot", botWorldPos, "mechanical", 100f);
+        yield return GameTestWait.Until(() => (bot = getBot()) != null, 5f, "boundary bot spawned");
+        yield return GameTestWait.Until(() => bot!.Submarine == Submarine.MainSub && bot.CurrentHull != null, 5f, "bot settled");
+
+        // Ensure bot is positioned cleanly inside hullA (away from the seam) right before the check.
+        bot!.TeleportTo(botWorldPos);
+        yield return GameTestWait.Frames(1);
+        float dist = Vector2.Distance(bot.WorldPosition, cabinet.WorldPosition);
+        ctx.Assert(cabinet.CurrentHull != null && bot.CurrentHull != cabinet.CurrentHull,
+            $"Expected bot ({bot.CurrentHull?.RoomName}) and cabinet ({cabinet.CurrentHull?.RoomName}) to be in different hulls. [dist={dist:F1}]");
+        ctx.Assert(bot.CanInteractWith(cabinet, checkLinked: false),
+            $"Expected bot.CanInteractWith(cabinet, checkLinked: false) to be true across open doorway. [dist={dist:F1}, doorOpen={door.IsOpen}, botHull={bot.CurrentHull?.RoomName}, cabHull={cabinet.CurrentHull?.RoomName}]");
+
+        // Put the exact ingredients for weldingtool inside the boundary cabinet.
+        var spawnedIngs = SpawnIngredientsForRecipe(ctx, fab, "weldingtool", cabCont!);
+        yield return GameTestWait.Until(() => spawnedIngs.All(h => h.IsSpawned), 5f, "ingredients spawned in boundary cabinet");
+        var ingItems = spawnedIngs.Select(h => h.Value!).ToList();
+
+        int existingCount = CountStorage("weldingtool".ToIdentifier());
+        var cfg = new AutoBuildConfig { Enabled = true };
+        cfg.Entries.Add(new AutoBuildEntry("weldingtool", minCount: existingCount + 1)
+        {
+            PreferredBotCharacterId = bot.Info.GetIdentifierUsingOriginalName()
+        });
+        AutoBuildRegistry.SetConfig(cfg);
+        ItemIndex.Rebuild();
+        UpdateScheduler.Wake(AutoBuildCoordinator.ScanTaskId);
+
+        // Before the fix, the bot spins in an infinite AIObjectiveGoTo loop at the doorway and never grabs the ingredient.
+        yield return GameTestWait.Until(
+            () => ingItems.Any(it => it.Removed || it.GetRootInventoryOwner() == bot || it.GetRootInventoryOwner() == fab.Item),
+            12f,
+            "bot grabbed ingredient across hull boundary");
     }
 }
 #endif
