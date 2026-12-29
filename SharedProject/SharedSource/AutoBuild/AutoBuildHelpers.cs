@@ -357,15 +357,7 @@ public static class AutoBuildHelpers
             return QualityDistribution.None;
         }
 
-        float floatQuality = bot.GetStatValue(StatTypes.IncreaseFabricationQuality, includeSaved: false);
-        foreach (var tag in recipe.TargetItem.Tags)
-        {
-            floatQuality += bot.Info.GetSavedStatValue(StatTypes.IncreaseFabricationQuality, tag);
-        }
-        if (!recipe.TargetItem.Tags.Contains(recipe.TargetItem.Identifier))
-        {
-            floatQuality += bot.Info.GetSavedStatValue(StatTypes.IncreaseFabricationQuality, recipe.TargetItem.Identifier);
-        }
+        float floatQuality = ComputeFabricationQualityStatBonus(recipe, bot);
 
         var skills = new List<QualitySkillRequirement>(recipe.RequiredSkills.Length);
         foreach (var skill in recipe.RequiredSkills)
@@ -513,6 +505,20 @@ public static class AutoBuildHelpers
         return score;
     }
 
+    private static float ComputeFabricationQualityStatBonus(FabricationRecipe recipe, Character bot)
+    {
+        float floatQuality = bot.GetStatValue(StatTypes.IncreaseFabricationQuality, includeSaved: false);
+        foreach (var tag in recipe.TargetItem.Tags)
+        {
+            floatQuality += bot.Info.GetSavedStatValue(StatTypes.IncreaseFabricationQuality, tag);
+        }
+        if (!recipe.TargetItem.Tags.Contains(recipe.TargetItem.Identifier))
+        {
+            floatQuality += bot.Info.GetSavedStatValue(StatTypes.IncreaseFabricationQuality, recipe.TargetItem.Identifier);
+        }
+        return floatQuality;
+    }
+
     public static int ComputeBotCapabilitySignature(Character bot, FabricationRecipe recipe)
     {
         if (bot?.Info == null || recipe == null) { return 0; }
@@ -524,7 +530,10 @@ public static class AutoBuildHelpers
             hc.Add(skill.Identifier);
             hc.Add((int)Math.Round(bot.GetSkillLevel(skill.Identifier)));
         }
-        hc.Add((int)Math.Round(bot.GetStatValue(StatTypes.IncreaseFabricationQuality, includeSaved: false) * 100f));
+        float qualityStat = recipe.TargetItem != null
+            ? ComputeFabricationQualityStatBonus(recipe, bot)
+            : bot.GetStatValue(StatTypes.IncreaseFabricationQuality, includeSaved: false);
+        hc.Add((int)Math.Round(qualityStat * 100f));
         return hc.ToHashCode();
     }
 

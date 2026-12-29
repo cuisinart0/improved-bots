@@ -390,6 +390,15 @@ internal static class AutoBuildScenarios
             RequiredSub = FabricatorSub,
             Run = LootingBestBuilderWaitsGrace
         });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "autobuild.capability_signature_saved_quality_stat",
+            Description = "Changing a bot's saved IncreaseFabricationQuality stat for the target item identifier or tag changes AutoBuildHelpers.ComputeBotCapabilitySignature.",
+            TimeoutSeconds = 25f,
+            RequiredSub = FabricatorSub,
+            Run = CapabilitySignatureSavedQualityStat
+        });
     }
 
     private static void PreserveConfig(GameTestContext ctx)
@@ -4121,6 +4130,41 @@ internal static class AutoBuildScenarios
         ctx.Assert(
             !fab.IsActive || FabricatorAccess.GetUser(fab) != gun,
             "Fabricator must not be started by the gunner while the better engineer is actively looting.");
+    }
+
+    private static IEnumerable<GameTestWait?> CapabilitySignatureSavedQualityStat(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        PreserveConfig(ctx);
+
+        var fab = FindFabricator(ctx, "weldingtool");
+        var prefab = ctx.RequireItemPrefab("weldingtool");
+        var recipe = AutoBuildHelpers.FindRecipeForFabricator(prefab, fab, checker: null, out _);
+        ctx.Assert(recipe != null, "Expected valid weldingtool recipe on onboard fabricator.");
+
+        Character? bot = null;
+        var getBot = QueueTempCrewBot(ctx, "SigStatBot", fab.Item.WorldPosition, "mechanical", 60f);
+        yield return GameTestWait.Until(() => (bot = getBot()) != null && bot.Info != null, 5f, "bot spawned");
+
+        var targetId = recipe!.TargetItem.Identifier;
+        int sigBase = AutoBuildHelpers.ComputeBotCapabilitySignature(bot!, recipe);
+
+        bot!.Info!.ChangeSavedStatValue(StatTypes.IncreaseFabricationQuality, 1f, targetId, removeOnDeath: false, setValue: true);
+        int sigAfterIdBuff = AutoBuildHelpers.ComputeBotCapabilitySignature(bot, recipe);
+        ctx.Assert(
+            sigAfterIdBuff != sigBase,
+            $"Expected ComputeBotCapabilitySignature to change when saved IncreaseFabricationQuality stat changes for item identifier '{targetId}'. [base={sigBase}, after={sigAfterIdBuff}]");
+
+        bot.Info.ChangeSavedStatValue(StatTypes.IncreaseFabricationQuality, 0f, targetId, removeOnDeath: false, setValue: true);
+        var tag = recipe.TargetItem.Tags.FirstOrDefault();
+        if (!tag.IsEmpty && tag != targetId)
+        {
+            bot.Info.ChangeSavedStatValue(StatTypes.IncreaseFabricationQuality, 1f, tag, removeOnDeath: false, setValue: true);
+            int sigAfterTagBuff = AutoBuildHelpers.ComputeBotCapabilitySignature(bot, recipe);
+            ctx.Assert(
+                sigAfterTagBuff != sigBase,
+                $"Expected ComputeBotCapabilitySignature to change when saved IncreaseFabricationQuality stat changes for item tag '{tag}'. [base={sigBase}, after={sigAfterTagBuff}]");
+        }
     }
 }
 #endif

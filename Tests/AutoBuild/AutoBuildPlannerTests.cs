@@ -1288,4 +1288,65 @@ public sealed class AutoBuildPlannerTests
         deconResult.Statuses[0].Status.Should().Be(AutoBuildStatusCode.Deconstructing);
         deconResult.Statuses[0].RecipeHash.Should().Be(pinnedHash);
     }
+
+    [Fact]
+    public void TrySelectIngredients_MostRestrictiveRequirementFirst_FindsValidAssignment()
+    {
+        // Req 1 accepts ["steel", "iron"] (broad); Req 2 accepts only ["steel"] (narrow).
+        // Pool has 1 steel (ranked first / higher priority) + 1 iron.
+        // Without most-restrictive-first ordering, Req 1 consumes steel and Req 2 fails with MissingMaterials.
+        var requirements = new List<RecipeRequirementSnapshot>
+        {
+            new(["steel", "iron"], 1, 0f, 1f, false, "Steel or Iron"),
+            new(["steel"], 1, 0f, 1f, false, "Steel Bar")
+        };
+
+        var pool = new List<IngredientCandidateSnapshot>
+        {
+            new(101, "steel", 0, 100f, false, true, 0f, true),
+            new(102, "iron", 0, 100f, false, false, 100f, true)
+        };
+
+        bool ok = AutoBuildPlanner.TrySelectIngredients(
+            targetPrefabId: "testgadget",
+            requirements,
+            pool,
+            claimedItems: [],
+            excludedItemId: null,
+            out var selectedIds,
+            out var missingSummary);
+
+        ok.Should().BeTrue($"expected iron->Req1 and steel->Req2 assignment, got missing: {missingSummary}");
+        selectedIds.Should().BeEquivalentTo([101, 102]);
+    }
+
+    [Fact]
+    public void TrySelectIngredients_NarrowerConditionRangeFirst_FindsValidAssignment()
+    {
+        // Both requirements accept only ["fuelrod"], but Req 2 requires a narrower condition range (0%..0%).
+        // Pool has one 0% spent rod (ranked first by distance) and one 100% rod.
+        var requirements = new List<RecipeRequirementSnapshot>
+        {
+            new(["fuelrod"], 1, 0f, 1f, false, "Any Fuel Rod"),
+            new(["fuelrod"], 1, 0f, 0f, false, "Spent Fuel Rod")
+        };
+
+        var pool = new List<IngredientCandidateSnapshot>
+        {
+            new(201, "fuelrod", 0, 0f, false, true, 0f, true),
+            new(202, "fuelrod", 0, 100f, false, false, 50f, true)
+        };
+
+        bool ok = AutoBuildPlanner.TrySelectIngredients(
+            targetPrefabId: "testrefill",
+            requirements,
+            pool,
+            claimedItems: [],
+            excludedItemId: null,
+            out var selectedIds,
+            out var missingSummary);
+
+        ok.Should().BeTrue($"expected 100%->Req1 and 0%->Req2 assignment, got missing: {missingSummary}");
+        selectedIds.Should().BeEquivalentTo([201, 202]);
+    }
 }

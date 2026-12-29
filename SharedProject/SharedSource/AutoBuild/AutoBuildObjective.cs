@@ -390,7 +390,11 @@ public sealed class AutoBuildObjective : AIObjective
             {
                 if (!HasActiveGoTo())
                 {
-                    NavigateTo(fab.Item, null, () => AbortJob(job));
+                    NavigateTo(fab.Item, null, () =>
+                {
+                    AutoBuildCoordinator.MarkEntityUnreachableForBot(character.ID, fab.Item.ID, Timing.TotalTimeUnpaused);
+                    AbortJob(job);
+                });
                 }
                 return;
             }
@@ -434,7 +438,11 @@ public sealed class AutoBuildObjective : AIObjective
         {
             if (!HasActiveGoTo())
             {
-                NavigateTo(fab.Item, null, () => AbortJob(job));
+                NavigateTo(fab.Item, null, () =>
+                {
+                    AutoBuildCoordinator.MarkEntityUnreachableForBot(character.ID, fab.Item.ID, Timing.TotalTimeUnpaused);
+                    AbortJob(job);
+                });
             }
             return;
         }

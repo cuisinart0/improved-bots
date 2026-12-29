@@ -808,8 +808,30 @@ public static class AutoBuildPlanner
         var missingParts = new List<string>();
         var candidates = new List<IngredientCandidateSnapshot>();
 
-        for (int r = 0; r < requirements.Count; r++)
+        // Match the most restrictive requirements first (matching Barotrauma's Fabricator.CanBeFabricated):
+        // fewer acceptable prefabs, narrower condition range, higher amount, then original index.
+        int[]? order = null;
+        if (requirements.Count > 1)
         {
+            order = new int[requirements.Count];
+            for (int i = 0; i < order.Length; i++) { order[i] = i; }
+            Array.Sort(order, (a, b) =>
+            {
+                var ra = requirements[a];
+                var rb = requirements[b];
+                int cmp = ra.AcceptablePrefabIds.Count.CompareTo(rb.AcceptablePrefabIds.Count);
+                if (cmp != 0) { return cmp; }
+                cmp = (ra.MaxCondition - ra.MinCondition).CompareTo(rb.MaxCondition - rb.MinCondition);
+                if (cmp != 0) { return cmp; }
+                cmp = rb.Amount.CompareTo(ra.Amount);
+                if (cmp != 0) { return cmp; }
+                return a.CompareTo(b);
+            });
+        }
+
+        for (int idx = 0; idx < requirements.Count; idx++)
+        {
+            int r = order != null ? order[idx] : idx;
             var req = requirements[r];
             int needed = req.Amount;
             int found = 0;
