@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Xml.Linq;
 using Barotrauma;
 using ImprovedBots.Core.Loadout;
 using ImprovedBots.Loadout;
@@ -26,6 +27,7 @@ internal static class LoadoutEditor
     private static readonly List<GUITextBlock> _itemStatusBlocks = new();
 
     private static Core.Loadout.Loadout? _editingCopy;
+    private static string? _editingBaselineXml;
     private static string? _selectedId;
     private static bool _escapeHookRegistered;
 
@@ -110,6 +112,7 @@ internal static class LoadoutEditor
         _deleteButton = null;
         _itemStatusBlocks.Clear();
         _editingCopy = null;
+        _editingBaselineXml = null;
     }
 
     private static void OnRoundEnded(GameSession _) => Close();
@@ -357,6 +360,7 @@ internal static class LoadoutEditor
         {
             _selectedId = null;
             _editingCopy = null;
+            _editingBaselineXml = null;
             RecalculateLayoutTree(_presetList);
             RebuildRightPaneContents();
             return;
@@ -399,7 +403,17 @@ internal static class LoadoutEditor
         }
 
         var selected = all.FirstOrDefault(l => string.Equals(l.Id, _selectedId, StringComparison.OrdinalIgnoreCase)) ?? all[0];
+        string selectedXml = LoadoutXmlSerializer.ToXml(selected).ToString(SaveOptions.DisableFormatting);
+        if (_editingCopy != null &&
+            string.Equals(_editingCopy.Id, selected.Id, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(selectedXml, _editingBaselineXml, StringComparison.Ordinal))
+        {
+            // Keep unsaved in-progress edits when unrelated registry events fire.
+            return;
+        }
+
         _editingCopy = selected.Clone();
+        _editingBaselineXml = selectedXml;
         RebuildRightPaneContents();
     }
 
@@ -413,6 +427,9 @@ internal static class LoadoutEditor
         _selectedId = id;
         var found = LoadoutRegistry.GetById(id);
         _editingCopy = found?.Clone();
+        _editingBaselineXml = found != null
+            ? LoadoutXmlSerializer.ToXml(found).ToString(SaveOptions.DisableFormatting)
+            : null;
         RebuildRightPaneContents();
     }
 

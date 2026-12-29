@@ -204,7 +204,7 @@ internal static class CrewListMissionBadges
             OnCancel: static c =>
             {
                 if (c.Removed || c.IsDead || !LoadoutCoordinator.IsBotGearingUp(c)) { return; }
-                LoadoutCoordinator.CancelGearUp(c);
+                LoadoutNetworking.RequestCancelGearUp(c);
             });
     }
 

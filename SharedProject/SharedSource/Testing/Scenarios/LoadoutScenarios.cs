@@ -313,6 +313,15 @@ internal static class LoadoutScenarios
             RequiredSub = SandboxSub,
             Run = OuterArmorAndPluginDivingGear
         });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "loadout.networking.delete_guard_and_editor_sync",
+            Description = "Cannot delete the last remaining loadout, identical sync XML preserves editor edits, and Gear up cancel/client sync round-trip cleanly.",
+            TimeoutSeconds = 20f,
+            RequiredSub = SandboxSub,
+            Run = DeleteGuardAndEditorSync
+        });
     }
 
     private static IEnumerable<GameTestWait?> SchedulerIntervalAndWake(GameTestContext ctx)
@@ -2377,6 +2386,89 @@ internal static class LoadoutScenarios
         ctx.Assert(
             lootObj.KeepDivingGearOn,
             "Plugin AIObjective subclass LootObjective must keep loadout diving suit on.");
+    }
+
+    private static IEnumerable<GameTestWait?> DeleteGuardAndEditorSync(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        string path = LoadoutRegistry.StorageFilePath;
+        bool hadFile = File.Exists(path);
+        string? fileBackup = hadFile ? File.ReadAllText(path) : null;
+        var presetsBackup = LoadoutRegistry.GetAll().Select(l => l.Clone()).ToList();
+
+        ctx.OnCleanup(() =>
+        {
+            if (hadFile && fileBackup != null)
+            {
+                File.WriteAllText(path, fileBackup);
+            }
+            else if (!hadFile && File.Exists(path))
+            {
+                File.Delete(path);
+            }
+            LoadoutRegistry.ReplaceAll(presetsBackup, save: false);
+        });
+
+        // Part A: cannot delete last remaining loadout via LoadoutNetworking.RequestDelete.
+        LoadoutRegistry.ReplaceAll(new[] { new Core.Loadout.Loadout("only_one", "Only One") }, save: false);
+        LoadoutNetworking.RequestDelete("only_one");
+
+        ctx.Assert(
+            LoadoutRegistry.GetAll().Count == 1 && LoadoutRegistry.GetById("only_one") != null,
+            "LoadoutNetworking.RequestDelete must not allow deleting the last remaining loadout.");
+
+        // Part B: identical loadouts XML on sync does not fire LoadoutRegistry.Changed.
+        LoadoutRegistry.ReplaceAll(presetsBackup, save: false);
+        int changedCount = 0;
+        Action handler = () => changedCount++;
+        LoadoutRegistry.Changed += handler;
+        ctx.OnCleanup(() => LoadoutRegistry.Changed -= handler);
+
+        bool applied = LoadoutNetworking.ApplyLoadoutsXmlIfChanged(LoadoutRegistry.SerializeAllToXmlString(), save: false);
+        ctx.Assert(!applied, "ApplyLoadoutsXmlIfChanged must return false when XML is identical.");
+        ctx.Assert(changedCount == 0, $"ApplyLoadoutsXmlIfChanged fired LoadoutRegistry.Changed {changedCount} times on identical XML.");
+
+        // Part C: RequestCancelGearUp cancels an active Gear Up order, and client Gear Up sync round-trips cleanly.
+        var baseBot = ctx.RequireBot();
+        var otherHull = Hull.HullList.FirstOrDefault(h =>
+            h != baseBot.CurrentHull &&
+            h.Submarine == Submarine.MainSub &&
+            Vector2.Distance(h.WorldPosition, baseBot.WorldPosition) > 300f) ?? baseBot.CurrentHull;
+        Vector2 maskPos = otherHull != null ? otherHull.WorldPosition : baseBot.WorldPosition + new Vector2(400f, 0f);
+
+        Character? tempBot = null;
+        var getBot = QueueTempCrewBot(ctx, "GearUpCancelBot", baseBot.WorldPosition);
+        var mask = ctx.SpawnItem("clownmask", maskPos);
+        yield return GameTestWait.Until(
+            () => (tempBot = getBot()) != null && tempBot.Submarine != null && tempBot.CurrentHull != null && mask.IsSpawned,
+            8f,
+            "GearUpCancelBot and clownmask spawned");
+
+        const string presetId = "test_gearup_cancel_sync";
+        var preset = new Core.Loadout.Loadout(presetId, "Test GearUp Cancel");
+        preset.Slots[LoadoutSlot.Headgear] = "clownmask";
+
+        int charKey = LoadoutAssignments.GetCharacterKey(tempBot!.Info!);
+        ctx.OnCleanup(() =>
+        {
+            LoadoutAssignments.SetAssigned(charKey, presetId, false);
+            LoadoutRegistry.Delete(presetId, save: false);
+            LoadoutNetworking.ResetClientSession();
+        });
+
+        LoadoutRegistry.Upsert(preset, save: false);
+        LoadoutAssignments.SetAssigned(charKey, presetId, true);
+        ItemIndex.Rebuild();
+        LoadoutCoordinator.TriggerGearUp(tempBot);
+        ctx.Assert(LoadoutCoordinator.IsBotGearingUp(tempBot), "Expected GearUpCancelBot to be gearing up.");
+
+        LoadoutNetworking.RequestCancelGearUp(tempBot);
+        ctx.Assert(!LoadoutCoordinator.IsBotGearingUp(tempBot), "RequestCancelGearUp must cancel an active Gear Up order.");
+
+        LoadoutNetworking.ApplyClientSyncedGearUpBots(new ushort[] { tempBot.ID });
+        ctx.Assert(LoadoutNetworking.IsClientBotGearingUp(tempBot.ID), "ApplyClientSyncedGearUpBots should mark the bot as gearing up.");
+        LoadoutNetworking.ResetClientSession();
+        ctx.Assert(!LoadoutNetworking.IsClientBotGearingUp(tempBot.ID), "ResetClientSession should clear client-synced Gear Up bots.");
     }
 
     private static Func<Character?> QueueTempCrewBot(

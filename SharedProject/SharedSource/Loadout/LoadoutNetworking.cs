@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Xml.Linq;
 using ImprovedBots.Core.Loadout;
@@ -26,6 +27,9 @@ public readonly record struct NetToggleAssignment(int CharacterInfoId, string Lo
 [NetworkSerialize]
 public readonly record struct NetGearUp(ushort CharacterEntityId) : INetSerializableStruct;
 
+[NetworkSerialize]
+public readonly record struct NetGearUpSyncActive(string ActiveBotIdsCsv) : INetSerializableStruct;
+
 /// <summary>
 /// Server-authoritative networking for loadout presets, bot assignments, and the "Gear up" command.
 /// Transparently handles singleplayer as well as multiplayer client/server flows.
@@ -34,10 +38,15 @@ public static class LoadoutNetworking
 {
     private const int MaxXmlPayloadLength = 128 * 1024;
 
+    private static readonly object ClientGearUpLock = new();
+    private static readonly HashSet<ushort> ClientGearUpBots = new();
     private static bool _initialized;
 
     /// <summary>Invoked on authority when a bot receives a "Gear up" request.</summary>
     public static event Action<Character>? GearUpRequested;
+
+    /// <summary>Invoked on authority when a bot's "Gear up" order is cancelled.</summary>
+    public static event Action<Character>? GearUpCancelRequested;
 
     /// <summary>Invoked on authority when presets or assignments change so bots wake up immediately.</summary>
     public static event Action<int?>? AuthorityStateChanged;
@@ -51,12 +60,14 @@ public static class LoadoutNetworking
 
 #if CLIENT
         net.RegisterHandler<PluginNetHeader, NetLoadoutSyncAll>(PluginNetHeader.LoadoutSyncAll, OnClientReceiveSyncAll);
+        net.RegisterHandler<PluginNetHeader, NetGearUpSyncActive>(PluginNetHeader.LoadoutSyncGearUpActive, OnClientReceiveGearUpActive);
 #elif SERVER
         net.RegisterHandler<PluginNetHeader, NetLoadoutUpsert>(PluginNetHeader.LoadoutClientUpsert, OnServerUpsertLoadout);
         net.RegisterHandler<PluginNetHeader, NetLoadoutId>(PluginNetHeader.LoadoutClientDelete, OnServerDeleteLoadout);
         net.RegisterHandler<PluginNetHeader, NetLoadoutEmpty>(PluginNetHeader.LoadoutClientResetDefaults, OnServerResetDefaults);
         net.RegisterHandler<PluginNetHeader, NetToggleAssignment>(PluginNetHeader.LoadoutClientToggleAssignment, OnServerToggleAssignment);
         net.RegisterHandler<PluginNetHeader, NetGearUp>(PluginNetHeader.LoadoutClientGearUp, OnServerGearUp);
+        net.RegisterHandler<PluginNetHeader, NetGearUp>(PluginNetHeader.LoadoutClientCancelGearUp, OnServerCancelGearUp);
         Plugin.HookService.RegisterHook<PluginClientJoinedRoundDelegate>(OnClientJoinedRound);
 #endif
     }
@@ -77,8 +88,63 @@ public static class LoadoutNetworking
         }
 #endif
 
+        ResetClientSession();
         GearUpRequested = null;
+        GearUpCancelRequested = null;
         AuthorityStateChanged = null;
+    }
+
+    public static bool IsClientBotGearingUp(ushort botId)
+    {
+        lock (ClientGearUpLock)
+        {
+            return ClientGearUpBots.Contains(botId);
+        }
+    }
+
+    public static void ApplyClientSyncedGearUpBots(IEnumerable<ushort> botIds)
+    {
+        lock (ClientGearUpLock)
+        {
+            ClientGearUpBots.Clear();
+            if (botIds == null) { return; }
+            foreach (var id in botIds)
+            {
+                if (id != 0)
+                {
+                    ClientGearUpBots.Add(id);
+                }
+            }
+        }
+    }
+
+    public static void ResetClientSession()
+    {
+        lock (ClientGearUpLock)
+        {
+            ClientGearUpBots.Clear();
+        }
+    }
+
+    /// <summary>
+    /// Replaces loaded presets only if the normalized XML differs from the current registry contents.
+    /// Returns true if the registry was updated and false if unchanged.
+    /// </summary>
+    public static bool ApplyLoadoutsXmlIfChanged(string loadoutsXml, bool save)
+    {
+        if (string.IsNullOrWhiteSpace(loadoutsXml)) { return false; }
+
+        var incomingDoc = XElement.Parse(loadoutsXml);
+        string normalizedIncoming = incomingDoc.ToString(SaveOptions.DisableFormatting);
+        string currentNormalized = LoadoutRegistry.SerializeAllToXmlString();
+        if (string.Equals(normalizedIncoming, currentNormalized, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        var parsed = LoadoutXmlSerializer.FromXml(incomingDoc);
+        LoadoutRegistry.ReplaceAll(parsed, save: save);
+        return true;
     }
 
     public static void RequestUpsert(Core.Loadout.Loadout loadout)
@@ -107,6 +173,7 @@ public static class LoadoutNetworking
         if (string.IsNullOrWhiteSpace(loadoutId)) { return; }
         if (GameMain.IsSingleplayer)
         {
+            if (LoadoutRegistry.GetAll().Count <= 1) { return; }
             if (LoadoutRegistry.Delete(loadoutId, save: true))
             {
                 AuthorityStateChanged?.Invoke(null);
@@ -118,6 +185,7 @@ public static class LoadoutNetworking
         if (!BotPermissions.CanLocalClientManageBots()) { return; }
         Plugin.GameNetwork.Send(PluginNetHeader.LoadoutClientDelete, new NetLoadoutId(loadoutId));
 #elif SERVER
+        if (LoadoutRegistry.GetAll().Count <= 1) { return; }
         if (LoadoutRegistry.Delete(loadoutId, save: true))
         {
             AuthorityStateChanged?.Invoke(null);
@@ -183,18 +251,29 @@ public static class LoadoutNetworking
 #endif
     }
 
+    public static void RequestCancelGearUp(Character bot)
+    {
+        if (bot == null || bot.Removed) { return; }
+        if (GameMain.IsSingleplayer)
+        {
+            GearUpCancelRequested?.Invoke(bot);
+            return;
+        }
+
+#if CLIENT
+        Plugin.GameNetwork.Send(PluginNetHeader.LoadoutClientCancelGearUp, new NetGearUp(bot.ID));
+#elif SERVER
+        GearUpCancelRequested?.Invoke(bot);
+#endif
+    }
+
 #if CLIENT
     private static void OnClientReceiveSyncAll(NetLoadoutSyncAll data)
     {
         if (GameMain.IsSingleplayer) { return; }
         try
         {
-            if (!string.IsNullOrWhiteSpace(data.LoadoutsXml))
-            {
-                var loadoutsDoc = XElement.Parse(data.LoadoutsXml);
-                var parsed = LoadoutXmlSerializer.FromXml(loadoutsDoc);
-                LoadoutRegistry.ReplaceAll(parsed, save: false);
-            }
+            ApplyLoadoutsXmlIfChanged(data.LoadoutsXml, save: false);
 
             if (!string.IsNullOrWhiteSpace(data.AssignmentsXml))
             {
@@ -211,6 +290,23 @@ public static class LoadoutNetworking
             Plugin.DebugConsole.NewMessage($"[ImprovedBots] Failed to read loadout sync packet: {ex.Message}", Color.Red);
         }
     }
+
+    private static void OnClientReceiveGearUpActive(NetGearUpSyncActive data)
+    {
+        if (GameMain.IsSingleplayer) { return; }
+        var ids = new List<ushort>();
+        if (!string.IsNullOrWhiteSpace(data.ActiveBotIdsCsv))
+        {
+            foreach (string part in data.ActiveBotIdsCsv.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                if (ushort.TryParse(part, out ushort id) && id != 0)
+                {
+                    ids.Add(id);
+                }
+            }
+        }
+        ApplyClientSyncedGearUpBots(ids);
+    }
 #elif SERVER
     public static void BroadcastSyncAll()
     {
@@ -218,10 +314,25 @@ public static class LoadoutNetworking
         Plugin.GameNetwork.Broadcast(PluginNetHeader.LoadoutSyncAll, BuildSyncPacket());
     }
 
+    public static void BroadcastGearUpActive(IEnumerable<ushort> activeBotIds)
+    {
+        if (GameMain.Server == null) { return; }
+        string csv = FormatBotIdsCsv(activeBotIds);
+        Plugin.GameNetwork.Broadcast(PluginNetHeader.LoadoutSyncGearUpActive, new NetGearUpSyncActive(csv));
+    }
+
+    internal static string FormatBotIdsCsv(IEnumerable<ushort> activeBotIds)
+    {
+        if (activeBotIds == null) { return string.Empty; }
+        return string.Join(",", activeBotIds.Where(id => id != 0).Distinct().OrderBy(id => id));
+    }
+
     private static void OnClientJoinedRound(Client client)
     {
         if (client == null || GameMain.Server == null) { return; }
         Plugin.GameNetwork.SendToClient(client, PluginNetHeader.LoadoutSyncAll, BuildSyncPacket());
+        string activeCsv = FormatBotIdsCsv(LoadoutCoordinator.GetActiveGearUpBotIds());
+        Plugin.GameNetwork.SendToClient(client, PluginNetHeader.LoadoutSyncGearUpActive, new NetGearUpSyncActive(activeCsv));
     }
 
     private static NetLoadoutSyncAll BuildSyncPacket() =>
@@ -254,6 +365,7 @@ public static class LoadoutNetworking
         if (!LoadoutSettings.Enabled) { return; }
         if (!BotPermissions.CanManageBots(client)) { return; }
         if (string.IsNullOrWhiteSpace(data.LoadoutId)) { return; }
+        if (LoadoutRegistry.GetAll().Count <= 1) { return; }
 
         if (LoadoutRegistry.Delete(data.LoadoutId, save: true))
         {
@@ -297,6 +409,15 @@ public static class LoadoutNetworking
         var bot = Entity.FindEntityByID(data.CharacterEntityId) as Character;
         if (bot == null || bot.Removed || bot.IsDead || !bot.IsBot) { return; }
         GearUpRequested?.Invoke(bot);
+    }
+
+    private static void OnServerCancelGearUp(NetGearUp data, Client client)
+    {
+        if (!LoadoutSettings.Enabled) { return; }
+        if (!BotPermissions.CanIssueBotOrder(client)) { return; }
+        var bot = Entity.FindEntityByID(data.CharacterEntityId) as Character;
+        if (bot == null || bot.Removed || bot.IsDead || !bot.IsBot) { return; }
+        GearUpCancelRequested?.Invoke(bot);
     }
 #endif
 }

@@ -223,6 +223,7 @@ internal static class LoadoutVanillaPatches
     private static void ClientQuitPostfix()
     {
         ClientDisconnected?.Invoke();
+        LoadoutNetworking.ResetClientSession();
         LoadoutRegistry.ReloadFromDisk();
         LoadoutAssignments.ClearAll();
         LoadoutCoordinator.ClearDesiredCache();

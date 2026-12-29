@@ -134,6 +134,7 @@ Outer and Inner clothing are empty in every default.
 - [ ] Busy bot does not starve Gear up (`loadout.reservation.busy_bot_does_not_starve_gearup`): a bot on a higher-priority order does not phantom-reserve a unique loadout item, allowing another bot's `Gear up` order to acquire it.
 - [ ] Player takeover clears Gear up (`loadout.lifecycle.player_takeover_clears_gearup`): taking control of a gearing-up bot clears `Gear up` state and releases its item reservations via `GetPriority` / `ShouldSkipBotFast`.
 - [ ] Non-diving Outer armor & plugin diving gear protection (`loadout.outer_armor_and_plugin_divinggear`): non-diving outer armor (`bodyarmor`) does not keep an emergency `divingmask` equipped indoors, and plugin `AIObjective` subclasses (`LootObjective`) keep an assigned `divingsuit` on.
+- [ ] Multiplayer delete guard, editor edit preservation & Gear up cancel/sync (`loadout.networking.delete_guard_and_editor_sync`): deleting the last remaining loadout is blocked, identical loadout sync XML does not fire `LoadoutRegistry.Changed`, `RequestCancelGearUp` cancels active Gear up orders, and client-synced Gear up bot IDs round-trip cleanly.
 - [ ] "Gear up" overrides idle work but yields to combat and self-preservation.
 - [ ] Hovering "Gear up" on a bot lists the missing items it will pick up and the loadout(s) each item came from.
 - [ ] Assignments survive save/load and respawn, and are removed when the bot is fired.

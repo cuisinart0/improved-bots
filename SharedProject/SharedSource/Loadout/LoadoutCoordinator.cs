@@ -37,6 +37,9 @@ public static class LoadoutCoordinator
     private static IDisposable? _scanHandle;
     private static CharacterTask? _scanTask;
     private static bool _initialized;
+#if SERVER
+    private static string _lastBroadcastGearUpCsv = string.Empty;
+#endif
 
     public static void Init()
     {
@@ -65,6 +68,7 @@ public static class LoadoutCoordinator
         _scanHandle = UpdateScheduler.RegisterPerCharacter(_scanTask);
 
         LoadoutNetworking.GearUpRequested += TriggerGearUp;
+        LoadoutNetworking.GearUpCancelRequested += CancelGearUp;
         LoadoutNetworking.AuthorityStateChanged += OnAuthorityStateChanged;
         Plugin.HookService.RegisterHook<PluginRoundStartedDelegate>(OnRoundStarted);
         Plugin.HookService.RegisterHook<PluginRoundEndedDelegate>(OnRoundEnded);
@@ -83,6 +87,7 @@ public static class LoadoutCoordinator
         _scanTask = null;
 
         LoadoutNetworking.GearUpRequested -= TriggerGearUp;
+        LoadoutNetworking.GearUpCancelRequested -= CancelGearUp;
         LoadoutNetworking.AuthorityStateChanged -= OnAuthorityStateChanged;
 
         try
@@ -115,15 +120,42 @@ public static class LoadoutCoordinator
         var objective = EnsureObjective(bot, hai, isGearUp: true);
         objective.IsGearUp = true;
         EvaluateBot(bot, isGearUp: true);
+        SyncGearUpActiveIfChanged();
+    }
+
+    public static List<ushort> GetActiveGearUpBotIds()
+    {
+        var result = new List<ushort>();
+        var chars = Character.CharacterList;
+        for (int i = 0; i < chars.Count; i++)
+        {
+            var c = chars[i];
+            if (c == null || c.Removed || c.IsDead || c.AIController is not HumanAIController hai)
+            {
+                continue;
+            }
+            var obj = FindLoadoutObjective(hai.ObjectiveManager);
+            if (obj != null && obj.IsGearUp && !obj.Abandon)
+            {
+                result.Add(c.ID);
+            }
+        }
+        return result;
     }
 
     /// <summary>
     /// True while this bot is actively fulfilling a Gear Up order (high-priority loadout fetch).
-    /// Requires <see cref="HumanAIController"/> (authority / singleplayer).
+    /// On multiplayer clients, reflects the server-synced active Gear Up set.
     /// </summary>
     public static bool IsBotGearingUp(Character? bot)
     {
         if (bot == null || bot.Removed || bot.IsDead) { return false; }
+#if CLIENT
+        if (!GameMain.IsSingleplayer)
+        {
+            return LoadoutNetworking.IsClientBotGearingUp(bot.ID);
+        }
+#endif
         if (bot.AIController is not HumanAIController hai) { return false; }
 
         var obj = FindLoadoutObjective(hai.ObjectiveManager);
@@ -145,6 +177,7 @@ public static class LoadoutCoordinator
         obj.ClearTask();
         obj.IsGearUp = false;
         Reservations.ReleaseAllForBot(bot.ID);
+        SyncGearUpActiveIfChanged();
     }
 
     public static void EvaluateBot(Character bot, bool isGearUp)
@@ -284,6 +317,8 @@ public static class LoadoutCoordinator
                 SendMissingChatSummary(bot, toSpeak);
             }
         }
+
+        SyncGearUpActiveIfChanged();
     }
 
     public static void RecordCandidateFailure(ushort botId, ushort itemId)
@@ -334,6 +369,8 @@ public static class LoadoutCoordinator
                 obj.IsGearUp = false;
             }
         }
+
+        SyncGearUpActiveIfChanged();
     }
 
     public static void OnBotInventoryChanged(Character bot)
@@ -554,6 +591,22 @@ public static class LoadoutCoordinator
         Backoff.ResetRound();
         ClearDesiredCache();
         ItemIndex.Clear();
+        LoadoutNetworking.ResetClientSession();
+        SyncGearUpActiveIfChanged(forceEmpty: true);
+    }
+
+    private static void SyncGearUpActiveIfChanged(bool forceEmpty = false)
+    {
+#if SERVER
+        if (GameMain.Server == null) { return; }
+        var activeIds = forceEmpty ? new List<ushort>() : GetActiveGearUpBotIds();
+        string csv = LoadoutNetworking.FormatBotIdsCsv(activeIds);
+        if (!string.Equals(csv, _lastBroadcastGearUpCsv, StringComparison.Ordinal))
+        {
+            _lastBroadcastGearUpCsv = csv;
+            LoadoutNetworking.BroadcastGearUpActive(activeIds);
+        }
+#endif
     }
 
     private static LoadoutObjective? FindLoadoutObjective(AIObjectiveManager manager)

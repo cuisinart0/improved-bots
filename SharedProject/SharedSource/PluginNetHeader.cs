@@ -12,6 +12,8 @@ public enum PluginNetHeader
     LoadoutClientResetDefaults,
     LoadoutClientToggleAssignment,
     LoadoutClientGearUp,
+    LoadoutClientCancelGearUp,
+    LoadoutSyncGearUpActive,
 
     AutoBuildSyncAll,
     AutoBuildSyncStatus,
