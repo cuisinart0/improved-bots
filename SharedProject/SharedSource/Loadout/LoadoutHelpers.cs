@@ -609,7 +609,11 @@ public static class LoadoutHelpers
         "MeleeWeapon",
         "RepairTool",
         "Sonar",
-        "StatusHUD"
+        "StatusHUD",
+        "Propulsion",
+        "WifiComponent",
+        "CustomInterface",
+        "Projectile"
     };
 
     private static bool IsDisallowedContainerDevice(Item container)
@@ -617,7 +621,10 @@ public static class LoadoutHelpers
         if (container.HasTag(Tags.DivingGear) ||
             container.HasTag(Tags.HeavyDivingGear) ||
             container.HasTag(Tags.LightDivingGear) ||
-            container.HasTag("turretammosource".ToIdentifier()))
+            container.HasTag("turretammosource".ToIdentifier()) ||
+            container.HasTag("depthchargeammosource".ToIdentifier()) ||
+            container.HasTag("railgunammo".ToIdentifier()) ||
+            container.HasTag("depthchargeammo".ToIdentifier()))
         {
             return true;
         }
@@ -643,7 +650,12 @@ public static class LoadoutHelpers
             {
                 return true;
             }
-            if (DisallowedComponentTypeNames.Contains(comp.GetType().Name))
+            string typeName = comp.GetType().Name;
+            if (typeName == "MeleeWeapon" && container.HasTag("mobilecontainer".ToIdentifier()))
+            {
+                continue;
+            }
+            if (DisallowedComponentTypeNames.Contains(typeName))
             {
                 return true;
             }

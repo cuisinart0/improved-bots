@@ -127,6 +127,7 @@ Outer and Inner clothing are empty in every default.
 - [ ] Unreachable upgrade backoff (`loadout.upgrade.unreachable_backoff_terminates_gearup`): when a higher-quality upgrade is behind locked doors, failed navigation records backoff without clearing it so `Gear up` terminates cleanly.
 - [ ] Depleted vs quality no oscillation (`loadout.depleted_vs_quality_no_oscillation`): a bot carrying a full quality-0 oxygen tank ignores a 5% quality-2 tank and does not oscillate between `GeneralUpgrade` and `DepletedConsumableSwap`.
 - [ ] Contained items preserved on upgrade/swap (`loadout.upgrade.preserves_contained_items`): upgrading a loaded weapon preserves its magazine inside the replacement, and swapping a wearable container (e.g., toolbelt to backpack) migrates contained items.
+- [ ] Toolbox allowed & powered devices/ordnance blocked (`loadout.sources.toolbox_allowed_devices_blocked`): items inside a `toolbox` are allowed loadout sources, while batteries and explosives inside `underwaterscooter`, `sonarbeacon`, `headset` (when holding an inventory), and `railgunshell` are excluded.
 - [ ] "Gear up" overrides idle work but yields to combat and self-preservation.
 - [ ] Hovering "Gear up" on a bot lists the missing items it will pick up and the loadout(s) each item came from.
 - [ ] Assignments survive save/load and respawn, and are removed when the bot is fired.

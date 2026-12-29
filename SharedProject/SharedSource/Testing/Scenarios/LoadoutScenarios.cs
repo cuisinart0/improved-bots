@@ -249,6 +249,15 @@ internal static class LoadoutScenarios
             RequiredSub = SandboxSub,
             Run = UpgradePreservesContainedItems
         });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "loadout.sources.toolbox_allowed_devices_blocked",
+            Description = "Items inside a toolbox are allowed loadout sources; batteries/explosives inside scooters, headsets, beacons, and railgun shells are excluded.",
+            TimeoutSeconds = 20f,
+            RequiredSub = SandboxSub,
+            Run = SourcesToolboxAllowedDevicesBlocked
+        });
     }
 
     private static IEnumerable<GameTestWait?> SchedulerIntervalAndWake(GameTestContext ctx)
@@ -1741,6 +1750,63 @@ internal static class LoadoutScenarios
         ctx.Assert(
             beltBot.Inventory.FindAllItems(recursive: true).Contains(wrench.Value!),
             "Bot lost wrench inside old toolbelt when swapping to backpack.");
+    }
+
+    private static IEnumerable<GameTestWait?> SourcesToolboxAllowedDevicesBlocked(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        var bot = ctx.RequireBot();
+        var allowedSubs = LoadoutHelpers.GetAllowedSubmarines(bot);
+
+        var toolbox = ctx.SpawnItem("toolbox", bot.WorldPosition);
+        var scooter = ctx.SpawnItem("underwaterscooter", bot.WorldPosition);
+        var headset = ctx.SpawnItem("headset", bot.WorldPosition);
+        var beacon = ctx.SpawnItem("sonarbeacon", bot.WorldPosition);
+        var shell = ctx.SpawnItem("railgunshell", bot.WorldPosition);
+        yield return GameTestWait.Until(
+            () => toolbox.IsSpawned && scooter.IsSpawned && headset.IsSpawned && beacon.IsSpawned && shell.IsSpawned,
+            5f,
+            "container items spawned");
+
+        var wrench = ctx.SpawnItem("wrench", bot.WorldPosition);
+        var scooterBat = ctx.SpawnItem("batterycell", bot.WorldPosition);
+        var headsetBat = ctx.SpawnItem("batterycell", bot.WorldPosition);
+        var beaconBat = ctx.SpawnItem("batterycell", bot.WorldPosition);
+        var shellExplosive = ctx.SpawnItem("uex", bot.WorldPosition);
+        yield return GameTestWait.Until(
+            () => wrench.IsSpawned && scooterBat.IsSpawned && headsetBat.IsSpawned && beaconBat.IsSpawned && shellExplosive.IsSpawned,
+            5f,
+            "contained items spawned");
+
+        Item ResolveOrPut(Item container, Item candidate)
+        {
+            var inv = container.OwnInventory;
+            ctx.Assert(inv != null, $"Container {container.Prefab.Identifier} missing OwnInventory.");
+            if (inv!.TryPutItem(candidate, bot, createNetworkEvent: true)) { return candidate; }
+            var existing = inv.AllItems.FirstOrDefault(i => i != null && !i.Removed && i.Prefab.Identifier == candidate.Prefab.Identifier);
+            ctx.Assert(existing != null, $"Failed to put {candidate.Prefab.Identifier} into {container.Prefab.Identifier}.");
+            return existing!;
+        }
+
+        var wrenchItem = ResolveOrPut(toolbox.Value!, wrench.Value!);
+        var scooterBatItem = ResolveOrPut(scooter.Value!, scooterBat.Value!);
+        Item? headsetBatItem = headset.Value!.OwnInventory != null ? ResolveOrPut(headset.Value!, headsetBat.Value!) : null;
+        var beaconBatItem = ResolveOrPut(beacon.Value!, beaconBat.Value!);
+        var shellExplosiveItem = ResolveOrPut(shell.Value!, shellExplosive.Value!);
+
+        ctx.Assert(LoadoutHelpers.IsAllowedSource(wrenchItem, bot, allowedSubs),
+            "Items inside a toolbox must be allowed loadout sources.");
+        ctx.Assert(!LoadoutHelpers.IsAllowedSource(scooterBatItem, bot, allowedSubs),
+            "Battery inside underwaterscooter must be excluded.");
+        if (headsetBatItem != null)
+        {
+            ctx.Assert(!LoadoutHelpers.IsAllowedSource(headsetBatItem, bot, allowedSubs),
+                "Battery inside headset must be excluded.");
+        }
+        ctx.Assert(!LoadoutHelpers.IsAllowedSource(beaconBatItem, bot, allowedSubs),
+            "Battery inside sonarbeacon must be excluded.");
+        ctx.Assert(!LoadoutHelpers.IsAllowedSource(shellExplosiveItem, bot, allowedSubs),
+            "Explosive inside railgunshell must be excluded.");
     }
 
     private static Func<Character?> QueueTempCrewBot(
