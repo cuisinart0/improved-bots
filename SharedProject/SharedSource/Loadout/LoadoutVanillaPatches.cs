@@ -39,27 +39,37 @@ internal static class LoadoutVanillaPatches
             _harmony.Patch(isValidTarget, postfix: new HarmonyMethod(typeof(LoadoutVanillaPatches), nameof(IsValidCleanupTargetPostfix)));
         }
 
-        // Patch KeepDivingGearOn and AllowAutomaticItemUnequipping on AIObjective and all overriding subclasses.
+        // Patch KeepDivingGearOn and AllowAutomaticItemUnequipping on AIObjective and all overriding subclasses
+        // across both Barotrauma and this plugin (so custom objectives also respect loadout gear).
         var aiObjectiveBase = typeof(AIObjective);
         var keepDivingMethod = new HarmonyMethod(typeof(LoadoutVanillaPatches), nameof(KeepDivingGearOnPostfix));
         var allowUnequipMethod = new HarmonyMethod(typeof(LoadoutVanillaPatches), nameof(AllowAutomaticUnequippingPostfix));
 
-        foreach (var type in aiObjectiveBase.Assembly.GetTypes())
+        var assembliesToPatch = new HashSet<Assembly>
         {
-            if (!aiObjectiveBase.IsAssignableFrom(type)) { continue; }
+            aiObjectiveBase.Assembly,
+            typeof(LoadoutVanillaPatches).Assembly
+        };
 
-            var keepGetter = type.GetProperty(nameof(AIObjective.KeepDivingGearOn),
-                BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly)?.GetGetMethod(true);
-            if (keepGetter != null && !keepGetter.IsAbstract)
+        foreach (var assembly in assembliesToPatch)
+        {
+            foreach (var type in assembly.GetTypes())
             {
-                _harmony.Patch(keepGetter, postfix: keepDivingMethod);
-            }
+                if (!aiObjectiveBase.IsAssignableFrom(type) || type == typeof(LoadoutObjective)) { continue; }
 
-            var unequipGetter = type.GetProperty(nameof(AIObjective.AllowAutomaticItemUnequipping),
-                BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly)?.GetGetMethod(true);
-            if (unequipGetter != null && !unequipGetter.IsAbstract)
-            {
-                _harmony.Patch(unequipGetter, postfix: allowUnequipMethod);
+                var keepGetter = type.GetProperty(nameof(AIObjective.KeepDivingGearOn),
+                    BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly)?.GetGetMethod(true);
+                if (keepGetter != null && !keepGetter.IsAbstract)
+                {
+                    _harmony.Patch(keepGetter, postfix: keepDivingMethod);
+                }
+
+                var unequipGetter = type.GetProperty(nameof(AIObjective.AllowAutomaticItemUnequipping),
+                    BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly)?.GetGetMethod(true);
+                if (unequipGetter != null && !unequipGetter.IsAbstract)
+                {
+                    _harmony.Patch(unequipGetter, postfix: allowUnequipMethod);
+                }
             }
         }
 

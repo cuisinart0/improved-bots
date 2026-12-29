@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Loadout Fallback to Reachable Lower-Quality Items**: When the best available copy of a loadout item is unreachable (for example, behind a locked door), bots now skip that specific unreachable item temporarily and fall back to a reachable lower-quality copy instead of giving up on the item type entirely.
 - **Loadout Hand Protection for Active Orders & Two-Handed Weapons**: Bots no longer drop held tools needed for an active order (such as a welding tool while fixing leaks) when trying to equip a loadout item into their hands, and when equipping a two-handed item is blocked by either hand they now leave both hands untouched instead of dropping the other hand's item.
 - **Loadout Fresh Item Detection on Gear Up**: Issuing **Gear up** now refreshes the submarine item list immediately so newly placed items are found right away instead of briefly being treated as missing, and moving an existing item out of another character's inventory (or refilling it / taking it out of a machine) into storage now wakes waiting bots to pick it up.
+- **Loadout Diving Gear Protection**: Wearing non-diving outer armor (such as body armor) in a loadout no longer causes bots to keep emergency diving masks on indoors, and custom bot tasks (such as looting or mining) now respect assigned diving suits instead of taking them off.
 
 ## [0.4.7] - 2026-12-28
 

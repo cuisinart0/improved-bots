@@ -424,7 +424,9 @@ public static class LoadoutCoordinator
         if (effective.IsEmpty) { return false; }
 
         var suit = bot.Inventory.GetItemInLimbSlot(InvSlotType.OuterClothes);
-        if (suit != null && effective.Slots.TryGetValue(LoadoutSlot.Outer, out var wantedOuter) &&
+        if (suit != null &&
+            (suit.HasTag(Tags.DivingGear) || suit.HasTag(Tags.HeavyDivingGear) || suit.HasTag(Tags.LightDivingGear)) &&
+            effective.Slots.TryGetValue(LoadoutSlot.Outer, out var wantedOuter) &&
             string.Equals(suit.Prefab.Identifier.Value, wantedOuter, StringComparison.OrdinalIgnoreCase))
         {
             return true;

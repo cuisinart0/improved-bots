@@ -3,6 +3,7 @@ using System.IO;
 using ImprovedBots.Commands;
 using ImprovedBots.Core.Loadout;
 using ImprovedBots.Loadout;
+using ImprovedBots.Loot;
 using ImprovedBots.Scheduling;
 using Barotrauma;
 using Barotrauma.Items.Components;
@@ -302,6 +303,15 @@ internal static class LoadoutScenarios
             TimeoutSeconds = 30f,
             RequiredSub = SandboxSub,
             Run = FreshIndexAndSourceTransitionWake
+        });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "loadout.outer_armor_and_plugin_divinggear",
+            Description = "Non-diving Outer armor does not keep divingmask on, and plugin AIObjective subclasses respect loadout diving suit.",
+            TimeoutSeconds = 25f,
+            RequiredSub = SandboxSub,
+            Run = OuterArmorAndPluginDivingGear
         });
     }
 
@@ -2279,6 +2289,94 @@ internal static class LoadoutScenarios
                   !LoadoutCoordinator.Reservations.IsReservedByOther(mask.Value!.ID, 0, Timing.TotalTimeUnpaused),
             3f,
             "player takeover cleared Gear up and released reservation");
+    }
+
+    private static IEnumerable<GameTestWait?> OuterArmorAndPluginDivingGear(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        var baseBot = ctx.RequireBot();
+        var dryHull = baseBot.CurrentHull;
+        ctx.Assert(dryHull != null && dryHull.WaterPercentage < 5f, "Expected base bot in a dry hull.");
+
+        Character? tempBot = null;
+        var getBot = QueueTempCrewBot(ctx, "ArmorMaskBot", baseBot.WorldPosition);
+        yield return GameTestWait.Until(
+            () => (tempBot = getBot()) != null && tempBot.Submarine != null && tempBot.CurrentHull != null,
+            8f,
+            "ArmorMaskBot spawned");
+
+        int charKey = LoadoutAssignments.GetCharacterKey(tempBot!.Info!);
+
+        // Part A: non-diving Outer armor must not keep emergency divingmask on.
+        var armor = ctx.SpawnItem("bodyarmor", tempBot.WorldPosition);
+        var mask = ctx.SpawnItem("divingmask", tempBot.WorldPosition);
+        yield return GameTestWait.Until(
+            () => armor.IsSpawned && mask.IsSpawned,
+            5f,
+            "bodyarmor and divingmask spawned");
+
+        ctx.Assert(
+            tempBot.Inventory.GetItemInLimbSlot(InvSlotType.OuterClothes) == armor.Value! ||
+            tempBot.Inventory.TryPutItem(armor.Value!, tempBot, new[] { InvSlotType.OuterClothes }, createNetworkEvent: true),
+            "Failed to equip bodyarmor.");
+        ctx.Assert(
+            tempBot.Inventory.GetItemInLimbSlot(InvSlotType.Head) == mask.Value! ||
+            tempBot.Inventory.TryPutItem(mask.Value!, tempBot, new[] { InvSlotType.Head }, createNetworkEvent: true),
+            "Failed to equip divingmask.");
+
+        const string armorPresetId = "test_outer_armor_mask";
+        var armorPreset = new Core.Loadout.Loadout(armorPresetId, "Test Outer Armor Mask");
+        armorPreset.Slots[LoadoutSlot.Outer] = "bodyarmor";
+
+        ctx.OnCleanup(() =>
+        {
+            LoadoutAssignments.SetAssigned(charKey, armorPresetId, false);
+            LoadoutRegistry.Delete(armorPresetId, save: false);
+        });
+
+        LoadoutRegistry.Upsert(armorPreset, save: false);
+        LoadoutAssignments.SetAssigned(charKey, armorPresetId, true);
+
+        ctx.Assert(
+            !LoadoutCoordinator.IsWearingLoadoutDivingGear(tempBot),
+            "Non-diving Outer armor (bodyarmor) must not make IsWearingLoadoutDivingGear return true.");
+
+        yield return GameTestWait.Until(
+            () => tempBot.Inventory.GetItemInLimbSlot(InvSlotType.Head) != mask.Value,
+            8f,
+            "vanilla AI removed divingmask indoors while wearing non-diving bodyarmor");
+
+        // Part B: plugin AIObjective subclasses respect loadout diving suit.
+        LoadoutAssignments.SetAssigned(charKey, armorPresetId, false);
+
+        var suit = ctx.SpawnItem("divingsuit", tempBot.WorldPosition);
+        yield return GameTestWait.Until(
+            () => suit.IsSpawned,
+            5f,
+            "divingsuit spawned");
+
+        ctx.Assert(
+            tempBot.Inventory.GetItemInLimbSlot(InvSlotType.OuterClothes) == suit.Value! ||
+            tempBot.Inventory.TryPutItem(suit.Value!, tempBot, new[] { InvSlotType.OuterClothes }, createNetworkEvent: true),
+            "Failed to equip divingsuit.");
+
+        const string suitPresetId = "test_plugin_sub_divingsuit";
+        var suitPreset = new Core.Loadout.Loadout(suitPresetId, "Test Plugin Sub DivingSuit");
+        suitPreset.Slots[LoadoutSlot.Outer] = "divingsuit";
+
+        ctx.OnCleanup(() =>
+        {
+            LoadoutAssignments.SetAssigned(charKey, suitPresetId, false);
+            LoadoutRegistry.Delete(suitPresetId, save: false);
+        });
+
+        LoadoutRegistry.Upsert(suitPreset, save: false);
+        LoadoutAssignments.SetAssigned(charKey, suitPresetId, true);
+
+        var lootObj = new LootObjective(tempBot, null, Submarine.MainSub, ((HumanAIController)tempBot.AIController).ObjectiveManager);
+        ctx.Assert(
+            lootObj.KeepDivingGearOn,
+            "Plugin AIObjective subclass LootObjective must keep loadout diving suit on.");
     }
 
     private static Func<Character?> QueueTempCrewBot(

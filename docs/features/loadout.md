@@ -133,6 +133,7 @@ Outer and Inner clothing are empty in every default.
 - [ ] Toolbox allowed & powered devices/ordnance blocked (`loadout.sources.toolbox_allowed_devices_blocked`): items inside a `toolbox` are allowed loadout sources, while batteries and explosives inside `underwaterscooter`, `sonarbeacon`, `headset` (when holding an inventory), and `railgunshell` are excluded.
 - [ ] Busy bot does not starve Gear up (`loadout.reservation.busy_bot_does_not_starve_gearup`): a bot on a higher-priority order does not phantom-reserve a unique loadout item, allowing another bot's `Gear up` order to acquire it.
 - [ ] Player takeover clears Gear up (`loadout.lifecycle.player_takeover_clears_gearup`): taking control of a gearing-up bot clears `Gear up` state and releases its item reservations via `GetPriority` / `ShouldSkipBotFast`.
+- [ ] Non-diving Outer armor & plugin diving gear protection (`loadout.outer_armor_and_plugin_divinggear`): non-diving outer armor (`bodyarmor`) does not keep an emergency `divingmask` equipped indoors, and plugin `AIObjective` subclasses (`LootObjective`) keep an assigned `divingsuit` on.
 - [ ] "Gear up" overrides idle work but yields to combat and self-preservation.
 - [ ] Hovering "Gear up" on a bot lists the missing items it will pick up and the loadout(s) each item came from.
 - [ ] Assignments survive save/load and respawn, and are removed when the bot is fired.
