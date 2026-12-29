@@ -124,6 +124,7 @@ Outer and Inner clothing are empty in every default.
 - [ ] Two-handed weapon conflicts (`loadout.twohanded.conflicts_excluded`): conflicting two-handed weapons (with a `Backpack` slot or multiple two-handed weapons) are flagged and excluded from the bot's effective loadout.
 - [ ] Two-handed weapon occupied Bag & Gear up backoff (`loadout.twohanded.armory_occupied_bag_and_gearup_backoff`): bot vacates a non-loadout item from `InvSlotType.Bag` to equip a two-handed weapon, and backs off cleanly if all slots are blocked by loadout-desired items.
 - [ ] Two-handed weapon idle stowing & `TakeItem` survival (`loadout.twohanded.survives_idle_and_takeitem`): held two-handed loadout weapon is stowed into an empty `InvSlotType.Bag` slot during idle AI and stowed rather than dropped when `AIController.TakeItem` equips another item.
+- [ ] Unreachable upgrade backoff (`loadout.upgrade.unreachable_backoff_terminates_gearup`): when a higher-quality upgrade is behind locked doors, failed navigation records backoff without clearing it so `Gear up` terminates cleanly.
 - [ ] "Gear up" overrides idle work but yields to combat and self-preservation.
 - [ ] Hovering "Gear up" on a bot lists the missing items it will pick up and the loadout(s) each item came from.
 - [ ] Assignments survive save/load and respawn, and are removed when the bot is fired.

@@ -100,9 +100,13 @@ public static class LoadoutPlanner
             {
                 claimedOwned.Add(wornMatch.Value.ItemId);
                 resultDesiredIds.Add(wornMatch.Value.ItemId);
-                satisfiedIds.Add(targetPrefab);
+                bool inBackoff = isInBackoff != null && isInBackoff(targetPrefab);
+                if (!inBackoff)
+                {
+                    satisfiedIds.Add(targetPrefab);
+                }
 
-                if (nextWearableUpgrade == null)
+                if (!inBackoff && nextWearableUpgrade == null)
                 {
                     var upgrade = FindBestUpgrade(targetPrefab, wornMatch.Value.Quality, getCandidates);
                     if (upgrade != null)
@@ -197,10 +201,14 @@ public static class LoadoutPlanner
                 continue;
             }
 
-            satisfiedIds.Add(entry.PrefabId);
+            bool inBackoff = isInBackoff != null && isInBackoff(entry.PrefabId);
+            if (!inBackoff)
+            {
+                satisfiedIds.Add(entry.PrefabId);
+            }
 
             // Check depleted battery cell or oxygen tank swap (< 20%).
-            if (nextDepletedSwap == null)
+            if (!inBackoff && nextDepletedSwap == null)
             {
                 foreach (var owned in matchedOwned)
                 {
@@ -230,7 +238,7 @@ public static class LoadoutPlanner
             }
 
             // Check strictly higher-quality upgrade for any claimed owned item.
-            if (nextGeneralUpgrade == null && matchedOwned.Count > 0)
+            if (!inBackoff && nextGeneralUpgrade == null && matchedOwned.Count > 0)
             {
                 var lowestOwned = matchedOwned[0];
                 for (int j = 1; j < matchedOwned.Count; j++)

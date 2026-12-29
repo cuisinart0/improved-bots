@@ -263,4 +263,37 @@ public sealed class LoadoutPlannerTests
 
         LoadoutPlanner.GetMissingItemsWithSources(attributed, allOwned).Should().BeEmpty();
     }
+
+    [Fact]
+    public void Plan_RespectsBackoffOnUpgradesAndDepletedSwaps_AndDoesNotClearBackoff()
+    {
+        var loadout = new ImprovedBots.Core.Loadout.Loadout("t", "T");
+        loadout.SetSlot(LoadoutSlot.Headgear, "clownmask");
+        loadout.AddOrUpdateItem("assaultrifle", 1);
+        loadout.AddOrUpdateItem("oxygentank", 1);
+        var effective = LoadoutResolver.Resolve([loadout]);
+
+        var owned = new[]
+        {
+            new ItemSnapshot(1, "clownmask", Quality: 0, ConditionPercentage: 100f, LoadoutSlot.Headgear, false, false),
+            new ItemSnapshot(2, "assaultrifle", Quality: 0, ConditionPercentage: 100f, null, false, false),
+            new ItemSnapshot(3, "oxygentank", Quality: 0, ConditionPercentage: 10f, null, IsBatteryOrOxygen: true, false)
+        };
+
+        var candidates = new Dictionary<string, SourceCandidate[]>(StringComparer.Ordinal)
+        {
+            ["clownmask"] = [new SourceCandidate(11, "clownmask", Quality: 3, ConditionPercentage: 100f, Distance: 20f, IsAvailable: true)],
+            ["assaultrifle"] = [new SourceCandidate(12, "assaultrifle", Quality: 3, ConditionPercentage: 100f, Distance: 20f, IsAvailable: true)],
+            ["oxygentank"] = [new SourceCandidate(13, "oxygentank", Quality: 0, ConditionPercentage: 100f, Distance: 20f, IsAvailable: true)]
+        };
+
+        var result = LoadoutPlanner.Plan(
+            effective,
+            owned,
+            p => candidates.GetValueOrDefault(p, Array.Empty<SourceCandidate>()),
+            isInBackoff: _ => true);
+
+        result.NextTask.Should().BeNull();
+        result.SatisfiedEntryIds.Should().BeEmpty();
+    }
 }

@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **Loadout Upgrade & Depleted-Swap Backoff**: Stopped `LoadoutPlanner.Plan` from scheduling upgrades or depleted swaps (or clearing backoff via `SatisfiedEntryIds`) for entries currently in backoff, preventing infinite retry loops and hung `Gear up` orders when an upgrade or swap target is unreachable.
 - **Two-Handed Loadout Weapon Stowing & `TakeItem` Protection**: Allowed vanilla idle auto-unequip to stow held two-handed loadout weapons (and other stowable held loadout items) into an empty `InvSlotType.Bag` or `Any` slot instead of blocking `AllowAutomaticItemUnequipping`, and prefixed `AIController.TakeItem` to stow `Bag`-eligible held loadout weapons before vanilla drops them on the floor.
 - **Two-Handed Loadout Gear-Up Stall**: Fixed bots getting stuck in front of cabinets (such as armories) when gearing up a two-handed weapon (`assaultrifle`) by preserving `AIObjectiveGoTo`'s item interaction reach and checking `Character.CanInteractWith`, vacating non-loadout items from `InvSlotType.Bag` when no Backpack loadout slot is set, and respecting failure backoff during an active `Gear up` pass so failed transfers terminate cleanly instead of retrying forever.
 
