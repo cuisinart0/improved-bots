@@ -917,35 +917,82 @@ public static class AutoBuildCoordinator
         var candidateFabIds = new List<ushort>();
         FabricationRecipe? primaryRecipe = null;
         bool recipeLocked = false;
-        Character? checker = onSubBots.Count > 0 ? onSubBots[0] : null;
+        Character? accessChecker = null;
         var unlockedByHash = new Dictionary<uint, FabricationRecipe>();
         var fabsSupportingHash = new Dictionary<uint, List<ushort>>();
 
         for (int i = 0; i < fabricators.Count; i++)
         {
             var fab = fabricators[i];
-            if (checker != null && !fab.Item.HasAccess(checker)) { continue; }
-            if (checker != null && IsEntityUnreachableForBot(checker.ID, fab.Item.ID, now)) { continue; }
-            AutoBuildHelpers.CollectRecipesForFabricator(prefab, fab, checker, out var unlocked, out bool locked, entry.RecipeHash);
-            if (unlocked.Count > 0)
+            if (onSubBots.Count == 0)
             {
-                candidateFabIds.Add(fab.Item.ID);
-                for (int r = 0; r < unlocked.Count; r++)
+                AutoBuildHelpers.CollectRecipesForFabricator(prefab, fab, checker: null, out var unlocked, out bool locked, entry.RecipeHash);
+                if (unlocked.Count > 0)
                 {
-                    var recipe = unlocked[r];
-                    unlockedByHash[recipe.RecipeHash] = recipe;
-                    if (!fabsSupportingHash.TryGetValue(recipe.RecipeHash, out var fabIds))
+                    candidateFabIds.Add(fab.Item.ID);
+                    for (int r = 0; r < unlocked.Count; r++)
                     {
-                        fabIds = new List<ushort>();
-                        fabsSupportingHash[recipe.RecipeHash] = fabIds;
-                    }
-                    if (!fabIds.Contains(fab.Item.ID))
-                    {
-                        fabIds.Add(fab.Item.ID);
+                        var recipe = unlocked[r];
+                        unlockedByHash[recipe.RecipeHash] = recipe;
+                        if (!fabsSupportingHash.TryGetValue(recipe.RecipeHash, out var fabIds))
+                        {
+                            fabIds = new List<ushort>();
+                            fabsSupportingHash[recipe.RecipeHash] = fabIds;
+                        }
+                        if (!fabIds.Contains(fab.Item.ID))
+                        {
+                            fabIds.Add(fab.Item.ID);
+                        }
                     }
                 }
+                else if (locked)
+                {
+                    recipeLocked = true;
+                }
+                continue;
             }
-            else if (locked)
+
+            bool anyUnlockedForFab = false;
+            bool anyLockedForFab = false;
+            for (int b = 0; b < onSubBots.Count; b++)
+            {
+                var bot = onSubBots[b];
+                if (!fab.Item.HasAccess(bot) || IsEntityUnreachableForBot(bot.ID, fab.Item.ID, now))
+                {
+                    continue;
+                }
+
+                accessChecker ??= bot;
+                AutoBuildHelpers.CollectRecipesForFabricator(prefab, fab, bot, out var unlocked, out bool locked, entry.RecipeHash);
+                if (unlocked.Count > 0)
+                {
+                    anyUnlockedForFab = true;
+                    for (int r = 0; r < unlocked.Count; r++)
+                    {
+                        var recipe = unlocked[r];
+                        unlockedByHash[recipe.RecipeHash] = recipe;
+                        if (!fabsSupportingHash.TryGetValue(recipe.RecipeHash, out var fabIds))
+                        {
+                            fabIds = new List<ushort>();
+                            fabsSupportingHash[recipe.RecipeHash] = fabIds;
+                        }
+                        if (!fabIds.Contains(fab.Item.ID))
+                        {
+                            fabIds.Add(fab.Item.ID);
+                        }
+                    }
+                }
+                else if (locked)
+                {
+                    anyLockedForFab = true;
+                }
+            }
+
+            if (anyUnlockedForFab)
+            {
+                candidateFabIds.Add(fab.Item.ID);
+            }
+            else if (anyLockedForFab)
             {
                 recipeLocked = true;
             }
@@ -970,7 +1017,6 @@ public static class AutoBuildCoordinator
             var unlockedList = unlockedByHash.Values.ToList();
             HashSet<Identifier>? allReqPrefabs = null;
             HashSet<ushort>? emptyClaims = null;
-            Character? accessChecker = checker;
 
             if (needsIngredients)
             {
@@ -1307,6 +1353,11 @@ public static class AutoBuildCoordinator
             if (restrictToBot != null && bot != restrictToBot) { continue; }
 
             bool eligible = ctx.BotEligibleById.TryGetValue(bot.ID, out bool el) && el;
+            if (eligible && targetFab != null &&
+                (!targetFab.Item.HasAccess(bot) || IsEntityUnreachableForBot(bot.ID, targetFab.Item.ID, ctx.Now)))
+            {
+                eligible = false;
+            }
             var dist = AutoBuildHelpers.ComputeQualityDistribution(recipe, bot);
             int selfBonus = ctx.BotSelfFabBonusById.TryGetValue(bot.ID, out int sb) ? sb : 0;
             int outAmt = baseRecipeAmt + selfBonus + ctx.AllyFabBonus;

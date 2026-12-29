@@ -90,6 +90,8 @@
   <improvedbots.autobuild.status.missing>Fehlt: [items]</improvedbots.autobuild.status.missing>
   <improvedbots.autobuild.status.nodeconstructor>Kein Dekonstruktor</improvedbots.autobuild.status.nodeconstructor>
   <improvedbots.autobuild.status.nofabricator>Kein Fabrikator</improvedbots.autobuild.status.nofabricator>
+  <improvedbots.autobuild.status.fabricatorbusy>Fabrikator belegt</improvedbots.autobuild.status.fabricatorbusy>
+  <improvedbots.autobuild.status.deconstructorbusy>Dekonstruktor belegt</improvedbots.autobuild.status.deconstructorbusy>
   <improvedbots.autobuild.status.paused>Pausiert</improvedbots.autobuild.status.paused>
   <improvedbots.autobuild.status.recipelocked>Rezept gesperrt</improvedbots.autobuild.status.recipelocked>
   <improvedbots.autobuild.status.retrycooldown>Abklingzeit ([seconds] s)</improvedbots.autobuild.status.retrycooldown>

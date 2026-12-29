@@ -681,4 +681,90 @@ public sealed class AutoBuildPlannerTests
         result.Statuses.Should().ContainSingle();
         result.Statuses[0].Status.Should().Be(AutoBuildStatusCode.Suspended);
     }
+
+    [Fact]
+    public void BusyMachines_ReportFabricatorBusyAndDeconstructorBusy_InsteadOfNoMachine()
+    {
+        var config = new AutoBuildConfig { Enabled = true };
+        config.Entries.Add(new AutoBuildEntry("weldingtool", minCount: 2));
+        config.Entries.Add(new AutoBuildEntry("wrench", minCount: 0, maxCount: 1));
+
+        var result = AutoBuildPlanner.Evaluate(new AutoBuildPlanInput
+        {
+            Config = config,
+            NowSeconds = 100.0,
+            Machines =
+            [
+                new MachineSnapshot(200, IsFree: false, IsDeconstructor: false),
+                new MachineSnapshot(201, IsFree: false, IsDeconstructor: true)
+            ],
+            Entries =
+            [
+                new EntryEvaluationInput
+                {
+                    Entry = config.Entries[0],
+                    IsCraftable = true,
+                    StorageCount = 0,
+                    CandidateFabricatorIds = [200],
+                    BuilderBots = [MakeBot(1, "Arthur", 80f)],
+                    Requirements = [new RecipeRequirementSnapshot(["steel"], 1, 0f, 1f, false, "Steel Bar")],
+                    IngredientPool = [new IngredientCandidateSnapshot(10, "steel", 0, 100f, false, true, 50f, true)]
+                },
+                new EntryEvaluationInput
+                {
+                    Entry = config.Entries[1],
+                    CanDeconstruct = true,
+                    StorageCount = 2,
+                    StorageItems =
+                    [
+                        new StorageItemSnapshot(20, 0, 100f, false, true),
+                        new StorageItemSnapshot(21, 0, 100f, false, true)
+                    ],
+                    DeconstructorBots = [new DeconstructorBotSnapshot(1, "Arthur", 0f, 1f, IsBusy: false, 50f)]
+                }
+            ]
+        });
+
+        result.Actions.Should().BeEmpty();
+        result.Statuses.Should().HaveCount(2);
+        result.Statuses[0].Status.Should().Be(AutoBuildStatusCode.FabricatorBusy);
+        result.Statuses[1].Status.Should().Be(AutoBuildStatusCode.DeconstructorBusy);
+    }
+
+    [Fact]
+    public void MissingMachines_ReportNoFabricatorAndNoDeconstructor()
+    {
+        var config = new AutoBuildConfig { Enabled = true };
+        config.Entries.Add(new AutoBuildEntry("weldingtool", minCount: 1));
+        config.Entries.Add(new AutoBuildEntry("wrench", minCount: 0, maxCount: 0));
+
+        var result = AutoBuildPlanner.Evaluate(new AutoBuildPlanInput
+        {
+            Config = config,
+            NowSeconds = 100.0,
+            Machines = [],
+            Entries =
+            [
+                new EntryEvaluationInput
+                {
+                    Entry = config.Entries[0],
+                    IsCraftable = true,
+                    StorageCount = 0,
+                    CandidateFabricatorIds = []
+                },
+                new EntryEvaluationInput
+                {
+                    Entry = config.Entries[1],
+                    CanDeconstruct = true,
+                    StorageCount = 1,
+                    StorageItems = [new StorageItemSnapshot(20, 0, 100f, false, true)]
+                }
+            ]
+        });
+
+        result.Actions.Should().BeEmpty();
+        result.Statuses.Should().HaveCount(2);
+        result.Statuses[0].Status.Should().Be(AutoBuildStatusCode.NoFabricator);
+        result.Statuses[1].Status.Should().Be(AutoBuildStatusCode.NoDeconstructor);
+    }
 }

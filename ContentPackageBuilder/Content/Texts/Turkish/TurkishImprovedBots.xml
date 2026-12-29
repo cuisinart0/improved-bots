@@ -90,6 +90,8 @@
   <improvedbots.autobuild.status.missing>Eksik: [items]</improvedbots.autobuild.status.missing>
   <improvedbots.autobuild.status.nodeconstructor>Yapı çözümcü yok</improvedbots.autobuild.status.nodeconstructor>
   <improvedbots.autobuild.status.nofabricator>İmalatçı yok</improvedbots.autobuild.status.nofabricator>
+  <improvedbots.autobuild.status.fabricatorbusy>Üretici meşgul</improvedbots.autobuild.status.fabricatorbusy>
+  <improvedbots.autobuild.status.deconstructorbusy>Ayırıcı meşgul</improvedbots.autobuild.status.deconstructorbusy>
   <improvedbots.autobuild.status.paused>Duraklatıldı</improvedbots.autobuild.status.paused>
   <improvedbots.autobuild.status.recipelocked>Tarif kilitli</improvedbots.autobuild.status.recipelocked>
   <improvedbots.autobuild.status.retrycooldown>Bekleme ([seconds] sn)</improvedbots.autobuild.status.retrycooldown>

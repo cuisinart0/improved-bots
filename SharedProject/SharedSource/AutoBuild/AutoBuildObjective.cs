@@ -367,7 +367,11 @@ public sealed class AutoBuildObjective : AIObjective
             return;
         }
 
-        if (!fab.OutputContainer.Inventory.CanProbablyBePut(recipe.TargetItem, recipe.OutCondition * recipe.TargetItem.Health))
+        bool needsOutputSpace =
+            fab.OutputContainer.Inventory.IsFull(takeStacksIntoAccount: false) ||
+            !fab.OutputContainer.Inventory.CanProbablyBePut(recipe.TargetItem, recipe.OutCondition * recipe.TargetItem.Health);
+
+        if (needsOutputSpace)
         {
             if (!IsWithinReach(fab.Item))
             {
@@ -386,7 +390,8 @@ public sealed class AutoBuildObjective : AIObjective
                 if (blocking != null && !blocking.Removed && !blocking.Illegitimate)
                 {
                     blocking.Drop(character, createNetworkEvent: true);
-                    if (fab.OutputContainer.Inventory.CanProbablyBePut(recipe.TargetItem, recipe.OutCondition * recipe.TargetItem.Health))
+                    if (!fab.OutputContainer.Inventory.IsFull(takeStacksIntoAccount: false) &&
+                        fab.OutputContainer.Inventory.CanProbablyBePut(recipe.TargetItem, recipe.OutCondition * recipe.TargetItem.Health))
                     {
                         break;
                     }

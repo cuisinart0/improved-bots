@@ -90,6 +90,8 @@
   <improvedbots.autobuild.status.missing>Нет: [items]</improvedbots.autobuild.status.missing>
   <improvedbots.autobuild.status.nodeconstructor>Нет деконструктора</improvedbots.autobuild.status.nodeconstructor>
   <improvedbots.autobuild.status.nofabricator>Нет фабрикатора</improvedbots.autobuild.status.nofabricator>
+  <improvedbots.autobuild.status.fabricatorbusy>Фабрикатор занят</improvedbots.autobuild.status.fabricatorbusy>
+  <improvedbots.autobuild.status.deconstructorbusy>Деконструктор занят</improvedbots.autobuild.status.deconstructorbusy>
   <improvedbots.autobuild.status.paused>Пауза</improvedbots.autobuild.status.paused>
   <improvedbots.autobuild.status.recipelocked>Рецепт закрыт</improvedbots.autobuild.status.recipelocked>
   <improvedbots.autobuild.status.retrycooldown>Ожидание ([seconds] с)</improvedbots.autobuild.status.retrycooldown>

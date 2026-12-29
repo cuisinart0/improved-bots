@@ -90,6 +90,8 @@
   <improvedbots.autobuild.status.missing>Faltando: [items]</improvedbots.autobuild.status.missing>
   <improvedbots.autobuild.status.nodeconstructor>Sem desconstrutor</improvedbots.autobuild.status.nodeconstructor>
   <improvedbots.autobuild.status.nofabricator>Sem fabricador</improvedbots.autobuild.status.nofabricator>
+  <improvedbots.autobuild.status.fabricatorbusy>Fabricador ocupado</improvedbots.autobuild.status.fabricatorbusy>
+  <improvedbots.autobuild.status.deconstructorbusy>Desconstrutor ocupado</improvedbots.autobuild.status.deconstructorbusy>
   <improvedbots.autobuild.status.paused>Pausado</improvedbots.autobuild.status.paused>
   <improvedbots.autobuild.status.recipelocked>Receita bloqueada</improvedbots.autobuild.status.recipelocked>
   <improvedbots.autobuild.status.retrycooldown>Espera ([seconds] s)</improvedbots.autobuild.status.retrycooldown>

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.7] - 2026-12-28
+
+### Fixed
+- **Auto-Build Busy Machine Status & Multi-Bot Reachability**: Distinguish busy/occupied machines (`Fabricator busy`, `Deconstructor busy`) from missing machines (`No fabricator`, `No deconstructor`), check fabricator access/reachability across all eligible crew bots instead of gating on a single bot, and ensure full fabricator `OutputContainer` slots are cleared onto the floor when needed.
+
 ## [0.4.6] - 2026-12-28
 
 ### Added

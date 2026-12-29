@@ -91,6 +91,8 @@
   <improvedbots.autobuild.status.missing>Manque : [items]</improvedbots.autobuild.status.missing>
   <improvedbots.autobuild.status.nodeconstructor>Aucun désassembleur</improvedbots.autobuild.status.nodeconstructor>
   <improvedbots.autobuild.status.nofabricator>Aucun fabricateur</improvedbots.autobuild.status.nofabricator>
+  <improvedbots.autobuild.status.fabricatorbusy>Fabricateur occupé</improvedbots.autobuild.status.fabricatorbusy>
+  <improvedbots.autobuild.status.deconstructorbusy>Déconstructeur occupé</improvedbots.autobuild.status.deconstructorbusy>
   <improvedbots.autobuild.status.paused>En pause</improvedbots.autobuild.status.paused>
   <improvedbots.autobuild.status.recipelocked>Recette verrouillée</improvedbots.autobuild.status.recipelocked>
   <improvedbots.autobuild.status.retrycooldown>Attente ([seconds] s)</improvedbots.autobuild.status.retrycooldown>

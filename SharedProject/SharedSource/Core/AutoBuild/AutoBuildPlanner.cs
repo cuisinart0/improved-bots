@@ -25,7 +25,9 @@ public enum AutoBuildStatusCode
     RetryCooldown,
     Paused,
     EnemiesAboard,
-    Suspended
+    Suspended,
+    FabricatorBusy,
+    DeconstructorBusy
 }
 
 public readonly record struct IngredientCandidateSnapshot(
@@ -211,13 +213,18 @@ public static class AutoBuildPlanner
         // Track remaining free machines, busy bots, and claimed items across this scan pass.
         var machineById = new Dictionary<ushort, MachineSnapshot>();
         var freeDeconstructors = new List<ushort>();
+        bool hasAnyDeconstructor = false;
         for (int i = 0; i < input.Machines.Count; i++)
         {
             var m = input.Machines[i];
             machineById[m.MachineItemId] = m;
-            if (m.IsFree && m.IsDeconstructor)
+            if (m.IsDeconstructor)
             {
-                freeDeconstructors.Add(m.MachineItemId);
+                hasAnyDeconstructor = true;
+                if (m.IsFree)
+                {
+                    freeDeconstructors.Add(m.MachineItemId);
+                }
             }
         }
 
@@ -382,6 +389,7 @@ public static class AutoBuildPlanner
                     eval,
                     FindExcessDeconstructTarget(eval.StorageItems, claimedItems, spentOnly: true),
                     freeDeconstructors,
+                    hasAnyDeconstructor,
                     claimedMachines,
                     claimedBots,
                     claimedItems,
@@ -402,6 +410,7 @@ public static class AutoBuildPlanner
                     eval,
                     FindExcessDeconstructTarget(eval.StorageItems, claimedItems, spentOnly: false),
                     freeDeconstructors,
+                    hasAnyDeconstructor,
                     claimedMachines,
                     claimedBots,
                     claimedItems,
@@ -515,6 +524,7 @@ public static class AutoBuildPlanner
         EntryEvaluationInput eval,
         StorageItemSnapshot? target,
         List<ushort> freeDeconstructors,
+        bool hasAnyDeconstructor,
         HashSet<ushort> claimedMachines,
         HashSet<ushort> claimedBots,
         HashSet<ushort> claimedItems,
@@ -535,7 +545,8 @@ public static class AutoBuildPlanner
             result.Statuses.Add(new AutoBuildEntryStatus(
                 prefabId, eval.StorageCount, eval.EquippedCount,
                 bestBuilderName, bestBuilderQuality, bestDeconName,
-                AutoBuildStatusCode.NoDeconstructor, null, eval.RecipeBatchAmount));
+                hasAnyDeconstructor ? AutoBuildStatusCode.DeconstructorBusy : AutoBuildStatusCode.NoDeconstructor,
+                null, eval.RecipeBatchAmount));
             return true;
         }
 
@@ -646,7 +657,7 @@ public static class AutoBuildPlanner
 
         if (!freeFabId.HasValue)
         {
-            statusCode = AutoBuildStatusCode.NoFabricator;
+            statusCode = AutoBuildStatusCode.FabricatorBusy;
             return false;
         }
 

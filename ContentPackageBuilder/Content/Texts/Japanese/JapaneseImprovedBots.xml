@@ -90,6 +90,8 @@
   <improvedbots.autobuild.status.missing>不足: [items]</improvedbots.autobuild.status.missing>
   <improvedbots.autobuild.status.nodeconstructor>分解機なし</improvedbots.autobuild.status.nodeconstructor>
   <improvedbots.autobuild.status.nofabricator>組立機なし</improvedbots.autobuild.status.nofabricator>
+  <improvedbots.autobuild.status.fabricatorbusy>製作機使用中</improvedbots.autobuild.status.fabricatorbusy>
+  <improvedbots.autobuild.status.deconstructorbusy>分解機使用中</improvedbots.autobuild.status.deconstructorbusy>
   <improvedbots.autobuild.status.paused>一時停止</improvedbots.autobuild.status.paused>
   <improvedbots.autobuild.status.recipelocked>レシピ未解放</improvedbots.autobuild.status.recipelocked>
   <improvedbots.autobuild.status.retrycooldown>再試行待機 ([seconds]秒)</improvedbots.autobuild.status.retrycooldown>

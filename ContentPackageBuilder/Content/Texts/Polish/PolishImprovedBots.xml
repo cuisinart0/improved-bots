@@ -90,6 +90,8 @@
   <improvedbots.autobuild.status.missing>Brak: [items]</improvedbots.autobuild.status.missing>
   <improvedbots.autobuild.status.nodeconstructor>Brak dekonstruktora</improvedbots.autobuild.status.nodeconstructor>
   <improvedbots.autobuild.status.nofabricator>Brak wytwarzacza</improvedbots.autobuild.status.nofabricator>
+  <improvedbots.autobuild.status.fabricatorbusy>Fabrykator zajęty</improvedbots.autobuild.status.fabricatorbusy>
+  <improvedbots.autobuild.status.deconstructorbusy>Dekonstruktor zajęty</improvedbots.autobuild.status.deconstructorbusy>
   <improvedbots.autobuild.status.paused>Wstrzymano</improvedbots.autobuild.status.paused>
   <improvedbots.autobuild.status.recipelocked>Przepis zablokowany</improvedbots.autobuild.status.recipelocked>
   <improvedbots.autobuild.status.retrycooldown>Odnowienie ([seconds] s)</improvedbots.autobuild.status.retrycooldown>

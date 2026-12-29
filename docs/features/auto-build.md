@@ -179,7 +179,7 @@ public enum AutoBuildJobPhase
       - **Include equipped** checkbox.
       - **Replace lower quality** checkbox (disabled with tooltip if item lacks `<Quality>` or cannot be deconstructed).
       - **Bot:** dropdown **Auto** (default) or a living Team1 crew bot. Pin applies to Build/Q+ for that item only. Hover tooltip shows quality tiers for the effective builder and best deconstructor when Max/Replace is set.
-      - **Live status badge:** `Stocked`, `Building (Arthur)`, `Deconstructing (Bea)`, `Waiting for Arthur`, `Missing: Steel Bar x2`, `No fabricator`, `Recipe locked`, `Retry cooldown (95s)`, or `Paused`.
+      - **Live status badge:** `Stocked`, `Building (Arthur)`, `Deconstructing (Bea)`, `Waiting for Arthur`, `Missing: Steel Bar x2`, `Fabricator busy`, `Deconstructor busy`, `No fabricator`, `No deconstructor`, `Recipe locked`, `Retry cooldown (95s)`, or `Paused`.
 
 ## AI Behavior
 
@@ -239,7 +239,8 @@ public enum AutoBuildJobPhase
 - [ ] **Preferred bot pin (`autobuild.preferred_bot_pin`):** Pinning a weak gunner for `fuelrod` assigns that gunner even when a stronger engineer is free; clearing the pin back to Auto restores engineer selection.
 - [ ] **Best-bot ineligibility grace (`autobuild.best_bot_ineligibility_grace`):** When the absolute-best engineer is temporarily off-sub, Auto-build waits the grace window instead of assigning a weaker gunner.
 - [ ] **Quality replacement:** With a Q0 Welding Tool in storage, `ReplaceLowerQuality = true`, and a high-skill Mechanic (`P(Q > 0) >= 50%`), bot builds a higher-quality tool, stores it, and deconstructs the old Q0 tool; failed rolls are deconstructed and stop after 5 retries.
-- [ ] **Full fabricator space:** Unneeded junk filling the fabricator's input/output containers is dropped on the floor to make room, unless a player currently has the fabricator selected.
+- [ ] **Full fabricator space (`autobuild.full_fabricator_clear` / `autobuild.fabricator_full_input_and_output_clear`):** Unneeded junk filling both the fabricator's `InputContainer` and `OutputContainer` is dropped on the floor to make room, unless a player currently has the fabricator selected.
+- [ ] **Busy machine status & checker fallback (`autobuild.machine_busy_and_checker_fallback`):** Busy/reserved machines report `Fabricator busy` / `Deconstructor busy` (not `No fabricator` / `No deconstructor`), and an unreachable bot does not block other eligible bots from fabricating.
 - [ ] **Idle turret interruption & threat return:** A bot ordered to man a turret steps off to build when no enemies are near, and immediately abandons building to return to the turret when a hostile creature approaches within turret range.
 - [ ] **Preempt Operate Reactor (`autobuild.preempt_reactor_operate`):** With the best engineer manually operating a powered reactor (`AutoTemp` off), Auto-build flips AutoTemp on, assigns that engineer to craft (not a weaker gunner), then after the craft the engineer resumes Operate Reactor and restores manual control.
 - [ ] **Death mid-craft recovery:** Killing the building bot after `StartFabricating` leaves the fabricator running; once complete, another on-sub bot collects and stores the output.

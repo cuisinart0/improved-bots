@@ -91,6 +91,8 @@
   <improvedbots.autobuild.status.missing>Falta: [items]</improvedbots.autobuild.status.missing>
   <improvedbots.autobuild.status.nodeconstructor>Sin deconstructor</improvedbots.autobuild.status.nodeconstructor>
   <improvedbots.autobuild.status.nofabricator>Sin fabricador</improvedbots.autobuild.status.nofabricator>
+  <improvedbots.autobuild.status.fabricatorbusy>Fabricador ocupado</improvedbots.autobuild.status.fabricatorbusy>
+  <improvedbots.autobuild.status.deconstructorbusy>Desarmador ocupado</improvedbots.autobuild.status.deconstructorbusy>
   <improvedbots.autobuild.status.paused>Pausado</improvedbots.autobuild.status.paused>
   <improvedbots.autobuild.status.recipelocked>Receta bloqueada</improvedbots.autobuild.status.recipelocked>
   <improvedbots.autobuild.status.retrycooldown>Espera ([seconds] s)</improvedbots.autobuild.status.retrycooldown>

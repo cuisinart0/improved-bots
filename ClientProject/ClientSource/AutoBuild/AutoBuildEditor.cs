@@ -1694,6 +1694,8 @@ internal static class AutoBuildEditor
             AutoBuildStatusCode.MissingMaterials => (Localization.GetFormatted("improvedbots.autobuild.status.missing", ("[items]", status.StatusArg ?? "?")).Value, Color.Orange),
             AutoBuildStatusCode.NoFabricator => (Localization.Get("improvedbots.autobuild.status.nofabricator", "No fabricator"), Color.OrangeRed),
             AutoBuildStatusCode.NoDeconstructor => (Localization.Get("improvedbots.autobuild.status.nodeconstructor", "No deconstructor"), Color.OrangeRed),
+            AutoBuildStatusCode.FabricatorBusy => (Localization.Get("improvedbots.autobuild.status.fabricatorbusy", "Fabricator busy"), Color.Khaki),
+            AutoBuildStatusCode.DeconstructorBusy => (Localization.Get("improvedbots.autobuild.status.deconstructorbusy", "Deconstructor busy"), Color.Khaki),
             AutoBuildStatusCode.RecipeLocked => (Localization.Get("improvedbots.autobuild.status.recipelocked", "Recipe locked"), Color.OrangeRed),
             AutoBuildStatusCode.RetryCooldown => (Localization.GetFormatted("improvedbots.autobuild.status.retrycooldown", ("[seconds]", status.StatusArg ?? "0")).Value, Color.Khaki),
             AutoBuildStatusCode.Paused => (Localization.Get("improvedbots.autobuild.status.paused", "Paused"), Color.Gray),

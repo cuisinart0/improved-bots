@@ -90,6 +90,8 @@
   <improvedbots.autobuild.status.missing>缺少：[items]</improvedbots.autobuild.status.missing>
   <improvedbots.autobuild.status.nodeconstructor>無解構儀</improvedbots.autobuild.status.nodeconstructor>
   <improvedbots.autobuild.status.nofabricator>無加工台</improvedbots.autobuild.status.nofabricator>
+  <improvedbots.autobuild.status.fabricatorbusy>製造台佔用中</improvedbots.autobuild.status.fabricatorbusy>
+  <improvedbots.autobuild.status.deconstructorbusy>分解儀佔用中</improvedbots.autobuild.status.deconstructorbusy>
   <improvedbots.autobuild.status.paused>已暫停</improvedbots.autobuild.status.paused>
   <improvedbots.autobuild.status.recipelocked>配方未解鎖</improvedbots.autobuild.status.recipelocked>
   <improvedbots.autobuild.status.retrycooldown>重試冷卻 ([seconds]秒)</improvedbots.autobuild.status.retrycooldown>

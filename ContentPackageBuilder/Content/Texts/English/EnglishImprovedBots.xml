@@ -91,6 +91,8 @@
   <improvedbots.autobuild.status.missing>Missing: [items]</improvedbots.autobuild.status.missing>
   <improvedbots.autobuild.status.nodeconstructor>No deconstructor</improvedbots.autobuild.status.nodeconstructor>
   <improvedbots.autobuild.status.nofabricator>No fabricator</improvedbots.autobuild.status.nofabricator>
+  <improvedbots.autobuild.status.fabricatorbusy>Fabricator busy</improvedbots.autobuild.status.fabricatorbusy>
+  <improvedbots.autobuild.status.deconstructorbusy>Deconstructor busy</improvedbots.autobuild.status.deconstructorbusy>
   <improvedbots.autobuild.status.paused>Paused</improvedbots.autobuild.status.paused>
   <improvedbots.autobuild.status.recipelocked>Recipe locked</improvedbots.autobuild.status.recipelocked>
   <improvedbots.autobuild.status.retrycooldown>Retry cooldown ([seconds]s)</improvedbots.autobuild.status.retrycooldown>

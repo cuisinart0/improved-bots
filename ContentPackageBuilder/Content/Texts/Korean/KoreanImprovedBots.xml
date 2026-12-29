@@ -90,6 +90,8 @@
   <improvedbots.autobuild.status.missing>부족: [items]</improvedbots.autobuild.status.missing>
   <improvedbots.autobuild.status.nodeconstructor>분해기 없음</improvedbots.autobuild.status.nodeconstructor>
   <improvedbots.autobuild.status.nofabricator>제작기 없음</improvedbots.autobuild.status.nofabricator>
+  <improvedbots.autobuild.status.fabricatorbusy>제작기 사용 중</improvedbots.autobuild.status.fabricatorbusy>
+  <improvedbots.autobuild.status.deconstructorbusy>분해기 사용 중</improvedbots.autobuild.status.deconstructorbusy>
   <improvedbots.autobuild.status.paused>일시정지</improvedbots.autobuild.status.paused>
   <improvedbots.autobuild.status.recipelocked>레시피 잠김</improvedbots.autobuild.status.recipelocked>
   <improvedbots.autobuild.status.retrycooldown>재시도 대기 ([seconds]초)</improvedbots.autobuild.status.retrycooldown>
