@@ -6,6 +6,7 @@ using ImprovedBots.AutoBuild;
 using ImprovedBots.AutoDeconstruct;
 using ImprovedBots.Core.AutoBuild;
 using ImprovedBots.Loadout;
+using ImprovedBots.Loot;
 using ImprovedBots.Scheduling;
 using Barotrauma;
 using Barotrauma.Items.Components;
@@ -379,6 +380,15 @@ internal static class AutoBuildScenarios
             TimeoutSeconds = 35f,
             RequiredSub = FabricatorSub,
             Run = NoCollectorOrAutoTempDuringEnemies
+        });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "autobuild.looting_best_builder_waits_grace",
+            Description = "When the unpinned absolute-best builder is actively looting, Auto-Build keeps them in rankingBots and waits instead of immediately falling back to a weaker bot.",
+            TimeoutSeconds = 40f,
+            RequiredSub = FabricatorSub,
+            Run = LootingBestBuilderWaitsGrace
         });
     }
 
@@ -3949,6 +3959,89 @@ internal static class AutoBuildScenarios
         ctx.Assert(
             !reactor.AutoTemp,
             "AssignObjective flipped reactor.AutoTemp to true even though AutoBuildObjective did not win SortObjectives.");
+    }
+
+    private static IEnumerable<GameTestWait?> LootingBestBuilderWaitsGrace(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        PreserveConfig(ctx);
+        TrackCreatedItemsForCleanup(ctx, "fuelrod");
+        AutoBuildSettings.SetBestBotIneligibilityGraceSecondsForTesting(60f);
+
+        var fab = FindFabricator(ctx, "fuelrod");
+        Character? engineer = null;
+        var getEngineer = QueueTempCrewBot(ctx, "LootingBestEng", fab.Item.WorldPosition, "electrical", 100f);
+        Character? gunner = null;
+        var getGunner = QueueTempCrewBot(ctx, "LootingWeakGun", fab.Item.WorldPosition, "weapons", 100f);
+        yield return GameTestWait.Until(
+            () => (engineer = getEngineer()) != null && (gunner = getGunner()) != null,
+            8f,
+            "engineer and gunner spawned");
+
+        var eng = engineer!;
+        var gun = gunner!;
+        gun.Info?.SetSkillLevel("electrical".ToIdentifier(), 80f);
+
+        var steelPrefab = ctx.RequireItemPrefab("steel");
+        var container = FindAccessibleContainer(ctx, eng, steelPrefab, fab.Item.WorldPosition, minEmptySlots: 6);
+        var spawnedIngs = SpawnIngredientsForRecipe(ctx, fab, "fuelrod", container);
+        yield return GameTestWait.Until(() => spawnedIngs.All(h => h.IsSpawned), 5f, "ingredients spawned");
+
+        // Spawn a tagged loot item outside the sub so the best engineer enters active looting.
+        var sub = Submarine.MainSub!;
+        var outsidePos = new Vector2(sub.WorldPosition.X, sub.WorldPosition.Y + sub.Borders.Height / 2f + 160f);
+        for (int i = 0; i < 10 && Hull.FindHull(outsidePos) != null; i++)
+        {
+            outsidePos.Y += 100f;
+        }
+        var outsideItem = new Item(steelPrefab, outsidePos, null);
+        ctx.OnCleanup(() =>
+        {
+            LootCoordinator.SetLooter(eng, null, assign: false, speak: false);
+            if (!outsideItem.Removed)
+            {
+                LootCoordinator.SetItemTagged(outsideItem, null, tag: false);
+                Entity.Spawner?.AddEntityToRemoveQueue(outsideItem);
+            }
+        });
+        yield return GameTestWait.Frames(3);
+
+        ctx.Assert(LootCoordinator.SetItemTagged(outsideItem, null, tag: true), "Expected outside loot item to be taggable.");
+        LootCoordinator.SetLooter(eng, null, assign: true, speak: false);
+        yield return GameTestWait.Until(
+            () => LootCoordinator.IsBotActivelyLooting(eng),
+            10f,
+            "best engineer entered active looting");
+
+        int before = CountStorage("fuelrod".ToIdentifier());
+        var cfg = new AutoBuildConfig { Enabled = true };
+        cfg.Entries.Add(new AutoBuildEntry("fuelrod", minCount: before + 1));
+        AutoBuildRegistry.SetConfig(cfg);
+        ItemIndex.Rebuild();
+        AutoBuildCoordinator.OnScan();
+
+        yield return GameTestWait.Seconds(1f);
+
+        ctx.Assert(
+            LootCoordinator.IsBotActivelyLooting(eng),
+            "Expected best engineer to remain actively looting during test window.");
+        var fuelStatus = AutoBuildNetworking.GetLatestStatuses()
+            .FirstOrDefault(s => string.Equals(s.PrefabId, "fuelrod", StringComparison.OrdinalIgnoreCase));
+        ctx.Assert(
+            fuelStatus != null && string.Equals(fuelStatus.BestBuilderName, eng.Info?.DisplayName ?? eng.Name, StringComparison.Ordinal),
+            $"Expected BestBuilderName to remain '{eng.Info?.DisplayName ?? eng.Name}' while actively looting, got '{fuelStatus?.BestBuilderName ?? "<null>"}' (status={fuelStatus?.Status}).");
+        ctx.Assert(
+            AutoBuildCoordinator.GetJobForBot(eng.ID) == null,
+            "Auto-Build must not pull the best engineer off active looting.");
+        ctx.Assert(
+            AutoBuildCoordinator.GetJobForBot(gun.ID) == null,
+            "Gunner must not receive a Build job while the better engineer is actively looting (must wait/honor best-bot ranking).");
+        ctx.Assert(
+            (gun.AIController as HumanAIController)?.ObjectiveManager.CurrentObjective is not AutoBuildObjective,
+            "Gunner must not take AutoBuildObjective while the better engineer is actively looting.");
+        ctx.Assert(
+            !fab.IsActive || FabricatorAccess.GetUser(fab) != gun,
+            "Fabricator must not be started by the gunner while the better engineer is actively looting.");
     }
 }
 #endif

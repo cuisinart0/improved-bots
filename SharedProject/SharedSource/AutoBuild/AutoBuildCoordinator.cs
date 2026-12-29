@@ -682,7 +682,7 @@ public static class AutoBuildCoordinator
         for (int i = 0; i < chars.Count; i++)
         {
             var c = chars[i];
-            if (!AutoBuildHelpers.IsCrewBotCandidate(c) || LootCoordinator.IsBotActivelyLooting(c))
+            if (!AutoBuildHelpers.IsCrewBotCandidate(c))
             {
                 continue;
             }
@@ -1010,7 +1010,6 @@ public static class AutoBuildCoordinator
         if (job.PreferredCollectorBotId.HasValue &&
             Entity.FindEntityByID(job.PreferredCollectorBotId.Value) is Character preferred &&
             AutoBuildHelpers.IsSubmarineBotEligible(preferred, allowedSubs) &&
-            !LootCoordinator.IsBotActivelyLooting(preferred) &&
             !IsBotBusyForAutoBuild(preferred, out _))
         {
             collector = preferred;
@@ -1023,7 +1022,6 @@ public static class AutoBuildCoordinator
             {
                 var c = chars[i];
                 if (AutoBuildHelpers.IsSubmarineBotEligible(c, allowedSubs) &&
-                    !LootCoordinator.IsBotActivelyLooting(c) &&
                     !IsBotBusyForAutoBuild(c, out _))
                 {
                     collector = c;
@@ -1468,6 +1466,7 @@ public static class AutoBuildCoordinator
     {
         idleTurretPreemptible = false;
         if (AwayTeamCoordinator.IsMember(bot)) { return true; }
+        if (LootCoordinator.IsBotActivelyLooting(bot)) { return true; }
         if (bot.AIController is not HumanAIController hai) { return true; }
 
         // Busy only when a craft could not take over (orders, gear-up, repairs, leaks, fires,
