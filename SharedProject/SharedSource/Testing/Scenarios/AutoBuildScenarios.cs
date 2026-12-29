@@ -282,6 +282,15 @@ internal static class AutoBuildScenarios
             RequiredSub = FabricatorSub,
             Run = FullPocketsMultiIngredientDelivery
         });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "autobuild.multi_fabricator_locked_input",
+            Description = "With Fab #1 active and its InputContainer locked (containing an unreserved steel), Auto-build dispatches to free Fab #2 using cabinet steel and completes while Fab #1 is still active.",
+            TimeoutSeconds = 50f,
+            RequiredSub = FabricatorSub,
+            Run = MultiFabricatorLockedInput
+        });
     }
 
     private static void PreserveConfig(GameTestContext ctx)
@@ -2751,6 +2760,164 @@ internal static class AutoBuildScenarios
         ctx.Assert(
             CountStorage(targetPrefabId.ToIdentifier()) >= before + 1,
             $"Bot with full Any pockets should deliver all {ingItems.Count} ingredients for '{targetPrefabId}' across multiple trips and complete crafting.");
+    }
+
+    private static IEnumerable<GameTestWait?> MultiFabricatorLockedInput(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        PreserveConfig(ctx);
+
+        var allowedSubs = AutoBuildHelpers.GetAllowedSubmarines();
+        var initialFabs = AutoBuildHelpers.FindOnboardFabricators(allowedSubs);
+        var fab1 = initialFabs.FirstOrDefault(f => f.Item.Prefab.Identifier == "fabricator".ToIdentifier());
+        ctx.Assert(fab1 != null, "Sub must have a built-in regular 'fabricator'.");
+
+        // Pick a fast recipe that requires steel (e.g., wrench) for Fab #2 to craft,
+        // and for Fab #1 to stay busy crafting slowly.
+        var fab1Recipes = FabricatorAccess.GetRecipes(fab1!);
+        FabricationRecipe? steelRecipe = fab1Recipes.Values.FirstOrDefault(r =>
+            r.TargetItem != null &&
+            r.TargetItem.Identifier == "wrench".ToIdentifier() &&
+            r.RequiredItems.Any(ri => ri.ItemPrefabs.Any(p => p.Identifier == "steel".ToIdentifier())));
+        if (steelRecipe == null)
+        {
+            steelRecipe = fab1Recipes.Values.FirstOrDefault(r =>
+                r.TargetItem != null &&
+                r.Amount == 1 &&
+                !AutoBuildEntry.IsForbiddenPrefabId(r.TargetItem.Identifier.Value) &&
+                r.RequiredItems.Length <= 2 &&
+                r.RequiredItems.Any(ri => ri.ItemPrefabs.Any(p => p.Identifier == "steel".ToIdentifier())));
+        }
+        ctx.Assert(steelRecipe != null, "Fab #1 must have a recipe requiring steel.");
+
+        string targetPrefabId = steelRecipe!.TargetItem.Identifier.Value;
+        TrackCreatedItemsForCleanup(ctx, targetPrefabId);
+
+        // Slow down Fab #1 so it stays active throughout the test.
+        float originalFab1Speed = fab1!.FabricationSpeed;
+        fab1.FabricationSpeed = 0.01f;
+        ctx.OnCleanup(() =>
+        {
+            if (fab1.Item != null && !fab1.Item.Removed)
+            {
+                FabricatorAccess.CancelFabricating(fab1);
+                fab1.FabricationSpeed = originalFab1Speed;
+                if (fab1.InputContainer?.Inventory != null)
+                {
+                    fab1.InputContainer.Inventory.Locked = false;
+                }
+            }
+        });
+
+        // Spawn Fab #2 in the same hull as Fab #1, offset slightly so both are reachable.
+        var fab2Pos = fab1.Item.WorldPosition + new Vector2(120f, 0f);
+        var fab2Handle = ctx.SpawnItem("fabricator", fab2Pos);
+        Character? bot = null;
+        var getBot = QueueTempCrewBot(ctx, "MultiFabBot", fab1.Item.WorldPosition, "mechanical", 100f);
+        yield return GameTestWait.Until(() => fab2Handle.IsSpawned && (bot = getBot()) != null, 5f, "fab2 and bot spawned");
+
+        var fab2Item = fab2Handle.Value!;
+        var fab2 = fab2Item.GetComponent<Fabricator>();
+        ctx.Assert(fab2 != null && fab2.InputContainer != null && fab2.OutputContainer != null,
+            "Spawned Fab #2 must have Fabricator component with Input/Output containers.");
+        fab2!.MinVoltage = 0f;
+        fab2.PowerConsumption = 0f;
+        fab2.FabricationSpeed = 50f;
+        fab2.IsActive = false;
+        ctx.Assert(FabricatorAccess.GetRecipes(fab2).ContainsKey(steelRecipe.RecipeHash),
+            $"Spawned Fab #2 must support recipe hash {steelRecipe.RecipeHash} for '{targetPrefabId}'.");
+
+        // Verify Fab #1 precedes Fab #2 in FindOnboardFabricators (matching real multi-fab subs).
+        var fabs = AutoBuildHelpers.FindOnboardFabricators(allowedSubs);
+        int idx1 = fabs.IndexOf(fab1);
+        int idx2 = fabs.IndexOf(fab2);
+        ctx.Assert(idx1 >= 0 && idx2 >= 0 && idx1 < idx2,
+            $"Expected Fab #1 (idx {idx1}) to appear before Fab #2 (idx {idx2}) in onboard fabricators list.");
+
+        // Put ingredients for Fab #1's slow craft + an extra unreserved steel inside Fab #1's InputContainer.
+        var fab1Inv = fab1.InputContainer.Inventory;
+        var fab1IngHandles = new List<SpawnHandle<Item>>();
+        foreach (var req in steelRecipe.RequiredItems)
+        {
+            for (int n = 0; n < req.Amount; n++)
+            {
+                fab1IngHandles.Add(SpawnInContainer(ctx, req.ItemPrefabs.First().Identifier.Value, fab1.InputContainer));
+            }
+        }
+        var extraLockedSteelHandle = SpawnInContainer(ctx, "steel", fab1.InputContainer);
+        yield return GameTestWait.Until(
+            () => fab1IngHandles.All(h => h.IsSpawned) && extraLockedSteelHandle.IsSpawned,
+            5f, "fab1 ingredients and extra locked steel spawned");
+
+        var extraLockedSteel = extraLockedSteelHandle.Value!;
+
+        // Put valid ingredients for the target recipe inside an accessible cabinet.
+        var steelPrefab = ctx.RequireItemPrefab("steel");
+        int neededCount = steelRecipe.RequiredItems.Sum(ri => ri.Amount);
+        var cabinet = FindAccessibleContainer(ctx, bot!, steelPrefab, fab2.Item.WorldPosition, minEmptySlots: neededCount);
+        var cabIngHandles = new List<SpawnHandle<Item>>();
+        foreach (var req in steelRecipe.RequiredItems)
+        {
+            for (int n = 0; n < req.Amount; n++)
+            {
+                cabIngHandles.Add(SpawnInContainer(ctx, req.ItemPrefabs.First().Identifier.Value, cabinet));
+            }
+        }
+        yield return GameTestWait.Until(() => cabIngHandles.All(h => h.IsSpawned), 5f, "cabinet ingredients spawned");
+
+        // Start Fab #1 slowly so it is active and its InputContainer is locked.
+        FabricatorAccess.StartFabricating(fab1, steelRecipe, bot!);
+        yield return GameTestWait.Until(
+            () => fab1.IsActive && fab1Inv.Locked,
+            5f, "fab1 active and input container locked");
+
+        int charId = LoadoutAssignments.GetCharacterKey(bot!.Info!);
+        int before = CountStorage(targetPrefabId.ToIdentifier());
+        var cfg = new AutoBuildConfig { Enabled = true };
+        cfg.Entries.Add(new AutoBuildEntry(targetPrefabId, minCount: before + 1, recipeHash: steelRecipe.RecipeHash, preferredBotCharacterId: charId));
+        AutoBuildRegistry.SetConfig(cfg);
+        ItemIndex.Rebuild();
+        UpdateScheduler.Wake(AutoBuildCoordinator.ScanTaskId);
+
+        bool sawLockedSteelReserved = false;
+        bool sawFab1Dispatched = false;
+        bool sawFab2Dispatched = false;
+        bool completedWhileFab1Active = false;
+
+        float deadline = (float)Timing.TotalTime + 30f;
+        while (Timing.TotalTime < deadline)
+        {
+            var job = AutoBuildCoordinator.GetJobForBot(bot.ID);
+            if (job != null && job.PrefabId == targetPrefabId)
+            {
+                if (job.MachineItemId == fab1.Item.ID) { sawFab1Dispatched = true; }
+                if (job.MachineItemId == fab2.Item.ID) { sawFab2Dispatched = true; }
+                if (job.ReservedIngredientIds.Contains(extraLockedSteel.ID))
+                {
+                    sawLockedSteelReserved = true;
+                }
+            }
+
+            if (CountStorage(targetPrefabId.ToIdentifier()) >= before + 1)
+            {
+                completedWhileFab1Active = fab1.IsActive;
+                break;
+            }
+            yield return GameTestWait.Frames(2);
+        }
+
+        var lastStatus = AutoBuildNetworking.GetLatestStatuses().FirstOrDefault(s => s.PrefabId == targetPrefabId);
+        var lastJob = AutoBuildCoordinator.GetJobForBot(bot.ID);
+        string diag = $"status={lastStatus?.Status}, arg='{lastStatus?.StatusArg}', job={lastJob?.Phase}/{lastJob?.MachineItemId}, fab1Id={fab1.Item.ID} active={fab1.IsActive} locked={fab1Inv.Locked} hull={fab1.Item.CurrentHull?.RoomName}, fab2Id={fab2.Item.ID} active={fab2.IsActive} power={fab2.HasPower} locked={fab2.InputContainer?.Inventory?.Locked} hull={fab2.Item.CurrentHull?.RoomName}, botHull={bot.CurrentHull?.RoomName}, botObj={(bot.AIController as HumanAIController)?.ObjectiveManager?.CurrentObjective?.Identifier}";
+
+        ctx.Assert(!sawLockedSteelReserved,
+            $"Auto-build must NOT select/reserve unreserved steel (#{extraLockedSteel.ID}) inside busy/locked Fab #1's InputContainer. [{diag}]");
+        ctx.Assert(!sawFab1Dispatched,
+            $"Auto-build must NOT dispatch a job to busy Fab #1 when Fab #2 is free. [{diag}]");
+        ctx.Assert(sawFab2Dispatched || completedWhileFab1Active,
+            $"Expected Auto-build to dispatch to free Fab #2 while Fab #1 is active (sawFab2={sawFab2Dispatched}, fab1Active={fab1.IsActive}). [{diag}]");
+        ctx.Assert(completedWhileFab1Active,
+            $"Expected '{targetPrefabId}' craft to complete on Fab #2 while Fab #1 is still active (before={before}, after={CountStorage(targetPrefabId.ToIdentifier())}, fab1Active={fab1.IsActive}). [{diag}]");
     }
 }
 #endif

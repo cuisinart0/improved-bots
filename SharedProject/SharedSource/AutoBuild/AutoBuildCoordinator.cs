@@ -610,9 +610,7 @@ public static class AutoBuildCoordinator
         for (int i = 0; i < fabricators.Count; i++)
         {
             var fab = fabricators[i];
-            bool free = !fab.IsActive &&
-                        !AutoBuildHelpers.IsSelectedByPlayer(fab.Item) &&
-                        !Reservations.IsMachineReserved(fab.Item.ID, now);
+            bool free = IsFabricatorFreeForTarget(fab, now);
             machineSnapshots.Add(new MachineSnapshot(fab.Item.ID, free, IsDeconstructor: false));
         }
         for (int i = 0; i < deconstructors.Count; i++)
@@ -1013,7 +1011,7 @@ public static class AutoBuildCoordinator
 
         if (unlockedByHash.Count > 0)
         {
-            Fabricator? targetFab = fabricators.FirstOrDefault(f => candidateFabIds.Contains(f.Item.ID));
+            Fabricator? targetFab = SelectPreferredTargetFabricator(fabricators, candidateFabIds, now);
             var unlockedList = unlockedByHash.Values.ToList();
             HashSet<Identifier>? allReqPrefabs = null;
             HashSet<ushort>? emptyClaims = null;
@@ -1078,7 +1076,7 @@ public static class AutoBuildCoordinator
                 if (fabsSupportingHash.TryGetValue(primaryRecipe.RecipeHash, out var supportingFabs))
                 {
                     candidateFabIds = supportingFabs;
-                    targetFab = fabricators.FirstOrDefault(f => candidateFabIds.Contains(f.Item.ID));
+                    targetFab = SelectPreferredTargetFabricator(fabricators, candidateFabIds, now);
                 }
             }
 
@@ -1119,6 +1117,7 @@ public static class AutoBuildCoordinator
                     restrictBuildersTo,
                     primaryRecipe,
                     targetFab,
+                    candidateFabIds,
                     builderBots,
                     out bestBuilderSnap,
                     out bestBuilderChar,
@@ -1191,7 +1190,7 @@ public static class AutoBuildCoordinator
                     if (fabsSupportingHash.TryGetValue(primaryRecipe.RecipeHash, out var supportingFabs2))
                     {
                         candidateFabIds = supportingFabs2;
-                        targetFab = fabricators.FirstOrDefault(f => candidateFabIds.Contains(f.Item.ID));
+                        targetFab = SelectPreferredTargetFabricator(fabricators, candidateFabIds, now);
                     }
 
                     builderBots.Clear();
@@ -1202,6 +1201,7 @@ public static class AutoBuildCoordinator
                             restrictBuildersTo,
                             primaryRecipe,
                             targetFab,
+                            candidateFabIds,
                             builderBots,
                             out bestBuilderSnap,
                             out bestBuilderChar,
@@ -1328,11 +1328,36 @@ public static class AutoBuildCoordinator
         return false;
     }
 
+    private static bool IsFabricatorFreeForTarget(Fabricator fab, double now) =>
+        !fab.IsActive &&
+        !Reservations.IsMachineReserved(fab.Item.ID, now) &&
+        !AutoBuildHelpers.IsSelectedByPlayer(fab.Item) &&
+        fab.InputContainer?.Inventory?.Locked != true;
+
+    private static Fabricator? SelectPreferredTargetFabricator(
+        List<Fabricator> fabricators,
+        List<ushort> candidateFabIds,
+        double now)
+    {
+        for (int i = 0; i < fabricators.Count; i++)
+        {
+            var fab = fabricators[i];
+            if (!candidateFabIds.Contains(fab.Item.ID)) { continue; }
+            if (IsFabricatorFreeForTarget(fab, now))
+            {
+                return fab;
+            }
+        }
+
+        return null;
+    }
+
     private static void RankBuilderCandidates(
         ScanContext ctx,
         Character? restrictToBot,
         FabricationRecipe recipe,
         Fabricator? targetFab,
+        List<ushort> candidateFabIds,
         List<BuilderBotSnapshot> builderBots,
         out BuilderBotSnapshot? bestBuilderSnap,
         out Character? bestBuilderChar,
@@ -1344,6 +1369,24 @@ public static class AutoBuildCoordinator
         absoluteBestSnap = null;
         absoluteBestEligible = false;
 
+        List<Fabricator>? reachableCandidateFabs = null;
+        if (candidateFabIds.Count > 0)
+        {
+            var freeFabs = new List<Fabricator>();
+            var allCandidates = new List<Fabricator>();
+            for (int f = 0; f < ctx.Fabricators.Count; f++)
+            {
+                var fab = ctx.Fabricators[f];
+                if (!candidateFabIds.Contains(fab.Item.ID)) { continue; }
+                allCandidates.Add(fab);
+                if (IsFabricatorFreeForTarget(fab, ctx.Now))
+                {
+                    freeFabs.Add(fab);
+                }
+            }
+            reachableCandidateFabs = freeFabs.Count > 0 ? freeFabs : allCandidates;
+        }
+
         var rankingBots = ctx.RankingBots;
         int baseRecipeAmt = Math.Max(1, recipe.Amount);
 
@@ -1353,10 +1396,22 @@ public static class AutoBuildCoordinator
             if (restrictToBot != null && bot != restrictToBot) { continue; }
 
             bool eligible = ctx.BotEligibleById.TryGetValue(bot.ID, out bool el) && el;
-            if (eligible && targetFab != null &&
-                (!targetFab.Item.HasAccess(bot) || IsEntityUnreachableForBot(bot.ID, targetFab.Item.ID, ctx.Now)))
+            if (eligible && reachableCandidateFabs != null && reachableCandidateFabs.Count > 0)
             {
-                eligible = false;
+                bool canReachAny = false;
+                for (int f = 0; f < reachableCandidateFabs.Count; f++)
+                {
+                    var fab = reachableCandidateFabs[f];
+                    if (fab.Item.HasAccess(bot) && !IsEntityUnreachableForBot(bot.ID, fab.Item.ID, ctx.Now))
+                    {
+                        canReachAny = true;
+                        break;
+                    }
+                }
+                if (!canReachAny)
+                {
+                    eligible = false;
+                }
             }
             var dist = AutoBuildHelpers.ComputeQualityDistribution(recipe, bot);
             int selfBonus = ctx.BotSelfFabBonusById.TryGetValue(bot.ID, out int sb) ? sb : 0;

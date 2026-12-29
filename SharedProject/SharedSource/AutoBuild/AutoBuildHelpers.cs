@@ -642,6 +642,7 @@ public static class AutoBuildHelpers
         if (Item.DeconstructItems.Contains(item)) { return false; }
         if (!LoadoutHelpers.HasUnattachedPickable(item)) { return false; }
         if (!item.HasAccess(bot)) { return false; }
+        if (item.ParentInventory?.Locked == true) { return false; }
 
         Entity? rootOwner = item.GetRootInventoryOwner();
         if (rootOwner is Character) { return false; }
@@ -659,6 +660,13 @@ public static class AutoBuildHelpers
         bool inTargetFabOrLinked = targetFabInventories != null
             ? item.ParentInventory != null && targetFabInventories.Contains(item.ParentInventory)
             : IsInFabricatorInputOrLinked(item, targetFabricator);
+        if (inTargetFabOrLinked &&
+            targetFabricator != null &&
+            item.ParentInventory == targetFabricator.InputContainer?.Inventory &&
+            !IsFabricatorInputSourceUsable(targetFabricator))
+        {
+            inTargetFabOrLinked = false;
+        }
         bool inDeconstructorOutput = IsInOnboardDeconstructorOutput(item, allowedSubs);
 
         if (!inTargetFabOrLinked && !inDeconstructorOutput)
@@ -666,6 +674,7 @@ public static class AutoBuildHelpers
             for (Item? container = item.Container; container != null; container = container.Container)
             {
                 if (!container.HasAccess(bot)) { return false; }
+                if (container.ParentInventory?.Locked == true) { return false; }
                 if (container.HasTag(Tags.DontTakeItems) || container.HasTag(Tags.DontTakeItemsUnlessEmergency)) { return false; }
                 if (container.IsClaimedByBallastFlora) { return false; }
 
@@ -685,6 +694,7 @@ public static class AutoBuildHelpers
             for (Item? container = item.Container; container != null; container = container.Container)
             {
                 if (!container.HasAccess(bot)) { return false; }
+                if (container.ParentInventory?.Locked == true) { return false; }
                 if (container.IsClaimedByBallastFlora) { return false; }
             }
         }
@@ -696,6 +706,11 @@ public static class AutoBuildHelpers
 
         return true;
     }
+
+    private static bool IsFabricatorInputSourceUsable(Fabricator fab) =>
+        !fab.IsActive &&
+        fab.InputContainer?.Inventory?.Locked != true &&
+        !IsSelectedByPlayer(fab.Item);
 
     /// <summary>
     /// Resolves the ingredient inventory exposed by a linked entity on a fabricator,
