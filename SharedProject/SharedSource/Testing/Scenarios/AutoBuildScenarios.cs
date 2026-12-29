@@ -399,6 +399,50 @@ internal static class AutoBuildScenarios
             RequiredSub = FabricatorSub,
             Run = CapabilitySignatureSavedQualityStat
         });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "autobuild.medical_fabricator_routing",
+            Description = "Medical-only recipes report NoFabricator when medicalfabricator is unavailable, and route concurrently to medicalfabricator alongside regular fabricator crafts when available.",
+            TimeoutSeconds = 40f,
+            RequiredSub = FabricatorSub,
+            Run = MedicalFabricatorRouting
+        });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "autobuild.suspend_mid_build_pre_and_post_fab",
+            Description = "Suspending an entry before fabrication starts cancels the pre-fab job and reports Suspended; suspending after fabrication starts lets the in-flight craft finish and store its output.",
+            TimeoutSeconds = 55f,
+            RequiredSub = FabricatorSub,
+            Run = SuspendMidBuildPreAndPostFab
+        });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "autobuild.use_condition_partial_ingredient",
+            Description = "Crafting a recipe with a UseCondition ingredient leaves the partially consumed ingredient intact and reuses it on a subsequent craft when enough condition remains.",
+            TimeoutSeconds = 60f,
+            RequiredSub = FabricatorSub,
+            Run = UseConditionPartialIngredient
+        });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "autobuild.player_takeover_mid_job",
+            Description = "Taking player control of a bot mid-job cancels its pre-fabrication Auto-Build job cleanly.",
+            TimeoutSeconds = 35f,
+            RequiredSub = FabricatorSub,
+            Run = PlayerTakeoverMidJob
+        });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "autobuild.status_snapshot_roundtrip_and_equality",
+            Description = "AutoBuildNetworking status snapshot XML round-trip and AreStatusesEqual detect changes across RecipeHash, QualityDistribution, StatusArg, BestBuilderName, and StorageCount.",
+            TimeoutSeconds = 15f,
+            Run = StatusSnapshotRoundtripAndEquality
+        });
     }
 
     private static void PreserveConfig(GameTestContext ctx)
@@ -4165,6 +4209,419 @@ internal static class AutoBuildScenarios
                 sigAfterTagBuff != sigBase,
                 $"Expected ComputeBotCapabilitySignature to change when saved IncreaseFabricationQuality stat changes for item tag '{tag}'. [base={sigBase}, after={sigAfterTagBuff}]");
         }
+    }
+
+    private static IEnumerable<GameTestWait?> MedicalFabricatorRouting(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        PreserveConfig(ctx);
+
+        var fab = FindFabricator(ctx, "wrench");
+        var medFab = Item.ItemList
+            .Where(i => !i.Removed && i.Submarine == Submarine.MainSub && i.Prefab.Identifier == "medicalfabricator".ToIdentifier())
+            .Select(i => i.GetComponent<Fabricator>())
+            .FirstOrDefault(f => f != null);
+
+        if (medFab == null)
+        {
+            var spawnedMed = ctx.SpawnItem("medicalfabricator", fab.Item.WorldPosition + new Vector2(120f, 0f));
+            yield return GameTestWait.Until(() => spawnedMed.IsSpawned, 5f, "medicalfabricator spawned");
+            medFab = spawnedMed.Value!.GetComponent<Fabricator>();
+            ctx.Assert(medFab != null, "Spawned medicalfabricator missing Fabricator component.");
+            medFab!.PowerConsumption = 0f;
+            medFab.MinVoltage = 0f;
+        }
+
+        // Find a medical-only recipe (SuitableFabricatorIdentifiers contains medicalfabricator and not fabricator).
+        FabricationRecipe? medRecipe = null;
+        foreach (var r in FabricatorAccess.GetRecipes(medFab!).Values)
+        {
+            if (r?.TargetItem == null || r.RequiresRecipe || r.RequiredMoney > 0 || r.HideForNonTraitors) { continue; }
+            if (!r.RequiredItems.All(ri => ri.ItemPrefabs.Any())) { continue; }
+            var suit = r.SuitableFabricatorIdentifiers;
+            bool allowsMed = suit.Any(id => string.Equals(id.Value, "medicalfabricator", StringComparison.OrdinalIgnoreCase));
+            bool allowsStd = suit.Any(id => string.Equals(id.Value, "fabricator", StringComparison.OrdinalIgnoreCase));
+            if (allowsMed && !allowsStd)
+            {
+                medRecipe = r;
+                break;
+            }
+        }
+        ctx.Assert(medRecipe != null, "Expected medicalfabricator to have at least one medical-only recipe.");
+
+        string medPrefabId = medRecipe!.TargetItem.Identifier.Value;
+        TrackCreatedItemsForCleanup(ctx, medPrefabId);
+        TrackCreatedItemsForCleanup(ctx, "wrench");
+
+        Character? medBot = null;
+        Character? mechBot = null;
+        var getMed = QueueTempCrewBot(ctx, "MedFabBot", medFab!.Item.WorldPosition, "medical", 100f);
+        var getMech = QueueTempCrewBot(ctx, "StdFabBot", fab.Item.WorldPosition, "mechanical", 100f);
+        yield return GameTestWait.Until(() => (medBot = getMed()) != null && (mechBot = getMech()) != null, 5f, "bots spawned");
+
+        // Part 1: Disable medicalfabricator and verify NoFabricator status.
+        float origMedCond = medFab.Item.Condition;
+        medFab.Item.Condition = 0f;
+        ctx.OnCleanup(() =>
+        {
+            if (!medFab.Item.Removed) { medFab.Item.Condition = origMedCond; }
+        });
+
+        int medBefore = CountStorage(medPrefabId.ToIdentifier());
+        var noFabCfg = new AutoBuildConfig { Enabled = true };
+        noFabCfg.Entries.Add(new AutoBuildEntry(medPrefabId, minCount: medBefore + 1, recipeHash: medRecipe.RecipeHash)
+        {
+            PreferredBotCharacterId = medBot!.Info!.GetIdentifierUsingOriginalName()
+        });
+        AutoBuildRegistry.SetConfig(noFabCfg);
+        ItemIndex.Rebuild();
+        AutoBuildCoordinator.OnScan();
+
+        var noFabStatus = AutoBuildNetworking.GetLatestStatuses()
+            .FirstOrDefault(s => string.Equals(s.PrefabId, medPrefabId, StringComparison.OrdinalIgnoreCase));
+        ctx.Assert(
+            noFabStatus != null && noFabStatus.Status == AutoBuildStatusCode.NoFabricator,
+            $"Expected NoFabricator when medicalfabricator is broken/unavailable, got {noFabStatus?.Status.ToString() ?? "null"}.");
+
+        // Part 2: Restore medicalfabricator and verify concurrent routing (medical -> medFab, wrench -> fab).
+        medFab.Item.Condition = origMedCond;
+
+        var medIngPrefab = medRecipe.RequiredItems.First().ItemPrefabs.First();
+        int medIngTotal = medRecipe.RequiredItems.Sum(ri => ri.Amount);
+        var medContainer = FindAccessibleContainer(ctx, medBot, medIngPrefab, medFab.Item.WorldPosition, minEmptySlots: medIngTotal);
+        var stdContainer = FindAccessibleContainer(ctx, mechBot!, ctx.RequireItemPrefab("steel"), fab.Item.WorldPosition, minEmptySlots: 4);
+
+        var spawnedIngs = new List<SpawnHandle<Item>>();
+        foreach (var req in medRecipe.RequiredItems)
+        {
+            var p = req.ItemPrefabs.First();
+            for (int i = 0; i < req.Amount; i++)
+            {
+                spawnedIngs.Add(SpawnInContainer(ctx, p.Identifier.Value, medContainer));
+            }
+        }
+        spawnedIngs.AddRange(SpawnIngredientsForRecipe(ctx, fab, "wrench", stdContainer));
+        yield return GameTestWait.Until(() => spawnedIngs.All(h => h.IsSpawned), 5f, "ingredients spawned");
+
+        int wrenchBefore = CountStorage("wrench".ToIdentifier());
+        var bothCfg = new AutoBuildConfig { Enabled = true };
+        bothCfg.Entries.Add(new AutoBuildEntry(medPrefabId, minCount: medBefore + 1, recipeHash: medRecipe.RecipeHash)
+        {
+            PreferredBotCharacterId = medBot.Info!.GetIdentifierUsingOriginalName()
+        });
+        bothCfg.Entries.Add(new AutoBuildEntry("wrench", minCount: wrenchBefore + 1)
+        {
+            PreferredBotCharacterId = mechBot!.Info!.GetIdentifierUsingOriginalName()
+        });
+        AutoBuildRegistry.SetConfig(bothCfg);
+        ItemIndex.Rebuild();
+        UpdateScheduler.Wake(AutoBuildCoordinator.ScanTaskId);
+
+        bool sawConcurrent = false;
+        yield return GameTestWait.Until(
+            () =>
+            {
+                var mj = AutoBuildCoordinator.GetJobForBot(medBot.ID);
+                var sj = AutoBuildCoordinator.GetJobForBot(mechBot.ID);
+                if (mj != null && sj != null && mj.MachineItemId == medFab.Item.ID && sj.MachineItemId == fab.Item.ID)
+                {
+                    sawConcurrent = true;
+                }
+                return sawConcurrent;
+            },
+            15f,
+            "medical and regular fabricator jobs dispatched concurrently to their respective machines");
+
+        ctx.Assert(sawConcurrent, "Expected concurrent routing to medicalfabricator and regular fabricator.");
+    }
+
+    private static IEnumerable<GameTestWait?> SuspendMidBuildPreAndPostFab(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        PreserveConfig(ctx);
+        TrackCreatedItemsForCleanup(ctx, "weldingtool");
+
+        var fab = FindFabricator(ctx, "weldingtool");
+        Character? bot = null;
+        var getBot = QueueTempCrewBot(ctx, "SuspendBot", fab.Item.WorldPosition, "mechanical", 100f);
+        yield return GameTestWait.Until(() => (bot = getBot()) != null && bot.Submarine != null, 5f, "bot spawned");
+
+        var steelPrefab = ctx.RequireItemPrefab("steel");
+        var allCabs = FindAccessibleContainers(ctx, bot!, steelPrefab, minEmptySlots: 4);
+        var farCab = allCabs.OrderByDescending(c => Vector2.DistanceSquared(c.Item.WorldPosition, fab.Item.WorldPosition)).First();
+
+        var preIngs = SpawnIngredientsForRecipe(ctx, fab, "weldingtool", farCab);
+        yield return GameTestWait.Until(() => preIngs.All(h => h.IsSpawned), 5f, "distant ingredients spawned");
+
+        int before = CountStorage("weldingtool".ToIdentifier());
+        int charId = bot!.Info!.GetIdentifierUsingOriginalName();
+
+        // Phase A: Pre-fabrication suspend cancels the job and reports Suspended.
+        var cfg = new AutoBuildConfig { Enabled = true };
+        var entry = new AutoBuildEntry("weldingtool", minCount: before + 1) { PreferredBotCharacterId = charId };
+        cfg.Entries.Add(entry);
+        AutoBuildRegistry.SetConfig(cfg);
+        ItemIndex.Rebuild();
+        AutoBuildCoordinator.OnScan();
+
+        yield return GameTestWait.Until(
+            () => AutoBuildCoordinator.GetJobForBot(bot.ID) is { FabricationStarted: false },
+            10f,
+            "pre-fabrication job dispatched");
+
+        var suspendedCfg = cfg.Clone();
+        suspendedCfg.Entries[0].Suspended = true;
+        AutoBuildRegistry.SetConfig(suspendedCfg);
+        AutoBuildCoordinator.OnScan();
+
+        ctx.Assert(AutoBuildCoordinator.GetJobForBot(bot.ID) == null, "Pre-fabrication suspend must cancel the active job.");
+        var suspStatus = AutoBuildNetworking.GetLatestStatuses()
+            .FirstOrDefault(s => string.Equals(s.PrefabId, "weldingtool", StringComparison.OrdinalIgnoreCase));
+        ctx.Assert(
+            suspStatus != null && suspStatus.Status == AutoBuildStatusCode.Suspended,
+            $"Expected Suspended status after pre-fab suspend, got {suspStatus?.Status.ToString() ?? "null"}.");
+
+        // Phase B: Post-fabrication (once item is produced and job enters IsPostFabrication) suspend keeps the job alive and stores the output.
+        var nearCab = FindAccessibleContainer(ctx, bot!, steelPrefab, fab.Item.WorldPosition, minEmptySlots: 4);
+        var postIngs = SpawnIngredientsForRecipe(ctx, fab, "weldingtool", nearCab);
+        yield return GameTestWait.Until(() => postIngs.All(h => h.IsSpawned), 5f, "nearby ingredients spawned for Phase B");
+
+        var resumeCfg = cfg.Clone();
+        resumeCfg.Entries[0].Suspended = false;
+        AutoBuildRegistry.SetConfig(resumeCfg);
+        ItemIndex.Rebuild();
+        AutoBuildCoordinator.OnScan();
+
+        yield return GameTestWait.Until(
+            () => AutoBuildCoordinator.GetJobForBot(bot.ID) is { IsPostFabrication: true },
+            30f,
+            "fabrication produced output (IsPostFabrication)");
+
+        var postSuspendCfg = resumeCfg.Clone();
+        postSuspendCfg.Entries[0].Suspended = true;
+        AutoBuildRegistry.SetConfig(postSuspendCfg);
+        AutoBuildCoordinator.OnScan();
+
+        ctx.Assert(
+            AutoBuildCoordinator.GetJobForBot(bot.ID) != null || CountStorage("weldingtool".ToIdentifier()) >= before + 1,
+            "Post-fabrication suspend must NOT cancel a job once output has been produced.");
+
+        yield return GameTestWait.Until(
+            () => CountStorage("weldingtool".ToIdentifier()) >= before + 1,
+            30f,
+            "post-fabrication suspended job finished and stored");
+    }
+
+    private static IEnumerable<GameTestWait?> UseConditionPartialIngredient(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        PreserveConfig(ctx);
+
+        // Find a real recipe with a UseCondition == true ingredient that consumes < 100% condition (e.g., partial tank/fuel).
+        Fabricator? targetFab = null;
+        FabricationRecipe? targetRecipe = null;
+        FabricationRecipe.RequiredItem? condReq = null;
+        foreach (var item in Item.ItemList)
+        {
+            if (item == null || item.Removed || item.Submarine != Submarine.MainSub) { continue; }
+            var f = item.GetComponent<Fabricator>();
+            if (f == null || f.IsActive || item.Condition <= 0f) { continue; }
+            foreach (var r in FabricatorAccess.GetRecipes(f).Values)
+            {
+                if (r?.TargetItem == null || r.RequiresRecipe || r.RequiredMoney > 0 || r.HideForNonTraitors) { continue; }
+                if (!r.RequiredItems.All(ri => ri.ItemPrefabs.Any())) { continue; }
+                var matchReq = r.RequiredItems.FirstOrDefault(ri => ri.UseCondition && ri.MinCondition > 0f && ri.MinCondition < 1f && ri.Amount == 1);
+                if (matchReq != null)
+                {
+                    targetFab = f;
+                    targetRecipe = r;
+                    condReq = matchReq;
+                    break;
+                }
+            }
+            if (targetRecipe != null) { break; }
+        }
+        if (targetFab == null || targetRecipe == null || condReq == null)
+        {
+            ctx.Info("Skipped: no installed fabricator recipe exposes a partial UseCondition requirement (vanilla Barotrauma ships none).");
+            yield break;
+        }
+
+        string targetPrefabId = targetRecipe!.TargetItem.Identifier.Value;
+        string condIngPrefabId = condReq!.ItemPrefabs.First().Identifier.Value;
+        TrackCreatedItemsForCleanup(ctx, targetPrefabId);
+        TrackCreatedItemsForCleanup(ctx, condIngPrefabId);
+
+        Character? bot = null;
+        var getBot = QueueTempCrewBot(ctx, "CondBot", targetFab!.Item.WorldPosition, "mechanical", 100f);
+        yield return GameTestWait.Until(() => (bot = getBot()) != null && bot.Submarine != null, 5f, "bot spawned");
+
+        var firstPrefab = targetRecipe.RequiredItems.First().ItemPrefabs.First();
+        int totalIngs = targetRecipe.RequiredItems.Sum(ri => ri.Amount);
+        var container = FindAccessibleContainer(ctx, bot!, firstPrefab, targetFab.Item.WorldPosition, minEmptySlots: totalIngs + 2);
+
+        SpawnHandle<Item>? condHandle = null;
+        var ingHandles = new List<SpawnHandle<Item>>();
+        foreach (var req in targetRecipe.RequiredItems)
+        {
+            var p = req.ItemPrefabs.First();
+            for (int i = 0; i < req.Amount; i++)
+            {
+                var h = SpawnInContainer(ctx, p.Identifier.Value, container);
+                ingHandles.Add(h);
+                if (ReferenceEquals(req, condReq) && condHandle == null)
+                {
+                    condHandle = h;
+                }
+            }
+        }
+        yield return GameTestWait.Until(() => ingHandles.All(h => h.IsSpawned), 5f, "UseCondition ingredients spawned");
+
+        var partialItem = condHandle!.Value!;
+        int before = CountStorage(targetPrefabId.ToIdentifier());
+        int charId = bot!.Info!.GetIdentifierUsingOriginalName();
+
+        var cfg = new AutoBuildConfig { Enabled = true };
+        cfg.Entries.Add(new AutoBuildEntry(targetPrefabId, minCount: before + 1, recipeHash: targetRecipe.RecipeHash)
+        {
+            PreferredBotCharacterId = charId
+        });
+        AutoBuildRegistry.SetConfig(cfg);
+        ItemIndex.Rebuild();
+        UpdateScheduler.Wake(AutoBuildCoordinator.ScanTaskId);
+
+        yield return GameTestWait.Until(
+            () => CountStorage(targetPrefabId.ToIdentifier()) >= before + 1 && AutoBuildCoordinator.GetJobForBot(bot.ID) == null,
+            35f,
+            "first UseCondition craft completed");
+
+        ctx.Assert(
+            !partialItem.Removed && partialItem.ConditionPercentage > 0f && partialItem.ConditionPercentage < 100f,
+            $"Expected partial UseCondition ingredient '{condIngPrefabId}' to survive with 0 < condition < 100, got removed={partialItem.Removed}, cond={partialItem.ConditionPercentage:0.0}%.");
+
+        // If enough condition remains for a second craft, respawn any non-UseCondition ingredients and verify reuse.
+        if (partialItem.ConditionPercentage / 100f >= condReq.MinCondition - 1e-4f)
+        {
+            float condAfterFirst = partialItem.ConditionPercentage;
+            var secondIngs = new List<SpawnHandle<Item>>();
+            foreach (var req in targetRecipe.RequiredItems)
+            {
+                if (ReferenceEquals(req, condReq)) { continue; }
+                var p = req.ItemPrefabs.First();
+                for (int i = 0; i < req.Amount; i++)
+                {
+                    secondIngs.Add(SpawnInContainer(ctx, p.Identifier.Value, container));
+                }
+            }
+            if (secondIngs.Count > 0)
+            {
+                yield return GameTestWait.Until(() => secondIngs.All(h => h.IsSpawned), 5f, "second craft ingredients spawned");
+            }
+
+            var cfg2 = new AutoBuildConfig { Enabled = true };
+            cfg2.Entries.Add(new AutoBuildEntry(targetPrefabId, minCount: before + 2, recipeHash: targetRecipe.RecipeHash)
+            {
+                PreferredBotCharacterId = charId
+            });
+            AutoBuildRegistry.SetConfig(cfg2);
+            ItemIndex.Rebuild();
+            UpdateScheduler.Wake(AutoBuildCoordinator.ScanTaskId);
+
+            yield return GameTestWait.Until(
+                () => CountStorage(targetPrefabId.ToIdentifier()) >= before + 2 && AutoBuildCoordinator.GetJobForBot(bot.ID) == null,
+                35f,
+                "second UseCondition craft completed reusing partial ingredient");
+
+            ctx.Assert(
+                partialItem.Removed || partialItem.ConditionPercentage < condAfterFirst,
+                $"Expected partial UseCondition ingredient to be reused and lose condition on 2nd craft (before={condAfterFirst:0.0}%, after={partialItem.ConditionPercentage:0.0}%).");
+        }
+    }
+
+    private static IEnumerable<GameTestWait?> PlayerTakeoverMidJob(GameTestContext ctx)
+    {
+#if SERVER
+        ctx.Info("Skipped on dedicated server (Character.Controlled is client-only).");
+        yield break;
+#else
+        ctx.RequireRunningRound();
+        PreserveConfig(ctx);
+        TrackCreatedItemsForCleanup(ctx, "weldingtool");
+
+        var originalControlled = Character.Controlled;
+        ctx.OnCleanup(() => Character.Controlled = originalControlled);
+
+        var fab = FindFabricator(ctx, "weldingtool");
+        Character? bot = null;
+        var getBot = QueueTempCrewBot(ctx, "TakeoverBot", fab.Item.WorldPosition, "mechanical", 100f);
+        yield return GameTestWait.Until(() => (bot = getBot()) != null && bot.Submarine != null, 5f, "bot spawned");
+
+        var steelPrefab = ctx.RequireItemPrefab("steel");
+        var farCab = FindAccessibleContainers(ctx, bot!, steelPrefab, minEmptySlots: 4)
+            .OrderByDescending(c => Vector2.DistanceSquared(c.Item.WorldPosition, fab.Item.WorldPosition))
+            .First();
+        var ings = SpawnIngredientsForRecipe(ctx, fab, "weldingtool", farCab);
+        yield return GameTestWait.Until(() => ings.All(h => h.IsSpawned), 5f, "ingredients spawned");
+
+        int before = CountStorage("weldingtool".ToIdentifier());
+        var cfg = new AutoBuildConfig { Enabled = true };
+        cfg.Entries.Add(new AutoBuildEntry("weldingtool", minCount: before + 1)
+        {
+            PreferredBotCharacterId = bot!.Info!.GetIdentifierUsingOriginalName()
+        });
+        AutoBuildRegistry.SetConfig(cfg);
+        ItemIndex.Rebuild();
+        AutoBuildCoordinator.OnScan();
+
+        yield return GameTestWait.Until(
+            () => AutoBuildCoordinator.GetJobForBot(bot.ID) is { FabricationStarted: false },
+            10f,
+            "pre-fabrication job dispatched");
+
+        Character.Controlled = bot;
+        AutoBuildCoordinator.OnScan();
+        yield return GameTestWait.Seconds(0.5f);
+
+        ctx.Assert(
+            AutoBuildCoordinator.GetJobForBot(bot.ID) == null,
+            "Expected Auto-Build job to be cancelled once player takes control of the bot.");
+#endif
+    }
+
+    private static IEnumerable<GameTestWait?> StatusSnapshotRoundtripAndEquality(GameTestContext ctx)
+    {
+        var distA = new QualityDistribution(true, false, 0, 2, 0.25f, 0.50f, 0.25f, 0f);
+        var distB = new QualityDistribution(true, false, 0, 2, 0.50f, 0.25f, 0.25f, 0f);
+
+        var original = new List<AutoBuildEntryStatusSnapshot>
+        {
+            new("weldingtool", 2, 1, "Arthur", distA, "Bella", AutoBuildStatusCode.Building, "42", BatchAmount: 3, RecipeHash: 123456u)
+        };
+
+        string xml = AutoBuildNetworking.SerializeStatusesToXmlForTesting(original);
+        var parsed = AutoBuildNetworking.DeserializeStatusesFromXmlForTesting(System.Xml.Linq.XElement.Parse(xml));
+
+        ctx.Assert(parsed.Count == 1, "Expected 1 deserialized status snapshot.");
+        var p = parsed[0];
+        ctx.Assert(p.PrefabId == "weldingtool", $"Expected prefabId 'weldingtool', got '{p.PrefabId}'.");
+        ctx.Assert(p.StorageCount == 2 && p.EquippedCount == 1, "StorageCount/EquippedCount mismatch after XML round-trip.");
+        ctx.Assert(p.Status == AutoBuildStatusCode.Building, "Status code mismatch after XML round-trip.");
+        ctx.Assert(p.BatchAmount == 3, "BatchAmount mismatch after XML round-trip.");
+        ctx.Assert(p.RecipeHash == 123456u, "RecipeHash mismatch after XML round-trip.");
+        ctx.Assert(p.BestBuilderName == "Arthur" && p.BestDeconstructorName == "Bella", "Bot names mismatch after XML round-trip.");
+        ctx.Assert(p.StatusArg == "42", "StatusArg mismatch after XML round-trip.");
+        ctx.Assert(p.BestBuilderQuality == distA, "QualityDistribution mismatch after XML round-trip.");
+
+        var identical = new AutoBuildEntryStatus("weldingtool", 2, 1, "Arthur", distA, "Bella", AutoBuildStatusCode.Building, "42", BatchAmount: 3, RecipeHash: 123456u);
+        ctx.Assert(AutoBuildNetworking.AreStatusesEqualForTesting(parsed, [identical]), "Expected AreStatusesEqual to return true for identical status.");
+
+        ctx.Assert(!AutoBuildNetworking.AreStatusesEqualForTesting(parsed, [identical with { RecipeHash = 999u }]), "Expected inequality when RecipeHash differs.");
+        ctx.Assert(!AutoBuildNetworking.AreStatusesEqualForTesting(parsed, [identical with { BestBuilderQuality = distB }]), "Expected inequality when QualityDistribution differs.");
+        ctx.Assert(!AutoBuildNetworking.AreStatusesEqualForTesting(parsed, [identical with { StatusArg = "99" }]), "Expected inequality when StatusArg differs.");
+        ctx.Assert(!AutoBuildNetworking.AreStatusesEqualForTesting(parsed, [identical with { BestBuilderName = "Carl" }]), "Expected inequality when BestBuilderName differs.");
+        ctx.Assert(!AutoBuildNetworking.AreStatusesEqualForTesting(parsed, [identical with { StorageCount = 5 }]), "Expected inequality when StorageCount differs.");
+
+        yield break;
     }
 }
 #endif

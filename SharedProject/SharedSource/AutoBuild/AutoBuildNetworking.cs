@@ -609,4 +609,17 @@ public static class AutoBuildNetworking
         }
         return list;
     }
+
+#if DEBUG
+    internal static string SerializeStatusesToXmlForTesting(List<AutoBuildEntryStatusSnapshot> list) =>
+        SerializeStatusesToXml(list);
+
+    internal static List<AutoBuildEntryStatusSnapshot> DeserializeStatusesFromXmlForTesting(XElement root) =>
+        DeserializeStatusesFromXml(root);
+
+    internal static bool AreStatusesEqualForTesting(
+        List<AutoBuildEntryStatusSnapshot> existing,
+        IReadOnlyList<AutoBuildEntryStatus> incoming) =>
+        AreStatusesEqual(existing, incoming);
+#endif
 }
