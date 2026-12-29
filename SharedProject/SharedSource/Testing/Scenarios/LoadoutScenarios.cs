@@ -331,6 +331,15 @@ internal static class LoadoutScenarios
             RequiredSub = SandboxSub,
             Run = ConflictsAndMultiOrderProtection
         });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "loadout.cache.nested_container_invalidates_desired",
+            Description = "Putting or removing an item in a bot's nested toolbelt/backpack inventory immediately invalidates DesiredCache.",
+            TimeoutSeconds = 20f,
+            RequiredSub = SandboxSub,
+            Run = NestedContainerInvalidatesDesired
+        });
     }
 
     private static IEnumerable<GameTestWait?> SchedulerIntervalAndWake(GameTestContext ctx)
@@ -2626,6 +2635,81 @@ internal static class LoadoutScenarios
                   tempBot.Inventory.AllItems.Contains(weldingTool.Value!),
             10f,
             "bot picked up divingknife by dropping a wrench while keeping weldingtool");
+    }
+
+    private static IEnumerable<GameTestWait?> NestedContainerInvalidatesDesired(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        var baseBot = ctx.RequireBot();
+
+        const string presetId = "test_nested_cache";
+        var botGetter = QueueTempCrewBot(ctx, "NestedCacheBot", baseBot.WorldPosition);
+        yield return GameTestWait.Until(() => botGetter() != null, 5f, "NestedCacheBot spawned");
+        var tempBot = botGetter()!;
+        int charKey = LoadoutAssignments.GetCharacterKey(tempBot.Info!);
+
+        ctx.OnCleanup(() =>
+        {
+            LoadoutAssignments.SetAssigned(charKey, presetId, false);
+            LoadoutRegistry.Delete(presetId, save: false);
+            ItemIndex.Rebuild();
+        });
+
+        // Drop any existing bag and clear all Any pocket items.
+        var existingBag = tempBot.Inventory.GetItemInLimbSlot(InvSlotType.Bag);
+        if (existingBag != null)
+        {
+            existingBag.Drop(tempBot, createNetworkEvent: true);
+        }
+        foreach (var item in tempBot.Inventory.AllItems.ToList())
+        {
+            int slot = tempBot.Inventory.FindIndex(item);
+            if (slot >= 0 && tempBot.Inventory.SlotTypes[slot] == InvSlotType.Any)
+            {
+                item.Drop(tempBot, createNetworkEvent: true);
+            }
+        }
+
+        var toolbelt = ctx.SpawnItem("toolbelt", tempBot.WorldPosition);
+        var wrench1 = ctx.SpawnItem("wrench", tempBot.WorldPosition);
+        var wrench2 = ctx.SpawnItem("wrench", tempBot.WorldPosition);
+        yield return GameTestWait.Until(
+            () => toolbelt.Value != null && wrench1.Value != null && wrench2.Value != null,
+            5f,
+            "toolbelt, wrench1, and wrench2 spawned");
+
+        int bagSlot = tempBot.Inventory.FindLimbSlot(InvSlotType.Bag);
+        ctx.Assert(bagSlot >= 0, "Expected Bag slot on bot inventory.");
+        tempBot.Inventory.TryPutItem(toolbelt.Value!, bagSlot, allowSwapping: false, allowCombine: false, user: tempBot, createNetworkEvent: true);
+        ctx.Assert(tempBot.Inventory.GetItemInLimbSlot(InvSlotType.Bag) == toolbelt.Value, "Expected toolbelt equipped in Bag slot.");
+
+        var bagInv = toolbelt.Value!.OwnInventory;
+        ctx.Assert(bagInv != null, "Expected toolbelt to have OwnInventory.");
+        bagInv!.TryPutItem(wrench1.Value!, tempBot, createNetworkEvent: true);
+        ctx.Assert(bagInv.AllItems.Contains(wrench1.Value!), "Expected wrench1 inside toolbelt.");
+
+        var preset = new Core.Loadout.Loadout(presetId, "Test Nested Cache");
+        preset.AddOrUpdateItem("wrench", 1);
+        LoadoutRegistry.Upsert(preset, save: false);
+        LoadoutAssignments.SetAssigned(charKey, presetId, true);
+
+        // Warm DesiredCache.
+        ctx.Assert(LoadoutCoordinator.IsItemProtectedByLoadout(tempBot, wrench1.Value!), "wrench1 should initially be protected.");
+        ctx.Assert(!LoadoutCoordinator.IsItemProtectedByLoadout(tempBot, wrench2.Value!), "wrench2 should not be protected while on floor.");
+
+        // Directly remove wrench1 from nested toolbelt inventory and put wrench2 in without touching CharacterInventory.
+        bagInv.RemoveItem(wrench1.Value!);
+        bagInv.TryPutItem(wrench2.Value!, user: null, createNetworkEvent: true);
+        ctx.Assert(!bagInv.AllItems.Contains(wrench1.Value!), "Expected wrench1 removed from toolbelt.");
+        ctx.Assert(bagInv.AllItems.Contains(wrench2.Value!), "Expected wrench2 placed inside toolbelt.");
+
+        // Immediately (without waiting for the 2s scan) assert cache was invalidated.
+        ctx.Assert(
+            LoadoutCoordinator.IsItemProtectedByLoadout(tempBot, wrench2.Value!),
+            "Nested ItemInventory put/remove must invalidate DesiredCache immediately (wrench2 should be protected).");
+        ctx.Assert(
+            !LoadoutCoordinator.IsItemProtectedByLoadout(tempBot, wrench1.Value!),
+            "Nested ItemInventory put/remove must invalidate DesiredCache immediately (wrench1 should no longer be protected).");
     }
 
     private static Func<Character?> QueueTempCrewBot(

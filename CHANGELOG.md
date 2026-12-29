@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **Loadout Nested Container Tracking**: Moving items directly into or out of a bot's carried toolbelt or backpack now immediately updates which items the bot treats as protected by its assigned loadout.
 - **Loadout Busy-Bot Reservations & Player Takeover**: Prevented bots working on higher-priority orders from reserving loadout items they cannot immediately pick up, and cleared active **Gear up** tasks and reservations right away when a player takes control of a bot or when the bot leaves allowed submarines.
 - **Loadout Container Filtering**: Allowed portable toolboxes as valid loadout pickup sources, while excluding powered devices and ordnance such as underwater scooters, radios/headsets, sonar beacons, railgun shells, and depth-charge shells.
 - **Loadout Contained Items Lost on Upgrade or Swap**: Preserved items stored inside a swapped-out item (such as loaded magazines, fuel tanks, or toolbelt contents) by moving them into the replacement item, pockets, or other carried containers before returning or dropping the old item. Restored the old wearable item if equipping the replacement fails.

@@ -114,6 +114,26 @@ internal static class LoadoutVanillaPatches
             _harmony.Patch(charRemoveItem, postfix: new HarmonyMethod(typeof(LoadoutVanillaPatches), nameof(InventoryChangedPostfix)));
         }
 
+        // Also watch nested container inventories (e.g. toolbelt/backpack) so direct put/remove
+        // operations that do not touch CharacterInventory still invalidate the bot's desired-item cache.
+        var basePutItem = AccessTools.Method(
+            typeof(Inventory),
+            "PutItem",
+            new[] { typeof(Item), typeof(int), typeof(Character), typeof(bool), typeof(bool), typeof(bool) });
+        if (basePutItem != null)
+        {
+            _harmony.Patch(basePutItem, postfix: new HarmonyMethod(typeof(LoadoutVanillaPatches), nameof(NestedItemInventoryChangedPostfix)));
+        }
+
+        var itemInvRemoveItem = AccessTools.Method(
+            typeof(ItemInventory),
+            nameof(ItemInventory.RemoveItem),
+            new[] { typeof(Item) });
+        if (itemInvRemoveItem != null)
+        {
+            _harmony.Patch(itemInvRemoveItem, postfix: new HarmonyMethod(typeof(LoadoutVanillaPatches), nameof(NestedItemInventoryChangedPostfix)));
+        }
+
         var takeItem = AccessTools.Method(
             typeof(AIController),
             nameof(AIController.TakeItem),
@@ -251,6 +271,19 @@ internal static class LoadoutVanillaPatches
         if (!FeatureGateRules.ShouldRunLoadoutBehavior(LoadoutSettings.Enabled)) { return; }
         if (!UpdateScheduler.IsScopeActive(TaskScope.InRound | TaskScope.Authority)) { return; }
         if (__instance?.Owner is Character c &&
+            !c.Removed && c.IsBot && LoadoutAssignments.Has(c))
+        {
+            LoadoutCoordinator.OnBotInventoryChanged(c);
+        }
+    }
+
+    private static void NestedItemInventoryChangedPostfix(Inventory __instance)
+    {
+        if (__instance is not ItemInventory itemInv) { return; }
+        if (!FeatureGateRules.ShouldRunLoadoutBehavior(LoadoutSettings.Enabled)) { return; }
+        if (!UpdateScheduler.IsScopeActive(TaskScope.InRound | TaskScope.Authority)) { return; }
+        if (itemInv.Owner is Item container &&
+            container.GetRootInventoryOwner() is Character c &&
             !c.Removed && c.IsBot && LoadoutAssignments.Has(c))
         {
             LoadoutCoordinator.OnBotInventoryChanged(c);
