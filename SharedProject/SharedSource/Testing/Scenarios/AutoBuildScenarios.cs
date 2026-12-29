@@ -255,6 +255,15 @@ internal static class AutoBuildScenarios
             RequiredSub = FabricatorSub,
             Run = DeconstructExcessLiveTracking
         });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "autobuild.linked_deconstructor_io",
+            Description = "Fabricator linked to a Deconstructor treats OutputContainer (not InputContainer) as a linked ingredient source.",
+            TimeoutSeconds = 40f,
+            RequiredSub = FabricatorSub,
+            Run = LinkedDeconstructorIO
+        });
     }
 
     private static void PreserveConfig(GameTestContext ctx)
@@ -2422,6 +2431,65 @@ internal static class AutoBuildScenarios
         ctx.Assert(
             AutoBuildCoordinator.GetJobForBot(bot!.ID) == null,
             "Active DeconstructExcess job should be cancelled when entry is suspended.");
+    }
+
+    private static IEnumerable<GameTestWait?> LinkedDeconstructorIO(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        PreserveConfig(ctx);
+        TrackCreatedItemsForCleanup(ctx, "wrench");
+
+        var fab = FindFabricator(ctx, "wrench");
+        var decon = FindNormalDeconstructor(ctx);
+
+        bool wasLinked = fab.Item.linkedTo.Contains(decon.Item);
+        if (!wasLinked)
+        {
+            fab.Item.linkedTo.Add(decon.Item);
+            ctx.OnCleanup(() => fab.Item.linkedTo.Remove(decon.Item));
+        }
+
+        // First verify with items placed in Deconstructor.InputContainer.
+        var inputSteel = SpawnInContainer(ctx, "steel", decon.InputContainer);
+        yield return GameTestWait.Until(() => inputSteel.IsSpawned, 5f, "input steel spawned");
+
+        var linkedInvs = AutoBuildHelpers.BuildFabricatorInputAndLinkedInventories(fab);
+        ctx.Assert(
+            !linkedInvs.Contains(decon.InputContainer.Inventory),
+            "BuildFabricatorInputAndLinkedInventories must NOT include a linked Deconstructor's InputContainer.");
+        ctx.Assert(
+            linkedInvs.Contains(decon.OutputContainer.Inventory),
+            "BuildFabricatorInputAndLinkedInventories must include a linked Deconstructor's OutputContainer.");
+        ctx.Assert(
+            !AutoBuildHelpers.IsInFabricatorInputOrLinked(inputSteel.Value!, fab),
+            "Item in linked Deconstructor.InputContainer must NOT be reported as in fabricator input or linked.");
+
+        // Next verify an item in Deconstructor.OutputContainer IS treated as linked and crafted directly without hauling.
+        var outputSteel = SpawnInContainer(ctx, "steel", decon.OutputContainer);
+        yield return GameTestWait.Until(() => outputSteel.IsSpawned, 5f, "output steel spawned");
+
+        ctx.Assert(
+            AutoBuildHelpers.IsInFabricatorInputOrLinked(outputSteel.Value!, fab),
+            "Item in linked Deconstructor.OutputContainer MUST be reported as in fabricator input or linked.");
+
+        Character? bot = null;
+        var getBot = QueueTempCrewBot(ctx, "LinkedDeconBuilder", fab.Item.WorldPosition, "mechanical", 100f);
+        yield return GameTestWait.Until(() => (bot = getBot()) != null, 5f, "builder bot spawned");
+
+        var outputIngs = SpawnIngredientsForRecipe(ctx, fab, "wrench", decon.OutputContainer);
+        yield return GameTestWait.Until(() => outputIngs.All(h => h.IsSpawned), 5f, "output recipe ingredients spawned");
+
+        int before = CountStorage("wrench".ToIdentifier());
+        var cfg = new AutoBuildConfig { Enabled = true };
+        cfg.Entries.Add(new AutoBuildEntry("wrench", minCount: before + 1));
+        AutoBuildRegistry.SetConfig(cfg);
+        ItemIndex.Rebuild();
+        UpdateScheduler.Wake(AutoBuildCoordinator.ScanTaskId);
+
+        yield return GameTestWait.Until(
+            () => CountStorage("wrench".ToIdentifier()) >= before + 1,
+            25f,
+            "wrench crafted using linked Deconstructor.OutputContainer ingredients");
     }
 }
 #endif

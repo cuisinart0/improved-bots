@@ -697,6 +697,22 @@ public static class AutoBuildHelpers
         return true;
     }
 
+    /// <summary>
+    /// Resolves the ingredient inventory exposed by a linked entity on a fabricator,
+    /// matching Barotrauma's <c>Fabricator.RefreshAvailableIngredients</c>: when linked
+    /// to a <see cref="Deconstructor"/>, uses <see cref="Deconstructor.OutputContainer"/>
+    /// instead of its first container (<see cref="Deconstructor.InputContainer"/>).
+    /// </summary>
+    public static bool TryGetLinkedFabricatorIngredientInventory(Item linkedItem, out Inventory? inventory)
+    {
+        var deconstructor = linkedItem.GetComponent<Deconstructor>();
+        ItemContainer? container = deconstructor != null
+            ? deconstructor.OutputContainer
+            : linkedItem.GetComponent<ItemContainer>();
+        inventory = container?.Inventory;
+        return inventory != null;
+    }
+
     public static HashSet<Inventory> BuildFabricatorInputAndLinkedInventories(Fabricator? fabricator)
     {
         var result = new HashSet<Inventory>();
@@ -709,9 +725,9 @@ public static class AutoBuildHelpers
         foreach (MapEntity linked in fabricator.Item.linkedTo)
         {
             if (linked is Item linkedItem &&
-                linkedItem.GetComponent<ItemContainer>() is { Inventory: not null } container)
+                TryGetLinkedFabricatorIngredientInventory(linkedItem, out var inv))
             {
-                result.Add(container.Inventory);
+                result.Add(inv!);
             }
         }
         return result;
@@ -725,8 +741,8 @@ public static class AutoBuildHelpers
         foreach (MapEntity linked in fabricator.Item.linkedTo)
         {
             if (linked is Item linkedItem &&
-                linkedItem.GetComponent<ItemContainer>() is { } container &&
-                item.ParentInventory == container.Inventory)
+                TryGetLinkedFabricatorIngredientInventory(linkedItem, out var inv) &&
+                item.ParentInventory == inv)
             {
                 return true;
             }
