@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Loadout Unreachable Upgrade & Swap Loop**: Stopped bots from repeatedly scheduling upgrades or depleted-item swaps that are currently on cooldown after failing to reach them, preventing infinite retry loops and stuck **Gear up** orders.
 - **Two-Handed Loadout Weapon Stowing**: Allowed idle bots to stow held two-handed loadout weapons (and other stowable loadout items) into an empty back slot or pocket instead of leaving them stuck in hand, and stowed eligible held loadout weapons into the back slot before picking up another item instead of dropping them on the floor.
 - **Two-Handed Loadout Gear-Up Stall**: Fixed bots stalling in front of cabinets (such as armories) when gearing up a two-handed weapon like an assault rifle by honoring proper interaction reach, clearing non-loadout items from the back slot when no backpack is assigned, and respecting failure cooldowns during an active **Gear up** pass so failed pickups finish cleanly instead of retrying forever.
+- **Loadout Fallback to Reachable Lower-Quality Items**: When the best available copy of a loadout item is unreachable (for example, behind a locked door), bots now skip that specific unreachable item temporarily and fall back to a reachable lower-quality copy instead of giving up on the item type entirely.
 
 ## [0.4.7] - 2026-12-28
 

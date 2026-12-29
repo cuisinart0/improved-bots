@@ -285,6 +285,15 @@ public static class LoadoutCoordinator
         }
     }
 
+    public static void RecordCandidateFailure(ushort botId, ushort itemId)
+    {
+        Reservations.ReleaseAllForBot(botId);
+        if (itemId != 0)
+        {
+            Backoff.RecordFailedItem(botId, itemId, Timing.TotalTimeUnpaused);
+        }
+    }
+
     public static void RecordTaskFailure(ushort botId, string prefabId, bool backoff)
     {
         Reservations.ReleaseAllForBot(botId);
@@ -590,6 +599,7 @@ public static class LoadoutCoordinator
             var entry = entries[i];
             var item = entry.Item;
             if (!seenItemIds.Add(item.ID)) { continue; }
+            if (Backoff.IsItemIgnored(bot.ID, item.ID, now)) { continue; }
             if (entry.Hull != null && enemyHulls.Contains(entry.Hull)) { continue; }
             if (!LoadoutHelpers.IsAllowedSource(item, bot, allowedSubs)) { continue; }
             if (LoadoutHelpers.IsHullHazardous(entry.Hull, bot)) { continue; }

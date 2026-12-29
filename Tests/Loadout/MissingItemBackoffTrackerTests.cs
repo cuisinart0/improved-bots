@@ -47,4 +47,34 @@ public sealed class MissingItemBackoffTrackerTests
         tracker.IsInBackoff(1, "smgmagazinedepletedfuel", nowSeconds: 5.0).Should().BeTrue();
         tracker.IsInBackoff(1, "wrench", nowSeconds: 5.0).Should().BeTrue();
     }
+
+    [Fact]
+    public void FailedItemBackoff_IgnoresSpecificItemUntilExpiryAndClears()
+    {
+        var tracker = new MissingItemBackoffTracker();
+        tracker.RecordFailedItem(botId: 1, itemId: 100, nowSeconds: 10.0);
+
+        tracker.IsItemIgnored(botId: 1, itemId: 100, nowSeconds: 11.0).Should().BeTrue();
+        tracker.IsItemIgnored(botId: 1, itemId: 200, nowSeconds: 11.0).Should().BeFalse();
+        tracker.IsItemIgnored(botId: 2, itemId: 100, nowSeconds: 11.0).Should().BeFalse();
+
+        // Expires after DefaultBackoffSeconds.
+        tracker.IsItemIgnored(botId: 1, itemId: 100, nowSeconds: 10.0 + MissingItemBackoffTracker.DefaultBackoffSeconds).Should().BeFalse();
+
+        // Cleared by ClearBot.
+        tracker.RecordFailedItem(botId: 1, itemId: 101, nowSeconds: 20.0);
+        tracker.RecordFailedItem(botId: 2, itemId: 102, nowSeconds: 20.0);
+        tracker.ClearBot(1);
+        tracker.IsItemIgnored(botId: 1, itemId: 101, nowSeconds: 21.0).Should().BeFalse();
+        tracker.IsItemIgnored(botId: 2, itemId: 102, nowSeconds: 21.0).Should().BeTrue();
+
+        // Cleared by ClearAllBackoffs.
+        tracker.ClearAllBackoffs();
+        tracker.IsItemIgnored(botId: 2, itemId: 102, nowSeconds: 21.0).Should().BeFalse();
+
+        // Cleared by ResetRound.
+        tracker.RecordFailedItem(botId: 3, itemId: 103, nowSeconds: 30.0);
+        tracker.ResetRound();
+        tracker.IsItemIgnored(botId: 3, itemId: 103, nowSeconds: 31.0).Should().BeFalse();
+    }
 }

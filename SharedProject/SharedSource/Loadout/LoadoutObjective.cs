@@ -245,7 +245,8 @@ public sealed class LoadoutObjective : AIObjective
                 }
                 else
                 {
-                    LoadoutCoordinator.RecordTaskFailure(character.ID, _activeTask.PrefabId, backoff: true);
+                    HandleCandidateFailed(_activeTask.PrefabId, backoff: true);
+                    return;
                 }
 
                 ClearTask();
@@ -280,6 +281,20 @@ public sealed class LoadoutObjective : AIObjective
 
     private void HandleCandidateFailed(string prefabId, bool backoff)
     {
+        ushort failedItemId = _targetItem?.ID ?? 0;
+        if (backoff && failedItemId != 0)
+        {
+            LoadoutCoordinator.RecordCandidateFailure(character.ID, failedItemId);
+            ClearTask();
+            LoadoutCoordinator.EvaluateBot(character, IsGearUp);
+            if (!string.IsNullOrEmpty(prefabId) &&
+                (_activeTask == null || !string.Equals(_activeTask.PrefabId, prefabId, StringComparison.OrdinalIgnoreCase)))
+            {
+                LoadoutCoordinator.Backoff.RecordMissing(character.ID, prefabId, Timing.TotalTimeUnpaused);
+            }
+            return;
+        }
+
         ClearTask();
         if (!string.IsNullOrEmpty(prefabId) && backoff)
         {

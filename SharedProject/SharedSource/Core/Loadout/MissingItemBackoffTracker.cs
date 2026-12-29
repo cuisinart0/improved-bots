@@ -12,6 +12,7 @@ public sealed class MissingItemBackoffTracker
 
     private readonly Dictionary<(ushort BotId, string PrefabId), double> _backoffUntil = new();
     private readonly Dictionary<(ushort BotId, string PrefabId), int> _reportedMissingCount = new();
+    private readonly Dictionary<(ushort BotId, ushort ItemId), double> _failedItemUntil = new();
 
     public bool IsInBackoff(ushort botId, string prefabId, double nowSeconds)
     {
@@ -23,6 +24,23 @@ public sealed class MissingItemBackoffTracker
             return false;
         }
         return true;
+    }
+
+    public bool IsItemIgnored(ushort botId, ushort itemId, double nowSeconds)
+    {
+        var key = (botId, itemId);
+        if (!_failedItemUntil.TryGetValue(key, out double until)) { return false; }
+        if (nowSeconds >= until)
+        {
+            _failedItemUntil.Remove(key);
+            return false;
+        }
+        return true;
+    }
+
+    public void RecordFailedItem(ushort botId, ushort itemId, double nowSeconds, double backoffSeconds = DefaultBackoffSeconds)
+    {
+        _failedItemUntil[(botId, itemId)] = nowSeconds + backoffSeconds;
     }
 
     public void RecordMissing(ushort botId, string prefabId, double nowSeconds, double backoffSeconds = DefaultBackoffSeconds)
@@ -62,9 +80,20 @@ public sealed class MissingItemBackoffTracker
             if (key.BotId == botId) { removeReport.Add(key); }
         }
         foreach (var k in removeReport) { _reportedMissingCount.Remove(k); }
+
+        var removeItems = new List<(ushort, ushort)>();
+        foreach (var key in _failedItemUntil.Keys)
+        {
+            if (key.BotId == botId) { removeItems.Add(key); }
+        }
+        foreach (var k in removeItems) { _failedItemUntil.Remove(k); }
     }
 
-    public void ClearAllBackoffs() => _backoffUntil.Clear();
+    public void ClearAllBackoffs()
+    {
+        _backoffUntil.Clear();
+        _failedItemUntil.Clear();
+    }
 
     /// <summary>
     /// Clears backoff for entries whose prefab matches any newly appeared item.
@@ -121,5 +150,6 @@ public sealed class MissingItemBackoffTracker
     {
         _backoffUntil.Clear();
         _reportedMissingCount.Clear();
+        _failedItemUntil.Clear();
     }
 }

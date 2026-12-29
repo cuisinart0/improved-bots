@@ -276,6 +276,15 @@ internal static class LoadoutScenarios
             RequiredSub = SandboxSub,
             Run = PlayerTakeoverClearsGearUp
         });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "loadout.upgrade.unreachable_falls_back_to_reachable_candidate",
+            Description = "When a higher-quality item is unreachable, bot falls back to a reachable lower-quality item instead of backing off the whole prefab.",
+            TimeoutSeconds = 35f,
+            RequiredSub = SandboxSub,
+            Run = UnreachableFallsBackToReachableCandidate
+        });
     }
 
     private static IEnumerable<GameTestWait?> SchedulerIntervalAndWake(GameTestContext ctx)
@@ -1577,6 +1586,85 @@ internal static class LoadoutScenarios
                   LoadoutCoordinator.Backoff.IsInBackoff(tempBot.ID, "assaultrifle", Timing.TotalTimeUnpaused),
             15f,
             "Gear up backed off and terminated on unreachable upgrade");
+    }
+
+    private static IEnumerable<GameTestWait?> UnreachableFallsBackToReachableCandidate(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        var baseBot = ctx.RequireBot();
+        var botHull = baseBot.CurrentHull;
+        ctx.Assert(botHull != null, "Base bot is not in a hull.");
+
+        var lockedHull = Hull.HullList.FirstOrDefault(h =>
+            h != botHull &&
+            h.Submarine == Submarine.MainSub &&
+            h.ConnectedGaps.All(g => !g.IsRoomToRoom || g.ConnectedDoor != null) &&
+            Door.DoorList.Any(d => d.Item.Submarine == Submarine.MainSub && d.LinkedGap != null && d.LinkedGap.linkedTo.Contains(h)));
+        ctx.Assert(lockedHull != null, "No sealable hull with doors found on Submarine.MainSub.");
+
+        var doorsToLock = Door.DoorList
+            .Where(d => d.Item.Submarine == Submarine.MainSub && d.LinkedGap != null && d.LinkedGap.linkedTo.Contains(lockedHull!))
+            .ToList();
+        ctx.Assert(doorsToLock.Count > 0, "Expected at least one door touching lockedHull.");
+
+        var savedDoors = doorsToLock.Select(d => (Door: d, IsOpen: d.IsOpen, Stuck: d.Stuck)).ToList();
+        ctx.OnCleanup(() =>
+        {
+            foreach (var saved in savedDoors)
+            {
+                if (!saved.Door.Item.Removed)
+                {
+                    saved.Door.Stuck = saved.Stuck;
+                    saved.Door.IsOpen = saved.IsOpen;
+                }
+            }
+        });
+
+        foreach (var door in doorsToLock)
+        {
+            door.IsOpen = false;
+            door.Stuck = 100f;
+        }
+
+        Character? tempBot = null;
+        var getBot = QueueTempCrewBot(ctx, "FallbackRifleBot", botHull!.WorldPosition);
+        yield return GameTestWait.Until(
+            () => (tempBot = getBot()) != null && tempBot.Submarine != null && tempBot.CurrentHull != null,
+            8f,
+            "temp bot spawned aboard");
+        ctx.Assert(tempBot != null, "Temp bot failed to spawn.");
+
+        tempBot!.Inventory.GetItemInLimbSlot(InvSlotType.Bag)?.Drop(tempBot, createNetworkEvent: true);
+
+        var riflePrefab = ctx.RequireItemPrefab("assaultrifle");
+        var cabinet = FindAccessibleContainer(baseBot, riflePrefab, "steelcabinet", "suppliescabinet", "mediumsteelcabinet");
+        ctx.Assert(cabinet != null, "No accessible cabinet with space for assaultrifle found on submarine.");
+
+        var q3Rifle = ctx.SpawnItem("assaultrifle", lockedHull!.WorldPosition, quality: 3);
+        var q1Rifle = ctx.SpawnItem("assaultrifle", cabinet!.Inventory, quality: 1);
+        yield return GameTestWait.Until(() => q3Rifle.IsSpawned && q1Rifle.IsSpawned, 5f, "q3 and q1 rifles spawned");
+        ctx.Assert(q1Rifle.Value!.Container == cabinet.Item, "Expected q1 assaultrifle to spawn inside cabinet.");
+
+        const string testId = "test_fallback_candidate";
+        var preset = new Core.Loadout.Loadout(testId, "Fallback Candidate");
+        preset.AddOrUpdateItem("assaultrifle", 1);
+
+        int charId = LoadoutAssignments.GetCharacterKey(tempBot.Info!);
+        ctx.OnCleanup(() =>
+        {
+            LoadoutAssignments.SetAssigned(charId, testId, false);
+            LoadoutRegistry.Delete(testId, save: false);
+        });
+
+        LoadoutRegistry.Upsert(preset, save: false);
+        LoadoutAssignments.SetAssigned(charId, testId, true);
+        ItemIndex.Rebuild();
+        LoadoutCoordinator.TriggerGearUp(tempBot);
+
+        yield return GameTestWait.Until(
+            () => tempBot.Inventory.Contains(q1Rifle.Value!) && !LoadoutCoordinator.IsBotGearingUp(tempBot),
+            18f,
+            "bot falls back to reachable q1 assaultrifle and finishes Gear up");
     }
 
     private static IEnumerable<GameTestWait?> DepletedVsQualityNoOscillation(GameTestContext ctx)
