@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.9] - 2026-12-29
+
 ### Fixed
 - **Two-Handed Weapon Protection Across Looting, Mining, and Scooters**: Bots now keep equipped two-handed weapons instead of dropping them when looting, gathering resources, grabbing underwater scooters, or picking up tools and equipment—even without an assigned loadout. When their back slot is empty, bots safely sling the weapon onto their back before freeing their hands; when their back slot is already occupied, they avoid grabbing bulky two-handed scooters or dropping the weapon to make room.
 
@@ -205,7 +207,8 @@ Thanks [lucasmitrak](https://steamcommunity.com/id/lucasmitrak) for the reports!
 - **Localization**: Localized text resource translations across all 13 official Barotrauma languages.
 - **Build & Release Tooling**: Automated task runner, automated GitHub Releases, and Steam Workshop publishing pipeline.
 
-[Unreleased]: https://github.com/cuisinart0/improved-bots/compare/0.4.8...HEAD
+[Unreleased]: https://github.com/cuisinart0/improved-bots/compare/0.4.9...HEAD
+[0.4.9]: https://github.com/cuisinart0/improved-bots/compare/0.4.8...0.4.9
 [0.4.8]: https://github.com/cuisinart0/improved-bots/compare/0.4.7...0.4.8
 [0.4.7]: https://github.com/cuisinart0/improved-bots/compare/0.4.6...0.4.7
 [0.4.6]: https://github.com/cuisinart0/improved-bots/compare/0.4.5...0.4.6
