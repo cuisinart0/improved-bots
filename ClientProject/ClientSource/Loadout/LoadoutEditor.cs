@@ -858,7 +858,7 @@ internal static class LoadoutEditor
                             }
                             else
                             {
-                                _editingCopy.AddOrUpdateItem(prefab.Identifier.Value, 1);
+                                PickGeneralItemForEdit(_editingCopy, prefab.Identifier.Value);
                                 RebuildItemsList();
                             }
                         }
@@ -924,6 +924,11 @@ internal static class LoadoutEditor
         RecalculateLayoutTree(modal.Content);
         PopulateResults(string.Empty);
         _pickerModal = modal;
+    }
+
+    internal static void PickGeneralItemForEdit(Core.Loadout.Loadout copy, string prefabId)
+    {
+        copy.AddItemIfMissing(prefabId, 1);
     }
 
     private static void ClosePicker()

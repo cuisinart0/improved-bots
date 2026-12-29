@@ -138,6 +138,7 @@ Outer and Inner clothing are empty in every default.
 - [ ] Non-weapon 2H conflicts, `guitar` exclusion & multi-order drop protection (`loadout.conflicts_and_multiorder_protection`): `guitar` is not flagged as a two-handed weapon or Backpack conflict, duplicate `extinguisher` entries cap to 1, duplicate `toolbelt` in General Items is excluded with a Backpack assigned, and secondary orders in `CurrentOrders` protect their tools from being dropped when pockets are full.
 - [ ] Nested container cache invalidation (`loadout.cache.nested_container_invalidates_desired`): removing or inserting an item directly inside a bot's carried `toolbelt` (`ItemInventory`) immediately invalidates `DesiredCache` without waiting for the periodic scan.
 - [ ] Front-assignment cache invalidation (`loadout.assignments.assign_front_invalidates_cache`): calling `LoadoutAssignments.AssignFront` immediately invalidates `ResolvedCache` so the new front loadout wins slot precedence.
+- [ ] Item picker preserves existing count (`loadout.editor.picker_preserves_existing_count`): re-selecting an item already in the loadout in `LoadoutEditor` keeps its configured count instead of resetting it to 1.
 - [ ] "Gear up" overrides idle work but yields to combat and self-preservation.
 - [ ] Hovering "Gear up" on a bot lists the missing items it will pick up and the loadout(s) each item came from.
 - [ ] Assignments survive save/load and respawn, and are removed when the bot is fired.

@@ -72,4 +72,20 @@ public sealed class LoadoutXmlTests
         restored[12345].Should().Equal("captain", "boarding");
         restored[67890].Should().Equal("medic");
     }
+
+    [Fact]
+    public void AddItemIfMissing_PreservesExistingCount_AndAddsNewItems()
+    {
+        var loadout = new ImprovedBots.Core.Loadout.Loadout("test", "Test");
+        loadout.AddOrUpdateItem("bandage", 6);
+
+        loadout.AddItemIfMissing("BANDAGE", 1).Should().BeFalse();
+        loadout.Items.Should().ContainSingle(e => e.PrefabId == "bandage" && e.Count == 6);
+
+        loadout.AddItemIfMissing("wrench", 1).Should().BeTrue();
+        loadout.Items.Should().Contain(e => e.PrefabId == "wrench" && e.Count == 1);
+
+        loadout.AddItemIfMissing("idcard", 1).Should().BeFalse();
+        loadout.Items.Should().NotContain(e => e.PrefabId == "idcard");
+    }
 }

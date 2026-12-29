@@ -56,6 +56,20 @@ public sealed class Loadout
         }
     }
 
+    public bool AddItemIfMissing(string prefabId, int defaultCount = 1)
+    {
+        string normalized = NormalizePrefabId(prefabId);
+        if (string.IsNullOrEmpty(normalized) || IsForbiddenPrefabId(normalized)) { return false; }
+
+        if (Items.Any(e => string.Equals(e.PrefabId, normalized, StringComparison.OrdinalIgnoreCase)))
+        {
+            return false;
+        }
+
+        Items.Add(new LoadoutEntry(normalized, Math.Max(1, defaultCount)));
+        return true;
+    }
+
     public Loadout Clone()
     {
         var copy = new Loadout(Id, Name);

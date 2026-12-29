@@ -349,6 +349,14 @@ internal static class LoadoutScenarios
             RequiredSub = SandboxSub,
             Run = AssignFrontInvalidatesCache
         });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "loadout.editor.picker_preserves_existing_count",
+            Description = "Re-picking an existing general item in LoadoutEditor preserves its existing count instead of resetting it to 1.",
+            TimeoutSeconds = 10f,
+            Run = EditorPickerPreservesExistingCount
+        });
     }
 
     private static IEnumerable<GameTestWait?> SchedulerIntervalAndWake(GameTestContext ctx)
@@ -2761,6 +2769,29 @@ internal static class LoadoutScenarios
         ctx.Assert(
             updated.Slots.TryGetValue(LoadoutSlot.Headgear, out var updatedHeadgear) && updatedHeadgear == "clownmask",
             $"AssignFront must invalidate ResolvedCache so the new front loadout wins slot precedence immediately (got '{updatedHeadgear}').");
+    }
+
+    private static IEnumerable<GameTestWait?> EditorPickerPreservesExistingCount(GameTestContext ctx)
+    {
+#if CLIENT
+        var copy = new Core.Loadout.Loadout("test_picker_count", "Test Picker Count");
+        copy.AddOrUpdateItem("bandage", 6);
+
+        ImprovedBots.Client.Loadout.LoadoutEditor.PickGeneralItemForEdit(copy, "bandage");
+        var bandageEntry = copy.Items.FirstOrDefault(e => e.PrefabId == "bandage");
+        ctx.Assert(
+            bandageEntry != null && bandageEntry.Count == 6,
+            $"Re-picking 'bandage' in LoadoutEditor must preserve count 6, got {bandageEntry?.Count}.");
+
+        ImprovedBots.Client.Loadout.LoadoutEditor.PickGeneralItemForEdit(copy, "wrench");
+        var wrenchEntry = copy.Items.FirstOrDefault(e => e.PrefabId == "wrench");
+        ctx.Assert(
+            wrenchEntry != null && wrenchEntry.Count == 1,
+            $"Picking a new item 'wrench' in LoadoutEditor should add it with count 1, got {wrenchEntry?.Count}.");
+#else
+        ctx.Assert(true, "Client-only UI helper test skipped on server.");
+#endif
+        yield break;
     }
 
     private static Func<Character?> QueueTempCrewBot(
