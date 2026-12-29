@@ -1076,6 +1076,8 @@ public sealed class LootObjective : AIObjective
             return;
         }
 
+        BotLootAndReturnHelpers.TryStowBagEligibleHeldWeapon(character);
+
         var candidates = BotLootAndReturnHelpers.ToCandidateItems(
             itemsToLoot,
             allowZeroConditionPredicate: static it => TaggedLootRegistry.IsTagged(it.ID));

@@ -190,3 +190,4 @@ stateDiagram-v2
 - [ ] **`outsidenav.walled_off_unreachable`:** Tagged loot sealed in a permanent rock box; looter skips as unreachable and returns idle without retrieving it.
 - [ ] **`loot.reusable_crew_badges`:** Verifies `CrewListBadgeManager` renders Away Team and Loot badges cleanly without overlap and right-click unassign works on both.
 - [ ] **`loot.multi_looter_and_lifecycle`:** Two looters split multiple tagged targets without racing; killing/firing/ending round cleans up roster, reservations, and tagged items cleanly.
+- [ ] **`loot.twohanded.preserves_held_weapon`:** Looting with hand slots enabled preserves a held two-handed weapon when `Bag` is occupied while still picking up pocketable loot and skipping bulky crates.

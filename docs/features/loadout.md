@@ -126,6 +126,7 @@ Five **empty** default loadout groups are seeded on first run for players to cus
 - [ ] Reassign after empty clears abandon (`loadout.lifecycle.reassign_after_empty_clears_abandon`): switching a bot to an empty loadout and immediately reassigning a non-empty loadout on the same tick clears `Abandon` on the reused `LoadoutObjective` so `Gear up` stays active and fetches the item.
 - [ ] Multi-slot wearable equips all required slots (`loadout.wearable.multislot_exosuit_equips_all_slots`): equipping a `clownexosuit` (`OuterClothes+RightHand`) while pockets are full of loadout items and `RightHand` holds a non-loadout screwdriver clears the occupied hand slot first and immediately equips the exosuit into both `OuterClothes` and `RightHand`.
 - [ ] Dedicated Gear up mission badge icon (`loadout.gearup.dedicated_badge_icon`): the active Gear up crew-list mission badge uses `ExtendedCommandDefaults.GearUpIcon` rather than the shared `ExtendedCommandDefaults.MissionIcon`.
+- [ ] Two-handed weapon `TakeItem` stowing without loadout (`loadout.twohanded.takeitem_stows_without_loadout`): vanilla `AIController.TakeItem` stows a held Bag-eligible two-handed weapon into an empty `InvSlotType.Bag` slot even when the bot has no loadout assigned.
 - [ ] "Gear up" overrides idle work but yields to combat and self-preservation.
 - [ ] Hovering "Gear up" on a bot lists the missing items it will pick up and the loadout(s) each item came from.
 - [ ] Assignments survive save/load and respawn, and are removed when the bot is fired.

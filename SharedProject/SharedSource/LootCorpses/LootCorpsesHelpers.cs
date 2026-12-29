@@ -444,11 +444,13 @@ public static class LootCorpsesHelpers
 
         var snapshots = new List<ScooterCandidateSnapshot>(indexed.Count);
         var byId = new Dictionary<ushort, Item>(indexed.Count);
+        bool blockBulkyScooter = BotLootAndReturnHelpers.HasUnstowableHeldItem(bot);
 
         for (int i = 0; i < indexed.Count; i++)
         {
             var entry = indexed[i];
             var item = entry.Item;
+            if (blockBulkyScooter && IsUnstorableOrBulky(item)) { continue; }
             if (!LoadoutHelpers.IsAllowedSource(item, bot, allowedSubs)) { continue; }
             if (LoadoutHelpers.IsHullHazardous(entry.Hull, bot) || LoadoutHelpers.HullHasEnemy(entry.Hull, bot)) { continue; }
 

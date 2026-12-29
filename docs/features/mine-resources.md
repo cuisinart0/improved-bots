@@ -45,3 +45,5 @@ Registered as `mineresources.*` via `MineResourcesScenarios` (`RequiredSub = Dug
 Open-water pathfinding / ice breakthrough coverage lives under `outsidenav.*` (`OutsideNavScenarios`), including `outsidenav.icewall_breakthrough` (rock chamber sealed by a synthetic ice door).
 
 Unit coverage for pure selection/reservation/config lives under `Tests/MineResources/`.
+
+- [ ] **Cutter stows 2H weapon and preserves when blocked (`mineresources.twohanded.cutter_stows_weapon_and_preserves_when_blocked`):** `TryEquipPlasmaCutter` stows a held Bag-eligible two-handed weapon into an empty `Bag` slot before equipping the plasma cutter, and never drops the weapon when `Bag` is occupied.

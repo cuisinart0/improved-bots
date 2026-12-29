@@ -270,4 +270,5 @@ stateDiagram-v2
 - [ ] **Lifecycle cleanup:** Killing, firing, or ending the round mid-mission clears reservations and tracked loot cleanly.
 - [ ] **Scooter borrow & return (`lootcorpses.scooter_borrow_and_return`):** When `Grab Underwater Scooter` is enabled, bot borrows a charged scooter from a cabinet, loots an outside corpse, drops loot on return, and returns the scooter to the same cabinet; when disabled, bot leaves without grabbing it.
 - [ ] **Large corpse on sub (`lootcorpses.large_corpse_on_sub`):** Dead `hammerhead` resting on top of the submarine's exterior hull is approached via open-water limbs, looted, and its loot is dropped inside on the sub floor.
+- [ ] **Skip cargo scooter when holding unstowable 2H weapon (`lootcorpses.twohanded.skips_cargoscooter_when_bag_occupied`):** `FindBestAvailableScooter` skips two-handed cargo scooters when the bot holds an unstowable two-handed weapon with an occupied `Bag` slot.
 - [ ] **Localization:** All keys present and valid across all 13 official Barotrauma languages.

@@ -393,6 +393,15 @@ internal static class LoadoutScenarios
             RequiredSub = SandboxSub,
             Run = GearUpDedicatedBadgeIcon
         });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "loadout.twohanded.takeitem_stows_without_loadout",
+            Description = "Vanilla TakeItem stows a held Bag-eligible two-handed weapon into an empty Bag even when no loadout is assigned.",
+            TimeoutSeconds = 20f,
+            RequiredSub = SandboxSub,
+            Run = TwoHandedTakeItemStowsWithoutLoadout
+        });
     }
 
     private static IEnumerable<GameTestWait?> SchedulerIntervalAndWake(GameTestContext ctx)
@@ -3219,6 +3228,39 @@ internal static class LoadoutScenarios
             if (match != null) { return match; }
         }
         return null;
+    }
+
+    private static IEnumerable<GameTestWait?> TwoHandedTakeItemStowsWithoutLoadout(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        var baseBot = ctx.RequireBot();
+
+        var getBot = QueueTempCrewBot(ctx, "TwoHandNoLoadoutBot", baseBot.WorldPosition);
+        yield return GameTestWait.Until(() => getBot() != null, 10f, "spawn temp crew bot");
+        var tempBot = getBot()!;
+        yield return GameTestWait.Frames(2);
+
+        // Ensure no loadout is assigned and Bag slot is empty.
+        LoadoutAssignments.RemoveCharacter(LoadoutAssignments.GetCharacterKey(tempBot.Info!));
+        if (tempBot.Inventory.GetItemInLimbSlot(InvSlotType.Bag) is { } existingBag)
+        {
+            existingBag.Drop(tempBot);
+        }
+
+        var rifle = ctx.SpawnItem("assaultrifle", tempBot.WorldPosition);
+        var wrench = ctx.SpawnItem("wrench", tempBot.WorldPosition);
+        yield return GameTestWait.Until(() => rifle.IsSpawned && wrench.IsSpawned, 10f, "spawn rifle and wrench");
+
+        bool equippedRifle = tempBot.Inventory.TryPutItem(rifle.Value!, tempBot, new[] { InvSlotType.LeftHand, InvSlotType.RightHand }, createNetworkEvent: true);
+        ctx.Assert(equippedRifle, "Failed to equip assaultrifle in both hands.");
+        ctx.Assert(tempBot.Inventory.GetItemInLimbSlot(InvSlotType.Bag) == null, "Bag slot must be empty before TakeItem.");
+        ctx.Assert(!LoadoutAssignments.Has(tempBot), "Bot must not have a loadout assigned.");
+
+        ((HumanAIController)tempBot.AIController).TakeItem(wrench.Value!, tempBot.Inventory, equip: true, dropOtherIfCannotMove: true);
+        yield return GameTestWait.Frames(2);
+
+        ctx.Assert(tempBot.Inventory.Contains(rifle.Value!), "Bot dropped equipped two-handed weapon during TakeItem without a loadout.");
+        ctx.Assert(tempBot.Inventory.GetItemInLimbSlot(InvSlotType.Bag) == rifle.Value, "Expected assaultrifle to be stowed in the empty Bag slot.");
     }
 }
 #endif

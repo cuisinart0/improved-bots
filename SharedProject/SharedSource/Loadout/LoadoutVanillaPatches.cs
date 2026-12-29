@@ -298,7 +298,12 @@ internal static class LoadoutVanillaPatches
         bool wear,
         bool dropOtherIfCannotMove)
     {
-        if (!equip || wear || !dropOtherIfCannotMove || !FeatureGateRules.ShouldRunLoadoutBehavior(LoadoutSettings.Enabled))
+        if (!equip || !dropOtherIfCannotMove || item?.Prefab == null)
+        {
+            return;
+        }
+
+        if (wear && (LoadoutHelpers.GetPrefabAllowedSlots(item.Prefab) & InvSlotType.Bag) != InvSlotType.None)
         {
             return;
         }
@@ -307,8 +312,7 @@ internal static class LoadoutVanillaPatches
             !bot.IsBot ||
             bot.Removed ||
             bot.Inventory == null ||
-            targetInventory != bot.Inventory ||
-            !LoadoutAssignments.Has(bot))
+            targetInventory != bot.Inventory)
         {
             return;
         }
@@ -319,22 +323,28 @@ internal static class LoadoutVanillaPatches
         }
 
         var right = bot.Inventory.GetItemInLimbSlot(InvSlotType.RightHand);
-        TryStowBagEligibleLoadoutHeld(bot, right, item);
+        TryStowBagEligibleHeld(bot, right, item);
 
         if (bot.Inventory.GetItemInLimbSlot(InvSlotType.Bag) == null)
         {
             var left = bot.Inventory.GetItemInLimbSlot(InvSlotType.LeftHand);
             if (left != right)
             {
-                TryStowBagEligibleLoadoutHeld(bot, left, item);
+                TryStowBagEligibleHeld(bot, left, item);
             }
         }
     }
 
-    private static void TryStowBagEligibleLoadoutHeld(Character bot, Item? held, Item incoming)
+    private static void TryStowBagEligibleHeld(Character bot, Item? held, Item incoming)
     {
         if (held == null || held == incoming || held.Removed || held.Prefab == null) { return; }
-        if (!LoadoutCoordinator.IsItemProtectedByLoadout(bot, held)) { return; }
+
+        bool isProtectedLoadoutItem =
+            FeatureGateRules.ShouldRunLoadoutBehavior(LoadoutSettings.Enabled) &&
+            LoadoutAssignments.Has(bot) &&
+            LoadoutCoordinator.IsItemProtectedByLoadout(bot, held);
+
+        if (!held.HasTag(Tags.Weapon) && !isProtectedLoadoutItem) { return; }
 
         var allowed = LoadoutHelpers.GetPrefabAllowedSlots(held.Prefab);
         if ((allowed & InvSlotType.Any) == InvSlotType.None &&

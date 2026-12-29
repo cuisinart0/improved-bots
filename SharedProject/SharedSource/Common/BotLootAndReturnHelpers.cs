@@ -85,6 +85,74 @@ public static class BotLootAndReturnHelpers
         return !item.AllowedSlots.Contains(InvSlotType.Any);
     }
 
+    private static readonly InvSlotType[] BagSlotOnly = [InvSlotType.Bag];
+
+    /// <summary>
+    /// If the bot has an empty Bag slot and is holding a weapon that only fits in Bag (not Any pockets),
+    /// stows that weapon into the Bag slot so hands are freed without dropping it.
+    /// </summary>
+    public static bool TryStowBagEligibleHeldWeapon(Character bot)
+    {
+        if (bot?.Inventory == null || bot.Inventory.GetItemInLimbSlot(InvSlotType.Bag) != null)
+        {
+            return false;
+        }
+
+        if (TryStowBagEligibleHeldWeaponSlot(bot, bot.Inventory.GetItemInLimbSlot(InvSlotType.RightHand)))
+        {
+            return true;
+        }
+
+        var left = bot.Inventory.GetItemInLimbSlot(InvSlotType.LeftHand);
+        return left != bot.Inventory.GetItemInLimbSlot(InvSlotType.RightHand) &&
+               TryStowBagEligibleHeldWeaponSlot(bot, left);
+    }
+
+    private static bool TryStowBagEligibleHeldWeaponSlot(Character bot, Item? held)
+    {
+        if (held == null || held.Removed || held.Prefab == null || !held.HasTag(Tags.Weapon))
+        {
+            return false;
+        }
+
+        var allowed = LoadoutHelpers.GetPrefabAllowedSlots(held.Prefab);
+        if ((allowed & InvSlotType.Any) == InvSlotType.None &&
+            (allowed & InvSlotType.Bag) != InvSlotType.None)
+        {
+            return bot.Inventory.TryPutItem(held, bot, BagSlotOnly, createNetworkEvent: true);
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Returns true if the bot is holding an item in either hand that cannot be stowed into an available
+    /// <see cref="InvSlotType.Any"/> pocket OR an empty <see cref="InvSlotType.Bag"/> slot.
+    /// </summary>
+    public static bool HasUnstowableHeldItem(Character bot)
+    {
+        if (bot?.Inventory == null) { return false; }
+
+        bool bagEmpty = bot.Inventory.GetItemInLimbSlot(InvSlotType.Bag) == null;
+        var right = bot.Inventory.GetItemInLimbSlot(InvSlotType.RightHand);
+        if (IsHeldItemUnstowable(bot, right, bagEmpty))
+        {
+            return true;
+        }
+
+        var left = bot.Inventory.GetItemInLimbSlot(InvSlotType.LeftHand);
+        return left != right && IsHeldItemUnstowable(bot, left, bagEmpty);
+    }
+
+    private static bool IsHeldItemUnstowable(Character bot, Item? held, bool bagEmpty)
+    {
+        if (held == null || held.Removed) { return false; }
+
+        bool canFitAny = held.AllowedSlots.Contains(InvSlotType.Any) && bot.Inventory.IsAnySlotAvailable(held);
+        bool canFitBag = held.AllowedSlots.Contains(InvSlotType.Bag) && bagEmpty;
+        return !canFitAny && !canFitBag;
+    }
+
     public static bool RequiresBothHands(Item item)
     {
         if (item == null || item.Removed) { return false; }

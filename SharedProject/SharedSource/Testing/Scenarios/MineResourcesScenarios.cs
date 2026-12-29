@@ -126,6 +126,15 @@ internal static class MineResourcesScenarios
             Run = CutterBorrowAndReturn
         });
 
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "mineresources.twohanded.cutter_stows_weapon_and_preserves_when_blocked",
+            Description = "TryEquipPlasmaCutter stows a held 2H weapon into an empty Bag and never drops it when Bag is occupied.",
+            TimeoutSeconds = 20f,
+            RequiredSub = SandboxSub,
+            Run = TwoHandedCutterStowsWeaponAndPreservesWhenBlocked
+        });
+
 #if CLIENT
         GameTestRegistry.Register(new GameTest
         {
@@ -852,5 +861,51 @@ internal static class MineResourcesScenarios
             "Crew-list mission badge should clear after return completes.");
     }
 #endif
+
+    private static IEnumerable<GameTestWait?> TwoHandedCutterStowsWeaponAndPreservesWhenBlocked(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        var sub = Submarine.MainSub!;
+        var spawnHull = FindDryInteriorHull(sub);
+        ctx.Assert(spawnHull != null, "No dry interior hull found.");
+
+        var getBot = ctx.SpawnCrewBot("TwoHandMineBot", spawnHull!.WorldPosition);
+        yield return GameTestWait.Until(() => getBot() != null, 10f, "spawn temp crew bot");
+        var tempBot = getBot()!;
+        yield return GameTestWait.Frames(2);
+
+        if (tempBot.Inventory.GetItemInLimbSlot(InvSlotType.Bag) is { } existingBag)
+        {
+            existingBag.Drop(tempBot);
+        }
+
+        var rifle = ctx.SpawnItem("assaultrifle", tempBot.WorldPosition);
+        var cutter = ctx.SpawnItem("plasmacutter", tempBot.WorldPosition);
+        var toolbelt = ctx.SpawnItem("toolbelt", tempBot.WorldPosition);
+        yield return GameTestWait.Until(() => rifle.IsSpawned && cutter.IsSpawned && toolbelt.IsSpawned, 10f, "spawn rifle, cutter, and toolbelt");
+
+        // Part A: empty Bag -> TryEquipPlasmaCutter should stow assaultrifle into Bag and equip cutter.
+        bool equippedRifleA = tempBot.Inventory.TryPutItem(rifle.Value!, tempBot, new[] { InvSlotType.LeftHand, InvSlotType.RightHand }, createNetworkEvent: true);
+        ctx.Assert(equippedRifleA, "Part A: failed to equip assaultrifle.");
+        bool putCutterA = tempBot.TryPutItemInAnySlot(cutter.Value!);
+        ctx.Assert(putCutterA, "Part A: failed to place plasmacutter in pocket.");
+        ctx.Assert(tempBot.Inventory.GetItemInLimbSlot(InvSlotType.Bag) == null, "Part A: Bag must be empty.");
+
+        bool resultA = MineResourcesHelpers.TryEquipPlasmaCutter(tempBot, cutter.Value!);
+        ctx.Assert(resultA, "Part A: TryEquipPlasmaCutter should succeed when Bag is empty for a held 2H weapon.");
+        ctx.Assert(tempBot.Inventory.GetItemInLimbSlot(InvSlotType.Bag) == rifle.Value, "Part A: assaultrifle should be stowed in Bag.");
+        ctx.Assert(tempBot.HasEquippedItem(cutter.Value!), "Part A: plasmacutter should be equipped.");
+
+        // Part B: occupied Bag -> TryEquipPlasmaCutter must never drop assaultrifle on the floor.
+        bool putCutterB = tempBot.TryPutItemInAnySlot(cutter.Value!);
+        ctx.Assert(putCutterB, "Part B: failed to move plasmacutter to pocket.");
+        bool equippedRifleB = tempBot.Inventory.TryPutItem(rifle.Value!, tempBot, new[] { InvSlotType.LeftHand, InvSlotType.RightHand }, createNetworkEvent: true);
+        ctx.Assert(equippedRifleB, "Part B: failed to re-equip assaultrifle.");
+        bool equippedBelt = tempBot.Inventory.TryPutItem(toolbelt.Value!, tempBot, new[] { InvSlotType.Bag }, createNetworkEvent: true);
+        ctx.Assert(equippedBelt, "Part B: failed to equip toolbelt in Bag.");
+
+        MineResourcesHelpers.TryEquipPlasmaCutter(tempBot, cutter.Value!);
+        ctx.Assert(tempBot.Inventory.Contains(rifle.Value!), "Part B: bot dropped assaultrifle when Bag was occupied during TryEquipPlasmaCutter.");
+    }
 }
 #endif

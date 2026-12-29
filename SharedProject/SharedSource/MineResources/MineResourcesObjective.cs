@@ -879,6 +879,13 @@ public sealed class MineResourcesObjective : AIObjective
         {
             Item targetScooter = _borrowedScooter;
             bool equipScooter = !targetScooter.AllowedSlots.Contains(InvSlotType.Any);
+            if (equipScooter && BotLootAndReturnHelpers.HasUnstowableHeldItem(character))
+            {
+                ClearBorrowedScooterTracking();
+                _scooterAttempted = true;
+                TransitionTo(MineResourcesPhase.SelectingResource, "scooter_blocked_by_held_item");
+                return;
+            }
 
             TryAddSubObjective(
                 ref _getScooterObjective,

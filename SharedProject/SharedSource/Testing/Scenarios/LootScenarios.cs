@@ -5,6 +5,7 @@ using System.Linq;
 using HarmonyLib;
 using ImprovedBots.Common;
 using ImprovedBots.Core.Loot;
+using ImprovedBots.Core.Looting;
 using ImprovedBots.Loot;
 using Barotrauma;
 using Barotrauma.Items.Components;
@@ -100,6 +101,15 @@ internal static class LootScenarios
             TimeoutSeconds = 160f,
             RequiredSub = SandboxSub,
             Run = OpenWaterDetourPastHull
+        });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "loot.twohanded.preserves_held_weapon",
+            Description = "Looting with includeHandSlots preserves a held 2H weapon when Bag is occupied while still picking up pocketable loot and skipping bulky crates.",
+            TimeoutSeconds = 20f,
+            RequiredSub = SandboxSub,
+            Run = TwoHandedPreservesHeldWeapon
         });
 
 #if CLIENT
@@ -715,6 +725,68 @@ internal static class LootScenarios
             pos.Y -= 100f;
         }
         return pos;
+    }
+
+    private static IEnumerable<GameTestWait?> TwoHandedPreservesHeldWeapon(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        var sub = Submarine.MainSub!;
+        var spawnHull = FindDryInteriorHull(sub);
+        ctx.Assert(spawnHull != null, "No dry interior hull found.");
+
+        var getBot = ctx.SpawnCrewBot("TwoHandLootBot", spawnHull!.WorldPosition);
+        yield return GameTestWait.Until(() => getBot() != null, 10f, "spawn temp crew bot");
+        var tempBot = getBot()!;
+        yield return GameTestWait.Frames(2);
+
+        if (tempBot.Inventory.GetItemInLimbSlot(InvSlotType.Bag) is { } existingBag)
+        {
+            existingBag.Drop(tempBot);
+        }
+
+        var toolbelt = ctx.SpawnItem("toolbelt", tempBot.WorldPosition);
+        var rifle = ctx.SpawnItem("assaultrifle", tempBot.WorldPosition);
+        var wrench = ctx.SpawnItem("wrench", tempBot.WorldPosition);
+        var crate = ctx.SpawnItem("metalcrate", tempBot.WorldPosition);
+        yield return GameTestWait.Until(() => toolbelt.IsSpawned && rifle.IsSpawned && wrench.IsSpawned && crate.IsSpawned, 10f, "spawn test items");
+
+        bool equippedBelt = tempBot.Inventory.TryPutItem(toolbelt.Value!, tempBot, new[] { InvSlotType.Bag }, createNetworkEvent: true);
+        ctx.Assert(equippedBelt, "Failed to equip toolbelt in Bag slot.");
+        bool equippedRifle = tempBot.Inventory.TryPutItem(rifle.Value!, tempBot, new[] { InvSlotType.LeftHand, InvSlotType.RightHand }, createNetworkEvent: true);
+        ctx.Assert(equippedRifle, "Failed to equip assaultrifle in both hands.");
+
+        // Ensure at least 1 empty Any pocket slot so the wrench has somewhere to go.
+        for (int i = 0; i < tempBot.Inventory.Capacity; i++)
+        {
+            if (tempBot.Inventory.SlotTypes[i] == InvSlotType.Any)
+            {
+                foreach (var existing in tempBot.Inventory.GetItemsAt(i).ToList())
+                {
+                    existing.Drop(tempBot);
+                }
+                break;
+            }
+        }
+
+        var itemsToLoot = new List<Item> { wrench.Value!, crate.Value! };
+        var candidates = BotLootAndReturnHelpers.ToCandidateItems(itemsToLoot);
+        var botSlots = BotLootAndReturnHelpers.BuildBotSlotSnapshots(
+            tempBot,
+            itemsToLoot,
+            out var containerMap,
+            includeHandSlots: true);
+        var plan = LootItemSelector.PlanLooting(candidates, botSlots, allowHandSlots: true);
+
+        var itemById = itemsToLoot.ToDictionary(i => i.ID);
+        foreach (var placement in plan.Placements)
+        {
+            if (!itemById.TryGetValue(placement.ItemId, out var item)) { continue; }
+            BotLootAndReturnHelpers.TryExecuteTransfer(tempBot, item, placement, containerMap, allowHandFallback: true);
+        }
+
+        ctx.Assert(rifle.Value!.GetRootInventoryOwner() == tempBot, "Bot dropped held assaultrifle while looting.");
+        ctx.Assert(wrench.Value!.GetRootInventoryOwner() == tempBot, "Bot should still loot the pocketable wrench.");
+        ctx.Assert(crate.Value!.GetRootInventoryOwner() != tempBot, "Bulky metalcrate must not displace the held assaultrifle.");
     }
 
 }

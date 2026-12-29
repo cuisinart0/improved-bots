@@ -3,7 +3,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using ImprovedBots.Core.LootCorpses;
+using ImprovedBots.Loadout;
 using ImprovedBots.LootCorpses;
+using ImprovedBots.Scheduling;
 using Barotrauma;
 using Barotrauma.Items.Components;
 using Microsoft.Xna.Framework;
@@ -98,6 +100,15 @@ internal static class LootCorpsesScenarios
             TimeoutSeconds = 150f,
             RequiredSub = SandboxSub,
             Run = LargeCorpseOnSub
+        });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "lootcorpses.twohanded.skips_cargoscooter_when_bag_occupied",
+            Description = "FindBestAvailableScooter does not select a two-handed cargo scooter when the bot holds an unstowable 2H weapon with an occupied Bag slot.",
+            TimeoutSeconds = 20f,
+            RequiredSub = SandboxSub,
+            Run = TwoHandedSkipsCargoScooterWhenBagOccupied
         });
     }
 
@@ -601,6 +612,55 @@ internal static class LootCorpsesScenarios
 
         ctx.Assert(bot.CurrentHull != null && bot.Submarine == sub, "Bot should be back inside the submarine.");
         ctx.Assert(loot.Value!.ParentInventory == null && loot.Value.Submarine == sub, "Loot from large corpse should be dropped on the sub floor.");
+    }
+
+    private static IEnumerable<GameTestWait?> TwoHandedSkipsCargoScooterWhenBagOccupied(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        var sub = Submarine.MainSub!;
+        var spawnHull = FindDryInteriorHull(sub);
+        ctx.Assert(spawnHull != null, "No dry interior hull found.");
+
+        var getBot = ctx.SpawnCrewBot("TwoHandScooterBot", spawnHull!.WorldPosition);
+        yield return GameTestWait.Until(() => getBot() != null, 10f, "spawn temp crew bot");
+        var tempBot = getBot()!;
+        yield return GameTestWait.Frames(2);
+
+        if (tempBot.Inventory.GetItemInLimbSlot(InvSlotType.Bag) is { } existingBag)
+        {
+            existingBag.Drop(tempBot);
+        }
+
+        var toolbelt = ctx.SpawnItem("toolbelt", tempBot.WorldPosition);
+        var rifle = ctx.SpawnItem("assaultrifle", tempBot.WorldPosition);
+        var cargoScooter = ctx.SpawnItem("cargoscooter", tempBot.WorldPosition);
+        yield return GameTestWait.Until(() => toolbelt.IsSpawned && rifle.IsSpawned && cargoScooter.IsSpawned, 10f, "spawn toolbelt, rifle, and cargoscooter");
+
+        var battery = ctx.SpawnItem("batterycell", cargoScooter.Value!.OwnInventory!);
+        yield return GameTestWait.Until(() => battery.IsSpawned, 10f, "spawn battery in cargoscooter");
+
+        bool equippedBelt = tempBot.Inventory.TryPutItem(toolbelt.Value!, tempBot, new[] { InvSlotType.Bag }, createNetworkEvent: true);
+        ctx.Assert(equippedBelt, "Failed to equip toolbelt in Bag slot.");
+        bool equippedRifle = tempBot.Inventory.TryPutItem(rifle.Value!, tempBot, new[] { InvSlotType.LeftHand, InvSlotType.RightHand }, createNetworkEvent: true);
+        ctx.Assert(equippedRifle, "Failed to equip assaultrifle in both hands.");
+
+        // Fill Any pockets so ScooterSelector strongly prefers the cargoscooter with cargo slots.
+        var fillers = new List<SpawnHandle<Item>>();
+        for (int i = 0; i < 16; i++)
+        {
+            fillers.Add(ctx.SpawnItem("wrench", tempBot.Inventory));
+        }
+        yield return GameTestWait.Until(() => fillers.All(f => f.IsSpawned), 10f, "fill pockets with wrenches");
+
+        // Ensure cargoscooter is indexed and discoverable.
+        ItemIndex.Rebuild();
+        var allowedSubs = new HashSet<Submarine>();
+        LoadoutHelpers.FillAllowedSubmarines(tempBot, allowedSubs);
+
+        var chosen = LootCorpsesHelpers.FindBestAvailableScooter(tempBot, allowedSubs, Timing.TotalTimeUnpaused);
+        ctx.Assert(
+            chosen == null || chosen.AllowedSlots.Contains(InvSlotType.Any),
+            $"LootCorpses must not pick a two-handed cargo scooter when bot holds an unstowable 2H weapon with an occupied Bag slot. Chose: {chosen?.Prefab?.Identifier.Value}");
     }
 }
 #endif

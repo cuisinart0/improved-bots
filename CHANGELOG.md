@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Two-Handed Weapon Protection Across Looting, Mining, and Scooters**: Bots now keep equipped two-handed weapons instead of dropping them when looting, gathering resources, grabbing underwater scooters, or picking up tools and equipment—even without an assigned loadout. When their back slot is empty, bots safely sling the weapon onto their back before freeing their hands; when their back slot is already occupied, they avoid grabbing bulky two-handed scooters or dropping the weapon to make room.
+
 ## [0.4.8] - 2026-12-28
 
 ### Changed

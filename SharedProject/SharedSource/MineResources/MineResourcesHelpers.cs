@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq.Expressions;
+using ImprovedBots.Common;
 using ImprovedBots.Core.LootCorpses;
 using ImprovedBots.Core.Looting;
 using ImprovedBots.Core.MineResources;
@@ -694,17 +695,25 @@ public static class MineResourcesHelpers
     private static void TryStowHandSlot(Character bot, CharacterInventory inv, InvSlotType slotType, Item? fallbackContainerItem)
     {
         Item? held = inv.GetItemInLimbSlot(slotType);
-        if (held == null || held.Removed || !held.AllowedSlots.Contains(InvSlotType.Any))
+        if (held == null || held.Removed)
         {
             return;
         }
 
-        if (bot.TryPutItemInAnySlot(held) || bot.TryPutItemInBag(held))
+        if (held.AllowedSlots.Contains(InvSlotType.Any) && bot.TryPutItemInAnySlot(held))
         {
             return;
         }
 
-        if (fallbackContainerItem?.OwnInventory != null &&
+        if (held.AllowedSlots.Contains(InvSlotType.Bag) &&
+            inv.GetItemInLimbSlot(InvSlotType.Bag) == null &&
+            bot.TryPutItemInBag(held))
+        {
+            return;
+        }
+
+        if (held.AllowedSlots.Contains(InvSlotType.Any) &&
+            fallbackContainerItem?.OwnInventory != null &&
             fallbackContainerItem != held &&
             !fallbackContainerItem.Removed)
         {
@@ -721,13 +730,14 @@ public static class MineResourcesHelpers
             return true;
         }
 
-        if (bot.Inventory.TryPutItem(cutter, bot, HandSlots, createNetworkEvent: true))
+        // Stow any pocketable or Bag-eligible held item first so equipping the cutter never drops it.
+        TryStowPocketableHandItems(bot);
+
+        if (BotLootAndReturnHelpers.HasUnstowableHeldItem(bot))
         {
-            return true;
+            return false;
         }
 
-        // If hands are occupied by a pocketable item (e.g. underwater scooter), stow it first and retry.
-        TryStowPocketableHandItems(bot);
         return bot.Inventory.TryPutItem(cutter, bot, HandSlots, createNetworkEvent: true);
     }
 
