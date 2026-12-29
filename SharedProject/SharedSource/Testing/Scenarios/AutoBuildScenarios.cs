@@ -529,7 +529,7 @@ internal static class AutoBuildScenarios
             .OfType<Item>()
             .Select(i => i.GetComponent<ItemContainer>())
             .FirstOrDefault(c => c != null && !c.Item.Removed && c.Item.HasAccess(bot!) &&
-                                 c.Inventory.EmptySlotCount >= 4 && c.Inventory.CanProbablyBePut(steelPrefab));
+                                 CountFreeSlots(c.Inventory) >= 4 && c.Inventory.CanProbablyBePut(steelPrefab));
 
         linked ??= fab.InputContainer;
 
@@ -841,7 +841,7 @@ internal static class AutoBuildScenarios
         yield return GameTestWait.Until(() => (bot = getBot()) != null, 5f, "bot spawned");
 
         var leadPrefab = ctx.RequireItemPrefab("lead");
-        var container = FindAccessibleContainer(ctx, bot!, leadPrefab, fab.Item.WorldPosition, minEmptySlots: 3);
+        var container = FindAccessibleContainer(ctx, bot!, leadPrefab, fab.Item.WorldPosition, minEmptySlots: 4);
         var loaderContainer = Item.ItemList
             .Where(it =>
                 !it.Removed &&
@@ -849,9 +849,25 @@ internal static class AutoBuildScenarios
                 it.HasTag("turretammosource".ToIdentifier()) &&
                 it.HasAccess(bot!))
             .Select(it => it.GetComponent<ItemContainer>())
-            .FirstOrDefault(c => c?.Inventory != null && c.Inventory.CanProbablyBePut(ammoPrefab) && c.Inventory.EmptySlotCount >= 1);
+            .Where(c => c?.Inventory != null &&
+                        c.Inventory.CanProbablyBePut(ammoPrefab) &&
+                        !string.Equals(c.Item.CurrentHull?.RoomName, "roomname.armory", StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(c => !c!.Item.Prefab.Identifier.Value.Contains("shelf", StringComparison.OrdinalIgnoreCase))
+            .ThenByDescending(c => CountFreeSlots(c!.Inventory) >= 1)
+            .ThenBy(c => Vector2.DistanceSquared(c!.Item.WorldPosition, fab.Item.WorldPosition))
+            .FirstOrDefault();
 
-        var ammoContainer = loaderContainer ?? FindAccessibleContainer(ctx, bot!, ammoPrefab, fab.Item.WorldPosition, minEmptySlots: 1);
+        var ammoContainer = loaderContainer ?? container;
+        if (CountFreeSlots(ammoContainer.Inventory) == 0)
+        {
+            var existingAmmo = ammoContainer.Inventory.AllItems.FirstOrDefault(i => i != null && !i.Removed);
+            if (existingAmmo != null)
+            {
+                existingAmmo.Drop(null, createNetworkEvent: false);
+                Entity.Spawner?.AddItemToRemoveQueue(existingAmmo);
+                yield return GameTestWait.Frames(2);
+            }
+        }
         var spentBox = SpawnInContainer(ctx, "coilgunammobox", ammoContainer);
         var lead1 = SpawnInContainer(ctx, "lead", container);
         var lead2 = SpawnInContainer(ctx, "lead", container);
@@ -898,7 +914,7 @@ internal static class AutoBuildScenarios
         var activeRecipe = FabricatorAccess.GetFabricatedItem(fab);
         ctx.Assert(
             activeRecipe != null && activeRecipe.RecipeHash == recycle.RecipeHash,
-            "Fabricator must be running the ammo box recycle recipe.");
+            $"Fabricator must be running the ammo box recycle recipe. [active={activeRecipe?.TargetItem?.Identifier.Value ?? "null"}/{activeRecipe?.RecipeHash}, expectedRecycle={recycle.RecipeHash}, fromScratch={fromScratch.RecipeHash}]");
 
         yield return GameTestWait.Until(
             () => CountStorage("coilgunammobox".ToIdentifier()) >= before + 1 ||
@@ -963,11 +979,9 @@ internal static class AutoBuildScenarios
             .FirstOrDefault(c => c?.Inventory != null);
         ctx.Assert(loaderContainer != null, "Humpback must have an accessible railgun loader.");
 
-        static int FreeSlots(Inventory inv) => Math.Max(0, inv.Capacity - inv.AllItems.Count());
-
         // Phase A: Loader has 1 empty slot and all railgunshellracks are full.
         // Auto-build must NOT store the crafted railguncanistershell in turretammosource (railgunloadersmall).
-        int emptyLoaderSlots = FreeSlots(loaderContainer!.Inventory);
+        int emptyLoaderSlots = CountFreeSlots(loaderContainer!.Inventory);
         if (emptyLoaderSlots == 0)
         {
             var removedShell = loaderContainer.Inventory.AllItems.FirstOrDefault(i => i != null && !i.Removed);
@@ -977,7 +991,7 @@ internal static class AutoBuildScenarios
                 Entity.Spawner?.AddItemToRemoveQueue(removedShell);
             }
             yield return GameTestWait.Frames(2);
-            emptyLoaderSlots = FreeSlots(loaderContainer.Inventory);
+            emptyLoaderSlots = CountFreeSlots(loaderContainer.Inventory);
         }
 
         int toFill = Math.Max(0, emptyLoaderSlots - 1);
@@ -998,7 +1012,7 @@ internal static class AutoBuildScenarios
             if (!item.HasTag("railgunammocontainer".ToIdentifier())) { continue; }
             var rackCont = item.GetComponent<ItemContainer>();
             if (rackCont?.Inventory == null) { continue; }
-            int rackFree = FreeSlots(rackCont.Inventory);
+            int rackFree = CountFreeSlots(rackCont.Inventory);
             int rackToFill = !leftOneRackSlot && rackFree > 0 ? rackFree - 1 : rackFree;
             if (!leftOneRackSlot && rackFree > 0) { leftOneRackSlot = true; }
             for (int s = 0; s < rackToFill; s++)
@@ -1035,16 +1049,43 @@ internal static class AutoBuildScenarios
             .Select(i => i.ID)
             .ToHashSet();
 
+        // Suppress other crew bots during Phase A so vanilla AIObjectiveLoadItems cannot move
+        // the newly crafted canister from valid rack storage into loaderContainer before our poll observes it.
+        var suppressedBots = new List<(AIController Ai, bool PrevEnabled)>();
+        foreach (var other in Character.CharacterList)
+        {
+            if (other == null || other.Removed || other.IsDead || !other.IsBot || other.TeamID != CharacterTeamType.Team1 || other == bot) { continue; }
+            if (other.AIController is AIController otherAi)
+            {
+                suppressedBots.Add((otherAi, otherAi.Enabled));
+                otherAi.Enabled = false;
+            }
+        }
+        ctx.OnCleanup(() =>
+        {
+            foreach (var (ai, prev) in suppressedBots)
+            {
+                if (ai.Character != null && !ai.Character.Removed)
+                {
+                    ai.Enabled = prev;
+                }
+            }
+        });
+
         var cfg = new AutoBuildConfig { Enabled = true };
-        cfg.Entries.Add(new AutoBuildEntry("railguncanistershell", minCount: before + 1));
+        cfg.Entries.Add(new AutoBuildEntry("railguncanistershell", minCount: before + 1)
+        {
+            PreferredBotCharacterId = bot!.Info!.GetIdentifierUsingOriginalName()
+        });
         AutoBuildRegistry.SetConfig(cfg);
         ItemIndex.Rebuild();
         UpdateScheduler.Wake(AutoBuildCoordinator.ScanTaskId);
 
-        // Wait for the bot to craft and finish storing the canister, logging diagnostics if it stalls.
+        // Poll every frame so we catch completion immediately before the builder's own vanilla
+        // AIObjectiveLoadItems can move the newly stored canister from the rack into loaderContainer.
         bool finished = false;
-        float elapsed = 0f;
-        while (elapsed < 40f)
+        double phaseADeadline = Timing.TotalTime + 40.0;
+        while (Timing.TotalTime < phaseADeadline)
         {
             var job = AutoBuildCoordinator.GetJobForBot(bot!.ID);
             if (CountStorage("railguncanistershell".ToIdentifier()) >= before + 1 && job == null)
@@ -1052,8 +1093,7 @@ internal static class AutoBuildScenarios
                 finished = true;
                 break;
             }
-            yield return GameTestWait.Seconds(0.25f);
-            elapsed += 0.25f;
+            yield return null;
         }
 
         if (!finished)
@@ -1077,7 +1117,7 @@ internal static class AutoBuildScenarios
         // Phase B: Full loader (6/6) containing a 0% empty railguncanistershell while bot holds items in both hands.
         if (recycle != null)
         {
-            if (FreeSlots(loaderContainer.Inventory) == 0)
+            if (CountFreeSlots(loaderContainer.Inventory) == 0)
             {
                 var shellToRemove = loaderContainer.Inventory.AllItems.FirstOrDefault(i => i != null && !i.Removed);
                 if (shellToRemove != null)
@@ -1087,7 +1127,7 @@ internal static class AutoBuildScenarios
                 }
                 yield return GameTestWait.Frames(2);
             }
-            ctx.Assert(FreeSlots(loaderContainer.Inventory) > 0, "Phase B: railgun loader must have 1 free slot for the 0% canister.");
+            ctx.Assert(CountFreeSlots(loaderContainer.Inventory) > 0, "Phase B: railgun loader must have 1 free slot for the 0% canister.");
 
             var emptyCanister = SpawnInContainer(ctx, "railguncanistershell", loaderContainer);
             var heldRight = ctx.SpawnItem("wrench", bot!.Inventory!);
@@ -1119,12 +1159,15 @@ internal static class AutoBuildScenarios
             Item.DeconstructItems.Remove(emptyCanister.Value);
             ctx.Assert(
                 emptyCanister.Value.Container == loaderContainer.Item,
-                $"Phase B: 0% railguncanistershell must be inside the railgun loader (actual container={emptyCanister.Value.Container?.ToString() ?? "null"}, emptySlots={loaderContainer.Inventory.EmptySlotCount}, loaderItems=[{string.Join(", ", loaderContainer.Inventory.AllItems.Where(i => i != null).Select(i => $"{i.ID}:{i.Prefab.Identifier}"))}]).");
+                $"Phase B: 0% railguncanistershell must be inside the railgun loader (actual container={emptyCanister.Value.Container?.ToString() ?? "null"}, freeSlots={CountFreeSlots(loaderContainer.Inventory)}, loaderItems=[{string.Join(", ", loaderContainer.Inventory.AllItems.Where(i => i != null).Select(i => $"{i.ID}:{i.Prefab.Identifier}"))}]).");
             ctx.Assert(loaderContainer.Inventory.IsFull(), "Phase B: railgun loader must be full.");
 
             int beforeB = CountStorage("railguncanistershell".ToIdentifier());
             var cfgB = new AutoBuildConfig { Enabled = true };
-            cfgB.Entries.Add(new AutoBuildEntry("railguncanistershell", minCount: beforeB + 1));
+            cfgB.Entries.Add(new AutoBuildEntry("railguncanistershell", minCount: beforeB + 1)
+            {
+                PreferredBotCharacterId = bot.Info!.GetIdentifierUsingOriginalName()
+            });
             AutoBuildRegistry.SetConfig(cfgB);
             ItemIndex.Rebuild();
             UpdateScheduler.Wake(AutoBuildCoordinator.ScanTaskId);
@@ -1184,7 +1227,7 @@ internal static class AutoBuildScenarios
         // Phase C: Both the railgun loader and all railgunshellracks are 100% full.
         // Crafting a railguncanistershell must drop it on the floor (never in the loader), count it as stocked, and finish cleanly.
         var phaseCFillers = new List<SpawnHandle<Item>>();
-        int loaderFreeC = FreeSlots(loaderContainer.Inventory);
+        int loaderFreeC = CountFreeSlots(loaderContainer.Inventory);
         for (int i = 0; i < loaderFreeC; i++)
         {
             phaseCFillers.Add(SpawnInContainer(ctx, "railgunshell", loaderContainer));
@@ -1195,7 +1238,7 @@ internal static class AutoBuildScenarios
             if (!item.HasTag("railgunammocontainer".ToIdentifier())) { continue; }
             var rackCont = item.GetComponent<ItemContainer>();
             if (rackCont?.Inventory == null) { continue; }
-            int rackFree = FreeSlots(rackCont.Inventory);
+            int rackFree = CountFreeSlots(rackCont.Inventory);
             for (int s = 0; s < rackFree; s++)
             {
                 phaseCFillers.Add(SpawnInContainer(ctx, "railgunshell", rackCont));
@@ -1240,7 +1283,10 @@ internal static class AutoBuildScenarios
         int beforeC = CountStorage("railguncanistershell".ToIdentifier());
 
         var cfgC = new AutoBuildConfig { Enabled = true };
-        cfgC.Entries.Add(new AutoBuildEntry("railguncanistershell", minCount: beforeC + 1));
+        cfgC.Entries.Add(new AutoBuildEntry("railguncanistershell", minCount: beforeC + 1)
+        {
+            PreferredBotCharacterId = bot!.Info!.GetIdentifierUsingOriginalName()
+        });
         AutoBuildRegistry.SetConfig(cfgC);
         ItemIndex.Rebuild();
         UpdateScheduler.Wake(AutoBuildCoordinator.ScanTaskId);
@@ -1278,7 +1324,9 @@ internal static class AutoBuildScenarios
                 i.Submarine == Submarine.MainSub &&
                 i.Container == null &&
                 i.ParentInventory == null);
-        ctx.Assert(newPhaseCFloor != null, "Phase C: Newly crafted railguncanistershell must be on the floor (Container == null, ParentInventory == null).");
+        ctx.Assert(
+            newPhaseCFloor != null,
+            $"Phase C: Newly crafted railguncanistershell must be on the floor (Container == null, ParentInventory == null). [found={string.Join("; ", Item.ItemList.Where(i => i != null && !i.Removed && i.Prefab.Identifier == canisterPrefab.Identifier && !prePhaseCIds.Contains(i.ID)).Select(i => $"{i.ID}({i.ConditionPercentage:0}%)@cont={i.Container?.Name ?? "null"}/parent={i.ParentInventory?.Owner?.ToString() ?? "null"}"))}]");
 
         var newInLoaderC = loaderContainer.Inventory.AllItems
             .Where(i => i != null && !i.Removed && i.Prefab.Identifier == canisterPrefab.Identifier && !prePhaseCIds.Contains(i.ID))
@@ -2033,14 +2081,14 @@ internal static class AutoBuildScenarios
 
         string[] distinctInputJunk = ["crowbar", "divingknife", "flashlight", "handcuffs", "stunbaton", "divingmask", "wrench", "screwdriver"];
         var inputJunkRefs = new List<SpawnHandle<Item>>();
-        int inputSlots = Math.Max(0, fab.InputContainer.Capacity - fab.InputContainer.Inventory.EmptySlotCount);
+        int inputSlots = CountFreeSlots(fab.InputContainer.Inventory);
         for (int i = 0; i < inputSlots; i++)
         {
             inputJunkRefs.Add(SpawnInContainer(ctx, distinctInputJunk[i % distinctInputJunk.Length], fab.InputContainer));
         }
 
         var outputJunkRefs = new List<SpawnHandle<Item>>();
-        int outputSlots = Math.Max(0, fab.OutputContainer.Capacity - fab.OutputContainer.Inventory.EmptySlotCount);
+        int outputSlots = CountFreeSlots(fab.OutputContainer.Inventory);
         for (int i = 0; i < outputSlots; i++)
         {
             outputJunkRefs.Add(SpawnInContainer(ctx, "divingmask", fab.OutputContainer));
@@ -2366,6 +2414,12 @@ internal static class AutoBuildScenarios
         return decon!;
     }
 
+    /// <summary>
+    /// Returns the actual number of empty slots in an inventory.
+    /// Barotrauma's <c>Inventory.EmptySlotCount</c> is inverted and counts occupied slots (<c>!i.Empty()</c>).
+    /// </summary>
+    private static int CountFreeSlots(Inventory inv) => Math.Max(0, inv.Capacity - inv.EmptySlotCount);
+
     private static List<ItemContainer> FindAccessibleContainers(
         GameTestContext ctx,
         Character bot,
@@ -2380,14 +2434,21 @@ internal static class AutoBuildScenarios
                         !i.HasTag(Tags.DontTakeItems) &&
                         !i.HasTag(Tags.DontTakeItemsUnlessEmergency) &&
                         !i.HasTag("turretammosource".ToIdentifier()) &&
+                        !i.IsClaimedByBallastFlora &&
+                        i.ParentInventory == null &&
+                        i.GetComponent<Holdable>() == null &&
+                        !AutoBuildHelpers.IsDisallowedStorageContainer(i) &&
                         !i.Prefab.Identifier.Value.Contains("circuitbox", StringComparison.OrdinalIgnoreCase) &&
                         !i.Prefab.Identifier.Value.Contains("toxincabinet", StringComparison.OrdinalIgnoreCase) &&
                         !i.Prefab.Identifier.Value.Contains("medcabinet", StringComparison.OrdinalIgnoreCase) &&
                         i.HasAccess(bot))
             .Select(i => i.GetComponent<ItemContainer>())
             .Where(c => c != null &&
-                        c.Inventory.EmptySlotCount >= minEmptySlots &&
-                        (itemToFit == null || c.Inventory.CanProbablyBePut(itemToFit)))
+                        !c.Inventory.Locked &&
+                        CountFreeSlots(c.Inventory) >= minEmptySlots &&
+                        (itemToFit == null
+                            ? !c.Item.HasTag("railgunammocontainer".ToIdentifier())
+                            : c.Inventory.CanProbablyBePut(itemToFit)))
             .Cast<ItemContainer>()
             .ToList();
         ctx.Assert(matches.Count > 0, $"No accessible storage container with {minEmptySlots} slots found.");
@@ -2409,14 +2470,21 @@ internal static class AutoBuildScenarios
                         !i.HasTag(Tags.DontTakeItems) &&
                         !i.HasTag(Tags.DontTakeItemsUnlessEmergency) &&
                         !i.HasTag("turretammosource".ToIdentifier()) &&
+                        !i.IsClaimedByBallastFlora &&
+                        i.ParentInventory == null &&
+                        i.GetComponent<Holdable>() == null &&
+                        !AutoBuildHelpers.IsDisallowedStorageContainer(i) &&
                         !i.Prefab.Identifier.Value.Contains("circuitbox", StringComparison.OrdinalIgnoreCase) &&
                         !i.Prefab.Identifier.Value.Contains("toxincabinet", StringComparison.OrdinalIgnoreCase) &&
                         !i.Prefab.Identifier.Value.Contains("medcabinet", StringComparison.OrdinalIgnoreCase) &&
                         i.HasAccess(bot))
             .Select(i => i.GetComponent<ItemContainer>())
             .Where(c => c != null &&
-                        c.Inventory.EmptySlotCount >= minEmptySlots &&
-                        (itemToFit == null || c.Inventory.CanProbablyBePut(itemToFit)))
+                        !c.Inventory.Locked &&
+                        CountFreeSlots(c.Inventory) >= minEmptySlots &&
+                        (itemToFit == null
+                            ? !c.Item.HasTag("railgunammocontainer".ToIdentifier())
+                            : c.Inventory.CanProbablyBePut(itemToFit)))
             .OrderBy(c => Vector2.DistanceSquared(c!.Item.WorldPosition, nearPos))
             .FirstOrDefault();
 
@@ -3669,6 +3737,7 @@ internal static class AutoBuildScenarios
             .Where(it => !it.Removed && it.Submarine == Submarine.MainSub)
             .Select(it => it.GetComponent<Door>())
             .Where(d => d != null &&
+                        !d.IsHorizontal &&
                         d.LinkedGap != null &&
                         d.LinkedGap.linkedTo.Count >= 2 &&
                         d.LinkedGap.linkedTo[0] is Hull h0 &&
@@ -3713,8 +3782,10 @@ internal static class AutoBuildScenarios
             $"Expected at least one door with distinct left/right hulls on MainSub. [candidateDoors={doors.Count}]");
 
         bool origOpen = door!.IsOpen;
+        float origOpenState = door.OpenState;
         float origStuck = door.Stuck;
         door.IsOpen = true;
+        door.OpenState = 1f;
         door.Stuck = 100f;
         ctx.OnCleanup(() =>
         {
@@ -3722,6 +3793,7 @@ internal static class AutoBuildScenarios
             {
                 door.Stuck = origStuck;
                 door.IsOpen = origOpen;
+                door.OpenState = origOpenState;
             }
         });
 
@@ -3741,14 +3813,21 @@ internal static class AutoBuildScenarios
         yield return GameTestWait.Until(() => (bot = getBot()) != null, 5f, "boundary bot spawned");
         yield return GameTestWait.Until(() => bot!.Submarine == Submarine.MainSub && bot.CurrentHull != null, 5f, "bot settled");
 
-        // Ensure bot is positioned cleanly inside hullA (away from the seam) right before the check.
+        // Ensure the door is still open and bot is positioned cleanly inside hullA (away from the seam) right before the check.
+        if (!door.IsOpen || door.OpenState < 1f)
+        {
+            door.IsOpen = true;
+            door.OpenState = 1f;
+        }
         bot!.TeleportTo(botWorldPos);
+        yield return GameTestWait.Until(() => bot.CanInteract, 5f, "boundary bot can interact");
         yield return GameTestWait.Frames(1);
         float dist = Vector2.Distance(bot.WorldPosition, cabinet.WorldPosition);
         ctx.Assert(cabinet.CurrentHull != null && bot.CurrentHull != cabinet.CurrentHull,
             $"Expected bot ({bot.CurrentHull?.RoomName}) and cabinet ({cabinet.CurrentHull?.RoomName}) to be in different hulls. [dist={dist:F1}]");
-        ctx.Assert(bot.CanInteractWith(cabinet, checkLinked: false),
-            $"Expected bot.CanInteractWith(cabinet, checkLinked: false) to be true across open doorway. [dist={dist:F1}, doorOpen={door.IsOpen}, botHull={bot.CurrentHull?.RoomName}, cabHull={cabinet.CurrentHull?.RoomName}]");
+        var visHit = Submarine.CheckVisibility(bot.SimPosition, cabinet.SimPosition, ignoreLevel: true);
+        ctx.Assert(bot.CanInteractWith(cabinet, out float distToItem, checkLinked: false),
+            $"Expected bot.CanInteractWith(cabinet, checkLinked: false) to be true across open doorway. [dist={dist:F1}, distToItem={distToItem:F1}, interactDist={cabinet.InteractDistance:F1}, botCanInteract={bot.CanInteract}, cabInteractable={cabinet.IsInteractable(bot)}, doorOpen={door.IsOpen}, openState={door.OpenState:F2}, isHoriz={door.IsHorizontal}, doorBodyEnabled={door.Item.body?.Enabled}, visHit={visHit?.UserData}, botHull={bot.CurrentHull?.RoomName}, cabHull={cabinet.CurrentHull?.RoomName}]");
 
         // Put the exact ingredients for weldingtool inside the boundary cabinet.
         var spawnedIngs = SpawnIngredientsForRecipe(ctx, fab, "weldingtool", cabCont!);
