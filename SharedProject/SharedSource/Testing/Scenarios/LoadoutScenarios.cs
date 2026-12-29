@@ -186,6 +186,24 @@ internal static class LoadoutScenarios
             RequiredSub = SandboxSub,
             Run = LitCabinetSource
         });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "loadout.twohanded.acquire_and_upgrade",
+            Description = "Bot acquires a two-handed weapon (assaultrifle) into Bag or hands and upgrades it without dropping.",
+            TimeoutSeconds = 35f,
+            RequiredSub = SandboxSub,
+            Run = TwoHandedAcquireAndUpgrade
+        });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "loadout.twohanded.conflicts_excluded",
+            Description = "Conflicting two-handed weapons (with Backpack or >1 two-handed weapon) are flagged and excluded from bot loadout.",
+            TimeoutSeconds = 35f,
+            RequiredSub = SandboxSub,
+            Run = TwoHandedConflictsExcluded
+        });
     }
 
     private static IEnumerable<GameTestWait?> SchedulerIntervalAndWake(GameTestContext ctx)
@@ -895,6 +913,12 @@ internal static class LoadoutScenarios
             "improvedbots.command.loadouts",
             "improvedbots.command.gearup",
             "improvedbots.loadout.editor.title",
+            "improvedbots.loadout.editor.col.item",
+            "improvedbots.loadout.editor.col.status",
+            "improvedbots.loadout.editor.conflict.backpack",
+            "improvedbots.loadout.editor.conflict.backpack.tooltip",
+            "improvedbots.loadout.editor.conflict.twohanded",
+            "improvedbots.loadout.editor.conflict.twohanded.tooltip",
             "improvedbots.loadout.chat.missing",
             "improvedbots.loadout.chat.upgrade",
             "improvedbots.loadout.chat.gearup",
@@ -978,6 +1002,187 @@ internal static class LoadoutScenarios
             () => tempBot.Inventory.FindAllItems(i => i.Prefab.Identifier == "bikehorn", recursive: true).Count >= 1,
             18f,
             "bot collected bikehorn from lit Descendant cabinet");
+    }
+
+    private static IEnumerable<GameTestWait?> TwoHandedAcquireAndUpgrade(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        ctx.Assert(LoadoutHelpers.IsTwoHandedWeapon("assaultrifle"), "assaultrifle should be detected as a two-handed weapon.");
+        ctx.Assert(!LoadoutHelpers.IsTwoHandedWeapon("revolver"), "revolver should not be detected as a two-handed weapon.");
+        ctx.Assert(!LoadoutHelpers.IsTwoHandedWeapon("toolbelt"), "toolbelt should not be detected as a two-handed weapon.");
+
+        var baseBot = ctx.RequireBot();
+        var riflePrefab = ctx.RequireItemPrefab("assaultrifle");
+        var cabinet = FindAccessibleContainer(
+            baseBot,
+            riflePrefab,
+            minEmptySlots: 2,
+            "steelcabinet", "suppliescabinet", "mediumsteelcabinet", "mediumwindowedsteelcabinet", "securesteelcabinet");
+        if (cabinet == null)
+        {
+            var cabinetSpawn = ctx.SpawnItem("steelcabinet", baseBot.WorldPosition);
+            yield return GameTestWait.Until(() => cabinetSpawn.IsSpawned, 5f, "temp steelcabinet spawned");
+            cabinet = cabinetSpawn.Value!.GetComponent<ItemContainer>();
+        }
+        ctx.Assert(cabinet != null, "No accessible container with space for assaultrifle.");
+
+        Character? tempBot = null;
+        var getBot = QueueTempCrewBot(ctx, "TwoHandedRifleBot", cabinet!.Item.WorldPosition);
+        yield return GameTestWait.Until(
+            () => (tempBot = getBot()) != null && tempBot.Submarine != null && tempBot.CurrentHull != null,
+            8f,
+            "temp bot spawned aboard");
+
+        var existingBag = tempBot!.Inventory.GetItemInLimbSlot(InvSlotType.Bag);
+        if (existingBag != null)
+        {
+            existingBag.Drop(tempBot, createNetworkEvent: true);
+        }
+
+        const string testId = "test_twohanded_rifle";
+        var preset = new Core.Loadout.Loadout(testId, "Two-Handed Rifle");
+        preset.AddOrUpdateItem("assaultrifle", 1);
+
+        int charId = LoadoutAssignments.GetCharacterKey(tempBot.Info!);
+        ctx.OnCleanup(() =>
+        {
+            LoadoutAssignments.SetAssigned(charId, testId, false);
+            LoadoutRegistry.Delete(testId, save: false);
+        });
+
+        var q0Rifle = ctx.SpawnItem("assaultrifle", cabinet.Inventory, quality: 0);
+        yield return GameTestWait.Until(() => q0Rifle.IsSpawned, 5f, "quality-0 assaultrifle spawned");
+
+        LoadoutRegistry.Upsert(preset, save: false);
+        LoadoutAssignments.SetAssigned(charId, testId, true);
+        ItemIndex.Rebuild();
+        LoadoutCoordinator.TriggerGearUp(tempBot);
+
+        yield return GameTestWait.Until(
+            () => tempBot.Inventory.Contains(q0Rifle.Value!),
+            18f,
+            "bot acquired quality-0 assaultrifle");
+
+        var q3Rifle = ctx.SpawnItem("assaultrifle", cabinet.Inventory, quality: 3);
+        yield return GameTestWait.Until(() => q3Rifle.IsSpawned, 5f, "quality-3 assaultrifle spawned");
+
+        ItemIndex.Rebuild();
+        LoadoutCoordinator.TriggerGearUp(tempBot);
+
+        yield return GameTestWait.Until(
+            () => tempBot.Inventory.Contains(q3Rifle.Value!) && !tempBot.Inventory.Contains(q0Rifle.Value!),
+            18f,
+            "bot upgraded to quality-3 assaultrifle without dropping");
+    }
+
+    private static IEnumerable<GameTestWait?> TwoHandedConflictsExcluded(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        var baseBot = ctx.RequireBot();
+        var riflePrefab = ctx.RequireItemPrefab("assaultrifle");
+        var cabinet = FindAccessibleContainer(
+            baseBot,
+            riflePrefab,
+            minEmptySlots: 3,
+            "steelcabinet", "suppliescabinet", "mediumsteelcabinet", "mediumwindowedsteelcabinet", "securesteelcabinet");
+        if (cabinet == null)
+        {
+            var cabinetSpawn = ctx.SpawnItem("steelcabinet", baseBot.WorldPosition);
+            yield return GameTestWait.Until(() => cabinetSpawn.IsSpawned, 5f, "temp steelcabinet spawned");
+            cabinet = cabinetSpawn.Value!.GetComponent<ItemContainer>();
+        }
+        ctx.Assert(cabinet != null, "No accessible container with space for conflict test items.");
+
+        Character? tempBot = null;
+        var getBot = QueueTempCrewBot(ctx, "ConflictTestBot", cabinet!.Item.WorldPosition);
+        yield return GameTestWait.Until(
+            () => (tempBot = getBot()) != null && tempBot.Submarine != null && tempBot.CurrentHull != null,
+            8f,
+            "temp bot spawned aboard");
+
+        const string backpackTestId = "test_2h_backpack_conflict";
+        const string multiTestId = "test_2h_multi_conflict";
+        int charId = LoadoutAssignments.GetCharacterKey(tempBot!.Info!);
+        ctx.OnCleanup(() =>
+        {
+            LoadoutAssignments.SetAssigned(charId, backpackTestId, false);
+            LoadoutAssignments.SetAssigned(charId, multiTestId, false);
+            LoadoutRegistry.Delete(backpackTestId, save: false);
+            LoadoutRegistry.Delete(multiTestId, save: false);
+        });
+
+        var toolbelt = ctx.SpawnItem("toolbelt", cabinet.Inventory);
+        var rifle = ctx.SpawnItem("assaultrifle", cabinet.Inventory);
+        yield return GameTestWait.Until(() => toolbelt.IsSpawned && rifle.IsSpawned, 5f, "toolbelt and assaultrifle spawned");
+
+        // Part A: Backpack slot + 2H weapon -> 2H weapon marked conflicting and excluded.
+        var presetA = new Core.Loadout.Loadout(backpackTestId, "Backpack Conflict");
+        presetA.SetSlot(LoadoutSlot.Backpack, "toolbelt");
+        presetA.AddOrUpdateItem("assaultrifle", 1);
+
+        var conflictsA = LoadoutResolver.GetItemConflicts(presetA.Slots, presetA.Items, LoadoutHelpers.IsTwoHandedWeapon);
+        ctx.Assert(conflictsA.Length == 1 && conflictsA[0] == LoadoutItemConflict.BackpackSlot,
+            "Expected BackpackSlot conflict for assaultrifle when Backpack slot is set.");
+
+        LoadoutRegistry.Upsert(presetA, save: false);
+        LoadoutAssignments.SetAssigned(charId, backpackTestId, true);
+
+        var resolvedA = LoadoutAssignments.ResolveFor(tempBot);
+        ctx.Assert(resolvedA.Slots.TryGetValue(LoadoutSlot.Backpack, out var bp) && bp == "toolbelt",
+            "Expected toolbelt in Backpack slot.");
+        ctx.Assert(resolvedA.Items.All(i => i.PrefabId != "assaultrifle"),
+            "Expected conflicting assaultrifle to be excluded from effective loadout.");
+
+        ItemIndex.Rebuild();
+        LoadoutCoordinator.TriggerGearUp(tempBot);
+
+        yield return GameTestWait.Until(
+            () => tempBot.Inventory.GetItemInLimbSlot(InvSlotType.Bag) == toolbelt.Value!,
+            18f,
+            "bot equipped toolbelt");
+        yield return GameTestWait.Seconds(1.5f);
+        ctx.Assert(!tempBot.Inventory.Contains(rifle.Value!),
+            "Bot must not pick up assaultrifle when Backpack slot conflicts.");
+
+        // Part B: No Backpack + multiple 2H weapons -> 1st kept with qty 1, 2nd excluded.
+        LoadoutAssignments.SetAssigned(charId, backpackTestId, false);
+        if (!cabinet.Inventory.TryPutItem(toolbelt.Value!, tempBot, createNetworkEvent: true))
+        {
+            toolbelt.Value!.Drop(tempBot, createNetworkEvent: true);
+        }
+
+        var shotgun = ctx.SpawnItem("autoshotgun", cabinet.Inventory);
+        yield return GameTestWait.Until(() => shotgun.IsSpawned, 5f, "autoshotgun spawned");
+
+        var presetB = new Core.Loadout.Loadout(multiTestId, "Multi 2H Conflict");
+        presetB.AddOrUpdateItem("assaultrifle", 2);
+        presetB.AddOrUpdateItem("autoshotgun", 1);
+
+        var conflictsB = LoadoutResolver.GetItemConflicts(presetB.Slots, presetB.Items, LoadoutHelpers.IsTwoHandedWeapon);
+        ctx.Assert(conflictsB.Length == 2 &&
+                   conflictsB[0] == LoadoutItemConflict.MultipleTwoHandedWeapons &&
+                   conflictsB[1] == LoadoutItemConflict.MultipleTwoHandedWeapons,
+            "Expected MultipleTwoHandedWeapons conflicts on qty>1 and 2nd 2H weapon.");
+
+        LoadoutRegistry.Upsert(presetB, save: false);
+        LoadoutAssignments.SetAssigned(charId, multiTestId, true);
+
+        var resolvedB = LoadoutAssignments.ResolveFor(tempBot);
+        ctx.Assert(resolvedB.Items.Count == 1 &&
+                   resolvedB.Items[0].PrefabId == "assaultrifle" &&
+                   resolvedB.Items[0].Count == 1,
+            "Expected only first 2H weapon with count 1 in effective loadout.");
+
+        ItemIndex.Rebuild();
+        LoadoutCoordinator.TriggerGearUp(tempBot);
+
+        yield return GameTestWait.Until(
+            () => tempBot.Inventory.Contains(rifle.Value!),
+            18f,
+            "bot acquired first 2H weapon (assaultrifle)");
+        yield return GameTestWait.Seconds(1.5f);
+        ctx.Assert(!tempBot.Inventory.Contains(shotgun.Value!),
+            "Bot must not pick up conflicting second 2H weapon (autoshotgun).");
     }
 
     private static Func<Character?> QueueTempCrewBot(

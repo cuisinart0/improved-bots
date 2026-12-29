@@ -32,6 +32,12 @@
   <improvedbots.loadout.editor.save>저장</improvedbots.loadout.editor.save>
   <improvedbots.loadout.editor.close>닫기</improvedbots.loadout.editor.close>
   <improvedbots.loadout.editor.newname>새 장비 구성</improvedbots.loadout.editor.newname>
+  <improvedbots.loadout.editor.col.item>아이템</improvedbots.loadout.editor.col.item>
+  <improvedbots.loadout.editor.col.status>상태</improvedbots.loadout.editor.col.status>
+  <improvedbots.loadout.editor.conflict.backpack>충돌: 배낭</improvedbots.loadout.editor.conflict.backpack>
+  <improvedbots.loadout.editor.conflict.backpack.tooltip>배낭 / 공구 벨트 슬롯과 충돌합니다. 봇 장비에서 제외됩니다.</improvedbots.loadout.editor.conflict.backpack.tooltip>
+  <improvedbots.loadout.editor.conflict.twohanded>충돌: 양손 무기</improvedbots.loadout.editor.conflict.twohanded>
+  <improvedbots.loadout.editor.conflict.twohanded.tooltip>양손 무기는 하나만 휴대할 수 있습니다. 추가 양손 무기는 봇 장비에서 제외됩니다.</improvedbots.loadout.editor.conflict.twohanded.tooltip>
   <improvedbots.loadout.slot.headgear>머리 장비</improvedbots.loadout.slot.headgear>
   <improvedbots.loadout.slot.outer>외부 의복</improvedbots.loadout.slot.outer>
   <improvedbots.loadout.slot.inner>내부 의복</improvedbots.loadout.slot.inner>

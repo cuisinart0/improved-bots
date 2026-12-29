@@ -147,7 +147,7 @@ public static class LoadoutAssignments
                 presets.Add(preset);
             }
         }
-        var resolved = LoadoutResolver.Resolve(presets);
+        var resolved = LoadoutResolver.Resolve(presets, LoadoutHelpers.IsTwoHandedWeapon);
 
         lock (SyncRoot)
         {

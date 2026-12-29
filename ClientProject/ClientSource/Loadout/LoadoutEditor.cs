@@ -23,6 +23,7 @@ internal static class LoadoutEditor
     private static GUILayoutGroup? _slotsContainer;
     private static GUIListBox? _itemsList;
     private static GUIButton? _deleteButton;
+    private static readonly List<GUITextBlock> _itemStatusBlocks = new();
 
     private static Core.Loadout.Loadout? _editingCopy;
     private static string? _selectedId;
@@ -107,6 +108,7 @@ internal static class LoadoutEditor
         _slotsContainer = null;
         _itemsList = null;
         _deleteButton = null;
+        _itemStatusBlocks.Clear();
         _editingCopy = null;
     }
 
@@ -270,7 +272,37 @@ internal static class LoadoutEditor
             OnClicked = (_, _) => { OpenItemPicker(slotFilter: null); return true; }
         };
 
-        _itemsList = new GUIListBox(new RectTransform(new Vector2(1.0f, 0.54f), rightCol.RectTransform));
+        var colHeaderFrame = new GUIFrame(
+            new RectTransform(new Vector2(1.0f, 0.045f), rightCol.RectTransform),
+            style: null);
+
+        var colHeaderRow = new GUILayoutGroup(
+            new RectTransform(new Vector2(0.98f, 1.0f), colHeaderFrame.RectTransform, Anchor.Center),
+            isHorizontal: true,
+            childAnchor: Anchor.CenterLeft)
+        {
+            RelativeSpacing = 0.015f
+        };
+
+        new GUIFrame(
+            new RectTransform(new Vector2(0.90f, 0.90f), colHeaderRow.RectTransform, scaleBasis: ScaleBasis.BothHeight),
+            style: null);
+
+        new GUITextBlock(
+            new RectTransform(new Vector2(0.40f, 1.0f), colHeaderRow.RectTransform),
+            Localization.Get("improvedbots.loadout.editor.col.item", "Item"),
+            font: GUIStyle.SmallFont,
+            textColor: Color.LightGray,
+            textAlignment: Alignment.CenterLeft);
+
+        new GUITextBlock(
+            new RectTransform(new Vector2(0.24f, 1.0f), colHeaderRow.RectTransform),
+            Localization.Get("improvedbots.loadout.editor.col.status", "Status"),
+            font: GUIStyle.SmallFont,
+            textColor: Color.LightGray,
+            textAlignment: Alignment.CenterLeft);
+
+        _itemsList = new GUIListBox(new RectTransform(new Vector2(1.0f, 0.49f), rightCol.RectTransform));
     }
 
     private static void BuildFooter(GUILayoutGroup parent)
@@ -446,6 +478,10 @@ internal static class LoadoutEditor
                     {
                         _editingCopy?.SetSlot(slot, null);
                         RebuildWearableSlots();
+                        if (slot == LoadoutSlot.Backpack)
+                        {
+                            RefreshItemRowStatuses();
+                        }
                         return true;
                     }
                 };
@@ -516,6 +552,7 @@ internal static class LoadoutEditor
     {
         if (_itemsList == null) { return; }
         _itemsList.Content.ClearChildren();
+        _itemStatusBlocks.Clear();
 
         if (_editingCopy == null) { return; }
 
@@ -556,22 +593,29 @@ internal static class LoadoutEditor
             }
 
             new GUITextBlock(
-                new RectTransform(new Vector2(0.62f, 1.0f), row.RectTransform),
+                new RectTransform(new Vector2(0.40f, 1.0f), row.RectTransform),
                 prefab != null ? prefab.Name.Value : entry.PrefabId,
                 textAlignment: Alignment.CenterLeft);
 
+            var statusText = new GUITextBlock(
+                new RectTransform(new Vector2(0.24f, 1.0f), row.RectTransform),
+                string.Empty,
+                font: GUIStyle.SmallFont,
+                textAlignment: Alignment.CenterLeft);
+            _itemStatusBlocks.Add(statusText);
+
             // - / count / +
             var minusBtn = new GUIButton(
-                new RectTransform(new Vector2(0.06f, 0.80f), row.RectTransform),
+                new RectTransform(new Vector2(0.055f, 0.80f), row.RectTransform),
                 "-");
 
             var countText = new GUITextBlock(
-                new RectTransform(new Vector2(0.07f, 1.0f), row.RectTransform),
+                new RectTransform(new Vector2(0.06f, 1.0f), row.RectTransform),
                 entry.Count.ToString(CultureInfo.InvariantCulture),
                 textAlignment: Alignment.Center);
 
             var plusBtn = new GUIButton(
-                new RectTransform(new Vector2(0.06f, 0.80f), row.RectTransform),
+                new RectTransform(new Vector2(0.055f, 0.80f), row.RectTransform),
                 "+");
 
             minusBtn.OnClicked = (_, _) =>
@@ -580,6 +624,7 @@ internal static class LoadoutEditor
                 {
                     entry.Count--;
                     countText.Text = entry.Count.ToString(CultureInfo.InvariantCulture);
+                    RefreshItemRowStatuses();
                 }
                 return true;
             };
@@ -588,11 +633,12 @@ internal static class LoadoutEditor
             {
                 entry.Count = Math.Min(99, entry.Count + 1);
                 countText.Text = entry.Count.ToString(CultureInfo.InvariantCulture);
+                RefreshItemRowStatuses();
                 return true;
             };
 
             new GUIButton(
-                new RectTransform(new Vector2(0.07f, 0.80f), row.RectTransform),
+                new RectTransform(new Vector2(0.06f, 0.80f), row.RectTransform),
                 "×")
             {
                 OnClicked = (_, _) =>
@@ -607,7 +653,46 @@ internal static class LoadoutEditor
             };
         }
 
+        RefreshItemRowStatuses();
         RecalculateLayoutTree(_itemsList);
+    }
+
+    private static void RefreshItemRowStatuses()
+    {
+        if (_editingCopy == null) { return; }
+
+        var conflicts = LoadoutResolver.GetItemConflicts(
+            _editingCopy.Slots,
+            _editingCopy.Items,
+            LoadoutHelpers.IsTwoHandedWeapon);
+
+        int count = Math.Min(conflicts.Length, _itemStatusBlocks.Count);
+        for (int i = 0; i < count; i++)
+        {
+            var statusBlock = _itemStatusBlocks[i];
+            switch (conflicts[i])
+            {
+                case LoadoutItemConflict.BackpackSlot:
+                    statusBlock.Text = Localization.Get("improvedbots.loadout.editor.conflict.backpack", "Conflict: Backpack");
+                    statusBlock.TextColor = GUIStyle.Red;
+                    statusBlock.ToolTip = Localization.Get(
+                        "improvedbots.loadout.editor.conflict.backpack.tooltip",
+                        "Conflicts with the Backpack / Toolbelt slot. Excluded from bot loadout.");
+                    break;
+                case LoadoutItemConflict.MultipleTwoHandedWeapons:
+                    statusBlock.Text = Localization.Get("improvedbots.loadout.editor.conflict.twohanded", "Conflict: 2H weapon");
+                    statusBlock.TextColor = GUIStyle.Red;
+                    statusBlock.ToolTip = Localization.Get(
+                        "improvedbots.loadout.editor.conflict.twohanded.tooltip",
+                        "Only one two-handed weapon can be carried. Extra two-handed weapons are excluded from bot loadout.");
+                    break;
+                default:
+                    statusBlock.Text = string.Empty;
+                    statusBlock.TextColor = GUIStyle.TextColorNormal;
+                    statusBlock.ToolTip = string.Empty;
+                    break;
+            }
+        }
     }
 
     private static void CommitCurrentEdits()
@@ -748,6 +833,10 @@ internal static class LoadoutEditor
                             {
                                 _editingCopy.SetSlot(slotFilter.Value, prefab.Identifier.Value);
                                 RebuildWearableSlots();
+                                if (slotFilter.Value == LoadoutSlot.Backpack)
+                                {
+                                    RefreshItemRowStatuses();
+                                }
                             }
                             else
                             {

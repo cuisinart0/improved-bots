@@ -33,6 +33,12 @@
   <improvedbots.loadout.editor.save>Enregistrer</improvedbots.loadout.editor.save>
   <improvedbots.loadout.editor.close>Fermer</improvedbots.loadout.editor.close>
   <improvedbots.loadout.editor.newname>Nouvel équipement</improvedbots.loadout.editor.newname>
+  <improvedbots.loadout.editor.col.item>Objet</improvedbots.loadout.editor.col.item>
+  <improvedbots.loadout.editor.col.status>Statut</improvedbots.loadout.editor.col.status>
+  <improvedbots.loadout.editor.conflict.backpack>Conflit : Sac</improvedbots.loadout.editor.conflict.backpack>
+  <improvedbots.loadout.editor.conflict.backpack.tooltip>Entre en conflit avec l'emplacement Sac à dos / Ceinture à outils. Exclu de l'équipement du bot.</improvedbots.loadout.editor.conflict.backpack.tooltip>
+  <improvedbots.loadout.editor.conflict.twohanded>Conflit : Arme 2M</improvedbots.loadout.editor.conflict.twohanded>
+  <improvedbots.loadout.editor.conflict.twohanded.tooltip>Une seule arme à deux mains peut être portée. Les armes à deux mains supplémentaires sont exclues de l'équipement du bot.</improvedbots.loadout.editor.conflict.twohanded.tooltip>
   <improvedbots.loadout.slot.headgear>Couvre-chef</improvedbots.loadout.slot.headgear>
   <improvedbots.loadout.slot.outer>Vêtement extérieur</improvedbots.loadout.slot.outer>
   <improvedbots.loadout.slot.inner>Vêtement intérieur</improvedbots.loadout.slot.inner>

@@ -88,7 +88,7 @@ Outer and Inner clothing are empty in every default.
 - **Crew-list mission badge:** While `LoadoutCoordinator.IsBotGearingUp` is true, the shared glowing `objectiveicon` badge (`CrewListMissionBadgeManager` + `MissionIcon.png`) appears; click/right-click calls `LoadoutCoordinator.CancelGearUp`.
 - **Editor:**
   - **Left:** list of loadouts, with new, duplicate, delete and reset-to-default.
-  - **Right:** wearable slot buttons (the picker filters by slot compatibility and excludes ID cards) and a general item list. Each entry has a count input. The "Add item" picker has a search box and an icon grid from `ItemPrefab.Prefabs`.
+  - **Right:** wearable slot buttons (the picker filters by slot compatibility and excludes ID cards) and a general item list with a **Status** column. Conflicting two-handed weapons (more than one two-handed weapon, or a two-handed weapon alongside a **Backpack / Toolbelt** slot) are highlighted in red and excluded from the bot's effective loadout at runtime. Each entry has a count input. The "Add item" picker has a search box and an icon grid from `ItemPrefab.Prefabs`.
 
 ## AI Behavior
 
@@ -120,6 +120,8 @@ Outer and Inner clothing are empty in every default.
 - [ ] Inventory full: non-loadout items are dropped where the bot stands, but never a tool it's using for an order.
 - [ ] No fetching outside the sub, with enemies aboard (except "Gear up"), or into flooded or burning rooms.
 - [ ] Lit Descendant cabinet source (`loadout.lit_cabinet_source`): bot collects a loadout item from a spawned `descendantbasicstorage` (decorative light); batteries inside flashlights are not allowed sources. Skips if Home & Harbor is not installed.
+- [ ] Two-handed weapon acquisition & upgrade (`loadout.twohanded.acquire_and_upgrade`): bot picks up a two-handed weapon (`assaultrifle`) into `InvSlotType.Bag` or hands and upgrades to a higher-quality rifle without dropping it.
+- [ ] Two-handed weapon conflicts (`loadout.twohanded.conflicts_excluded`): conflicting two-handed weapons (with a `Backpack` slot or multiple two-handed weapons) are flagged and excluded from the bot's effective loadout.
 - [ ] "Gear up" overrides idle work but yields to combat and self-preservation.
 - [ ] Hovering "Gear up" on a bot lists the missing items it will pick up and the loadout(s) each item came from.
 - [ ] Assignments survive save/load and respawn, and are removed when the bot is fired.

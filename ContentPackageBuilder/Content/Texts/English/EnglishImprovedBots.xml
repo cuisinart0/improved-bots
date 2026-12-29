@@ -33,6 +33,12 @@
   <improvedbots.loadout.editor.save>Save</improvedbots.loadout.editor.save>
   <improvedbots.loadout.editor.close>Close</improvedbots.loadout.editor.close>
   <improvedbots.loadout.editor.newname>New Loadout</improvedbots.loadout.editor.newname>
+  <improvedbots.loadout.editor.col.item>Item</improvedbots.loadout.editor.col.item>
+  <improvedbots.loadout.editor.col.status>Status</improvedbots.loadout.editor.col.status>
+  <improvedbots.loadout.editor.conflict.backpack>Conflict: Backpack</improvedbots.loadout.editor.conflict.backpack>
+  <improvedbots.loadout.editor.conflict.backpack.tooltip>Conflicts with the Backpack / Toolbelt slot. Excluded from bot loadout.</improvedbots.loadout.editor.conflict.backpack.tooltip>
+  <improvedbots.loadout.editor.conflict.twohanded>Conflict: 2H weapon</improvedbots.loadout.editor.conflict.twohanded>
+  <improvedbots.loadout.editor.conflict.twohanded.tooltip>Only one two-handed weapon can be carried. Extra two-handed weapons are excluded from bot loadout.</improvedbots.loadout.editor.conflict.twohanded.tooltip>
   <improvedbots.loadout.slot.headgear>Headgear</improvedbots.loadout.slot.headgear>
   <improvedbots.loadout.slot.outer>Outer Clothing</improvedbots.loadout.slot.outer>
   <improvedbots.loadout.slot.inner>Inner Clothing</improvedbots.loadout.slot.inner>

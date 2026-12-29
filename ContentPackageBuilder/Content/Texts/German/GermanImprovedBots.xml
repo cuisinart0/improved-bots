@@ -32,6 +32,12 @@
   <improvedbots.loadout.editor.save>Speichern</improvedbots.loadout.editor.save>
   <improvedbots.loadout.editor.close>Schließen</improvedbots.loadout.editor.close>
   <improvedbots.loadout.editor.newname>Neue Ausrüstung</improvedbots.loadout.editor.newname>
+  <improvedbots.loadout.editor.col.item>Gegenstand</improvedbots.loadout.editor.col.item>
+  <improvedbots.loadout.editor.col.status>Status</improvedbots.loadout.editor.col.status>
+  <improvedbots.loadout.editor.conflict.backpack>Konflikt: Rucksack</improvedbots.loadout.editor.conflict.backpack>
+  <improvedbots.loadout.editor.conflict.backpack.tooltip>Konflikt mit dem Rucksack-/Werkzeuggürtel-Platz. Aus der Bot-Ausrüstung ausgeschlossen.</improvedbots.loadout.editor.conflict.backpack.tooltip>
+  <improvedbots.loadout.editor.conflict.twohanded>Konflikt: 2H-Waffe</improvedbots.loadout.editor.conflict.twohanded>
+  <improvedbots.loadout.editor.conflict.twohanded.tooltip>Es kann nur eine Zweihandwaffe getragen werden. Zusätzliche Zweihandwaffen werden aus der Bot-Ausrüstung ausgeschlossen.</improvedbots.loadout.editor.conflict.twohanded.tooltip>
   <improvedbots.loadout.slot.headgear>Kopfbedeckung</improvedbots.loadout.slot.headgear>
   <improvedbots.loadout.slot.outer>Oberbekleidung</improvedbots.loadout.slot.outer>
   <improvedbots.loadout.slot.inner>Unterbekleidung</improvedbots.loadout.slot.inner>

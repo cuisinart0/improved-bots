@@ -32,6 +32,12 @@
   <improvedbots.loadout.editor.save>保存</improvedbots.loadout.editor.save>
   <improvedbots.loadout.editor.close>閉じる</improvedbots.loadout.editor.close>
   <improvedbots.loadout.editor.newname>新しいロードアウト</improvedbots.loadout.editor.newname>
+  <improvedbots.loadout.editor.col.item>アイテム</improvedbots.loadout.editor.col.item>
+  <improvedbots.loadout.editor.col.status>状態</improvedbots.loadout.editor.col.status>
+  <improvedbots.loadout.editor.conflict.backpack>競合: バックパック</improvedbots.loadout.editor.conflict.backpack>
+  <improvedbots.loadout.editor.conflict.backpack.tooltip>バックパック / ツールベルト枠と競合しています。ボットの装備から除外されます。</improvedbots.loadout.editor.conflict.backpack.tooltip>
+  <improvedbots.loadout.editor.conflict.twohanded>競合: 両手武器</improvedbots.loadout.editor.conflict.twohanded>
+  <improvedbots.loadout.editor.conflict.twohanded.tooltip>両手武器は1つのみ所持できます。余分な両手武器はボットの装備から除外されます。</improvedbots.loadout.editor.conflict.twohanded.tooltip>
   <improvedbots.loadout.slot.headgear>頭部装備</improvedbots.loadout.slot.headgear>
   <improvedbots.loadout.slot.outer>アウター</improvedbots.loadout.slot.outer>
   <improvedbots.loadout.slot.inner>インナー</improvedbots.loadout.slot.inner>

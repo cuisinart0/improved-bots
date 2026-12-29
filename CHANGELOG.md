@@ -7,8 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.6] - 2026-12-28
+
+### Added
+- **Loadout Conflict Status & Exclusion**: Added a **Status** column to the Bot Loadouts item grid (`LoadoutEditor`) that highlights two-handed weapon conflicts in red (either multiple two-handed weapons or a two-handed weapon alongside a Backpack / Toolbelt slot) and excludes conflicting two-handed weapons from the bot's effective loadout at runtime.
+
 ### Fixed
 - **Bot Loadouts Menu Icon Flicker**: Fixed icons flickering when pressing buttons in the Bot Loadouts editor (`LoadoutEditor`) by recalculating layout synchronously on rebuilds, updating item counts in place for `-`/`+` buttons, and preserving `InventoryIconColor` across hover/press/selected states.
+- **Loadout Non-Pocketable & Two-Handed Weapons**: Fixed bots failing to pick up non-pocketable general loadout items (such as assault rifles) and dropping existing rifles during upgrades or backpack equips by equipping them into `InvSlotType.Bag` (when no backpack is configured) or hand slots, backing off on failed transfers, and moving displaced loadout weapons to hands.
 
 ## [0.4.5] - 2026-12-28
 

@@ -32,6 +32,12 @@
   <improvedbots.loadout.editor.save>Kaydet</improvedbots.loadout.editor.save>
   <improvedbots.loadout.editor.close>Kapat</improvedbots.loadout.editor.close>
   <improvedbots.loadout.editor.newname>Yeni Teçhizat</improvedbots.loadout.editor.newname>
+  <improvedbots.loadout.editor.col.item>Eşya</improvedbots.loadout.editor.col.item>
+  <improvedbots.loadout.editor.col.status>Durum</improvedbots.loadout.editor.col.status>
+  <improvedbots.loadout.editor.conflict.backpack>Çakışma: Sırt Çantası</improvedbots.loadout.editor.conflict.backpack>
+  <improvedbots.loadout.editor.conflict.backpack.tooltip>Sırt Çantası / Alet Kemeri yuvasıyla çakışıyor. Bot teçhizatından hariç tutuldu.</improvedbots.loadout.editor.conflict.backpack.tooltip>
+  <improvedbots.loadout.editor.conflict.twohanded>Çakışma: 2E silah</improvedbots.loadout.editor.conflict.twohanded>
+  <improvedbots.loadout.editor.conflict.twohanded.tooltip>Yalnızca bir adet iki elli silah taşınabilir. Fazla iki elli silahlar bot teçhizatından hariç tutulur.</improvedbots.loadout.editor.conflict.twohanded.tooltip>
   <improvedbots.loadout.slot.headgear>Başlık</improvedbots.loadout.slot.headgear>
   <improvedbots.loadout.slot.outer>Dış giyim</improvedbots.loadout.slot.outer>
   <improvedbots.loadout.slot.inner>İç giyim</improvedbots.loadout.slot.inner>

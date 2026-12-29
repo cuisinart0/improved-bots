@@ -32,6 +32,12 @@
   <improvedbots.loadout.editor.save>Salvar</improvedbots.loadout.editor.save>
   <improvedbots.loadout.editor.close>Fechar</improvedbots.loadout.editor.close>
   <improvedbots.loadout.editor.newname>Novo Equipamento</improvedbots.loadout.editor.newname>
+  <improvedbots.loadout.editor.col.item>Item</improvedbots.loadout.editor.col.item>
+  <improvedbots.loadout.editor.col.status>Status</improvedbots.loadout.editor.col.status>
+  <improvedbots.loadout.editor.conflict.backpack>Conflito: Mochila</improvedbots.loadout.editor.conflict.backpack>
+  <improvedbots.loadout.editor.conflict.backpack.tooltip>Conflita com o slot de Mochila / Cinto de Ferramentas. Excluído do equipamento do bot.</improvedbots.loadout.editor.conflict.backpack.tooltip>
+  <improvedbots.loadout.editor.conflict.twohanded>Conflito: Arma 2M</improvedbots.loadout.editor.conflict.twohanded>
+  <improvedbots.loadout.editor.conflict.twohanded.tooltip>Apenas uma arma de duas mãos pode ser carregada. Armas extras de duas mãos são excluídas do equipamento do bot.</improvedbots.loadout.editor.conflict.twohanded.tooltip>
   <improvedbots.loadout.slot.headgear>Capacete / Chapéu</improvedbots.loadout.slot.headgear>
   <improvedbots.loadout.slot.outer>Roupa externa</improvedbots.loadout.slot.outer>
   <improvedbots.loadout.slot.inner>Roupa interna</improvedbots.loadout.slot.inner>

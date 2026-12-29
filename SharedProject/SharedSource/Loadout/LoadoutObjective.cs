@@ -319,19 +319,23 @@ public sealed class LoadoutObjective : AIObjective
 
         bool acquired = task.TargetSlot.HasValue
             ? TryEquipIntoWearableSlot(targetItem, task.TargetSlot.Value, desiredIds)
-            : TryStoreGeneralItem(targetItem, desiredIds);
+            : TryStoreGeneralItem(targetItem, desiredIds, effective);
 
-        if (!acquired && swapOutItem != null)
+        if (!acquired)
         {
-            // Restore previous item if transfer failed.
-            if (task.TargetSlot.HasValue)
+            if (swapOutItem != null)
             {
-                TryEquipIntoWearableSlot(swapOutItem, task.TargetSlot.Value, desiredIds);
+                // Restore previous item if transfer failed.
+                if (task.TargetSlot.HasValue)
+                {
+                    TryEquipIntoWearableSlot(swapOutItem, task.TargetSlot.Value, desiredIds);
+                }
+                else
+                {
+                    TryStoreGeneralItem(swapOutItem, desiredIds, effective);
+                }
             }
-            else
-            {
-                TryStoreGeneralItem(swapOutItem, desiredIds);
-            }
+            LoadoutCoordinator.RecordTaskFailure(character.ID, task.PrefabId, backoff: true);
             return;
         }
 
@@ -370,8 +374,9 @@ public sealed class LoadoutObjective : AIObjective
         var existing = character.Inventory.GetItemInLimbSlot(invSlot);
         if (existing != null && existing != item)
         {
-            if (!character.Inventory.TryPutItem(existing, character, new[] { InvSlotType.Any }) &&
-                !TryPutInOwnedContainer(existing))
+            if (!character.Inventory.TryPutItem(existing, character, new[] { InvSlotType.Any }, createNetworkEvent: true) &&
+                !TryPutInOwnedContainer(existing) &&
+                !(desiredIds.Contains(existing.ID) && TryEquipIntoHands(existing, desiredIds)))
             {
                 existing.Drop(character, createNetworkEvent: true);
             }
@@ -385,23 +390,122 @@ public sealed class LoadoutObjective : AIObjective
         return character.Inventory.TryPutItem(item, character, new[] { invSlot }, createNetworkEvent: true);
     }
 
-    private bool TryStoreGeneralItem(Item item, HashSet<ushort> desiredIds)
+    private bool TryStoreGeneralItem(Item item, HashSet<ushort> desiredIds, EffectiveLoadout effective)
     {
-        for (int attempt = 0; attempt < 8; attempt++)
+        if (item.AllowedSlots.Contains(InvSlotType.Any))
         {
-            if (character.Inventory.TryPutItem(item, character, new[] { InvSlotType.Any }, createNetworkEvent: true) ||
-                TryPutInOwnedContainer(item))
+            for (int attempt = 0; attempt < 8; attempt++)
             {
-                return true;
-            }
+                if (character.Inventory.TryPutItem(item, character, new[] { InvSlotType.Any }, createNetworkEvent: true) ||
+                    TryPutInOwnedContainer(item))
+                {
+                    return true;
+                }
 
-            // Inventory full: drop one non-loadout, non-protected item on the floor where we stand.
-            if (!TryDropOneNonLoadoutItem(desiredIds))
+                // Inventory full: drop one non-loadout, non-protected item on the floor where we stand.
+                if (!TryDropOneNonLoadoutItem(desiredIds))
+                {
+                    break;
+                }
+            }
+            return false;
+        }
+
+        if (TryPutInOwnedContainer(item))
+        {
+            return true;
+        }
+
+        if (item.AllowedSlots.Contains(InvSlotType.Bag) &&
+            !effective.Slots.ContainsKey(LoadoutSlot.Backpack) &&
+            character.Inventory.GetItemInLimbSlot(InvSlotType.Bag) == null &&
+            character.Inventory.TryPutItem(item, character, new[] { InvSlotType.Bag }, createNetworkEvent: true))
+        {
+            return true;
+        }
+
+        return TryEquipIntoHands(item, desiredIds);
+    }
+
+    private bool TryPutInAllowedHandSlots(Item item)
+    {
+        if (item.AllowedSlots.Contains(InvSlotType.LeftHand | InvSlotType.RightHand) &&
+            character.Inventory.TryPutItem(item, character, new[] { InvSlotType.LeftHand | InvSlotType.RightHand }, createNetworkEvent: true))
+        {
+            return true;
+        }
+
+        if ((item.AllowedSlots.Contains(InvSlotType.RightHand) || item.AllowedSlots.Contains(InvSlotType.LeftHand)) &&
+            character.Inventory.TryPutItem(item, character, new[] { InvSlotType.RightHand, InvSlotType.LeftHand }, createNetworkEvent: true))
+        {
+            return true;
+        }
+
+        return false;
+    }
+
+    private bool TryEquipIntoHands(Item item, HashSet<ushort> desiredIds)
+    {
+        if (TryPutInAllowedHandSlots(item))
+        {
+            return true;
+        }
+
+        var inv = character.Inventory;
+        if (inv == null) { return false; }
+
+        var right = inv.GetItemInLimbSlot(InvSlotType.RightHand);
+        if (right != null && right != item)
+        {
+            StowOrDropHeldItemForLoadout(right, desiredIds);
+        }
+
+        var left = inv.GetItemInLimbSlot(InvSlotType.LeftHand);
+        if (left != null && left != item && left != right)
+        {
+            StowOrDropHeldItemForLoadout(left, desiredIds);
+        }
+
+        return TryPutInAllowedHandSlots(item);
+    }
+
+    private void StowOrDropHeldItemForLoadout(Item held, HashSet<ushort> desiredIds)
+    {
+        if (held.Removed || character.Inventory == null) { return; }
+
+        if (character.Inventory.TryPutItem(held, character, new[] { InvSlotType.Any }, createNetworkEvent: true) ||
+            TryPutInOwnedContainer(held))
+        {
+            return;
+        }
+
+        if (held.AllowedSlots.Contains(InvSlotType.Bag) &&
+            character.Inventory.GetItemInLimbSlot(InvSlotType.Bag) == null &&
+            character.Inventory.TryPutItem(held, character, new[] { InvSlotType.Bag }, createNetworkEvent: true))
+        {
+            return;
+        }
+
+        if (held.AllowedSlots.Contains(InvSlotType.Any))
+        {
+            for (int attempt = 0; attempt < 4; attempt++)
             {
-                break;
+                if (!TryDropOneNonLoadoutItem(desiredIds))
+                {
+                    break;
+                }
+                if (character.Inventory.TryPutItem(held, character, new[] { InvSlotType.Any }, createNetworkEvent: true) ||
+                    TryPutInOwnedContainer(held))
+                {
+                    return;
+                }
             }
         }
-        return false;
+
+        if (!desiredIds.Contains(held.ID) && !LoadoutHelpers.IsIdCard(held.Prefab))
+        {
+            held.Drop(character, createNetworkEvent: true);
+        }
     }
 
     private bool TryPutInOwnedContainer(Item item)

@@ -16,6 +16,7 @@ public static class LoadoutHelpers
 {
     private static readonly object CacheLock = new();
     private static readonly Dictionary<Identifier, InvSlotType> PrefabSlotCache = new();
+    private static readonly Dictionary<Identifier, bool> TwoHandedWeaponCache = new();
     private static readonly Identifier MobileBatteryTag = "mobilebattery".ToIdentifier();
     private static readonly Identifier OxygenSourceTag = "oxygensource".ToIdentifier();
     private static readonly HashSet<string> BatteryOrOxygenIds = new(StringComparer.OrdinalIgnoreCase)
@@ -51,6 +52,7 @@ public static class LoadoutHelpers
         lock (CacheLock)
         {
             PrefabSlotCache.Clear();
+            TwoHandedWeaponCache.Clear();
         }
     }
 
@@ -73,6 +75,126 @@ public static class LoadoutHelpers
     {
         if (prefab == null || prefab.HideInMenus || IsIdCard(prefab)) { return false; }
         return GetPrefabAllowedSlots(prefab) != InvSlotType.None;
+    }
+
+    public static bool IsTwoHandedWeapon(string? prefabId)
+    {
+        if (string.IsNullOrWhiteSpace(prefabId)) { return false; }
+        return ItemPrefab.Prefabs.TryGet(prefabId.ToIdentifier(), out var prefab) && IsTwoHandedWeapon(prefab);
+    }
+
+    public static bool IsTwoHandedWeapon(ItemPrefab? prefab)
+    {
+        if (prefab == null || prefab.Identifier.IsEmpty) { return false; }
+
+        lock (CacheLock)
+        {
+            if (TwoHandedWeaponCache.TryGetValue(prefab.Identifier, out bool cached))
+            {
+                return cached;
+            }
+        }
+
+        bool isTwoHanded =
+            (GetPrefabAllowedSlots(prefab) & InvSlotType.Any) == InvSlotType.None &&
+            HasTwoHandedSlotCombo(prefab, depth: 0) &&
+            IsWeaponPrefab(prefab, depth: 0);
+
+        lock (CacheLock)
+        {
+            TwoHandedWeaponCache[prefab.Identifier] = isTwoHanded;
+        }
+        return isTwoHanded;
+    }
+
+    private static bool HasTwoHandedSlotCombo(ItemPrefab prefab, int depth)
+    {
+        if (depth > 4) { return false; }
+
+        var config = prefab.ConfigElement;
+        if (config != null)
+        {
+            foreach (var child in config.Elements())
+            {
+                string elemName = child.Name.LocalName.ToLowerInvariant();
+                bool isHoldOrWear = elemName is "pickable" or "holdable" or "wearable" or "meleeweapon" or "idcard";
+                string? slotsAttr = child.GetAttributeString("slots", null);
+
+                if (!isHoldOrWear && string.IsNullOrEmpty(slotsAttr))
+                {
+                    continue;
+                }
+
+                if (child.GetAttributeBool("canbepicked", true) == false || child.GetAttributeBool("pickable", true) == false)
+                {
+                    continue;
+                }
+
+                if (string.IsNullOrWhiteSpace(slotsAttr))
+                {
+                    continue;
+                }
+
+                foreach (string combo in slotsAttr.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                {
+                    bool hasLeft = false;
+                    bool hasRight = false;
+                    foreach (string part in combo.Split('+', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                    {
+                        if (string.Equals(part, "bothhands", StringComparison.OrdinalIgnoreCase))
+                        {
+                            return true;
+                        }
+                        if (string.Equals(part, "lefthand", StringComparison.OrdinalIgnoreCase))
+                        {
+                            hasLeft = true;
+                        }
+                        else if (string.Equals(part, "righthand", StringComparison.OrdinalIgnoreCase))
+                        {
+                            hasRight = true;
+                        }
+                    }
+
+                    if (hasLeft && hasRight)
+                    {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        if (!prefab.VariantOf.IsEmpty && ItemPrefab.Prefabs.TryGet(prefab.VariantOf, out var parent))
+        {
+            return HasTwoHandedSlotCombo(parent, depth + 1);
+        }
+
+        return false;
+    }
+
+    private static bool IsWeaponPrefab(ItemPrefab prefab, int depth)
+    {
+        if (depth > 4) { return false; }
+        if (prefab.Tags.Contains(Tags.Weapon)) { return true; }
+
+        var config = prefab.ConfigElement;
+        if (config != null)
+        {
+            foreach (var child in config.Elements())
+            {
+                string elemName = child.Name.LocalName.ToLowerInvariant();
+                if (elemName is "rangedweapon" or "meleeweapon")
+                {
+                    return true;
+                }
+            }
+        }
+
+        if (!prefab.VariantOf.IsEmpty && ItemPrefab.Prefabs.TryGet(prefab.VariantOf, out var parent))
+        {
+            return IsWeaponPrefab(parent, depth + 1);
+        }
+
+        return false;
     }
 
     public static InvSlotType GetPrefabAllowedSlots(ItemPrefab? prefab)
@@ -106,7 +228,7 @@ public static class LoadoutHelpers
             foreach (var child in config.Elements())
             {
                 string elemName = child.Name.LocalName.ToLowerInvariant();
-                bool isHoldOrWear = elemName is "pickable" or "holdable" or "wearable" or "meleeweapon" or "rangedweapon" or "repairtool" or "weldingtool" or "sprayer" or "idcard";
+                bool isHoldOrWear = elemName is "pickable" or "holdable" or "wearable" or "meleeweapon" or "idcard";
                 string? slotsAttr = child.GetAttributeString("slots", null);
 
                 if (!isHoldOrWear && string.IsNullOrEmpty(slotsAttr))

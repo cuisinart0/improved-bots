@@ -62,4 +62,94 @@ public sealed class LoadoutResolverTests
         attributed[2].Should().BeEquivalentTo(new AttributedLoadoutItem(null, "revolverround", 12, ["Captain", "Security"]));
         attributed[3].Should().BeEquivalentTo(new AttributedLoadoutItem(null, "stunbaton", 1, ["Security"]));
     }
+
+    private static bool IsTestTwoHandedWeapon(string id) =>
+        id is "assaultrifle" or "shotgun" or "hmg";
+
+    [Fact]
+    public void GetItemConflicts_BackpackWithTwoHandedWeapon_MarksBackpackConflict()
+    {
+        var loadout = new ImprovedBots.Core.Loadout.Loadout("sec", "Security");
+        loadout.SetSlot(LoadoutSlot.Backpack, "toolbelt");
+        loadout.AddOrUpdateItem("assaultrifle", 1);
+        loadout.AddOrUpdateItem("assaultrifleammo", 3);
+
+        var conflicts = LoadoutResolver.GetItemConflicts(loadout.Slots, loadout.Items, IsTestTwoHandedWeapon);
+
+        conflicts.Should().Equal(LoadoutItemConflict.BackpackSlot, LoadoutItemConflict.None);
+    }
+
+    [Fact]
+    public void GetItemConflicts_NoBackpack_SingleTwoHandedQty1_NoConflict()
+    {
+        var loadout = new ImprovedBots.Core.Loadout.Loadout("sec", "Security");
+        loadout.AddOrUpdateItem("assaultrifle", 1);
+        loadout.AddOrUpdateItem("assaultrifleammo", 2);
+
+        var conflicts = LoadoutResolver.GetItemConflicts(loadout.Slots, loadout.Items, IsTestTwoHandedWeapon);
+
+        conflicts.Should().Equal(LoadoutItemConflict.None, LoadoutItemConflict.None);
+    }
+
+    [Fact]
+    public void GetItemConflicts_NoBackpack_SingleTwoHandedQtyAbove1_MarksMultipleConflict()
+    {
+        var loadout = new ImprovedBots.Core.Loadout.Loadout("sec", "Security");
+        loadout.AddOrUpdateItem("assaultrifle", 2);
+
+        var conflicts = LoadoutResolver.GetItemConflicts(loadout.Slots, loadout.Items, IsTestTwoHandedWeapon);
+
+        conflicts.Should().Equal(LoadoutItemConflict.MultipleTwoHandedWeapons);
+    }
+
+    [Fact]
+    public void GetItemConflicts_NoBackpack_MultipleTwoHandedWeapons_MarksSecondAndLater()
+    {
+        var loadout = new ImprovedBots.Core.Loadout.Loadout("sec", "Security");
+        loadout.AddOrUpdateItem("assaultrifle", 1);
+        loadout.AddOrUpdateItem("shotgun", 1);
+        loadout.AddOrUpdateItem("bandage", 2);
+
+        var conflicts = LoadoutResolver.GetItemConflicts(loadout.Slots, loadout.Items, IsTestTwoHandedWeapon);
+
+        conflicts.Should().Equal(
+            LoadoutItemConflict.None,
+            LoadoutItemConflict.MultipleTwoHandedWeapons,
+            LoadoutItemConflict.None);
+    }
+
+    [Fact]
+    public void Resolve_ExcludesConflictingTwoHandedWeapons_AndClampsFirstToOne()
+    {
+        var first = new ImprovedBots.Core.Loadout.Loadout("a", "First");
+        first.AddOrUpdateItem("assaultrifle", 2);
+        first.AddOrUpdateItem("shotgun", 1);
+        first.AddOrUpdateItem("bandage", 3);
+
+        var effective = LoadoutResolver.Resolve([first], IsTestTwoHandedWeapon);
+
+        effective.Items.Should().HaveCount(2);
+        effective.Items[0].Should().BeEquivalentTo(new LoadoutEntry("assaultrifle", 1));
+        effective.Items[1].Should().BeEquivalentTo(new LoadoutEntry("bandage", 3));
+    }
+
+    [Fact]
+    public void Resolve_CrossLoadoutBackpackAndTwoHandedWeapon_ExcludesTwoHandedWeapon()
+    {
+        var first = new ImprovedBots.Core.Loadout.Loadout("a", "Engineer");
+        first.SetSlot(LoadoutSlot.Backpack, "toolbelt");
+
+        var second = new ImprovedBots.Core.Loadout.Loadout("b", "Security");
+        second.AddOrUpdateItem("assaultrifle", 1);
+        second.AddOrUpdateItem("assaultrifleammo", 2);
+
+        var effective = LoadoutResolver.Resolve([first, second], IsTestTwoHandedWeapon);
+        var attributed = LoadoutResolver.ResolveWithSources([first, second], IsTestTwoHandedWeapon);
+
+        effective.Slots[LoadoutSlot.Backpack].Should().Be("toolbelt");
+        effective.Items.Should().BeEquivalentTo([new LoadoutEntry("assaultrifleammo", 2)]);
+        attributed.Should().HaveCount(2);
+        attributed[0].PrefabId.Should().Be("toolbelt");
+        attributed[1].PrefabId.Should().Be("assaultrifleammo");
+    }
 }

@@ -32,6 +32,12 @@
   <improvedbots.loadout.editor.save>Сохранить</improvedbots.loadout.editor.save>
   <improvedbots.loadout.editor.close>Закрыть</improvedbots.loadout.editor.close>
   <improvedbots.loadout.editor.newname>Новый набор</improvedbots.loadout.editor.newname>
+  <improvedbots.loadout.editor.col.item>Предмет</improvedbots.loadout.editor.col.item>
+  <improvedbots.loadout.editor.col.status>Статус</improvedbots.loadout.editor.col.status>
+  <improvedbots.loadout.editor.conflict.backpack>Конфликт: Рюкзак</improvedbots.loadout.editor.conflict.backpack>
+  <improvedbots.loadout.editor.conflict.backpack.tooltip>Конфликтует со слотом рюкзака / пояса для инструментов. Исключено из снаряжения бота.</improvedbots.loadout.editor.conflict.backpack.tooltip>
+  <improvedbots.loadout.editor.conflict.twohanded>Конфликт: Двуручное</improvedbots.loadout.editor.conflict.twohanded>
+  <improvedbots.loadout.editor.conflict.twohanded.tooltip>Можно носить только одно двуручное оружие. Лишнее двуручное оружие исключено из снаряжения бота.</improvedbots.loadout.editor.conflict.twohanded.tooltip>
   <improvedbots.loadout.slot.headgear>Головной убор</improvedbots.loadout.slot.headgear>
   <improvedbots.loadout.slot.outer>Верхняя одежда</improvedbots.loadout.slot.outer>
   <improvedbots.loadout.slot.inner>Нижняя одежда</improvedbots.loadout.slot.inner>

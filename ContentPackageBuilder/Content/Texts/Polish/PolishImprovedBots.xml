@@ -32,6 +32,12 @@
   <improvedbots.loadout.editor.save>Zapisz</improvedbots.loadout.editor.save>
   <improvedbots.loadout.editor.close>Zamknij</improvedbots.loadout.editor.close>
   <improvedbots.loadout.editor.newname>Nowy zestaw</improvedbots.loadout.editor.newname>
+  <improvedbots.loadout.editor.col.item>Przedmiot</improvedbots.loadout.editor.col.item>
+  <improvedbots.loadout.editor.col.status>Status</improvedbots.loadout.editor.col.status>
+  <improvedbots.loadout.editor.conflict.backpack>Konflikt: Plecak</improvedbots.loadout.editor.conflict.backpack>
+  <improvedbots.loadout.editor.conflict.backpack.tooltip>Koliduje z miejscem na Plecak / Pas narzędziowy. Wykluczono z wyposażenia bota.</improvedbots.loadout.editor.conflict.backpack.tooltip>
+  <improvedbots.loadout.editor.conflict.twohanded>Konflikt: Broń 2R</improvedbots.loadout.editor.conflict.twohanded>
+  <improvedbots.loadout.editor.conflict.twohanded.tooltip>Można nosić tylko jedną broń dwuręczną. Dodatkowe bronie dwuręczne są wykluczone z wyposażenia bota.</improvedbots.loadout.editor.conflict.twohanded.tooltip>
   <improvedbots.loadout.slot.headgear>Nakrycie głowy</improvedbots.loadout.slot.headgear>
   <improvedbots.loadout.slot.outer>Odzież wierzchnia</improvedbots.loadout.slot.outer>
   <improvedbots.loadout.slot.inner>Odzież spodnia</improvedbots.loadout.slot.inner>

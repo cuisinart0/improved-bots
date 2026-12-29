@@ -34,13 +34,76 @@ public sealed record AttributedLoadoutItem(
     int Count,
     IReadOnlyList<string> SourceLoadoutNames);
 
+public enum LoadoutItemConflict
+{
+    None = 0,
+    BackpackSlot = 1,
+    MultipleTwoHandedWeapons = 2
+}
+
 /// <summary>
 /// Resolves multiple ordered loadouts into a single <see cref="EffectiveLoadout"/>:
 /// earliest-assigned wins conflicting wearable slots; general items are unioned with highest count winning.
 /// </summary>
 public static class LoadoutResolver
 {
-    public static EffectiveLoadout Resolve(IEnumerable<Loadout> assignedLoadoutsInOrder)
+    public static LoadoutItemConflict[] GetItemConflicts(
+        IReadOnlyDictionary<LoadoutSlot, string>? slots,
+        IReadOnlyList<LoadoutEntry>? items,
+        Func<string, bool>? isTwoHandedWeapon)
+    {
+        if (items == null || items.Count == 0)
+        {
+            return Array.Empty<LoadoutItemConflict>();
+        }
+
+        var conflicts = new LoadoutItemConflict[items.Count];
+        if (isTwoHandedWeapon == null)
+        {
+            return conflicts;
+        }
+
+        string? backpackId = null;
+        bool hasBackpack = slots != null &&
+                           slots.TryGetValue(LoadoutSlot.Backpack, out backpackId) &&
+                           !string.IsNullOrWhiteSpace(backpackId);
+        bool backpackIsTwoHanded = hasBackpack && isTwoHandedWeapon(backpackId!);
+        bool seenTwoHanded = false;
+
+        for (int i = 0; i < items.Count; i++)
+        {
+            var entry = items[i];
+            if (entry == null || string.IsNullOrWhiteSpace(entry.PrefabId) || !isTwoHandedWeapon(entry.PrefabId))
+            {
+                continue;
+            }
+
+            if (hasBackpack)
+            {
+                conflicts[i] = backpackIsTwoHanded
+                    ? LoadoutItemConflict.MultipleTwoHandedWeapons
+                    : LoadoutItemConflict.BackpackSlot;
+            }
+            else if (!seenTwoHanded)
+            {
+                seenTwoHanded = true;
+                if (entry.Count > 1)
+                {
+                    conflicts[i] = LoadoutItemConflict.MultipleTwoHandedWeapons;
+                }
+            }
+            else
+            {
+                conflicts[i] = LoadoutItemConflict.MultipleTwoHandedWeapons;
+            }
+        }
+
+        return conflicts;
+    }
+
+    public static EffectiveLoadout Resolve(
+        IEnumerable<Loadout> assignedLoadoutsInOrder,
+        Func<string, bool>? isTwoHandedWeapon = null)
     {
         if (assignedLoadoutsInOrder == null) { return EffectiveLoadout.Empty; }
 
@@ -83,6 +146,32 @@ public static class LoadoutResolver
             }
         }
 
+        if (isTwoHandedWeapon != null && items.Count > 0)
+        {
+            bool hasBackpack = slots.TryGetValue(LoadoutSlot.Backpack, out var backpackId) &&
+                               !string.IsNullOrWhiteSpace(backpackId);
+            bool seenTwoHanded = false;
+            var filtered = new List<LoadoutEntry>(items.Count);
+            for (int i = 0; i < items.Count; i++)
+            {
+                var entry = items[i];
+                if (!isTwoHandedWeapon(entry.PrefabId))
+                {
+                    filtered.Add(entry);
+                    continue;
+                }
+
+                if (hasBackpack || seenTwoHanded)
+                {
+                    continue;
+                }
+
+                seenTwoHanded = true;
+                filtered.Add(entry.Count > 1 ? new LoadoutEntry(entry.PrefabId, 1) : entry);
+            }
+            items = filtered;
+        }
+
         return slots.Count == 0 && items.Count == 0
             ? EffectiveLoadout.Empty
             : new EffectiveLoadout(slots, items);
@@ -92,7 +181,9 @@ public static class LoadoutResolver
     /// Resolves assigned loadouts in fetch order (wearable slots in <see cref="LoadoutSlots.FetchOrder"/>,
     /// then general items), preserving which loadout name(s) each entry came from.
     /// </summary>
-    public static IReadOnlyList<AttributedLoadoutItem> ResolveWithSources(IEnumerable<Loadout> assignedLoadoutsInOrder)
+    public static IReadOnlyList<AttributedLoadoutItem> ResolveWithSources(
+        IEnumerable<Loadout> assignedLoadoutsInOrder,
+        Func<string, bool>? isTwoHandedWeapon = null)
     {
         if (assignedLoadoutsInOrder == null) { return Array.Empty<AttributedLoadoutItem>(); }
 
@@ -151,10 +242,24 @@ public static class LoadoutResolver
             }
         }
 
+        bool hasBackpack = winningSlots.TryGetValue(LoadoutSlot.Backpack, out var backpackInfo) &&
+                           !string.IsNullOrWhiteSpace(backpackInfo.PrefabId);
+        bool seenTwoHanded = false;
+
         for (int i = 0; i < items.Count; i++)
         {
             var item = items[i];
-            result.Add(new AttributedLoadoutItem(null, item.PrefabId, item.Count, item.Sources));
+            int count = item.Count;
+            if (isTwoHandedWeapon != null && isTwoHandedWeapon(item.PrefabId))
+            {
+                if (hasBackpack || seenTwoHanded)
+                {
+                    continue;
+                }
+                seenTwoHanded = true;
+                count = 1;
+            }
+            result.Add(new AttributedLoadoutItem(null, item.PrefabId, count, item.Sources));
         }
 
         return result;

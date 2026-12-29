@@ -32,6 +32,12 @@
   <improvedbots.loadout.editor.save>儲存</improvedbots.loadout.editor.save>
   <improvedbots.loadout.editor.close>關閉</improvedbots.loadout.editor.close>
   <improvedbots.loadout.editor.newname>新配裝</improvedbots.loadout.editor.newname>
+  <improvedbots.loadout.editor.col.item>物品</improvedbots.loadout.editor.col.item>
+  <improvedbots.loadout.editor.col.status>狀態</improvedbots.loadout.editor.col.status>
+  <improvedbots.loadout.editor.conflict.backpack>衝突：背包</improvedbots.loadout.editor.conflict.backpack>
+  <improvedbots.loadout.editor.conflict.backpack.tooltip>與背包 / 工具腰帶欄位衝突。已從機器人配裝中排除。</improvedbots.loadout.editor.conflict.backpack.tooltip>
+  <improvedbots.loadout.editor.conflict.twohanded>衝突：雙手武器</improvedbots.loadout.editor.conflict.twohanded>
+  <improvedbots.loadout.editor.conflict.twohanded.tooltip>只能攜帶一把雙手武器。多餘的雙手武器已從機器人配裝中排除。</improvedbots.loadout.editor.conflict.twohanded.tooltip>
   <improvedbots.loadout.slot.headgear>頭部裝備</improvedbots.loadout.slot.headgear>
   <improvedbots.loadout.slot.outer>外層服裝</improvedbots.loadout.slot.outer>
   <improvedbots.loadout.slot.inner>內層服裝</improvedbots.loadout.slot.inner>
