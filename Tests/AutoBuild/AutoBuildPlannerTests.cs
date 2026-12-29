@@ -1349,4 +1349,350 @@ public sealed class AutoBuildPlannerTests
         ok.Should().BeTrue($"expected 100%->Req1 and 0%->Req2 assignment, got missing: {missingSummary}");
         selectedIds.Should().BeEquivalentTo([201, 202]);
     }
+
+    [Fact]
+    public void QualityReplace_ThresholdExactBoundary_ReplacesAtThresholdAndSkipsBelow()
+    {
+        var botDist = new QualityDistribution(
+            SupportsQuality: true,
+            IsDeterministic: false,
+            MinQuality: 0,
+            MaxQuality: 1,
+            ProbQ0: 0.5f,
+            ProbQ1: 0.5f,
+            ProbQ2: 0f,
+            ProbQ3: 0f);
+        var bot = new BuilderBotSnapshot(1, "Arthur", botDist, 1, 10f, false, 42, 50f);
+        var fab = new MachineSnapshot(200, IsFree: true, IsDeconstructor: false);
+        var req = new RecipeRequirementSnapshot(["steel"], 1, 0f, 1f, false, "Steel Bar");
+        var steel = new IngredientCandidateSnapshot(101, "steel", 0, 100f, false, true, 5f, true);
+        var storage = new List<StorageItemSnapshot>
+        {
+            new(50, Quality: 0, ConditionPercentage: 100f, IsReserved: false, CanSafelyDeconstruct: true)
+        };
+
+        // P(Q > 0) == 50, Threshold == 50 -> proceeds to QualityReplace.
+        var atConfig = new AutoBuildConfig { Enabled = true, QualityThresholdPercent = 50 };
+        var entry = new AutoBuildEntry("weldingtool", minCount: 1) { ReplaceLowerQuality = true };
+        atConfig.Entries.Add(entry);
+
+        var atResult = AutoBuildPlanner.Evaluate(new AutoBuildPlanInput
+        {
+            Config = atConfig,
+            NowSeconds = 100.0,
+            Machines = [fab],
+            Entries =
+            [
+                new EntryEvaluationInput
+                {
+                    Entry = entry,
+                    IsCraftable = true,
+                    SupportsQuality = true,
+                    CanDeconstruct = true,
+                    StorageCount = 1,
+                    StorageItems = storage,
+                    CandidateFabricatorIds = [fab.MachineItemId],
+                    Requirements = [req],
+                    IngredientPool = [steel],
+                    BuilderBots = [bot]
+                }
+            ]
+        });
+
+        atResult.Actions.Should().ContainSingle();
+        atResult.Actions[0].Kind.Should().Be(AutoBuildActionKind.QualityReplace);
+        atResult.Actions[0].TargetOldItemId.Should().Be(50);
+
+        // P(Q > 0) == 50, Threshold == 51 -> skips QualityReplace (reports Stocked).
+        var belowConfig = new AutoBuildConfig { Enabled = true, QualityThresholdPercent = 51 };
+        var belowEntry = new AutoBuildEntry("weldingtool", minCount: 1) { ReplaceLowerQuality = true };
+        belowConfig.Entries.Add(belowEntry);
+
+        var belowResult = AutoBuildPlanner.Evaluate(new AutoBuildPlanInput
+        {
+            Config = belowConfig,
+            NowSeconds = 100.0,
+            Machines = [fab],
+            Entries =
+            [
+                new EntryEvaluationInput
+                {
+                    Entry = belowEntry,
+                    IsCraftable = true,
+                    SupportsQuality = true,
+                    CanDeconstruct = true,
+                    StorageCount = 1,
+                    StorageItems = storage,
+                    CandidateFabricatorIds = [fab.MachineItemId],
+                    Requirements = [req],
+                    IngredientPool = [steel],
+                    BuilderBots = [bot]
+                }
+            ]
+        });
+
+        belowResult.Actions.Should().BeEmpty();
+        belowResult.Statuses.Should().ContainSingle();
+        belowResult.Statuses[0].Status.Should().Be(AutoBuildStatusCode.Stocked);
+    }
+
+    [Fact]
+    public void QualityReplace_RetryCooldown_ReportsRetryCooldownWithRemainingSeconds()
+    {
+        var bot = MakeBot(1, "Arthur", 80f);
+        var fab = new MachineSnapshot(200, IsFree: true, IsDeconstructor: false);
+        var req = new RecipeRequirementSnapshot(["steel"], 1, 0f, 1f, false, "Steel Bar");
+        var steel = new IngredientCandidateSnapshot(101, "steel", 0, 100f, false, true, 5f, true);
+        var retryTracker = new QualityRetryTracker();
+        // Record 5 failures to trigger cooldown.
+        for (int i = 0; i < QualityRetryTracker.MaxConsecutiveFailures; i++)
+        {
+            retryTracker.RecordFailure(50, bot.CapabilitySignature, nowSeconds: 100.0);
+        }
+
+        var config = new AutoBuildConfig { Enabled = true, QualityThresholdPercent = 1 };
+        var entry = new AutoBuildEntry("weldingtool", minCount: 1) { ReplaceLowerQuality = true };
+        config.Entries.Add(entry);
+
+        var result = AutoBuildPlanner.Evaluate(new AutoBuildPlanInput
+        {
+            Config = config,
+            NowSeconds = 110.0,
+            Machines = [fab],
+            RetryTracker = retryTracker,
+            Entries =
+            [
+                new EntryEvaluationInput
+                {
+                    Entry = entry,
+                    IsCraftable = true,
+                    SupportsQuality = true,
+                    CanDeconstruct = true,
+                    StorageCount = 1,
+                    StorageItems = [new StorageItemSnapshot(50, Quality: 0, ConditionPercentage: 100f, IsReserved: false, CanSafelyDeconstruct: true)],
+                    CandidateFabricatorIds = [fab.MachineItemId],
+                    Requirements = [req],
+                    IngredientPool = [steel],
+                    BuilderBots = [bot]
+                }
+            ]
+        });
+
+        result.Actions.Should().BeEmpty();
+        result.Statuses.Should().ContainSingle();
+        result.Statuses[0].Status.Should().Be(AutoBuildStatusCode.RetryCooldown);
+        int.TryParse(result.Statuses[0].StatusArg, out int remainingSeconds).Should().BeTrue();
+        remainingSeconds.Should().BeGreaterThan(0);
+    }
+
+    [Fact]
+    public void RecipeLocked_ReportsRecipeLocked_ForBothBuildAndQualityReplace()
+    {
+        var bot = MakeBot(1, "Arthur", 80f);
+        var fab = new MachineSnapshot(200, IsFree: true, IsDeconstructor: false);
+
+        // Build case (shortfall > 0).
+        var buildConfig = new AutoBuildConfig { Enabled = true };
+        var buildEntry = new AutoBuildEntry("weldingtool", minCount: 1);
+        buildConfig.Entries.Add(buildEntry);
+
+        var buildResult = AutoBuildPlanner.Evaluate(new AutoBuildPlanInput
+        {
+            Config = buildConfig,
+            NowSeconds = 100.0,
+            Machines = [fab],
+            Entries =
+            [
+                new EntryEvaluationInput
+                {
+                    Entry = buildEntry,
+                    IsCraftable = true,
+                    RecipeLocked = true,
+                    StorageCount = 0,
+                    CandidateFabricatorIds = [fab.MachineItemId],
+                    BuilderBots = [bot]
+                }
+            ]
+        });
+
+        buildResult.Actions.Should().BeEmpty();
+        buildResult.Statuses.Should().ContainSingle();
+        buildResult.Statuses[0].Status.Should().Be(AutoBuildStatusCode.RecipeLocked);
+
+        // QualityReplace case (stocked, ReplaceLowerQuality enabled).
+        var replaceConfig = new AutoBuildConfig { Enabled = true, QualityThresholdPercent = 1 };
+        var replaceEntry = new AutoBuildEntry("weldingtool", minCount: 1) { ReplaceLowerQuality = true };
+        replaceConfig.Entries.Add(replaceEntry);
+
+        var replaceResult = AutoBuildPlanner.Evaluate(new AutoBuildPlanInput
+        {
+            Config = replaceConfig,
+            NowSeconds = 100.0,
+            Machines = [fab],
+            Entries =
+            [
+                new EntryEvaluationInput
+                {
+                    Entry = replaceEntry,
+                    IsCraftable = true,
+                    RecipeLocked = true,
+                    SupportsQuality = true,
+                    CanDeconstruct = true,
+                    StorageCount = 1,
+                    StorageItems = [new StorageItemSnapshot(50, Quality: 0, ConditionPercentage: 100f, IsReserved: false, CanSafelyDeconstruct: true)],
+                    CandidateFabricatorIds = [fab.MachineItemId],
+                    BuilderBots = [bot]
+                }
+            ]
+        });
+
+        replaceResult.Actions.Should().BeEmpty();
+        replaceResult.Statuses.Should().ContainSingle();
+        replaceResult.Statuses[0].Status.Should().Be(AutoBuildStatusCode.RecipeLocked);
+    }
+
+    [Fact]
+    public void MultiOutputBatch_InFlightBuildCoversShortfall_DoesNotDispatchSecondJob()
+    {
+        var config = new AutoBuildConfig { Enabled = true };
+        var entry = new AutoBuildEntry("bandages", minCount: 2);
+        config.Entries.Add(entry);
+
+        var fab2 = new MachineSnapshot(201, IsFree: true, IsDeconstructor: false);
+        var bot2 = MakeBot(2, "Bella", 80f);
+        var req = new RecipeRequirementSnapshot(["organicfiber"], 1, 0f, 1f, false, "Organic Fiber");
+        var fiber = new IngredientCandidateSnapshot(101, "organicfiber", 0, 100f, false, true, 5f, true);
+
+        // Shortfall == 2, one in-flight Build job produces batch of 2 -> covered, no 2nd job.
+        var result = AutoBuildPlanner.Evaluate(new AutoBuildPlanInput
+        {
+            Config = config,
+            NowSeconds = 100.0,
+            Machines = [fab2],
+            ActiveJobs =
+            [
+                new ActiveJobSnapshot(
+                    Guid.NewGuid(), AutoBuildActionKind.Build, "bandages", 200, 1, null, null,
+                    BatchOutputAmount: 2, FabricationStarted: true)
+            ],
+            Entries =
+            [
+                new EntryEvaluationInput
+                {
+                    Entry = entry,
+                    IsCraftable = true,
+                    RecipeBatchAmount = 2,
+                    StorageCount = 0,
+                    CandidateFabricatorIds = [fab2.MachineItemId],
+                    Requirements = [req],
+                    IngredientPool = [fiber],
+                    BuilderBots = [bot2]
+                }
+            ]
+        });
+
+        result.Actions.Should().BeEmpty();
+        result.Statuses.Should().ContainSingle();
+        result.Statuses[0].Status.Should().Be(AutoBuildStatusCode.Building);
+    }
+
+    [Fact]
+    public void MultiOutputBatch_ShortfallExceedsInFlightBatch_DispatchesSecondJob()
+    {
+        var config = new AutoBuildConfig { Enabled = true };
+        var entry = new AutoBuildEntry("bandages", minCount: 3);
+        config.Entries.Add(entry);
+
+        var fab2 = new MachineSnapshot(201, IsFree: true, IsDeconstructor: false);
+        var bot2 = MakeBot(2, "Bella", 80f);
+        var req = new RecipeRequirementSnapshot(["organicfiber"], 1, 0f, 1f, false, "Organic Fiber");
+        var fiber = new IngredientCandidateSnapshot(101, "organicfiber", 0, 100f, false, true, 5f, true);
+
+        // Shortfall == 3, one in-flight Build job produces batch of 2 -> 1 still needed, dispatches 2nd job.
+        var result = AutoBuildPlanner.Evaluate(new AutoBuildPlanInput
+        {
+            Config = config,
+            NowSeconds = 100.0,
+            Machines = [fab2],
+            ActiveJobs =
+            [
+                new ActiveJobSnapshot(
+                    Guid.NewGuid(), AutoBuildActionKind.Build, "bandages", 200, 1, null, null,
+                    BatchOutputAmount: 2, FabricationStarted: true)
+            ],
+            Entries =
+            [
+                new EntryEvaluationInput
+                {
+                    Entry = entry,
+                    IsCraftable = true,
+                    RecipeBatchAmount = 2,
+                    StorageCount = 0,
+                    CandidateFabricatorIds = [fab2.MachineItemId],
+                    Requirements = [req],
+                    IngredientPool = [fiber],
+                    BuilderBots = [bot2]
+                }
+            ]
+        });
+
+        result.Actions.Should().ContainSingle();
+        result.Actions[0].Kind.Should().Be(AutoBuildActionKind.Build);
+        result.Actions[0].MachineItemId.Should().Be(fab2.MachineItemId);
+    }
+
+    [Fact]
+    public void TrySelectIngredients_ConditionBoundTolerance_MatchesNearMinAndMax()
+    {
+        // 0.99995 * 100 = 99.995% is within 1e-4f of MinCondition = 1f.
+        var minReq = new List<RecipeRequirementSnapshot>
+        {
+            new(["batterycell"], 1, 1f, 1f, false, "Full Battery")
+        };
+        var nearMinPool = new List<IngredientCandidateSnapshot>
+        {
+            new(1, "batterycell", 0, 99.995f, false, true, 0f, true)
+        };
+        AutoBuildPlanner.TrySelectIngredients("target", minReq, nearMinPool, [], null, out var minIds, out _)
+            .Should().BeTrue();
+        minIds.Should().Equal([1]);
+
+        // 0.00005 * 100 = 0.005% is within 1e-4f of MaxCondition = 0f.
+        var maxReq = new List<RecipeRequirementSnapshot>
+        {
+            new(["fuelrod"], 1, 0f, 0f, false, "Empty Fuel Rod")
+        };
+        var nearMaxPool = new List<IngredientCandidateSnapshot>
+        {
+            new(2, "fuelrod", 0, 0.005f, false, true, 0f, true)
+        };
+        AutoBuildPlanner.TrySelectIngredients("target", maxReq, nearMaxPool, [], null, out var maxIds, out _)
+            .Should().BeTrue();
+        maxIds.Should().Equal([2]);
+    }
+
+    [Fact]
+    public void TrySelectIngredients_UseCondition_AcceptsSufficientAndRejectsInsufficient()
+    {
+        var req = new List<RecipeRequirementSnapshot>
+        {
+            new(["weldingfueltank"], 1, 0.5f, 1f, UseCondition: true, "Half+ Fuel Tank")
+        };
+
+        var sufficientPool = new List<IngredientCandidateSnapshot>
+        {
+            new(10, "weldingfueltank", 0, 60f, false, true, 0f, true)
+        };
+        AutoBuildPlanner.TrySelectIngredients("target", req, sufficientPool, [], null, out var okIds, out _)
+            .Should().BeTrue();
+        okIds.Should().Equal([10]);
+
+        var insufficientPool = new List<IngredientCandidateSnapshot>
+        {
+            new(11, "weldingfueltank", 0, 40f, false, true, 0f, true)
+        };
+        AutoBuildPlanner.TrySelectIngredients("target", req, insufficientPool, [], null, out _, out var missing)
+            .Should().BeFalse();
+        missing.Should().Be("Half+ Fuel Tank");
+    }
 }
