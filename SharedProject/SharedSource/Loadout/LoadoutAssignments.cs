@@ -190,6 +190,10 @@ public static class LoadoutAssignments
                 list.Insert(0, loadoutId);
                 changed = true;
             }
+            if (changed)
+            {
+                ResolvedCache.Remove(charId);
+            }
         }
 
         if (changed)

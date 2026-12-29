@@ -340,6 +340,15 @@ internal static class LoadoutScenarios
             RequiredSub = SandboxSub,
             Run = NestedContainerInvalidatesDesired
         });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "loadout.assignments.assign_front_invalidates_cache",
+            Description = "LoadoutAssignments.AssignFront invalidates ResolvedCache so the new front loadout wins slot precedence immediately.",
+            TimeoutSeconds = 15f,
+            RequiredSub = SandboxSub,
+            Run = AssignFrontInvalidatesCache
+        });
     }
 
     private static IEnumerable<GameTestWait?> SchedulerIntervalAndWake(GameTestContext ctx)
@@ -2710,6 +2719,48 @@ internal static class LoadoutScenarios
         ctx.Assert(
             !LoadoutCoordinator.IsItemProtectedByLoadout(tempBot, wrench1.Value!),
             "Nested ItemInventory put/remove must invalidate DesiredCache immediately (wrench1 should no longer be protected).");
+    }
+
+    private static IEnumerable<GameTestWait?> AssignFrontInvalidatesCache(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        var baseBot = ctx.RequireBot();
+
+        const string idA = "test_front_a";
+        const string idB = "test_front_b";
+        var botGetter = QueueTempCrewBot(ctx, "AssignFrontBot", baseBot.WorldPosition);
+        yield return GameTestWait.Until(() => botGetter() != null, 5f, "AssignFrontBot spawned");
+        var tempBot = botGetter()!;
+        int charKey = LoadoutAssignments.GetCharacterKey(tempBot.Info!);
+
+        ctx.OnCleanup(() =>
+        {
+            LoadoutAssignments.SetAssigned(charKey, idA, false);
+            LoadoutAssignments.SetAssigned(charKey, idB, false);
+            LoadoutRegistry.Delete(idA, save: false);
+            LoadoutRegistry.Delete(idB, save: false);
+        });
+
+        var presetA = new Core.Loadout.Loadout(idA, "Test Front A");
+        presetA.SetSlot(LoadoutSlot.Headgear, "baseballcap");
+        var presetB = new Core.Loadout.Loadout(idB, "Test Front B");
+        presetB.SetSlot(LoadoutSlot.Headgear, "clownmask");
+        LoadoutRegistry.Upsert(presetA, save: false);
+        LoadoutRegistry.Upsert(presetB, save: false);
+
+        LoadoutAssignments.Assign(tempBot.Info!, idA);
+
+        var first = LoadoutAssignments.ResolveFor(tempBot);
+        ctx.Assert(
+            first.Slots.TryGetValue(LoadoutSlot.Headgear, out var firstHeadgear) && firstHeadgear == "baseballcap",
+            $"Expected initial Headgear 'baseballcap', got '{firstHeadgear}'.");
+
+        LoadoutAssignments.AssignFront(tempBot.Info!, idB);
+
+        var updated = LoadoutAssignments.ResolveFor(tempBot);
+        ctx.Assert(
+            updated.Slots.TryGetValue(LoadoutSlot.Headgear, out var updatedHeadgear) && updatedHeadgear == "clownmask",
+            $"AssignFront must invalidate ResolvedCache so the new front loadout wins slot precedence immediately (got '{updatedHeadgear}').");
     }
 
     private static Func<Character?> QueueTempCrewBot(
