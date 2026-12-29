@@ -191,8 +191,7 @@ public sealed class LoadoutObjective : AIObjective
             return;
         }
 
-        float dist = Vector2.Distance(character.WorldPosition, rootOwner.WorldPosition);
-        if (dist <= AIObjectiveGetItem.MaxReach && character.CurrentHull == targetHull)
+        if (IsWithinReach(rootOwner, targetHull))
         {
             ExecuteTransfer(_activeTask, _targetItem, _allowedSubsBuffer);
             ClearTask();
@@ -214,11 +213,15 @@ public sealed class LoadoutObjective : AIObjective
 
         TryAddSubObjective(
             ref _goToObjective,
-            constructor: () => new AIObjectiveGoTo(rootOwner, character, objectiveManager, getDivingGearIfNeeded: false)
+            constructor: () => new AIObjectiveGoTo(
+                rootOwner,
+                character,
+                objectiveManager,
+                getDivingGearIfNeeded: false,
+                minimumCloseEnoughDistance: AIObjectiveGetItem.DefaultReach)
             {
                 AllowGoingOutside = false,
                 SpeakIfFails = false,
-                CloseEnough = AIObjectiveGetItem.DefaultReach,
                 ExtraNodeFilter = node =>
                     !LoadoutHelpers.IsHullHazardous(node.Waypoint?.CurrentHull, character) &&
                     !LoadoutHelpers.HullHasEnemy(node.Waypoint?.CurrentHull, character)
@@ -232,7 +235,8 @@ public sealed class LoadoutObjective : AIObjective
                 }
 
                 Entity currentOwner = _targetItem.GetRootInventoryOwner() ?? _targetItem;
-                if (Vector2.Distance(character.WorldPosition, currentOwner.WorldPosition) <= AIObjectiveGetItem.MaxReach)
+                Hull? currentHull = (currentOwner as Item)?.CurrentHull ?? _targetItem.CurrentHull;
+                if (IsWithinReach(currentOwner, currentHull))
                 {
                     LoadoutHelpers.FillAllowedSubmarines(character, _allowedSubsBuffer);
                     ExecuteTransfer(_activeTask, _targetItem, _allowedSubsBuffer);
@@ -282,10 +286,22 @@ public sealed class LoadoutObjective : AIObjective
         LoadoutCoordinator.EvaluateBot(character, IsGearUp);
     }
 
+    private bool IsWithinReach(Entity target, Hull? targetHull)
+    {
+        if (target is Item targetItem && character.CanInteractWith(targetItem, checkLinked: false))
+        {
+            return true;
+        }
+
+        return Vector2.Distance(character.WorldPosition, target.WorldPosition) <= AIObjectiveGetItem.MaxReach &&
+               (targetHull == null || character.CurrentHull == targetHull);
+    }
+
     private void ExecuteTransfer(LoadoutTaskPlan task, Item targetItem, HashSet<Submarine> allowedSubs)
     {
         if (targetItem.Removed || !LoadoutHelpers.IsAllowedSource(targetItem, character, allowedSubs))
         {
+            LoadoutCoordinator.RecordTaskFailure(character.ID, task.PrefabId, backoff: true);
             return;
         }
 
@@ -417,14 +433,69 @@ public sealed class LoadoutObjective : AIObjective
         }
 
         if (item.AllowedSlots.Contains(InvSlotType.Bag) &&
-            !effective.Slots.ContainsKey(LoadoutSlot.Backpack) &&
-            character.Inventory.GetItemInLimbSlot(InvSlotType.Bag) == null &&
-            character.Inventory.TryPutItem(item, character, new[] { InvSlotType.Bag }, createNetworkEvent: true))
+            !effective.Slots.ContainsKey(LoadoutSlot.Backpack))
         {
-            return true;
+            var existingBag = character.Inventory.GetItemInLimbSlot(InvSlotType.Bag);
+            if (existingBag == null)
+            {
+                if (character.Inventory.TryPutItem(item, character, new[] { InvSlotType.Bag }, createNetworkEvent: true))
+                {
+                    return true;
+                }
+            }
+            else if (existingBag != item && CanVacateBagItem(existingBag, desiredIds))
+            {
+                if (!character.Inventory.TryPutItem(existingBag, character, new[] { InvSlotType.Any }, createNetworkEvent: true))
+                {
+                    existingBag.Drop(character, createNetworkEvent: true);
+                }
+
+                if (character.Inventory.TryPutItem(item, character, new[] { InvSlotType.Bag }, createNetworkEvent: true))
+                {
+                    return true;
+                }
+
+                character.Inventory.TryPutItem(existingBag, character, new[] { InvSlotType.Bag }, createNetworkEvent: true);
+            }
         }
 
         return TryEquipIntoHands(item, desiredIds);
+    }
+
+    private bool CanVacateBagItem(Item existingBag, HashSet<ushort> desiredIds)
+    {
+        if (existingBag.Removed ||
+            desiredIds.Contains(existingBag.ID) ||
+            LoadoutHelpers.IsIdCard(existingBag.Prefab))
+        {
+            return false;
+        }
+
+        var snapshotsById = LoadoutHelpers.BuildInventorySnapshots(character)
+            .ToDictionary(s => s.ItemId);
+
+        if (snapshotsById.TryGetValue(existingBag.ID, out var bagSnap) && bagSnap.IsProtectedFromDrop)
+        {
+            return false;
+        }
+
+        if (existingBag.OwnInventory != null)
+        {
+            foreach (var contained in existingBag.OwnInventory.FindAllItems(recursive: true))
+            {
+                if (contained == null || contained.Removed) { continue; }
+                if (desiredIds.Contains(contained.ID) || LoadoutHelpers.IsIdCard(contained.Prefab))
+                {
+                    return false;
+                }
+                if (snapshotsById.TryGetValue(contained.ID, out var containedSnap) && containedSnap.IsProtectedFromDrop)
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     private bool TryPutInAllowedHandSlots(Item item)
@@ -518,7 +589,7 @@ public sealed class LoadoutObjective : AIObjective
 
         foreach (var carried in character.Inventory.AllItemsMod)
         {
-            if (carried != null && carried != bag && carried.OwnInventory != null &&
+            if (carried != null && carried != item && carried != bag && carried.OwnInventory != null &&
                 carried.OwnInventory.TryPutItem(item, character, createNetworkEvent: true))
             {
                 return true;

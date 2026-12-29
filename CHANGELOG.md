@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Two-Handed Loadout Gear-Up Stall**: Fixed bots getting stuck in front of cabinets (such as armories) when gearing up a two-handed weapon (`assaultrifle`) by preserving `AIObjectiveGoTo`'s item interaction reach and checking `Character.CanInteractWith`, vacating non-loadout items from `InvSlotType.Bag` when no Backpack loadout slot is set, and respecting failure backoff during an active `Gear up` pass so failed transfers terminate cleanly instead of retrying forever.
+
 ## [0.4.7] - 2026-12-28
 
 ### Fixed

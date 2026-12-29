@@ -196,7 +196,7 @@ public static class LoadoutCoordinator
             effective,
             ownedSnapshots,
             prefabId => GatherCandidates(bot, prefabId, allowedSubs, EnemyHullsBuffer, now),
-            prefabId => !effectiveGearUp && Backoff.IsInBackoff(bot.ID, prefabId, now));
+            prefabId => Backoff.IsInBackoff(bot.ID, prefabId, now));
 
         lock (DesiredCacheLock)
         {

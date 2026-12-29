@@ -204,6 +204,15 @@ internal static class LoadoutScenarios
             RequiredSub = SandboxSub,
             Run = TwoHandedConflictsExcluded
         });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "loadout.twohanded.armory_occupied_bag_and_gearup_backoff",
+            Description = "Bot vacates non-loadout Bag item for 2H weapon during Gear up and backs off cleanly when blocked.",
+            TimeoutSeconds = 35f,
+            RequiredSub = SandboxSub,
+            Run = TwoHandedOccupiedBagAndGearUpBackoff
+        });
     }
 
     private static IEnumerable<GameTestWait?> SchedulerIntervalAndWake(GameTestContext ctx)
@@ -1183,6 +1192,187 @@ internal static class LoadoutScenarios
         yield return GameTestWait.Seconds(1.5f);
         ctx.Assert(!tempBot.Inventory.Contains(shotgun.Value!),
             "Bot must not pick up conflicting second 2H weapon (autoshotgun).");
+    }
+
+    private static IEnumerable<GameTestWait?> TwoHandedOccupiedBagAndGearUpBackoff(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        var baseBot = ctx.RequireBot();
+        var riflePrefab = ctx.RequireItemPrefab("assaultrifle");
+        var cabinet = FindAccessibleContainer(
+            baseBot,
+            riflePrefab,
+            minEmptySlots: 2,
+            "steelcabinet", "suppliescabinet", "mediumsteelcabinet", "mediumwindowedsteelcabinet", "securesteelcabinet");
+        if (cabinet == null)
+        {
+            var cabinetSpawn = ctx.SpawnItem("steelcabinet", baseBot.WorldPosition);
+            yield return GameTestWait.Until(() => cabinetSpawn.IsSpawned, 5f, "temp steelcabinet spawned");
+            cabinet = cabinetSpawn.Value!.GetComponent<ItemContainer>();
+        }
+        ctx.Assert(cabinet != null, "No accessible container with space for assaultrifle.");
+
+        // Part A: Non-loadout item in Bag (smg) is vacated so assaultrifle equips into Bag during Gear up.
+        Character? bagBot = null;
+        var getBagBot = QueueTempCrewBot(ctx, "OccupiedBagRifleBot", cabinet!.Item.WorldPosition);
+        yield return GameTestWait.Until(
+            () => (bagBot = getBagBot()) != null && bagBot.Submarine != null && bagBot.CurrentHull != null,
+            8f,
+            "bagBot spawned aboard");
+
+        var existingBag = bagBot!.Inventory.GetItemInLimbSlot(InvSlotType.Bag);
+        if (existingBag != null)
+        {
+            existingBag.Drop(bagBot, createNetworkEvent: true);
+        }
+
+        var oldShotgun = ctx.SpawnItem("autoshotgun", bagBot.Inventory);
+        var rifleA = ctx.SpawnItem("assaultrifle", cabinet.Inventory);
+        yield return GameTestWait.Until(() => oldShotgun.IsSpawned && rifleA.IsSpawned, 5f, "autoshotgun and assaultrifle spawned");
+
+        ctx.Assert(
+            bagBot.Inventory.GetItemInLimbSlot(InvSlotType.Bag) == oldShotgun.Value ||
+            bagBot.Inventory.TryPutItem(oldShotgun.Value!, bagBot, new[] { InvSlotType.Bag }, createNetworkEvent: true),
+            "Failed to equip non-loadout autoshotgun in Bag slot.");
+        ctx.Assert(bagBot.Inventory.GetItemInLimbSlot(InvSlotType.Bag) == oldShotgun.Value,
+            "Non-loadout autoshotgun was not in Bag slot.");
+
+        const string partAId = "test_2h_occupied_bag";
+        var presetA = new Core.Loadout.Loadout(partAId, "Occupied Bag 2H");
+        presetA.AddOrUpdateItem("assaultrifle", 1);
+
+        int bagCharId = LoadoutAssignments.GetCharacterKey(bagBot.Info!);
+        ctx.OnCleanup(() =>
+        {
+            LoadoutAssignments.SetAssigned(bagCharId, partAId, false);
+            LoadoutRegistry.Delete(partAId, save: false);
+        });
+
+        LoadoutRegistry.Upsert(presetA, save: false);
+        LoadoutAssignments.SetAssigned(bagCharId, partAId, true);
+        ItemIndex.Rebuild();
+        LoadoutCoordinator.TriggerGearUp(bagBot);
+
+        yield return GameTestWait.Until(
+            () => bagBot.Inventory.GetItemInLimbSlot(InvSlotType.Bag) == rifleA.Value &&
+                  !LoadoutCoordinator.IsBotGearingUp(bagBot),
+            18f,
+            "bot vacated non-loadout autoshotgun from Bag, equipped assaultrifle, and finished Gear up");
+
+        // Part B: When Bag holds a loadout-desired item inside a toolbelt and hands/pockets are full of loadout items,
+        // Gear up backs off and terminates cleanly instead of stalling forever.
+        Character? blockedBot = null;
+        var getBlockedBot = QueueTempCrewBot(ctx, "BlockedGearUpBot", cabinet.Item.WorldPosition);
+        yield return GameTestWait.Until(
+            () => (blockedBot = getBlockedBot()) != null && blockedBot.Submarine != null && blockedBot.CurrentHull != null,
+            8f,
+            "blockedBot spawned aboard");
+
+        var blockedExistingBag = blockedBot!.Inventory.GetItemInLimbSlot(InvSlotType.Bag);
+        if (blockedExistingBag != null)
+        {
+            blockedExistingBag.Drop(blockedBot, createNetworkEvent: true);
+        }
+
+        var belt = ctx.SpawnItem("toolbelt", blockedBot.Inventory);
+        yield return GameTestWait.Until(() => belt.IsSpawned, 5f, "belt spawned");
+
+        ctx.Assert(
+            blockedBot.Inventory.GetItemInLimbSlot(InvSlotType.Bag) == belt.Value ||
+            blockedBot.Inventory.TryPutItem(belt.Value!, blockedBot, new[] { InvSlotType.Bag }, createNetworkEvent: true),
+            "Failed to equip toolbelt on blockedBot.");
+
+        for (int i = 0; i < blockedBot.Inventory.Capacity; i++)
+        {
+            if (blockedBot.Inventory.SlotTypes[i] != InvSlotType.Any) { continue; }
+            foreach (var existing in blockedBot.Inventory.GetItemsAt(i).ToList())
+            {
+                existing?.Drop(blockedBot, createNetworkEvent: true);
+            }
+        }
+
+        var beltWrenches = new List<SpawnHandle<Item>>();
+        for (int i = 0; i < belt.Value!.OwnInventory.Capacity; i++)
+        {
+            beltWrenches.Add(ctx.SpawnItem("wrench", blockedBot.WorldPosition));
+        }
+        var pocketWrenches = new List<SpawnHandle<Item>>();
+        for (int i = 0; i < blockedBot.Inventory.Capacity; i++)
+        {
+            if (blockedBot.Inventory.SlotTypes[i] == InvSlotType.Any && !blockedBot.Inventory.GetItemsAt(i).Any())
+            {
+                pocketWrenches.Add(ctx.SpawnItem("wrench", blockedBot.WorldPosition));
+            }
+        }
+        yield return GameTestWait.Until(
+            () => beltWrenches.All(h => h.IsSpawned) && pocketWrenches.All(h => h.IsSpawned),
+            5f,
+            "wrenches spawned");
+
+        foreach (var w in beltWrenches)
+        {
+            ctx.Assert(belt.Value.OwnInventory.TryPutItem(w.Value!, blockedBot, createNetworkEvent: true),
+                "Failed to put wrench into toolbelt.");
+        }
+        foreach (var w in pocketWrenches)
+        {
+            ctx.Assert(blockedBot.Inventory.TryPutItem(w.Value!, blockedBot, new[] { InvSlotType.Any }, createNetworkEvent: true),
+                "Failed to put wrench into Any pocket slot.");
+        }
+
+        blockedBot.Inventory.GetItemInLimbSlot(InvSlotType.LeftHand)?.Drop(blockedBot, createNetworkEvent: true);
+        blockedBot.Inventory.GetItemInLimbSlot(InvSlotType.RightHand)?.Drop(blockedBot, createNetworkEvent: true);
+
+        var leftKnife = ctx.SpawnItem("divingknife", blockedBot.WorldPosition);
+        var rightKnife = ctx.SpawnItem("divingknife", blockedBot.WorldPosition);
+        var rifleB = ctx.SpawnItem("assaultrifle", cabinet.Inventory);
+        yield return GameTestWait.Until(
+            () => leftKnife.IsSpawned && rightKnife.IsSpawned && rifleB.IsSpawned,
+            5f,
+            "knives and blocked rifle spawned");
+
+        ctx.Assert(
+            blockedBot.Inventory.GetItemInLimbSlot(InvSlotType.LeftHand) == leftKnife.Value ||
+            blockedBot.Inventory.TryPutItem(leftKnife.Value!, blockedBot, new[] { InvSlotType.LeftHand }, createNetworkEvent: true),
+            "Failed to equip leftKnife.");
+        ctx.Assert(
+            blockedBot.Inventory.GetItemInLimbSlot(InvSlotType.RightHand) == rightKnife.Value ||
+            blockedBot.Inventory.TryPutItem(rightKnife.Value!, blockedBot, new[] { InvSlotType.RightHand }, createNetworkEvent: true),
+            "Failed to equip rightKnife.");
+
+        int actualWrenchCount = blockedBot.Inventory.FindAllItems(i => i.Prefab.Identifier == "wrench", recursive: true).Count;
+        ctx.Assert(belt.Value.OwnInventory.IsFull(takeStacksIntoAccount: false),
+            "Expected toolbelt to be full.");
+        ctx.Assert(
+            blockedBot.Inventory.GetItemInLimbSlot(InvSlotType.LeftHand) == leftKnife.Value &&
+            blockedBot.Inventory.GetItemInLimbSlot(InvSlotType.RightHand) == rightKnife.Value,
+            "Expected both hands to hold divingknives before Gear up.");
+
+        const string partBId = "test_2h_gearup_backoff";
+        var presetB = new Core.Loadout.Loadout(partBId, "Blocked 2H Backoff");
+        presetB.AddOrUpdateItem("divingknife", 2);
+        presetB.AddOrUpdateItem("wrench", actualWrenchCount);
+        presetB.AddOrUpdateItem("assaultrifle", 1);
+
+        int blockedCharId = LoadoutAssignments.GetCharacterKey(blockedBot.Info!);
+        ctx.OnCleanup(() =>
+        {
+            LoadoutAssignments.SetAssigned(blockedCharId, partBId, false);
+            LoadoutRegistry.Delete(partBId, save: false);
+        });
+
+        LoadoutRegistry.Upsert(presetB, save: false);
+        LoadoutAssignments.SetAssigned(blockedCharId, partBId, true);
+        ItemIndex.Rebuild();
+        LoadoutCoordinator.TriggerGearUp(blockedBot);
+
+        yield return GameTestWait.Until(
+            () => !LoadoutCoordinator.IsBotGearingUp(blockedBot) &&
+                  LoadoutCoordinator.Backoff.IsInBackoff(blockedBot.ID, "assaultrifle", Timing.TotalTimeUnpaused),
+            15f,
+            "blocked Gear up backed off and terminated cleanly");
+        ctx.Assert(!blockedBot.Inventory.Contains(rifleB.Value!),
+            "Blocked bot should not have acquired assaultrifle.");
     }
 
     private static Func<Character?> QueueTempCrewBot(
