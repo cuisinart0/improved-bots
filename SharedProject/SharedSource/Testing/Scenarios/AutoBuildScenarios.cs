@@ -300,6 +300,15 @@ internal static class AutoBuildScenarios
             RequiredSub = FabricatorSub,
             Run = MidFabricationInterruptionHandoff
         });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "autobuild.multi_recipe_entry_isolation",
+            Description = "An unpinned entry and a suspended pinned sibling entry for the same prefab keep distinct RecipeHash status snapshots and the suspended sibling does not cancel the unpinned build job.",
+            TimeoutSeconds = 55f,
+            RequiredSub = FabricatorSub,
+            Run = MultiRecipeEntryIsolation
+        });
     }
 
     private static void PreserveConfig(GameTestContext ctx)
@@ -3027,6 +3036,82 @@ internal static class AutoBuildScenarios
         ctx.Assert(stored, $"Expected crafted weldingtool to be stored in storage while Bot 1 stayed on 'wait'. [{diag}]");
         ctx.Assert(outputEmpty, $"Expected fabricator OutputContainer to be emptied. [{diag}]");
         ctx.Assert(fabReleased, $"Expected fabricator reservation to be released after handoff completion. [{diag}]");
+    }
+
+    private static IEnumerable<GameTestWait?> MultiRecipeEntryIsolation(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        PreserveConfig(ctx);
+        TrackCreatedItemsForCleanup(ctx, "fuelrod");
+
+        var fab = FindFabricator(ctx, "fuelrod");
+        var fuelRodPrefab = ctx.RequireItemPrefab("fuelrod");
+        AutoBuildHelpers.CollectRecipesForFabricator(fuelRodPrefab, fab, checker: null, out var unlocked, out _, 0);
+        var fromScratchRecipe = AutoBuildHelpers.SelectPreferredRecipe(
+            unlocked.Where(r => !AutoBuildHelpers.IsRecycleRecipe(r)).ToList(),
+            canSatisfyIngredients: null)
+            ?? unlocked.FirstOrDefault();
+        ctx.Assert(fromScratchRecipe != null && fromScratchRecipe.RecipeHash != 0,
+            "Expected Humpback fabricator to have at least one unlocked fuelrod recipe with non-zero RecipeHash.");
+        uint concreteHash = fromScratchRecipe!.RecipeHash;
+
+        Character? bot = null;
+        var getBot = QueueTempCrewBot(ctx, "MultiRecipeBot", fab.Item.WorldPosition, "electrical", 100f);
+        yield return GameTestWait.Until(() => (bot = getBot()) != null, 5f, "builder bot spawned");
+
+        var firstIngPrefab = fromScratchRecipe.RequiredItems.First().ItemPrefabs.First();
+        int totalIngs = fromScratchRecipe.RequiredItems.Sum(ri => ri.Amount);
+        var container = FindAccessibleContainer(ctx, bot!, firstIngPrefab, fab.Item.WorldPosition, minEmptySlots: totalIngs);
+        var ingHandles = new List<SpawnHandle<Item>>();
+        foreach (var req in fromScratchRecipe.RequiredItems)
+        {
+            for (int n = 0; n < req.Amount; n++)
+            {
+                ingHandles.Add(SpawnInContainer(ctx, req.ItemPrefabs.First().Identifier.Value, container));
+            }
+        }
+        yield return GameTestWait.Until(() => ingHandles.All(h => h.IsSpawned), 5f, "fuelrod ingredients spawned");
+
+        int charId = LoadoutAssignments.GetCharacterKey(bot!.Info!);
+        int before = CountStorage("fuelrod".ToIdentifier());
+        var cfg = new AutoBuildConfig { Enabled = true };
+        cfg.Entries.Add(new AutoBuildEntry("fuelrod", minCount: before + 1, recipeHash: 0, preferredBotCharacterId: charId));
+        cfg.Entries.Add(new AutoBuildEntry("fuelrod", minCount: 0, recipeHash: concreteHash) { Suspended = true });
+        AutoBuildRegistry.SetConfig(cfg);
+        ItemIndex.Rebuild();
+        UpdateScheduler.Wake(AutoBuildCoordinator.ScanTaskId);
+
+        bool sawDistinctSnapshots = false;
+        bool completed = false;
+        float deadline = (float)Timing.TotalTime + 30f;
+        while (Timing.TotalTime < deadline)
+        {
+            var snapshots = AutoBuildNetworking.GetLatestStatuses();
+            var unpinnedSnap = snapshots.FirstOrDefault(s => s.PrefabId == "fuelrod" && s.RecipeHash == 0);
+            var pinnedSnap = snapshots.FirstOrDefault(s => s.PrefabId == "fuelrod" && s.RecipeHash == concreteHash);
+            if (unpinnedSnap != null && pinnedSnap != null &&
+                unpinnedSnap.Status != AutoBuildStatusCode.Suspended &&
+                pinnedSnap.Status == AutoBuildStatusCode.Suspended)
+            {
+                sawDistinctSnapshots = true;
+            }
+
+            if (CountStorage("fuelrod".ToIdentifier()) >= before + 1)
+            {
+                completed = true;
+                break;
+            }
+            yield return GameTestWait.Frames(2);
+        }
+
+        var finalSnaps = AutoBuildNetworking.GetLatestStatuses()
+            .Where(s => s.PrefabId == "fuelrod")
+            .Select(s => $"{s.EntryKey}:{s.Status}")
+            .ToArray();
+        ctx.Assert(sawDistinctSnapshots,
+            $"Expected distinct status snapshots for unpinned 'fuelrod' (RecipeHash=0, non-Suspended) and pinned 'fuelrod#{concreteHash}' (Suspended). Final=[{string.Join(", ", finalSnaps)}]");
+        ctx.Assert(completed,
+            $"Expected unpinned 'fuelrod' craft to complete without being cancelled by suspended sibling 'fuelrod#{concreteHash}' (before={before}, after={CountStorage("fuelrod".ToIdentifier())}). Final=[{string.Join(", ", finalSnaps)}]");
     }
 }
 #endif

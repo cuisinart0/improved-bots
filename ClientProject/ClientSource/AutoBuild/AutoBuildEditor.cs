@@ -866,11 +866,9 @@ internal static class AutoBuildEditor
 
         var statuses = AutoBuildNetworking.GetLatestStatuses();
         var statusByKey = new Dictionary<string, AutoBuildEntryStatusSnapshot>(StringComparer.OrdinalIgnoreCase);
-        var statusByPrefab = new Dictionary<string, AutoBuildEntryStatusSnapshot>(StringComparer.OrdinalIgnoreCase);
         for (int i = 0; i < statuses.Count; i++)
         {
             statusByKey[statuses[i].EntryKey] = statuses[i];
-            statusByPrefab.TryAdd(statuses[i].PrefabId, statuses[i]);
         }
 
         string defaultCountsTooltip = Localization.Get(
@@ -883,10 +881,7 @@ internal static class AutoBuildEditor
         for (int i = 0; i < _rowWidgets.Count; i++)
         {
             var rw = _rowWidgets[i];
-            if (!statusByKey.TryGetValue(rw.EntryKey, out var status))
-            {
-                statusByPrefab.TryGetValue(rw.PrefabId, out status);
-            }
+            statusByKey.TryGetValue(rw.EntryKey, out var status);
 
             string countsText = status != null ? $"{status.StorageCount} / {status.EquippedCount}" : "- / -";
             if (!string.Equals(rw.CountsText.Text.SanitizedValue, countsText, StringComparison.Ordinal))
@@ -930,11 +925,9 @@ internal static class AutoBuildEditor
 
         var statuses = AutoBuildNetworking.GetLatestStatuses();
         var statusByKey = new Dictionary<string, AutoBuildEntryStatusSnapshot>(StringComparer.OrdinalIgnoreCase);
-        var statusByPrefab = new Dictionary<string, AutoBuildEntryStatusSnapshot>(StringComparer.OrdinalIgnoreCase);
         for (int i = 0; i < statuses.Count; i++)
         {
             statusByKey[statuses[i].EntryKey] = statuses[i];
-            statusByPrefab.TryAdd(statuses[i].PrefabId, statuses[i]);
         }
 
         var crewOptions = CollectCrewBotOptions();
@@ -947,10 +940,7 @@ internal static class AutoBuildEditor
             FabricationRecipe? recipe = caps.IsCraftable
                 ? AutoBuildHelpers.FindRecipeByHash(prefab, entry.RecipeHash)
                 : null;
-            if (!statusByKey.TryGetValue(entry.EntryKey, out var status))
-            {
-                statusByPrefab.TryGetValue(entry.PrefabId, out status);
-            }
+            statusByKey.TryGetValue(entry.EntryKey, out var status);
 
             int batch = status?.BatchAmount ?? (recipe != null ? Math.Max(1, recipe.Amount) : caps.DefaultBatchAmount);
             string baseDisplayName = !string.IsNullOrWhiteSpace(recipe?.DisplayName.Value)

@@ -1161,4 +1161,131 @@ public sealed class AutoBuildPlannerTests
         result.Actions[0].TargetDeconstructItemId.Should().Be(11);
         result.Actions[0].BotId.Should().Be(2);
     }
+
+    [Fact]
+    public void Evaluate_UnpinnedBuildJobRunningConcreteRecipe_NotCancelledBySuspendedPinnedSibling()
+    {
+        const uint concreteHash = 12345u;
+        var unpinned = new AutoBuildEntry("fuelrod", minCount: 2, recipeHash: 0);
+        var pinned = new AutoBuildEntry("fuelrod", minCount: 1, recipeHash: concreteHash) { Suspended = true };
+        var config = new AutoBuildConfig { Enabled = true };
+        config.Entries.Add(unpinned);
+        config.Entries.Add(pinned);
+
+        var activeJobId = Guid.NewGuid();
+        var result = AutoBuildPlanner.Evaluate(new AutoBuildPlanInput
+        {
+            Config = config,
+            NowSeconds = 100.0,
+            Machines = [new MachineSnapshot(100, IsFree: false, IsDeconstructor: false)],
+            ActiveJobs =
+            [
+                new ActiveJobSnapshot(
+                    activeJobId,
+                    AutoBuildActionKind.Build,
+                    "fuelrod",
+                    MachineItemId: 100,
+                    AssignedBotId: 1,
+                    TargetOldItemId: null,
+                    TargetDeconstructItemId: null,
+                    BatchOutputAmount: 1,
+                    FabricationStarted: false,
+                    IsPostFabrication: false,
+                    RecipeHash: concreteHash,
+                    TargetDeconstructIsSpent: false,
+                    SourceEntryKey: unpinned.EntryKey)
+            ],
+            Entries =
+            [
+                new EntryEvaluationInput
+                {
+                    Entry = unpinned,
+                    IsCraftable = true,
+                    StorageCount = 1,
+                    CandidateFabricatorIds = [100]
+                },
+                new EntryEvaluationInput
+                {
+                    Entry = pinned,
+                    IsCraftable = true,
+                    StorageCount = 1,
+                    CandidateFabricatorIds = [100]
+                }
+            ]
+        });
+
+        result.JobIdsToCancel.Should().BeEmpty();
+        result.Statuses.Should().HaveCount(2);
+        result.Statuses[0].RecipeHash.Should().Be(0u);
+        result.Statuses[0].Status.Should().Be(AutoBuildStatusCode.Building);
+        result.Statuses[1].RecipeHash.Should().Be(concreteHash);
+        result.Statuses[1].Status.Should().Be(AutoBuildStatusCode.Suspended);
+    }
+
+    [Fact]
+    public void Evaluate_PreferWaitAndDeconstruct_PreserveRecipeHashAndSourceEntryKey()
+    {
+        const uint pinnedHash = 777u;
+
+        // 1. PreferWaitForPreferredBest preserves entry.RecipeHash.
+        var waitEntry = new AutoBuildEntry("fuelrod", minCount: 2, recipeHash: pinnedHash);
+        var waitConfig = new AutoBuildConfig { Enabled = true };
+        waitConfig.Entries.Add(waitEntry);
+
+        var waitResult = AutoBuildPlanner.Evaluate(new AutoBuildPlanInput
+        {
+            Config = waitConfig,
+            NowSeconds = 100.0,
+            Entries =
+            [
+                new EntryEvaluationInput
+                {
+                    Entry = waitEntry,
+                    IsCraftable = true,
+                    StorageCount = 0,
+                    PreferWaitForPreferredBest = true,
+                    PreferredBestBuilderName = "Eng"
+                }
+            ]
+        });
+
+        waitResult.Statuses.Should().ContainSingle();
+        waitResult.Statuses[0].Status.Should().Be(AutoBuildStatusCode.WaitingForBot);
+        waitResult.Statuses[0].RecipeHash.Should().Be(pinnedHash);
+
+        // 2. TryPlanDeconstruct preserves entry.RecipeHash and SourceEntryKey.
+        var deconEntry = new AutoBuildEntry("fuelrod", minCount: 0, maxCount: 1, recipeHash: pinnedHash);
+        var deconConfig = new AutoBuildConfig { Enabled = true };
+        deconConfig.Entries.Add(deconEntry);
+
+        var deconResult = AutoBuildPlanner.Evaluate(new AutoBuildPlanInput
+        {
+            Config = deconConfig,
+            NowSeconds = 100.0,
+            Machines = [new MachineSnapshot(300, IsFree: true, IsDeconstructor: true)],
+            Entries =
+            [
+                new EntryEvaluationInput
+                {
+                    Entry = deconEntry,
+                    CanDeconstruct = true,
+                    StorageCount = 2,
+                    StorageItems =
+                    [
+                        new StorageItemSnapshot(11, Quality: 0, ConditionPercentage: 100f, IsReserved: false, CanSafelyDeconstruct: true),
+                        new StorageItemSnapshot(12, Quality: 1, ConditionPercentage: 100f, IsReserved: false, CanSafelyDeconstruct: true)
+                    ],
+                    DeconstructorBots = [new DeconstructorBotSnapshot(2, "BotB", 0f, 1.0f, IsBusy: false, 20f)]
+                }
+            ]
+        });
+
+        deconResult.Actions.Should().ContainSingle();
+        deconResult.Actions[0].Kind.Should().Be(AutoBuildActionKind.DeconstructExcess);
+        deconResult.Actions[0].RecipeHash.Should().Be(pinnedHash);
+        deconResult.Actions[0].SourceEntryKey.Should().Be(deconEntry.EntryKey);
+        deconResult.Statuses.Should().ContainSingle();
+        deconResult.Statuses[0].Status.Should().Be(AutoBuildStatusCode.Deconstructing);
+        deconResult.Statuses[0].RecipeHash.Should().Be(pinnedHash);
+    }
 }

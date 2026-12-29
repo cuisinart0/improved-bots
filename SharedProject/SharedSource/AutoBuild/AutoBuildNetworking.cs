@@ -229,7 +229,8 @@ public static class AutoBuildNetworking
                     s.BestDeconstructorName,
                     s.Status,
                     s.StatusArg,
-                    s.BatchAmount));
+                    s.BatchAmount,
+                    s.RecipeHash));
             }
 
 #if SERVER
@@ -261,6 +262,7 @@ public static class AutoBuildNetworking
                 a.EquippedCount != b.EquippedCount ||
                 a.Status != b.Status ||
                 a.BatchAmount != b.BatchAmount ||
+                a.RecipeHash != b.RecipeHash ||
                 a.BestBuilderQuality != b.BestBuilderQuality ||
                 !string.Equals(a.PrefabId, b.PrefabId, StringComparison.Ordinal) ||
                 !string.Equals(a.BestBuilderName, b.BestBuilderName, StringComparison.Ordinal) ||

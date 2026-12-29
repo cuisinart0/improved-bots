@@ -659,7 +659,8 @@ public static class AutoBuildCoordinator
             j.FabricationStarted,
             j.IsPostFabrication,
             j.RecipeHash,
-            j.TargetDeconstructIsSpent)).ToList();
+            j.TargetDeconstructIsSpent,
+            j.SourceEntryKey)).ToList();
 
         var entryInputs = new List<EntryEvaluationInput>(config.Entries.Count);
         for (int i = 0; i < config.Entries.Count; i++)
@@ -689,7 +690,11 @@ public static class AutoBuildCoordinator
             {
                 if (!DispatchAction(plan.Actions[i], now))
                 {
-                    NoteDispatchFailed(plan.Statuses, plan.Actions[i].PrefabId);
+                    var failed = plan.Actions[i];
+                    string failedKey = !string.IsNullOrEmpty(failed.SourceEntryKey)
+                        ? failed.SourceEntryKey
+                        : AutoBuildEntry.BuildEntryKey(failed.PrefabId, failed.RecipeHash);
+                    NoteDispatchFailed(plan.Statuses, failedKey);
                 }
             }
         }
@@ -1168,7 +1173,7 @@ public static class AutoBuildCoordinator
                 if (absoluteBestSnap.HasValue)
                 {
                     BestBotGraceTracker.Update(
-                        entry.PrefabId,
+                        entry.EntryKey,
                         absoluteBestSnap.Value.BotId,
                         absoluteBestEligible,
                         now);
@@ -1176,7 +1181,7 @@ public static class AutoBuildCoordinator
                     preferredBestBuilderName = absoluteBestSnap.Value.BotName;
                     if (!absoluteBestEligible &&
                         BestBotGraceTracker.ShouldWait(
-                            entry.PrefabId,
+                            entry.EntryKey,
                             absoluteBestSnap.Value.BotId,
                             now,
                             AutoBuildSettings.BestBotIneligibilityGraceSeconds,
@@ -1187,7 +1192,7 @@ public static class AutoBuildCoordinator
                 }
                 else
                 {
-                    BestBotGraceTracker.Update(entry.PrefabId, null, absoluteBestEligible: true, now);
+                    BestBotGraceTracker.Update(entry.EntryKey, null, absoluteBestEligible: true, now);
                 }
             }
 
@@ -1257,7 +1262,7 @@ public static class AutoBuildCoordinator
                         preferredBestBuilderName = absoluteBestSnap.Value.BotName;
                         preferWaitForPreferredBest = !absoluteBestEligible &&
                             BestBotGraceTracker.ShouldWait(
-                                entry.PrefabId,
+                                entry.EntryKey,
                                 absoluteBestSnap.Value.BotId,
                                 now,
                                 AutoBuildSettings.BestBotIneligibilityGraceSeconds,
@@ -1545,6 +1550,7 @@ public static class AutoBuildCoordinator
             Kind = action.Kind,
             PrefabId = action.PrefabId,
             RecipeHash = recipeHash,
+            SourceEntryKey = action.SourceEntryKey,
             MachineItemId = action.MachineItemId,
             AssignedBotId = action.BotId,
             PreferredCollectorBotId = action.BotId,
@@ -1609,7 +1615,7 @@ public static class AutoBuildCoordinator
         return false;
     }
 
-    private static void NoteDispatchFailed(List<AutoBuildEntryStatus> statuses, string prefabId)
+    private static void NoteDispatchFailed(List<AutoBuildEntryStatus> statuses, string entryKey)
     {
         for (int i = 0; i < statuses.Count; i++)
         {
@@ -1618,7 +1624,8 @@ public static class AutoBuildCoordinator
             {
                 continue;
             }
-            if (!string.Equals(status.PrefabId, prefabId, StringComparison.OrdinalIgnoreCase))
+            string statusKey = AutoBuildEntry.BuildEntryKey(status.PrefabId, status.RecipeHash);
+            if (!string.Equals(statusKey, entryKey, StringComparison.OrdinalIgnoreCase))
             {
                 continue;
             }

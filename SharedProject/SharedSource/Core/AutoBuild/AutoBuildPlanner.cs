@@ -72,7 +72,13 @@ public readonly record struct ActiveJobSnapshot(
     bool FabricationStarted,
     bool IsPostFabrication = false,
     uint RecipeHash = 0,
-    bool TargetDeconstructIsSpent = false);
+    bool TargetDeconstructIsSpent = false,
+    string? SourceEntryKey = null)
+{
+    public string EffectiveEntryKey => !string.IsNullOrEmpty(SourceEntryKey)
+        ? SourceEntryKey
+        : AutoBuildEntry.BuildEntryKey(PrefabId, RecipeHash);
+}
 
 public sealed class EntryEvaluationInput
 {
@@ -111,7 +117,8 @@ public sealed record PlannedAutoBuildAction(
     int TargetOldItemQuality,
     ushort? TargetDeconstructItemId,
     int BotCapabilitySignature,
-    uint RecipeHash = 0);
+    uint RecipeHash = 0,
+    string? SourceEntryKey = null);
 
 public sealed record AutoBuildEntryStatus(
     string PrefabId,
@@ -181,7 +188,7 @@ public static class AutoBuildPlanner
             {
                 continue;
             }
-            string jobKey = AutoBuildEntry.BuildEntryKey(job.PrefabId, job.RecipeHash);
+            string jobKey = job.EffectiveEntryKey;
             if (!entriesByKey.TryGetValue(jobKey, out var eval) &&
                 !entriesByPrefab.TryGetValue(job.PrefabId, out eval))
             {
@@ -203,7 +210,7 @@ public static class AutoBuildPlanner
         for (int i = 0; i < input.ActiveJobs.Count; i++)
         {
             var job = input.ActiveJobs[i];
-            string jobKey = AutoBuildEntry.BuildEntryKey(job.PrefabId, job.RecipeHash);
+            string jobKey = job.EffectiveEntryKey;
             if (!entriesByKey.TryGetValue(jobKey, out var eval) &&
                 !entriesByPrefab.TryGetValue(job.PrefabId, out eval))
             {
@@ -373,7 +380,9 @@ public static class AutoBuildPlanner
 
                 if (job.IsPostFabrication) { continue; }
 
-                bool matchesThisRecipe = recipeHash == 0 || job.RecipeHash == 0 || job.RecipeHash == recipeHash;
+                bool matchesThisRecipe = !string.IsNullOrEmpty(job.SourceEntryKey)
+                    ? string.Equals(job.SourceEntryKey, entry.EntryKey, StringComparison.OrdinalIgnoreCase)
+                    : (recipeHash == 0 || job.RecipeHash == 0 || job.RecipeHash == recipeHash);
                 if (job.Kind == AutoBuildActionKind.Build)
                 {
                     inFlightBuildUnits += Math.Max(1, job.BatchOutputAmount);
@@ -416,7 +425,8 @@ public static class AutoBuildPlanner
                     eval.PreferredBestBuilderName ?? bestBuilderName, bestBuilderQuality, bestDeconName,
                     AutoBuildStatusCode.WaitingForBot,
                     eval.PreferredBestBuilderName ?? bestBuilderName,
-                    eval.RecipeBatchAmount));
+                    eval.RecipeBatchAmount,
+                    recipeHash));
                 continue;
             }
 
@@ -625,6 +635,7 @@ public static class AutoBuildPlanner
             return false;
         }
 
+        uint entryRecipeHash = eval.Entry.RecipeHash;
         ushort? freeDecon = FindFreeMachine(freeDeconstructors, claimedMachines);
         if (!freeDecon.HasValue)
         {
@@ -632,7 +643,7 @@ public static class AutoBuildPlanner
                 prefabId, eval.StorageCount, eval.EquippedCount,
                 bestBuilderName, bestBuilderQuality, bestDeconName,
                 hasAnyDeconstructor ? AutoBuildStatusCode.DeconstructorBusy : AutoBuildStatusCode.NoDeconstructor,
-                null, eval.RecipeBatchAmount));
+                null, eval.RecipeBatchAmount, entryRecipeHash));
             return true;
         }
 
@@ -642,7 +653,7 @@ public static class AutoBuildPlanner
             result.Statuses.Add(new AutoBuildEntryStatus(
                 prefabId, eval.StorageCount, eval.EquippedCount,
                 bestBuilderName, bestBuilderQuality, bestDeconName,
-                AutoBuildStatusCode.WaitingForBot, bestDeconName, eval.RecipeBatchAmount));
+                AutoBuildStatusCode.WaitingForBot, bestDeconName, eval.RecipeBatchAmount, entryRecipeHash));
             return true;
         }
 
@@ -660,12 +671,13 @@ public static class AutoBuildPlanner
             TargetOldItemQuality: 0,
             TargetDeconstructItemId: target.Value.ItemId,
             BotCapabilitySignature: 0,
-            RecipeHash: 0));
+            RecipeHash: entryRecipeHash,
+            SourceEntryKey: eval.Entry.EntryKey));
 
         result.Statuses.Add(new AutoBuildEntryStatus(
             prefabId, eval.StorageCount, eval.EquippedCount,
             bestBuilderName, bestBuilderQuality, bestDeconName,
-            AutoBuildStatusCode.Deconstructing, availDeconBot.Value.BotName, eval.RecipeBatchAmount));
+            AutoBuildStatusCode.Deconstructing, availDeconBot.Value.BotName, eval.RecipeBatchAmount, entryRecipeHash));
         return true;
     }
 
@@ -768,7 +780,8 @@ public static class AutoBuildPlanner
             TargetOldItemQuality: targetOldItem?.Quality ?? 0,
             TargetDeconstructItemId: null,
             BotCapabilitySignature: builder.CapabilitySignature,
-            RecipeHash: eval.SelectedRecipeHash != 0 ? eval.SelectedRecipeHash : eval.Entry.RecipeHash);
+            RecipeHash: eval.SelectedRecipeHash != 0 ? eval.SelectedRecipeHash : eval.Entry.RecipeHash,
+            SourceEntryKey: eval.Entry.EntryKey);
 
         statusCode = AutoBuildStatusCode.Building;
         statusArg = builder.BotName;

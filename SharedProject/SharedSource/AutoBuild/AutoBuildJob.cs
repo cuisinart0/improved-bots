@@ -29,6 +29,7 @@ public sealed class AutoBuildJob
     public AutoBuildActionKind Kind { get; init; }
     public string PrefabId { get; init; } = string.Empty;
     public uint RecipeHash { get; init; }
+    public string? SourceEntryKey { get; init; }
     public ushort MachineItemId { get; set; }
     public ushort? AssignedBotId { get; set; }
     public ushort? PreferredCollectorBotId { get; set; }
