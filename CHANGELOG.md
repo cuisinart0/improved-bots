@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **Loadout Contained Items Lost on Upgrade or Wearable Swap**: Computed desired owned item IDs before dropping the old swap-out item and migrated contained items (such as loaded magazines, fuel tanks, or toolbelt contents) into the replacement item, pockets, or other owned containers before returning or dropping the old item. Restored the old wearable item if equipping the replacement fails.
 - **Loadout Battery/Oxygen Upgrade Oscillation**: Required battery cells and oxygen tanks considered for `GeneralUpgrade` to meet the same minimum charge threshold (`max(depletedThresholdPercent, 50%)`) as `DepletedConsumableSwap`, preventing bots from swapping a full tank/cell for a depleted higher-quality one and oscillating back and forth.
 - **Loadout Upgrade & Depleted-Swap Backoff**: Stopped `LoadoutPlanner.Plan` from scheduling upgrades or depleted swaps (or clearing backoff via `SatisfiedEntryIds`) for entries currently in backoff, preventing infinite retry loops and hung `Gear up` orders when an upgrade or swap target is unreachable.
 - **Two-Handed Loadout Weapon Stowing & `TakeItem` Protection**: Allowed vanilla idle auto-unequip to stow held two-handed loadout weapons (and other stowable held loadout items) into an empty `InvSlotType.Bag` or `Any` slot instead of blocking `AllowAutomaticItemUnequipping`, and prefixed `AIController.TakeItem` to stow `Bag`-eligible held loadout weapons before vanilla drops them on the floor.

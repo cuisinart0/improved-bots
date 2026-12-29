@@ -240,6 +240,15 @@ internal static class LoadoutScenarios
             RequiredSub = SandboxSub,
             Run = DepletedVsQualityNoOscillation
         });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "loadout.upgrade.preserves_contained_items",
+            Description = "Upgrading a weapon or replacing a wearable container preserves contained items.",
+            TimeoutSeconds = 35f,
+            RequiredSub = SandboxSub,
+            Run = UpgradePreservesContainedItems
+        });
     }
 
     private static IEnumerable<GameTestWait?> SchedulerIntervalAndWake(GameTestContext ctx)
@@ -1586,6 +1595,152 @@ internal static class LoadoutScenarios
                 tempBot.Inventory.Contains(fullTank.Value!) && !tempBot.Inventory.Contains(lowQ2Tank.Value!),
                 $"Bot swapped full Q0 oxygentank for 5% Q2 oxygentank on tick {i}.");
         }
+    }
+
+    private static IEnumerable<GameTestWait?> UpgradePreservesContainedItems(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        var baseBot = ctx.RequireBot();
+        var riflePrefab = ctx.RequireItemPrefab("assaultrifle");
+
+        var preferredCabinetIds = new[]
+        {
+            "steelcabinet",
+            "suppliescabinet",
+            "mediumsteelcabinet",
+            "mediumwindowedsteelcabinet",
+            "securesteelcabinet"
+        };
+
+        ItemContainer? cabinet = null;
+        foreach (string id in preferredCabinetIds)
+        {
+            cabinet = Item.ItemList
+                .Select(i => i.GetComponent<ItemContainer>())
+                .FirstOrDefault(c => c != null &&
+                                     !c.Item.Removed &&
+                                     c.Item.Submarine == Submarine.MainSub &&
+                                     c.Item.Prefab.Identifier == id.ToIdentifier() &&
+                                     c.Item.HasAccess(baseBot) &&
+                                     !c.Inventory.IsFull(takeStacksIntoAccount: false) &&
+                                     c.Inventory.CanProbablyBePut(riflePrefab));
+            if (cabinet != null) { break; }
+        }
+
+        if (cabinet == null)
+        {
+            var tempCab = ctx.SpawnItem("steelcabinet", baseBot.WorldPosition);
+            yield return GameTestWait.Until(() => tempCab.IsSpawned, 5f, "temp steelcabinet spawned");
+            cabinet = tempCab.Value!.GetComponent<ItemContainer>();
+            ctx.Assert(cabinet != null, "Spawned steelcabinet missing ItemContainer.");
+        }
+
+        // Part A: weapon upgrade preserves loaded magazine
+        Character? tempBot = null;
+        var getBotA = QueueTempCrewBot(ctx, "UpgradeContainBot", cabinet!.Item.WorldPosition);
+        yield return GameTestWait.Until(
+            () => (tempBot = getBotA()) != null && tempBot.Submarine != null && tempBot.CurrentHull != null,
+            8f,
+            "UpgradeContainBot spawned aboard");
+        ctx.Assert(tempBot != null, "UpgradeContainBot failed to spawn.");
+
+        tempBot!.Inventory.GetItemInLimbSlot(InvSlotType.Bag)?.Drop(tempBot, createNetworkEvent: true);
+
+        var q0Rifle = ctx.SpawnItem("assaultrifle", tempBot.WorldPosition, quality: 0);
+        var mag = ctx.SpawnItem("assaultriflemagazine", tempBot.WorldPosition);
+        var q3Rifle = ctx.SpawnItem("assaultrifle", cabinet.Inventory, quality: 3);
+        yield return GameTestWait.Until(
+            () => q0Rifle.IsSpawned && mag.IsSpawned && q3Rifle.IsSpawned,
+            5f,
+            "Part A items spawned");
+
+        ctx.Assert(
+            q0Rifle.Value!.OwnInventory != null &&
+            q0Rifle.Value.OwnInventory.TryPutItem(mag.Value!, tempBot, createNetworkEvent: true),
+            "Failed to load assaultriflemagazine into Q0 assaultrifle.");
+        ctx.Assert(
+            tempBot.Inventory.GetItemInLimbSlot(InvSlotType.Bag) == q0Rifle.Value ||
+            tempBot.Inventory.TryPutItem(q0Rifle.Value, tempBot, new[] { InvSlotType.Bag }, createNetworkEvent: true),
+            "Failed to equip Q0 assaultrifle in Bag slot.");
+
+        const string presetAId = "test_upgrade_preserve_a";
+        var presetA = new Core.Loadout.Loadout(presetAId, "Upgrade Preserve A");
+        presetA.AddOrUpdateItem("assaultrifle", 1);
+
+        int charAId = LoadoutAssignments.GetCharacterKey(tempBot.Info!);
+        ctx.OnCleanup(() =>
+        {
+            LoadoutAssignments.SetAssigned(charAId, presetAId, false);
+            LoadoutRegistry.Delete(presetAId, save: false);
+        });
+
+        LoadoutRegistry.Upsert(presetA, save: false);
+        LoadoutAssignments.SetAssigned(charAId, presetAId, true);
+        ItemIndex.Rebuild();
+        LoadoutCoordinator.TriggerGearUp(tempBot);
+
+        yield return GameTestWait.Until(
+            () => tempBot.Inventory.Contains(q3Rifle.Value!) && !tempBot.Inventory.Contains(q0Rifle.Value!),
+            18f,
+            "UpgradeContainBot upgraded Q0 assaultrifle to Q3");
+
+        ctx.Assert(
+            tempBot.Inventory.FindAllItems(recursive: true).Contains(mag.Value!),
+            "Bot lost loaded assaultriflemagazine inside old Q0 assaultrifle during upgrade.");
+
+        // Part B: wearable container swap preserves contents
+        Character? beltBot = null;
+        var getBotB = QueueTempCrewBot(ctx, "BeltSwapBot", cabinet.Item.WorldPosition);
+        yield return GameTestWait.Until(
+            () => (beltBot = getBotB()) != null && beltBot.Submarine != null && beltBot.CurrentHull != null,
+            8f,
+            "BeltSwapBot spawned aboard");
+        ctx.Assert(beltBot != null, "BeltSwapBot failed to spawn.");
+
+        beltBot!.Inventory.GetItemInLimbSlot(InvSlotType.Bag)?.Drop(beltBot, createNetworkEvent: true);
+
+        var toolbelt = ctx.SpawnItem("toolbelt", beltBot.WorldPosition);
+        var wrench = ctx.SpawnItem("wrench", beltBot.WorldPosition);
+        var backpack = ctx.SpawnItem("backpack", cabinet.Inventory);
+        yield return GameTestWait.Until(
+            () => toolbelt.IsSpawned && wrench.IsSpawned && backpack.IsSpawned,
+            5f,
+            "Part B items spawned");
+
+        ctx.Assert(
+            beltBot.Inventory.GetItemInLimbSlot(InvSlotType.Bag) == toolbelt.Value ||
+            beltBot.Inventory.TryPutItem(toolbelt.Value!, beltBot, new[] { InvSlotType.Bag }, createNetworkEvent: true),
+            "Failed to equip toolbelt in Bag slot.");
+        ctx.Assert(
+            toolbelt.Value!.OwnInventory != null &&
+            toolbelt.Value.OwnInventory.TryPutItem(wrench.Value!, beltBot, createNetworkEvent: true),
+            "Failed to put wrench into toolbelt.");
+
+        const string presetBId = "test_upgrade_preserve_b";
+        var presetB = new Core.Loadout.Loadout(presetBId, "Upgrade Preserve B");
+        presetB.Slots[LoadoutSlot.Backpack] = "backpack";
+        presetB.AddOrUpdateItem("wrench", 1);
+
+        int charBId = LoadoutAssignments.GetCharacterKey(beltBot.Info!);
+        ctx.OnCleanup(() =>
+        {
+            LoadoutAssignments.SetAssigned(charBId, presetBId, false);
+            LoadoutRegistry.Delete(presetBId, save: false);
+        });
+
+        LoadoutRegistry.Upsert(presetB, save: false);
+        LoadoutAssignments.SetAssigned(charBId, presetBId, true);
+        ItemIndex.Rebuild();
+        LoadoutCoordinator.TriggerGearUp(beltBot);
+
+        yield return GameTestWait.Until(
+            () => beltBot.Inventory.GetItemInLimbSlot(InvSlotType.Bag) == backpack.Value,
+            18f,
+            "BeltSwapBot swapped toolbelt for backpack");
+
+        ctx.Assert(
+            beltBot.Inventory.FindAllItems(recursive: true).Contains(wrench.Value!),
+            "Bot lost wrench inside old toolbelt when swapping to backpack.");
     }
 
     private static Func<Character?> QueueTempCrewBot(

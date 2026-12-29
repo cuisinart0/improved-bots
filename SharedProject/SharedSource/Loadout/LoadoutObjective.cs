@@ -171,7 +171,8 @@ public sealed class LoadoutObjective : AIObjective
         // Fast-path: equipping a wearable item we already carry in our own inventory.
         if (_activeTask.Kind == LoadoutNeedKind.WearableEquipOwned && _targetItem.GetRootInventoryOwner() == character)
         {
-            TryEquipWearableOwned(_targetItem, _activeTask.TargetSlot!.Value);
+            var effective = LoadoutAssignments.ResolveFor(character);
+            TryEquipWearableOwned(_targetItem, _activeTask.TargetSlot!.Value, effective);
             ClearTask();
             LoadoutCoordinator.EvaluateBot(character, IsGearUp);
             return;
@@ -322,19 +323,19 @@ public sealed class LoadoutObjective : AIObjective
             }
         }
 
+        var effective = LoadoutAssignments.ResolveFor(character);
+        var desiredIds = LoadoutPlanner.GetDesiredOwnedItemIds(
+            effective,
+            LoadoutHelpers.BuildInventorySnapshots(character));
+
         // Detach swap-out item temporarily so slot or bag space is freed before picking up replacement.
         if (swapOutItem != null)
         {
             swapOutItem.Drop(character, createNetworkEvent: true);
         }
 
-        var effective = LoadoutAssignments.ResolveFor(character);
-        var desiredIds = LoadoutPlanner.GetDesiredOwnedItemIds(
-            effective,
-            LoadoutHelpers.BuildInventorySnapshots(character));
-
         bool acquired = task.TargetSlot.HasValue
-            ? TryEquipIntoWearableSlot(targetItem, task.TargetSlot.Value, desiredIds)
+            ? TryEquipIntoWearableSlot(targetItem, task.TargetSlot.Value, desiredIds, effective)
             : TryStoreGeneralItem(targetItem, desiredIds, effective);
 
         if (!acquired)
@@ -344,7 +345,7 @@ public sealed class LoadoutObjective : AIObjective
                 // Restore previous item if transfer failed.
                 if (task.TargetSlot.HasValue)
                 {
-                    TryEquipIntoWearableSlot(swapOutItem, task.TargetSlot.Value, desiredIds);
+                    TryEquipIntoWearableSlot(swapOutItem, task.TargetSlot.Value, desiredIds, effective);
                 }
                 else
                 {
@@ -357,6 +358,8 @@ public sealed class LoadoutObjective : AIObjective
 
         if (acquired && swapOutItem != null && !swapOutItem.Removed)
         {
+            MigrateContainedItems(swapOutItem, targetItem, desiredIds);
+
             if (sourceContainer != null && !sourceContainer.Item.Removed)
             {
                 if (!sourceContainer.Inventory.TryPutItem(swapOutItem, character, createNetworkEvent: true))
@@ -371,16 +374,15 @@ public sealed class LoadoutObjective : AIObjective
         }
     }
 
-    private bool TryEquipWearableOwned(Item item, LoadoutSlot slot)
+    private bool TryEquipWearableOwned(Item item, LoadoutSlot slot, EffectiveLoadout effective)
     {
-        var effective = LoadoutAssignments.ResolveFor(character);
         var desiredIds = LoadoutPlanner.GetDesiredOwnedItemIds(
             effective,
             LoadoutHelpers.BuildInventorySnapshots(character));
-        return TryEquipIntoWearableSlot(item, slot, desiredIds);
+        return TryEquipIntoWearableSlot(item, slot, desiredIds, effective);
     }
 
-    private bool TryEquipIntoWearableSlot(Item item, LoadoutSlot slot, HashSet<ushort> desiredIds)
+    private bool TryEquipIntoWearableSlot(Item item, LoadoutSlot slot, HashSet<ushort> desiredIds, EffectiveLoadout effective)
     {
         InvSlotType invSlot = slot.ToInvSlotType();
         int slotIndex = character.Inventory.FindLimbSlot(invSlot);
@@ -388,6 +390,7 @@ public sealed class LoadoutObjective : AIObjective
 
         // Vacate existing item in that wearable slot if needed.
         var existing = character.Inventory.GetItemInLimbSlot(invSlot);
+        bool droppedExisting = false;
         if (existing != null && existing != item)
         {
             if (!character.Inventory.TryPutItem(existing, character, new[] { InvSlotType.Any }, createNetworkEvent: true) &&
@@ -395,15 +398,66 @@ public sealed class LoadoutObjective : AIObjective
                 !(desiredIds.Contains(existing.ID) && TryEquipIntoHands(existing, desiredIds)))
             {
                 existing.Drop(character, createNetworkEvent: true);
+                droppedExisting = true;
             }
         }
 
-        if (character.Inventory.TryPutItem(item, slotIndex, allowSwapping: false, allowCombine: false, user: character, createNetworkEvent: true))
+        bool equipped = character.Inventory.TryPutItem(item, slotIndex, allowSwapping: false, allowCombine: false, user: character, createNetworkEvent: true) ||
+                        character.Inventory.TryPutItem(item, character, new[] { invSlot }, createNetworkEvent: true);
+
+        if (equipped)
         {
+            if (droppedExisting && existing != null && !existing.Removed)
+            {
+                MigrateContainedItems(existing, item, desiredIds);
+            }
             return true;
         }
 
-        return character.Inventory.TryPutItem(item, character, new[] { invSlot }, createNetworkEvent: true);
+        if (droppedExisting && existing != null && !existing.Removed)
+        {
+            character.Inventory.TryPutItem(existing, character, new[] { invSlot }, createNetworkEvent: true);
+        }
+
+        return false;
+    }
+
+    private void MigrateContainedItems(Item oldItem, Item? newItem, HashSet<ushort> desiredIds)
+    {
+        if (oldItem.Removed || oldItem.OwnInventory == null || character.Inventory == null) { return; }
+
+        var children = oldItem.OwnInventory.AllItemsMod
+            .Where(i => i != null && !i.Removed)
+            .ToList();
+
+        foreach (var child in children)
+        {
+            if (newItem?.OwnInventory != null &&
+                newItem.OwnInventory.TryPutItem(child, character, createNetworkEvent: true))
+            {
+                continue;
+            }
+
+            if (child.AllowedSlots.Contains(InvSlotType.Any) &&
+                character.Inventory.TryPutItem(child, character, new[] { InvSlotType.Any }, createNetworkEvent: true))
+            {
+                continue;
+            }
+
+            if (TryPutInOwnedContainerExcluding(child, oldItem))
+            {
+                continue;
+            }
+
+            if ((desiredIds.Contains(child.ID) || LoadoutHelpers.IsIdCard(child.Prefab)) &&
+                child.AllowedSlots.Contains(InvSlotType.Any))
+            {
+                if (TryDropOneNonLoadoutItem(desiredIds))
+                {
+                    character.Inventory.TryPutItem(child, character, new[] { InvSlotType.Any }, createNetworkEvent: true);
+                }
+            }
+        }
     }
 
     private bool TryStoreGeneralItem(Item item, HashSet<ushort> desiredIds, EffectiveLoadout effective)
@@ -579,17 +633,22 @@ public sealed class LoadoutObjective : AIObjective
         }
     }
 
-    private bool TryPutInOwnedContainer(Item item)
+    private bool TryPutInOwnedContainer(Item item) =>
+        TryPutInOwnedContainerExcluding(item, excluded: null);
+
+    private bool TryPutInOwnedContainerExcluding(Item item, Item? excluded)
     {
         var bag = character.Inventory.GetItemInLimbSlot(InvSlotType.Bag);
-        if (bag?.OwnInventory != null && bag.OwnInventory.TryPutItem(item, character, createNetworkEvent: true))
+        if (bag != excluded && bag?.OwnInventory != null &&
+            bag.OwnInventory.TryPutItem(item, character, createNetworkEvent: true))
         {
             return true;
         }
 
         foreach (var carried in character.Inventory.AllItemsMod)
         {
-            if (carried != null && carried != item && carried != bag && carried.OwnInventory != null &&
+            if (carried != null && carried != item && carried != bag && carried != excluded &&
+                carried.OwnInventory != null &&
                 carried.OwnInventory.TryPutItem(item, character, createNetworkEvent: true))
             {
                 return true;
