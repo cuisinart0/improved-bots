@@ -904,10 +904,28 @@ public sealed class AutoBuildObjective : AIObjective
             return;
         }
 
-        if (!LoadoutCoordinator.IsItemProtectedByLoadout(character, held))
+        // Sling bag-eligible 2H weapons (e.g. shotgun, assault rifle) onto an empty back slot
+        // before considering dropping them — including Loadout-protected weapons, since slinging
+        // keeps the item equipped on the bot instead of dropping it on the floor.
+        if (bag == null && LoadoutHelpers.TrySlingToEmptyBagSlot(character, held))
+        {
+            return;
+        }
+
+        if (!LoadoutCoordinator.IsItemProtectedByLoadout(character, held) &&
+            !IsItemBelongingToActiveJob(held))
         {
             held.Drop(character, createNetworkEvent: true);
         }
+    }
+
+    private bool IsItemBelongingToActiveJob(Item item)
+    {
+        var job = ActiveJobId.HasValue ? AutoBuildCoordinator.GetJob(ActiveJobId.Value) : null;
+        if (job == null) { return false; }
+        return job.ReservedIngredientIds.Contains(item.ID) ||
+               job.ProducedItemIds.Contains(item.ID) ||
+               job.TargetDeconstructItemId == item.ID;
     }
 
     private static bool RequiresTwoHands(Item item)

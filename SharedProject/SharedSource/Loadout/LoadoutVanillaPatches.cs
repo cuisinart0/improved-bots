@@ -17,7 +17,6 @@ namespace ImprovedBots.Loadout;
 /// </summary>
 internal static class LoadoutVanillaPatches
 {
-    private static readonly InvSlotType[] BagSlotOnly = [InvSlotType.Bag];
     private static Harmony? _harmony;
 
 #if CLIENT
@@ -347,10 +346,9 @@ internal static class LoadoutVanillaPatches
         if (!held.HasTag(Tags.Weapon) && !isProtectedLoadoutItem) { return; }
 
         var allowed = LoadoutHelpers.GetPrefabAllowedSlots(held.Prefab);
-        if ((allowed & InvSlotType.Any) == InvSlotType.None &&
-            (allowed & InvSlotType.Bag) != InvSlotType.None)
+        if ((allowed & InvSlotType.Any) == InvSlotType.None)
         {
-            bot.Inventory.TryPutItem(held, bot, BagSlotOnly, createNetworkEvent: true);
+            LoadoutHelpers.TrySlingToEmptyBagSlot(bot, held);
         }
     }
 }

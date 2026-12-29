@@ -227,6 +227,8 @@ public enum AutoBuildJobPhase
 - [ ] **Basic build & storage:** Set Welding Tool `Min = 2` with 0 in storage and ingredients available; best-skill bot loads fabricator, crafts 2 tools, and moves them into preferred storage containers.
 - [ ] **Linked cabinet optimization:** Ingredients already inside a cabinet linked to the fabricator are used directly without hauling.
 - [ ] **Linked deconstructor output (`autobuild.linked_deconstructor_io`):** When a fabricator is linked to a deconstructor, `Deconstructor.OutputContainer` (not `InputContainer`) is treated as a linked ingredient source.
+- [ ] **Two-handed weapon bag sling (`autobuild.two_handed_weapon_bag_sling`):** A bot holding a Loadout-protected 2H weapon with full pockets and an empty back slot slings it onto the back slot when picking up/storing a 2H craft instead of dropping it or stalling.
+- [ ] **Full-pocket multi-trip delivery (`autobuild.full_pockets_multi_ingredient_delivery`):** With all `Any` pockets full and no bag, a bot gathering 3+ distinct ingredients delivers them across multiple trips without dropping carried job items.
 - [ ] **Include equipped:** With `IncludeEquipped = true`, a crew member carrying a Welding Tool (even outside the sub) counts toward `Min`; when they die, a replacement is built.
 - [ ] **Live cancellation:** While a bot is fabricating an item, spawning/placing a free copy in storage cancels fabrication immediately.
 - [ ] **Max deconstruction:** With 4 Wrenches in storage (varying qualities) and `Max = 2`, the best deconstructor bot deconstructs the 2 lowest-quality wrenches using an onboard normal deconstructor (ignoring Genetic Research Stations).

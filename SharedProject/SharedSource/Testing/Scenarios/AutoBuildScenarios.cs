@@ -264,6 +264,24 @@ internal static class AutoBuildScenarios
             RequiredSub = FabricatorSub,
             Run = LinkedDeconstructorIO
         });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "autobuild.two_handed_weapon_bag_sling",
+            Description = "Bot holding a Loadout-protected 2H weapon with full pockets slings it to empty Bag slot when picking up/storing a 2H craft.",
+            TimeoutSeconds = 45f,
+            RequiredSub = FabricatorSub,
+            Run = TwoHandedWeaponBagSling
+        });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "autobuild.full_pockets_multi_ingredient_delivery",
+            Description = "Bot with full Any pockets delivers 3+ distinct single-slot ingredients across multiple trips without dropping/juggling job items.",
+            TimeoutSeconds = 45f,
+            RequiredSub = FabricatorSub,
+            Run = FullPocketsMultiIngredientDelivery
+        });
     }
 
     private static void PreserveConfig(GameTestContext ctx)
@@ -2490,6 +2508,249 @@ internal static class AutoBuildScenarios
             () => CountStorage("wrench".ToIdentifier()) >= before + 1,
             25f,
             "wrench crafted using linked Deconstructor.OutputContainer ingredients");
+    }
+
+    private static IEnumerable<GameTestWait?> TwoHandedWeaponBagSling(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        PreserveConfig(ctx);
+        TrackCreatedItemsForCleanup(ctx, "coilgunammobox");
+
+        var fab = FindFabricator(ctx, "coilgunammobox");
+        Character? bot = null;
+        var getBot = QueueTempCrewBot(ctx, "SlingBot", fab.Item.WorldPosition, "mechanical", 100f);
+        yield return GameTestWait.Until(() => (bot = getBot()) != null, 5f, "builder bot spawned");
+
+        // Ensure Bag slot is empty.
+        var existingBag = bot!.Inventory.GetItemInLimbSlot(InvSlotType.Bag);
+        if (existingBag != null)
+        {
+            existingBag.Drop(dropper: null);
+            ctx.OnCleanup(() =>
+            {
+                if (!existingBag.Removed) { Entity.Spawner?.AddEntityToRemoveQueue(existingBag); }
+            });
+        }
+
+        // Fill all Any slots with Loadout-protected wrenches.
+        var fillerHandles = new List<SpawnHandle<Item>>();
+        for (int i = 0; i < bot.Inventory.Capacity; i++)
+        {
+            if (bot.Inventory.SlotTypes[i] == InvSlotType.Any && !bot.Inventory.GetItemsAt(i).Any())
+            {
+                fillerHandles.Add(ctx.SpawnItem("wrench", bot.Inventory));
+            }
+        }
+        yield return GameTestWait.Until(() => fillerHandles.All(h => h.IsSpawned), 5f, "pocket fillers spawned");
+
+        // Spawn a bag-eligible 2H weapon (assaultrifle) at WorldPosition and equip it into hands.
+        var rifleHandle = ctx.SpawnItem("assaultrifle", bot.WorldPosition);
+        yield return GameTestWait.Until(() => rifleHandle.IsSpawned, 5f, "assaultrifle spawned");
+        var rifle = rifleHandle.Value!;
+        ctx.Assert(
+            (LoadoutHelpers.GetPrefabAllowedSlots(rifle.Prefab) & InvSlotType.Bag) != InvSlotType.None,
+            "assaultrifle must be Bag-eligible.");
+        bool equipped = bot.Inventory.TryPutItem(
+            rifle,
+            bot,
+            new[] { InvSlotType.LeftHand | InvSlotType.RightHand },
+            createNetworkEvent: true);
+        ctx.Assert(equipped && bot.Inventory.GetItemInLimbSlot(InvSlotType.RightHand) == rifle,
+            "assaultrifle must be equipped in bot hands before test starts.");
+
+        // Protect the assaultrifle (and pocket wrenches) via a temporary loadout so Auto-Build must sling rather than drop.
+        const string testId = "__gametest_autobuild_bag_sling";
+        int charId = LoadoutAssignments.GetCharacterKey(bot.Info!);
+        ctx.OnCleanup(() =>
+        {
+            LoadoutAssignments.SetAssigned(charId, testId, false);
+            LoadoutRegistry.Delete(testId, save: false);
+        });
+        var preset = new Core.Loadout.Loadout(testId, "Bag Sling Test");
+        preset.AddOrUpdateItem("assaultrifle", 1);
+        preset.AddOrUpdateItem("wrench", Math.Max(1, fillerHandles.Count));
+        LoadoutRegistry.Upsert(preset, save: false);
+        LoadoutAssignments.SetAssigned(charId, testId, true);
+        ctx.Assert(LoadoutCoordinator.IsItemProtectedByLoadout(bot, rifle),
+            "assaultrifle must be Loadout-protected for this scenario.");
+
+        // Spawn coilgunammobox from-scratch ingredients inside an accessible container (not the fabricator).
+        var leadPrefab = ctx.RequireItemPrefab("lead");
+        var container = FindAccessibleContainer(ctx, bot, leadPrefab, fab.Item.WorldPosition, minEmptySlots: 4);
+        var ammoPrefab = ctx.RequireItemPrefab("coilgunammobox");
+        AutoBuildHelpers.CollectRecipesForFabricator(ammoPrefab, fab, checker: null, out var ammoUnlocked, out _);
+        var recipe = ammoUnlocked.FirstOrDefault(r => !AutoBuildHelpers.IsRecycleRecipe(r)) ?? ammoUnlocked.First();
+        var ingHandles = new List<SpawnHandle<Item>>();
+        foreach (var req in recipe.RequiredItems)
+        {
+            for (int n = 0; n < req.Amount; n++)
+            {
+                ingHandles.Add(SpawnInContainer(ctx, req.ItemPrefabs.First().Identifier.Value, container));
+            }
+        }
+        yield return GameTestWait.Until(() => ingHandles.All(h => h.IsSpawned), 5f, "coilgunammobox ingredients spawned");
+
+        int before = CountStorage("coilgunammobox".ToIdentifier());
+        var cfg = new AutoBuildConfig { Enabled = true };
+        // Pin to SlingBot so DevSandbox's existing crew security officer doesn't take the weapons craft.
+        cfg.Entries.Add(new AutoBuildEntry("coilgunammobox", minCount: before + 1, recipeHash: recipe.RecipeHash, preferredBotCharacterId: charId));
+        AutoBuildRegistry.SetConfig(cfg);
+        ItemIndex.Rebuild();
+        UpdateScheduler.Wake(AutoBuildCoordinator.ScanTaskId);
+
+        bool rifleDropped = false;
+        bool rifleSlungToBag = false;
+        float deadline = (float)Timing.TotalTime + 35f;
+        while (Timing.TotalTime < deadline)
+        {
+            if (rifle.ParentInventory != bot.Inventory)
+            {
+                rifleDropped = true;
+                break;
+            }
+            if (bot.Inventory.GetItemInLimbSlot(InvSlotType.Bag) == rifle)
+            {
+                rifleSlungToBag = true;
+            }
+            if (CountStorage("coilgunammobox".ToIdentifier()) >= before + 1)
+            {
+                break;
+            }
+            yield return GameTestWait.Frames(2);
+        }
+
+        ctx.Assert(!rifleDropped, "Loadout-protected 2H weapon must never be dropped on the floor.");
+        ctx.Assert(
+            CountStorage("coilgunammobox".ToIdentifier()) >= before + 1,
+            $"Bot holding Loadout-protected assaultrifle with empty Bag slot should sling it and craft+store coilgunammobox (slungToBag={rifleSlungToBag}).");
+        ctx.Assert(rifleSlungToBag || bot.Inventory.GetItemInLimbSlot(InvSlotType.Bag) == rifle,
+            "assaultrifle should have been slung to the empty Bag slot while handling the 2H coilgunammobox.");
+    }
+
+    private static IEnumerable<GameTestWait?> FullPocketsMultiIngredientDelivery(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        PreserveConfig(ctx);
+
+        // Find any onboard fabricator recipe with >= 3 distinct ingredient prefabs.
+        var allowedSubs = AutoBuildHelpers.GetAllowedSubmarines();
+        Fabricator? fab = null;
+        FabricationRecipe? recipe = null;
+        foreach (var item in Item.ItemList)
+        {
+            if (item == null || item.Removed || item.Condition <= 0f || item.Submarine == null || !allowedSubs.Contains(item.Submarine)) { continue; }
+            var f = item.GetComponent<Fabricator>();
+            if (f == null || f.IsActive) { continue; }
+            var match = FabricatorAccess.GetRecipes(f).Values.FirstOrDefault(r =>
+                r.TargetItem != null &&
+                !r.RequiresRecipe &&
+                r.RequiredMoney <= 0 &&
+                !r.HideForNonTraitors &&
+                !AutoBuildHelpers.IsRecycleRecipe(r) &&
+                r.RequiredItems.Length >= 3 &&
+                r.RequiredItems.All(ri => ri.ItemPrefabs.Any()) &&
+                r.RequiredItems.Select(ri => ri.ItemPrefabs.First().Identifier).Distinct().Count() >= 3);
+            if (match != null)
+            {
+                fab = f;
+                recipe = match;
+                break;
+            }
+        }
+        ctx.Assert(fab != null && recipe != null, "Sub must have a fabricator recipe with >= 3 distinct ingredients.");
+
+        string targetPrefabId = recipe!.TargetItem.Identifier.Value;
+        TrackCreatedItemsForCleanup(ctx, targetPrefabId);
+
+        Character? bot = null;
+        var getBot = QueueTempCrewBot(ctx, "FullPocketBot", fab!.Item.WorldPosition, "mechanical", 100f);
+        yield return GameTestWait.Until(() => (bot = getBot()) != null, 5f, "builder bot spawned");
+
+        // Ensure Bag slot is empty.
+        var existingBag = bot!.Inventory.GetItemInLimbSlot(InvSlotType.Bag);
+        if (existingBag != null)
+        {
+            existingBag.Drop(dropper: null);
+            ctx.OnCleanup(() =>
+            {
+                if (!existingBag.Removed) { Entity.Spawner?.AddEntityToRemoveQueue(existingBag); }
+            });
+        }
+
+        // Fill all Any slots with Loadout-protected wrenches so bot can ONLY carry ingredients in hands.
+        var fillerHandles = new List<SpawnHandle<Item>>();
+        for (int i = 0; i < bot.Inventory.Capacity; i++)
+        {
+            if (bot.Inventory.SlotTypes[i] == InvSlotType.Any && !bot.Inventory.GetItemsAt(i).Any())
+            {
+                fillerHandles.Add(ctx.SpawnItem("wrench", bot.Inventory));
+            }
+        }
+        yield return GameTestWait.Until(() => fillerHandles.All(h => h.IsSpawned), 5f, "pocket fillers spawned");
+
+        const string testId = "__gametest_autobuild_full_pockets";
+        int charId = LoadoutAssignments.GetCharacterKey(bot.Info!);
+        ctx.OnCleanup(() =>
+        {
+            LoadoutAssignments.SetAssigned(charId, testId, false);
+            LoadoutRegistry.Delete(testId, save: false);
+        });
+        var preset = new Core.Loadout.Loadout(testId, "Full Pockets Test");
+        preset.AddOrUpdateItem("wrench", Math.Max(1, fillerHandles.Count));
+        LoadoutRegistry.Upsert(preset, save: false);
+        LoadoutAssignments.SetAssigned(charId, testId, true);
+
+        // Place all 3+ distinct ingredients inside ONE accessible container (not fabricator).
+        int totalIngs = recipe.RequiredItems.Sum(ri => ri.Amount);
+        var firstIngPrefab = recipe.RequiredItems.First().ItemPrefabs.First();
+        var container = FindAccessibleContainer(ctx, bot, firstIngPrefab, fab.Item.WorldPosition, minEmptySlots: totalIngs);
+        var ingHandles = new List<SpawnHandle<Item>>();
+        foreach (var req in recipe.RequiredItems)
+        {
+            for (int n = 0; n < req.Amount; n++)
+            {
+                ingHandles.Add(SpawnInContainer(ctx, req.ItemPrefabs.First().Identifier.Value, container));
+            }
+        }
+        yield return GameTestWait.Until(() => ingHandles.All(h => h.IsSpawned), 5f, "multi-trip ingredients spawned");
+
+        var ingItems = ingHandles.Select(h => h.Value!).ToList();
+
+        int before = CountStorage(targetPrefabId.ToIdentifier());
+        var cfg = new AutoBuildConfig { Enabled = true };
+        cfg.Entries.Add(new AutoBuildEntry(targetPrefabId, minCount: before + 1, recipeHash: recipe.RecipeHash, preferredBotCharacterId: charId));
+        AutoBuildRegistry.SetConfig(cfg);
+        ItemIndex.Rebuild();
+        UpdateScheduler.Wake(AutoBuildCoordinator.ScanTaskId);
+
+        Item? droppedIng = null;
+        bool botRanJob = false;
+        float deadline = (float)Timing.TotalTime + 35f;
+        while (Timing.TotalTime < deadline)
+        {
+            if (AutoBuildCoordinator.GetJobForBot(bot.ID)?.PrefabId == targetPrefabId)
+            {
+                botRanJob = true;
+            }
+            droppedIng = ingItems.FirstOrDefault(it => it != null && !it.Removed && it.ParentInventory == null);
+            if (droppedIng != null)
+            {
+                break;
+            }
+            if (CountStorage(targetPrefabId.ToIdentifier()) >= before + 1)
+            {
+                break;
+            }
+            yield return GameTestWait.Frames(2);
+        }
+
+        ctx.Assert(droppedIng == null,
+            $"Carried job ingredient '{droppedIng?.Prefab.Identifier.Value}' must NOT be dropped onto the floor to juggle another ingredient.");
+        ctx.Assert(botRanJob,
+            $"Expected pinned FullPocketBot to be assigned the '{targetPrefabId}' craft job.");
+        ctx.Assert(
+            CountStorage(targetPrefabId.ToIdentifier()) >= before + 1,
+            $"Bot with full Any pockets should deliver all {ingItems.Count} ingredients for '{targetPrefabId}' across multiple trips and complete crafting.");
     }
 }
 #endif

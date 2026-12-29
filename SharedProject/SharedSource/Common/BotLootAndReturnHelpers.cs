@@ -85,8 +85,6 @@ public static class BotLootAndReturnHelpers
         return !item.AllowedSlots.Contains(InvSlotType.Any);
     }
 
-    private static readonly InvSlotType[] BagSlotOnly = [InvSlotType.Bag];
-
     /// <summary>
     /// If the bot has an empty Bag slot and is holding a weapon that only fits in Bag (not Any pockets),
     /// stows that weapon into the Bag slot so hands are freed without dropping it.
@@ -116,10 +114,9 @@ public static class BotLootAndReturnHelpers
         }
 
         var allowed = LoadoutHelpers.GetPrefabAllowedSlots(held.Prefab);
-        if ((allowed & InvSlotType.Any) == InvSlotType.None &&
-            (allowed & InvSlotType.Bag) != InvSlotType.None)
+        if ((allowed & InvSlotType.Any) == InvSlotType.None)
         {
-            return bot.Inventory.TryPutItem(held, bot, BagSlotOnly, createNetworkEvent: true);
+            return LoadoutHelpers.TrySlingToEmptyBagSlot(bot, held);
         }
 
         return false;

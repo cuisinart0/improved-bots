@@ -241,6 +241,21 @@ public static class LoadoutHelpers
         return false;
     }
 
+    private static readonly InvSlotType[] BagSlotOnly = [InvSlotType.Bag];
+
+    /// <summary>
+    /// Slings a bag-eligible held item (e.g., shotgun, assault rifle) into the character's empty
+    /// <see cref="InvSlotType.Bag"/> slot to free hands without dropping the item on the floor.
+    /// </summary>
+    public static bool TrySlingToEmptyBagSlot(Character character, Item item)
+    {
+        var inv = character?.Inventory;
+        if (inv == null || item == null || item.Removed || item.Prefab == null) { return false; }
+        if (inv.GetItemInLimbSlot(InvSlotType.Bag) != null) { return false; }
+        if ((GetPrefabAllowedSlots(item.Prefab) & InvSlotType.Bag) == InvSlotType.None) { return false; }
+        return inv.TryPutItem(item, character, BagSlotOnly, createNetworkEvent: true);
+    }
+
     public static InvSlotType GetPrefabAllowedSlots(ItemPrefab? prefab)
     {
         if (prefab == null || prefab.Identifier.IsEmpty) { return InvSlotType.None; }
