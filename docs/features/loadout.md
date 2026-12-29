@@ -44,24 +44,7 @@ A **loadout** is a named collection of items that a bot tries to gather into its
 
 ## Default Loadouts
 
-The defaults are **hardcoded** from vanilla PvE starting gear (`Content/Jobs.xml`). "Reset to default" restores them.
-
-They leave out three kinds of vanilla starting gear:
-- **ID cards**, which are never allowed in a loadout.
-- **Uniforms and the captain's cap**, because each job has 2–3 cosmetic variants and bots already spawn wearing theirs.
-- **PvP-only items.**
-
-Items that vanilla loads inside a tool are separate entries.
-
-| Loadout (job) | Headgear | Headset | Backpack/Toolbelt | General items |
-| --- | --- | --- | --- | --- |
-| Captain (`captain`) | – | `headset` | – | `revolver` ×1, `revolverround` ×6, `captainspipe` ×1, `pipetobacco` ×1 |
-| Engineer (`engineer`) | – | `headset` | `toolbelt` | `wrench` ×1, `screwdriver` ×1, `fuelrod` ×1 |
-| Mechanic (`mechanic`) | `baseballcap` | `headset` | `toolbelt` | `wrench` ×1, `screwdriver` ×1, `weldingtool` ×1, `weldingfueltank` ×1, `plasmacutter` ×1, `oxygentank` ×1 |
-| Medic (`medicaldoctor`) | – | `headset` | – | `syringegun` ×1, `antibleeding1` ×1, `antidama1` ×1 |
-| Security Officer (`securityofficer`) | – | `headset` | – | `divingknife` ×1, `handcuffs` ×1, `stunbaton` ×1, `batterycell` ×1 |
-
-Outer and Inner clothing are empty in every default.
+Five **empty** default loadout groups are seeded on first run for players to customize: **Captain** (`captain`), **Engineer** (`engineer`), **Mechanic** (`mechanic`), **Medic** (`medicaldoctor`), and **Security Officer** (`securityofficer`). **"Reset to default"** restores those five empty groups. ID cards are never allowed in a loadout.
 
 ## Architecture
 
@@ -105,8 +88,8 @@ Outer and Inner clothing are empty in every default.
 
 ## Test Cases
 
-- [ ] First launch seeds the five default loadouts with the contents in the table above. Edits persist across restarts, and "Reset to default" restores the table.
-- [ ] A freshly spawned vanilla bot assigned its matching job loadout fetches nothing. Its starting gear already satisfies the loadout.
+- [ ] First launch seeds the five empty default loadout groups (**Captain**, **Engineer**, **Mechanic**, **Medic**, **Security Officer**). Edits persist across restarts, and "Reset to default" restores those five empty groups.
+- [ ] Pre-owned starting gear (including nested items) satisfies a matching job loadout with zero missing items and every matching item marked as desired.
 - [ ] Assigning one loadout makes the bot collect all available items. Wearables go into the correct slots, backpack first.
 - [ ] Two loadouts with conflicting headgear: the first assigned wins. A shared item uses the highest count.
 - [ ] Unassigning keeps the collected items.

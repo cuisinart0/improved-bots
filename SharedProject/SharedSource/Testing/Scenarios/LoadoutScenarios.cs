@@ -467,17 +467,56 @@ internal static class LoadoutScenarios
         var bot = ctx.RequireBot();
         string jobId = bot.Info?.Job?.Prefab?.Identifier.Value ?? "mechanic";
 
-        var preset = LoadoutRegistry.GetById(jobId) ?? LoadoutRegistry.GetById("mechanic");
-        ctx.Assert(preset != null, $"Preset '{jobId}' not found.");
+        const string testPresetId = "test_starting_gear_satisfied";
+        var preset = new Core.Loadout.Loadout(testPresetId, "Test Starting Gear Satisfied");
+        var wornItemIds = new HashSet<ushort>();
+
+        static bool IsEligibleStartingItem(Item? item) =>
+            item != null &&
+            !item.Removed &&
+            item.Prefab != null &&
+            !LoadoutHelpers.IsIdCard(item.Prefab) &&
+            item.GetComponents<Pickable>().Any(p => p.CanBePicked && !p.IsAttached);
+
+        for (int i = 0; i < bot.Inventory.Capacity; i++)
+        {
+            var slotType = bot.Inventory.SlotTypes[i];
+            var mapped = LoadoutHelpers.FromInvSlotType(slotType);
+            if (!mapped.HasValue) { continue; }
+            var worn = bot.Inventory.GetItemAt(i);
+            if (!IsEligibleStartingItem(worn)) { continue; }
+            if (preset.Slots.ContainsKey(mapped.Value)) { continue; }
+            preset.SetSlot(mapped.Value, worn!.Prefab.Identifier.Value);
+            wornItemIds.Add(worn.ID);
+        }
+
+        var generalCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (var item in bot.Inventory.FindAllItems(recursive: true))
+        {
+            if (wornItemIds.Contains(item.ID)) { continue; }
+            if (!IsEligibleStartingItem(item)) { continue; }
+            string prefabId = item.Prefab.Identifier.Value;
+            generalCounts.TryGetValue(prefabId, out int count);
+            generalCounts[prefabId] = count + 1;
+        }
+        foreach (var kvp in generalCounts)
+        {
+            preset.AddOrUpdateItem(kvp.Key, kvp.Value);
+        }
+
+        int expectedItemCount = preset.Slots.Count + preset.Items.Sum(i => i.Count);
+        ctx.Assert(expectedItemCount > 0,
+            $"Expected bot '{bot.Name}' ({jobId}) to carry at least one non-ID-card starting item so test is non-trivial.");
 
         int charId = LoadoutAssignments.GetCharacterKey(bot.Info!);
-        bool wasAssigned = LoadoutAssignments.IsAssigned(bot.Info, preset!.Id);
         ctx.OnCleanup(() =>
         {
-            if (!wasAssigned) { LoadoutAssignments.SetAssigned(charId, preset.Id, false); }
+            LoadoutAssignments.SetAssigned(charId, testPresetId, false);
+            LoadoutRegistry.Delete(testPresetId, save: false);
         });
 
-        LoadoutAssignments.SetAssigned(charId, preset.Id, true);
+        LoadoutRegistry.Upsert(preset, save: false);
+        LoadoutAssignments.SetAssigned(charId, testPresetId, true);
         LoadoutCoordinator.EvaluateBot(bot, isGearUp: false);
 
         var owned = LoadoutHelpers.BuildInventorySnapshots(bot);
@@ -486,9 +525,11 @@ internal static class LoadoutScenarios
             owned,
             static _ => Array.Empty<SourceCandidate>());
 
-        ctx.Info($"Bot '{bot.Name}' ({jobId}) has {plan.MissingEntries.Count} missing items against default loadout.");
-        ctx.Assert(plan.MissingEntries.Count <= 2,
-            $"Unexpectedly high missing count ({plan.MissingEntries.Count}) for vanilla starting gear on '{jobId}'.");
+        ctx.Info($"Bot '{bot.Name}' ({jobId}) starting gear preset ({preset.Slots.Count} slots, {preset.Items.Count} general entries, {expectedItemCount} total): {plan.MissingEntries.Count} missing, {plan.DesiredOwnedItemIds.Count} desired.");
+        ctx.Assert(plan.MissingEntries.Count == 0,
+            $"Expected 0 missing items when matching bot '{bot.Name}' ({jobId}) starting gear, got {plan.MissingEntries.Count}: {string.Join(", ", plan.MissingEntries.Select(m => $"{m.PrefabId} x{m.MissingCount}"))}.");
+        ctx.Assert(plan.DesiredOwnedItemIds.Count >= expectedItemCount,
+            $"Expected at least {expectedItemCount} desired owned item IDs, got {plan.DesiredOwnedItemIds.Count}.");
         yield break;
     }
 
