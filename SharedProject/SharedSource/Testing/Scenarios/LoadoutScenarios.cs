@@ -285,6 +285,15 @@ internal static class LoadoutScenarios
             RequiredSub = SandboxSub,
             Run = UnreachableFallsBackToReachableCandidate
         });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "loadout.twohanded.hands_protect_order_tool_and_no_partial_drop",
+            Description = "Two-handed equip never drops active-order tools from hands and never partially drops the other hand when blocked.",
+            TimeoutSeconds = 35f,
+            RequiredSub = SandboxSub,
+            Run = TwoHandedHandsProtectOrderToolAndNoPartialDrop
+        });
     }
 
     private static IEnumerable<GameTestWait?> SchedulerIntervalAndWake(GameTestContext ctx)
@@ -1665,6 +1674,163 @@ internal static class LoadoutScenarios
             () => tempBot.Inventory.Contains(q1Rifle.Value!) && !LoadoutCoordinator.IsBotGearingUp(tempBot),
             18f,
             "bot falls back to reachable q1 assaultrifle and finishes Gear up");
+    }
+
+    private static IEnumerable<GameTestWait?> TwoHandedHandsProtectOrderToolAndNoPartialDrop(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        var baseBot = ctx.RequireBot();
+        var riflePrefab = ctx.RequireItemPrefab("assaultrifle");
+        var cabinet = FindAccessibleContainer(baseBot, riflePrefab, "steelcabinet", "suppliescabinet", "mediumsteelcabinet");
+        ctx.Assert(cabinet != null, "No accessible cabinet with space for assaultrifle found on submarine.");
+
+        Character? tempBot = null;
+        var getBot = QueueTempCrewBot(ctx, "HandProtectBot", cabinet!.Item.WorldPosition);
+        yield return GameTestWait.Until(
+            () => (tempBot = getBot()) != null && tempBot.Submarine != null && tempBot.CurrentHull != null,
+            8f,
+            "temp bot spawned aboard");
+        ctx.Assert(tempBot != null, "Temp bot failed to spawn.");
+        var inv = tempBot!.Inventory;
+        var hai = (HumanAIController)tempBot.AIController;
+
+        // Clear existing bag, pockets, and hands.
+        inv.GetItemInLimbSlot(InvSlotType.Bag)?.Drop(tempBot, createNetworkEvent: true);
+        for (int i = 0; i < inv.Capacity; i++)
+        {
+            if (inv.SlotTypes[i] is InvSlotType.Any or InvSlotType.LeftHand or InvSlotType.RightHand)
+            {
+                foreach (var existing in inv.GetItemsAt(i).ToList())
+                {
+                    existing.Drop(tempBot, createNetworkEvent: true);
+                }
+            }
+        }
+
+        // Equip a toolbelt and fill it + all Any pocket slots with wrenches.
+        var belt = ctx.SpawnItem("toolbelt", tempBot.WorldPosition);
+        yield return GameTestWait.Until(() => belt.IsSpawned, 5f, "toolbelt spawned");
+        ctx.Assert(
+            inv.GetItemInLimbSlot(InvSlotType.Bag) == belt.Value ||
+            inv.TryPutItem(belt.Value!, tempBot, new[] { InvSlotType.Bag }, createNetworkEvent: true),
+            "Failed to equip toolbelt in Bag.");
+
+        int anySlotCount = 0;
+        for (int i = 0; i < inv.Capacity; i++)
+        {
+            if (inv.SlotTypes[i] == InvSlotType.Any) { anySlotCount++; }
+        }
+        int totalWrenchesToSpawn = belt.Value!.OwnInventory.Capacity + anySlotCount;
+        var wrenchSpawns = new List<SpawnHandle<Item>>(totalWrenchesToSpawn);
+        for (int i = 0; i < totalWrenchesToSpawn; i++)
+        {
+            wrenchSpawns.Add(ctx.SpawnItem("wrench", tempBot.WorldPosition));
+        }
+
+        var rifle = ctx.SpawnItem("assaultrifle", cabinet.Inventory);
+        var weldingtool = ctx.SpawnItem("weldingtool", tempBot.WorldPosition);
+        var screwdriver = ctx.SpawnItem("screwdriver", tempBot.WorldPosition);
+        yield return GameTestWait.Until(
+            () => wrenchSpawns.All(w => w.IsSpawned) && rifle.IsSpawned && weldingtool.IsSpawned && screwdriver.IsSpawned,
+            8f,
+            "wrenches, rifle, weldingtool, and screwdriver spawned");
+
+        foreach (var w in wrenchSpawns)
+        {
+            if (!belt.Value.OwnInventory.IsFull(takeStacksIntoAccount: false))
+            {
+                belt.Value.OwnInventory.TryPutItem(w.Value!, tempBot, createNetworkEvent: true);
+            }
+            else
+            {
+                inv.TryPutItem(w.Value!, tempBot, new[] { InvSlotType.Any }, createNetworkEvent: true);
+            }
+        }
+        ctx.Assert(belt.Value.OwnInventory.IsFull(takeStacksIntoAccount: false), "Expected toolbelt to be full of wrenches.");
+
+        // Part A: active-order weldingtool in RightHand + junk screwdriver in LeftHand.
+        var fixLeaksPrefab = OrderPrefab.Prefabs["fixleaks".ToIdentifier()];
+        hai.ObjectiveManager.SetOrder(new Order(fixLeaksPrefab, (Entity?)null, (ItemComponent?)null, tempBot), speak: false);
+        hai.ObjectiveManager.SortObjectives();
+
+        ctx.Assert(
+            inv.GetItemInLimbSlot(InvSlotType.RightHand) == weldingtool.Value ||
+            inv.TryPutItem(weldingtool.Value!, tempBot, new[] { InvSlotType.RightHand }, createNetworkEvent: true),
+            "Failed to equip weldingtool in RightHand.");
+        ctx.Assert(
+            inv.GetItemInLimbSlot(InvSlotType.LeftHand) == screwdriver.Value ||
+            inv.TryPutItem(screwdriver.Value!, tempBot, new[] { InvSlotType.LeftHand }, createNetworkEvent: true),
+            "Failed to equip screwdriver in LeftHand.");
+
+        int actualWrenches = inv.FindAllItems(i => i.Prefab.Identifier == "wrench", recursive: true).Count;
+        const string testId = "test_hand_protect";
+        var preset = new Core.Loadout.Loadout(testId, "Hand Protect");
+        preset.AddOrUpdateItem("wrench", actualWrenches);
+        preset.AddOrUpdateItem("assaultrifle", 1);
+
+        int charId = LoadoutAssignments.GetCharacterKey(tempBot.Info!);
+        ctx.OnCleanup(() =>
+        {
+            LoadoutAssignments.SetAssigned(charId, testId, false);
+            LoadoutRegistry.Delete(testId, save: false);
+        });
+
+        LoadoutRegistry.Upsert(preset, save: false);
+        LoadoutAssignments.SetAssigned(charId, testId, true);
+        ItemIndex.Rebuild();
+        LoadoutCoordinator.TriggerGearUp(tempBot);
+
+        yield return GameTestWait.Until(
+            () => !LoadoutCoordinator.IsBotGearingUp(tempBot),
+            15f,
+            "Part A Gear up finished");
+
+        ctx.Assert(inv.Contains(weldingtool.Value!), "Active-order weldingtool in hand must not be dropped for a loadout item.");
+        ctx.Assert(inv.Contains(screwdriver.Value!), "Other hand must not be partially dropped when a 2H equip is blocked.");
+        ctx.Assert(!inv.Contains(rifle.Value!),
+            $"Rifle should not have been equipped while hands were blocked. " +
+            $"rifleParent={rifle.Value!.ParentInventory?.Owner?.ToString()} rifleIdx={inv.FindIndex(rifle.Value!)} " +
+            $"weldIdx={inv.FindIndex(weldingtool.Value!)} screwIdx={inv.FindIndex(screwdriver.Value!)} " +
+            $"bag={inv.GetItemInLimbSlot(InvSlotType.Bag)?.Prefab.Identifier} " +
+            $"anyUsed={Enumerable.Range(0, inv.Capacity).Count(i => inv.SlotTypes[i] == InvSlotType.Any && inv.GetItemsAt(i).Any())}/{anySlotCount}");
+
+        // Part B: clear order, loadout divingknife in LeftHand + junk screwdriver in RightHand.
+        if (OrderPrefab.Prefabs.TryGet("dismissed".ToIdentifier(), out var dismissedPrefab))
+        {
+            hai.ObjectiveManager.SetOrder(
+                new Order(dismissedPrefab, Identifier.Empty, targetEntity: null, targetItem: null, orderGiver: tempBot),
+                speak: false);
+        }
+        else
+        {
+            tempBot.Info?.ClearCurrentOrders();
+        }
+        weldingtool.Value!.Drop(tempBot, createNetworkEvent: true);
+
+        var knife = ctx.SpawnItem("divingknife", tempBot.WorldPosition);
+        yield return GameTestWait.Until(() => knife.IsSpawned, 5f, "divingknife spawned");
+
+        ctx.Assert(
+            inv.GetItemInLimbSlot(InvSlotType.RightHand) == screwdriver.Value ||
+            inv.TryPutItem(screwdriver.Value!, tempBot, new[] { InvSlotType.RightHand }, createNetworkEvent: true),
+            "Failed to equip screwdriver in RightHand for Part B.");
+        ctx.Assert(
+            inv.GetItemInLimbSlot(InvSlotType.LeftHand) == knife.Value ||
+            inv.TryPutItem(knife.Value!, tempBot, new[] { InvSlotType.LeftHand }, createNetworkEvent: true),
+            "Failed to equip divingknife in LeftHand for Part B.");
+
+        preset.AddOrUpdateItem("divingknife", 1);
+        LoadoutRegistry.Upsert(preset, save: false);
+        LoadoutCoordinator.TriggerGearUp(tempBot);
+
+        yield return GameTestWait.Until(
+            () => !LoadoutCoordinator.IsBotGearingUp(tempBot),
+            15f,
+            "Part B Gear up finished");
+
+        ctx.Assert(inv.Contains(screwdriver.Value!), "RightHand junk must not be dropped when LeftHand loadout item blocks 2H equip.");
+        ctx.Assert(inv.Contains(knife.Value!), "LeftHand loadout divingknife must not be dropped.");
+        ctx.Assert(!inv.Contains(rifle.Value!), "Rifle should not have been equipped while LeftHand held a loadout item.");
     }
 
     private static IEnumerable<GameTestWait?> DepletedVsQualityNoOscillation(GameTestContext ctx)

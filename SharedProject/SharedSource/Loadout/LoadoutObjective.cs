@@ -595,19 +595,136 @@ public sealed class LoadoutObjective : AIObjective
         var inv = character.Inventory;
         if (inv == null) { return false; }
 
+        bool requiresBothHands =
+            item.AllowedSlots.Contains(InvSlotType.LeftHand | InvSlotType.RightHand) &&
+            !item.AllowedSlots.Contains(InvSlotType.RightHand) &&
+            !item.AllowedSlots.Contains(InvSlotType.LeftHand);
+
         var right = inv.GetItemInLimbSlot(InvSlotType.RightHand);
-        if (right != null && right != item)
+        var left = inv.GetItemInLimbSlot(InvSlotType.LeftHand);
+
+        if (requiresBothHands)
         {
-            StowOrDropHeldItemForLoadout(right, desiredIds);
+            if ((right != null && right != item && !CanClearHeldItem(right, desiredIds)) ||
+                (left != null && left != item && left != right && !CanClearHeldItem(left, desiredIds)))
+            {
+                return false;
+            }
+
+            if (right != null && right != item)
+            {
+                StowOrDropHeldItemForLoadout(right, desiredIds);
+            }
+            if (left != null && left != item && left != right)
+            {
+                StowOrDropHeldItemForLoadout(left, desiredIds);
+            }
+            return TryPutInAllowedHandSlots(item);
         }
 
-        var left = inv.GetItemInLimbSlot(InvSlotType.LeftHand);
-        if (left != null && left != item && left != right)
+        if (right != null && right != item && CanClearHeldItem(right, desiredIds))
+        {
+            StowOrDropHeldItemForLoadout(right, desiredIds);
+            if (TryPutInAllowedHandSlots(item))
+            {
+                return true;
+            }
+        }
+
+        if (left != null && left != item && left != right && CanClearHeldItem(left, desiredIds))
         {
             StowOrDropHeldItemForLoadout(left, desiredIds);
+            if (TryPutInAllowedHandSlots(item))
+            {
+                return true;
+            }
         }
 
         return TryPutInAllowedHandSlots(item);
+    }
+
+    private bool CanClearHeldItem(Item held, HashSet<ushort> desiredIds)
+    {
+        if (held.Removed || character.Inventory == null) { return true; }
+
+        if (held.AllowedSlots.Contains(InvSlotType.Any) &&
+            character.Inventory.IsAnySlotAvailable(held))
+        {
+            return true;
+        }
+
+        if (CanPutInAnyOwnedContainer(held))
+        {
+            return true;
+        }
+
+        if (held.AllowedSlots.Contains(InvSlotType.Bag) &&
+            character.Inventory.GetItemInLimbSlot(InvSlotType.Bag) == null)
+        {
+            return true;
+        }
+
+        if (held.AllowedSlots.Contains(InvSlotType.Any) && HasDroppableNonLoadoutItem(desiredIds))
+        {
+            return true;
+        }
+
+        return !desiredIds.Contains(held.ID) &&
+               !LoadoutHelpers.IsIdCard(held.Prefab) &&
+               !LoadoutHelpers.IsItemProtectedByActiveOrder(character, held);
+    }
+
+    private bool CanPutInAnyOwnedContainer(Item item)
+    {
+        var bag = character.Inventory.GetItemInLimbSlot(InvSlotType.Bag);
+        if (bag?.OwnInventory?.CanBePut(item) == true)
+        {
+            return true;
+        }
+
+        foreach (var carried in character.Inventory.AllItemsMod)
+        {
+            if (carried != null && carried != item && carried != bag &&
+                carried.OwnInventory?.CanBePut(item) == true)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private bool HasDroppableNonLoadoutItem(HashSet<ushort> desiredIds)
+    {
+        var snapshotsById = LoadoutHelpers.BuildInventorySnapshots(character)
+            .ToDictionary(s => s.ItemId);
+
+        bool CanDrop(Item? candidate)
+        {
+            if (candidate == null || candidate.Removed) { return false; }
+            if (desiredIds.Contains(candidate.ID)) { return false; }
+            return !snapshotsById.TryGetValue(candidate.ID, out var snap) || !snap.IsProtectedFromDrop;
+        }
+
+        for (int i = 0; i < character.Inventory.Capacity; i++)
+        {
+            if (character.Inventory.SlotTypes[i] != InvSlotType.Any) { continue; }
+            foreach (var item in character.Inventory.GetItemsAt(i))
+            {
+                if (CanDrop(item)) { return true; }
+            }
+        }
+
+        var bag = character.Inventory.GetItemInLimbSlot(InvSlotType.Bag);
+        if (bag?.OwnInventory != null)
+        {
+            foreach (var item in bag.OwnInventory.AllItemsMod)
+            {
+                if (CanDrop(item)) { return true; }
+            }
+        }
+
+        return false;
     }
 
     private void StowOrDropHeldItemForLoadout(Item held, HashSet<ushort> desiredIds)
@@ -643,7 +760,9 @@ public sealed class LoadoutObjective : AIObjective
             }
         }
 
-        if (!desiredIds.Contains(held.ID) && !LoadoutHelpers.IsIdCard(held.Prefab))
+        if (!desiredIds.Contains(held.ID) &&
+            !LoadoutHelpers.IsIdCard(held.Prefab) &&
+            !LoadoutHelpers.IsItemProtectedByActiveOrder(character, held))
         {
             held.Drop(character, createNetworkEvent: true);
         }

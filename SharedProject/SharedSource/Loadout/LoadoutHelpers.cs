@@ -724,6 +724,36 @@ public static class LoadoutHelpers
         return snapshots;
     }
 
+    public static bool IsItemProtectedByActiveOrder(Character bot, Item item)
+    {
+        if (bot.AIController is not HumanAIController hai) { return false; }
+        var currentOrder = hai.ObjectiveManager.CurrentOrder;
+        if (currentOrder == null) { return false; }
+
+        Identifier orderId = currentOrder.Identifier;
+        if (orderId.Contains("leak") && (item.HasTag("weldingequipment".ToIdentifier()) || item.Prefab.Identifier == "weldingtool" || item.Prefab.Identifier == "weldingfueltank"))
+        {
+            return true;
+        }
+        if (orderId.Contains("repair") && (item.HasTag("wrench".ToIdentifier()) || item.HasTag("screwdriver".ToIdentifier()) || item.Prefab.Identifier == "wrench" || item.Prefab.Identifier == "screwdriver"))
+        {
+            return true;
+        }
+        if (orderId.Contains("rescue") && item.HasTag(Tags.MedicalItem))
+        {
+            return true;
+        }
+        if ((orderId.Contains("fight") || orderId.Contains("weapons")) && (item.HasTag(Tags.Weapon) || HasWeaponComponent(item)))
+        {
+            return true;
+        }
+        if (orderId.Contains("extinguish") && (item.Prefab.Identifier == "extinguisher" || item.HasTag("extinguisher".ToIdentifier())))
+        {
+            return true;
+        }
+        return false;
+    }
+
     private static HashSet<ushort> GetActiveOrderProtectedItemIds(Character bot, List<Item> allOwned)
     {
         var protectedIds = new HashSet<ushort>();
@@ -741,27 +771,9 @@ public static class LoadoutHelpers
         // Protect items targeted or required by active/ordered vanilla objectives (repair, leaks, fire, medical, combat).
         if (currentOrder != null)
         {
-            Identifier orderId = currentOrder.Identifier;
             foreach (var item in allOwned)
             {
-                if (item == null) { continue; }
-                if (orderId.Contains("leak") && (item.HasTag("weldingequipment".ToIdentifier()) || item.Prefab.Identifier == "weldingtool" || item.Prefab.Identifier == "weldingfueltank"))
-                {
-                    protectedIds.Add(item.ID);
-                }
-                else if (orderId.Contains("repair") && (item.HasTag("wrench".ToIdentifier()) || item.HasTag("screwdriver".ToIdentifier()) || item.Prefab.Identifier == "wrench" || item.Prefab.Identifier == "screwdriver"))
-                {
-                    protectedIds.Add(item.ID);
-                }
-                else if (orderId.Contains("rescue") && item.HasTag(Tags.MedicalItem))
-                {
-                    protectedIds.Add(item.ID);
-                }
-                else if ((orderId.Contains("fight") || orderId.Contains("weapons")) && (item.HasTag(Tags.Weapon) || HasWeaponComponent(item)))
-                {
-                    protectedIds.Add(item.ID);
-                }
-                else if (orderId.Contains("extinguish") && (item.Prefab.Identifier == "extinguisher" || item.HasTag("extinguisher".ToIdentifier())))
+                if (item != null && IsItemProtectedByActiveOrder(bot, item))
                 {
                     protectedIds.Add(item.ID);
                 }

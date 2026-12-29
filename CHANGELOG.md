@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Two-Handed Loadout Weapon Stowing**: Allowed idle bots to stow held two-handed loadout weapons (and other stowable loadout items) into an empty back slot or pocket instead of leaving them stuck in hand, and stowed eligible held loadout weapons into the back slot before picking up another item instead of dropping them on the floor.
 - **Two-Handed Loadout Gear-Up Stall**: Fixed bots stalling in front of cabinets (such as armories) when gearing up a two-handed weapon like an assault rifle by honoring proper interaction reach, clearing non-loadout items from the back slot when no backpack is assigned, and respecting failure cooldowns during an active **Gear up** pass so failed pickups finish cleanly instead of retrying forever.
 - **Loadout Fallback to Reachable Lower-Quality Items**: When the best available copy of a loadout item is unreachable (for example, behind a locked door), bots now skip that specific unreachable item temporarily and fall back to a reachable lower-quality copy instead of giving up on the item type entirely.
+- **Loadout Hand Protection for Active Orders & Two-Handed Weapons**: Bots no longer drop held tools needed for an active order (such as a welding tool while fixing leaks) when trying to equip a loadout item into their hands, and when equipping a two-handed item is blocked by either hand they now leave both hands untouched instead of dropping the other hand's item.
 
 ## [0.4.7] - 2026-12-28
 
