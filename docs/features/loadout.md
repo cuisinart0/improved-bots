@@ -68,7 +68,7 @@ Five **empty** default loadout groups are seeded on first run for players to cus
 - **Radial menu:**
   - "Loadouts" (`GetSubCommands`) lists each loadout, with a checkmark if it's assigned.
   - "Gear up" is a separate command. Hovering it on a bot shows the bot's assigned loadout(s) and lists each item it will pick up (with count when > 1) along with the loadout name(s) each item came from (or notes when all loadout items are already carried).
-- **Crew-list mission badge:** While `LoadoutCoordinator.IsBotGearingUp` is true, the shared glowing `objectiveicon` badge (`CrewListMissionBadgeManager` + `MissionIcon.png`) appears; click/right-click calls `LoadoutCoordinator.CancelGearUp`.
+- **Crew-list mission badge:** While `LoadoutCoordinator.IsBotGearingUp` is true, the shared glowing `objectiveicon` badge (`CrewListMissionBadgeManager` + `ExtendedCommandDefaults.GearUpIcon`) appears; click/right-click calls `LoadoutNetworking.RequestCancelGearUp`.
 - **Editor:**
   - **Left:** list of loadouts, with new, duplicate, delete and reset-to-default.
   - **Right:** wearable slot buttons (the picker filters by slot compatibility and excludes ID cards) and a general item list with a **Status** column. Conflicting two-handed weapons (more than one two-handed weapon, or a two-handed weapon alongside a **Backpack / Toolbelt** slot) are highlighted in red and excluded from the bot's effective loadout at runtime. Each entry has a count input. The "Add item" picker has a search box and an icon grid from `ItemPrefab.Prefabs`.
@@ -125,6 +125,7 @@ Five **empty** default loadout groups are seeded on first run for players to cus
 - [ ] Gear up tooltip carried wearable parity (`loadout.gearup.tooltip_owned_wearable_not_listed_as_pickup`): a wearable already carried in a bot's pocket is claimed for the wearable slot and not listed as missing or under "Will pick up" in the Gear up tooltip.
 - [ ] Reassign after empty clears abandon (`loadout.lifecycle.reassign_after_empty_clears_abandon`): switching a bot to an empty loadout and immediately reassigning a non-empty loadout on the same tick clears `Abandon` on the reused `LoadoutObjective` so `Gear up` stays active and fetches the item.
 - [ ] Multi-slot wearable equips all required slots (`loadout.wearable.multislot_exosuit_equips_all_slots`): equipping a `clownexosuit` (`OuterClothes+RightHand`) while pockets are full of loadout items and `RightHand` holds a non-loadout screwdriver clears the occupied hand slot first and immediately equips the exosuit into both `OuterClothes` and `RightHand`.
+- [ ] Dedicated Gear up mission badge icon (`loadout.gearup.dedicated_badge_icon`): the active Gear up crew-list mission badge uses `ExtendedCommandDefaults.GearUpIcon` rather than the shared `ExtendedCommandDefaults.MissionIcon`.
 - [ ] "Gear up" overrides idle work but yields to combat and self-preservation.
 - [ ] Hovering "Gear up" on a bot lists the missing items it will pick up and the loadout(s) each item came from.
 - [ ] Assignments survive save/load and respawn, and are removed when the bot is fired.

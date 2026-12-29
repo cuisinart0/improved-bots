@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Gear Up Mission Badge Icon**: Switched the Gear Up crew-list mission badge from the shared pickaxe/ore icon to its own tactical vest icon.
+
 ### Fixed
 - **Loadout Multi-Slot Wearable Equipping**: Equipping a wearable that also occupies a hand slot (such as a clown exosuit) now checks and clears the required hand slot first and equips the item into all required slots at once, instead of only partially equipping it while a hand is occupied.
 - **Loadout Reassignment Immediately After Empty Loadout**: Reassigning a non-empty loadout right after switching a bot to an empty loadout now keeps **Gear up** active and properly resumes fetching items instead of discarding the task.

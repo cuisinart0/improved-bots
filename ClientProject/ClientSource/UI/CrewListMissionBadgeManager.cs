@@ -200,6 +200,19 @@ internal static class CrewListMissionBadgeManager
         return TryFindActiveProvider(bot) != null;
     }
 
+    internal static CrewListMissionBadge? TryResolveForBot(Character bot)
+    {
+        if (bot == null || bot.Removed || bot.IsDead) { return null; }
+        for (int i = 0; i < Providers.Count; i++)
+        {
+            var provider = Providers[i];
+            if (provider.IsBusy != null && !provider.IsBusy(bot)) { continue; }
+            var badge = provider.Resolve(bot);
+            if (badge.HasValue) { return badge; }
+        }
+        return null;
+    }
+
     private static CrewListMissionBadgeProvider? TryFindActiveProvider(Character bot)
     {
         for (int i = 0; i < Providers.Count; i++)

@@ -198,7 +198,7 @@ internal static class CrewListMissionBadges
 
         return new CrewListMissionBadge(
             Tag: "improvedbots.missionbadge.gearup",
-            Icon: ExtendedCommandDefaults.MissionIcon,
+            Icon: ExtendedCommandDefaults.GearUpIcon,
             Color: BusyColor,
             ToolTip: _gearUpTooltip,
             OnCancel: static c =>

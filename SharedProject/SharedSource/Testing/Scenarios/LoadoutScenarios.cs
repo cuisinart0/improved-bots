@@ -384,6 +384,15 @@ internal static class LoadoutScenarios
             RequiredSub = SandboxSub,
             Run = MultislotExosuitEquipsAllSlots
         });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "loadout.gearup.dedicated_badge_icon",
+            Description = "Gear up crew-list mission badge uses the dedicated GearUpIcon rather than the shared MissionIcon.",
+            TimeoutSeconds = 20f,
+            RequiredSub = SandboxSub,
+            Run = GearUpDedicatedBadgeIcon
+        });
     }
 
     private static IEnumerable<GameTestWait?> SchedulerIntervalAndWake(GameTestContext ctx)
@@ -3069,6 +3078,63 @@ internal static class LoadoutScenarios
         ctx.Assert(
             !LoadoutCoordinator.IsBotGearingUp(tempBot),
             "Expected Gear up to finish after equipping clownexosuit into all required slots.");
+    }
+
+    private static IEnumerable<GameTestWait?> GearUpDedicatedBadgeIcon(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        var baseBot = ctx.RequireBot();
+        var startHull = baseBot.CurrentHull;
+        ctx.Assert(startHull != null, "Base bot is not in a hull.");
+
+        var otherHull = Hull.HullList.FirstOrDefault(h =>
+            h != startHull &&
+            h.Submarine == Submarine.MainSub &&
+            !h.IsWetRoom);
+        otherHull ??= Hull.HullList.FirstOrDefault(h => h != startHull && h.Submarine == Submarine.MainSub);
+        ctx.Assert(otherHull != null, "Expected another hull on Submarine.MainSub.");
+
+        Character? tempBot = null;
+        var getBot = QueueTempCrewBot(ctx, "GearUpBadgeBot", startHull!.WorldPosition);
+        yield return GameTestWait.Until(() => (tempBot = getBot()) != null, 5f, "GearUpBadgeBot spawned");
+        ctx.Assert(tempBot != null, "GearUpBadgeBot failed to spawn.");
+
+        var mask = ctx.SpawnItem("clownmask", otherHull!.WorldPosition);
+        yield return GameTestWait.Until(() => mask.IsSpawned, 5f, "clownmask spawned in other hull");
+
+        const string presetId = "test_gearup_badge";
+        int charKey = LoadoutAssignments.GetCharacterKey(tempBot!.Info!);
+        ctx.OnCleanup(() =>
+        {
+            LoadoutAssignments.SetAssigned(charKey, presetId, false);
+            LoadoutRegistry.Delete(presetId, save: false);
+        });
+
+        var preset = new Core.Loadout.Loadout(presetId, "GearUp Badge Test");
+        preset.SetSlot(LoadoutSlot.Headgear, "clownmask");
+        LoadoutRegistry.Upsert(preset, save: false);
+        LoadoutAssignments.SetAssigned(charKey, presetId, true);
+
+        ItemIndex.Rebuild();
+        LoadoutCoordinator.TriggerGearUp(tempBot);
+
+        ctx.Assert(
+            LoadoutCoordinator.IsBotGearingUp(tempBot),
+            "Expected GearUpBadgeBot to be actively gearing up.");
+
+#if CLIENT
+        var badge = ImprovedBots.Client.UI.CrewListMissionBadgeManager.TryResolveForBot(tempBot);
+        ctx.Assert(badge.HasValue, "Expected a crew-list mission badge while bot is gearing up.");
+        ctx.Assert(
+            badge!.Value.Tag == "improvedbots.missionbadge.gearup",
+            $"Expected gearup badge tag, got '{badge.Value.Tag}'.");
+        ctx.Assert(
+            badge.Value.Icon == ExtendedCommandDefaults.GearUpIcon,
+            "Gear up mission badge must use the dedicated GearUpIcon rather than the shared MissionIcon.");
+        ctx.Assert(
+            badge.Value.Icon != ExtendedCommandDefaults.MissionIcon,
+            "Gear up mission badge must not use the shared MissionIcon.");
+#endif
     }
 
     private static Func<Character?> QueueTempCrewBot(
