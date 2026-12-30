@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-29
+
 ### Added
 - **Auto-Deconstruct Filters (Empty Ammo Boxes & Delivery Crates)**: Added **Empty Ammo Box Filter** and **Delivery Crate Filter** buttons under **Auto-Deconstruct** in Mod Settings (using the shared filter dialog with **Allow all** / **Exclude all** controls) to exclude specific item types from auto-deconstruction. Sarissa items are excluded by default.
 - **Auto-Build Ingredient Filtering**: Click the item name on any Auto-Build entry with multi-choice ingredients (such as ammo box recycling, fuel rods, or copper/tin substitutes) to choose which input items bots may use. The dialog groups slots cleanly, provides per-slot **Allow all** / **Exclude all** buttons, disables **Apply** when a slot is empty, excludes Sarissa items by default on newly added entries, persists with the campaign and presets, syncs in multiplayer, keeps excluded items out of fabricator inputs during crafting, and allows Auto-Deconstruct to break down excluded spent (0%) items normally.
@@ -231,7 +233,8 @@ Thanks [lucasmitrak](https://steamcommunity.com/id/lucasmitrak) for the reports!
 - **Localization**: Localized text resource translations across all 13 official Barotrauma languages.
 - **Build & Release Tooling**: Automated task runner, automated GitHub Releases, and Steam Workshop publishing pipeline.
 
-[Unreleased]: https://github.com/cuisinart0/improved-bots/compare/0.4.10...HEAD
+[Unreleased]: https://github.com/cuisinart0/improved-bots/compare/0.5.0...HEAD
+[0.5.0]: https://github.com/cuisinart0/improved-bots/compare/0.4.10...0.5.0
 [0.4.10]: https://github.com/cuisinart0/improved-bots/compare/0.4.9...0.4.10
 [0.4.9]: https://github.com/cuisinart0/improved-bots/compare/0.4.8...0.4.9
 [0.4.8]: https://github.com/cuisinart0/improved-bots/compare/0.4.7...0.4.8
