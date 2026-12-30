@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.10] - 2026-12-29
+
 ### Fixed
 - **Auto-Build Ingredient Matching, Quality Buff Retries & Unreachable Fabricator Backoff**: Auto-build now matches the most restrictive recipe requirements first so broad ingredient slots do not consume items needed by narrower slots (for example, using a unique material where a flexible slot could accept an alternative). Saved fabrication-quality bonuses on specific item types and tags now properly reset quality-upgrade retry cooldowns when they change. Bots also now mark a fabricator as temporarily unreachable if pathfinding fails while clearing its output or moving to start a craft, preventing repeated retry loops.
 - **Auto-Build Waiting for Best Builder While Looting**: When the best builder for an Auto-build entry is temporarily out looting, Auto-build now keeps them in mind and waits instead of immediately falling back to a lower-skill crewmate.
@@ -225,7 +227,8 @@ Thanks [lucasmitrak](https://steamcommunity.com/id/lucasmitrak) for the reports!
 - **Localization**: Localized text resource translations across all 13 official Barotrauma languages.
 - **Build & Release Tooling**: Automated task runner, automated GitHub Releases, and Steam Workshop publishing pipeline.
 
-[Unreleased]: https://github.com/cuisinart0/improved-bots/compare/0.4.9...HEAD
+[Unreleased]: https://github.com/cuisinart0/improved-bots/compare/0.4.10...HEAD
+[0.4.10]: https://github.com/cuisinart0/improved-bots/compare/0.4.9...0.4.10
 [0.4.9]: https://github.com/cuisinart0/improved-bots/compare/0.4.8...0.4.9
 [0.4.8]: https://github.com/cuisinart0/improved-bots/compare/0.4.7...0.4.8
 [0.4.7]: https://github.com/cuisinart0/improved-bots/compare/0.4.6...0.4.7
