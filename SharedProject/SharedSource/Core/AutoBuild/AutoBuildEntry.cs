@@ -26,6 +26,12 @@ public sealed class AutoBuildEntry
     public bool Suspended { get; set; }
 
     /// <summary>
+    /// Flat per-entry list of excluded ingredient prefab identifiers (normalized lowercase).
+    /// Applies to multi-choice ingredient slots (<c>RequiredItem.ItemPrefabs.Count &gt; 1</c>).
+    /// </summary>
+    public HashSet<string> ExcludedIngredientIds { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
     /// Preferred builder for this entry, keyed by
     /// <c>CharacterInfo.GetIdentifierUsingOriginalName()</c>.
     /// <see langword="null"/> means Auto (rank the best available bot).
@@ -68,7 +74,8 @@ public sealed class AutoBuildEntry
         bool replaceLowerQuality = false,
         int? preferredBotCharacterId = null,
         uint recipeHash = 0,
-        bool suspended = false)
+        bool suspended = false,
+        IEnumerable<string>? excludedIngredientIds = null)
     {
         PrefabId = NormalizeId(prefabId);
         RecipeHash = recipeHash;
@@ -78,7 +85,31 @@ public sealed class AutoBuildEntry
         ReplaceLowerQuality = replaceLowerQuality;
         PreferredBotCharacterId = preferredBotCharacterId;
         Suspended = suspended;
+        if (excludedIngredientIds != null)
+        {
+            SetExcludedIngredients(excludedIngredientIds);
+        }
         Normalize();
+    }
+
+    public bool IsIngredientExcluded(string? prefabId)
+    {
+        string normalized = NormalizeId(prefabId);
+        return normalized.Length > 0 && ExcludedIngredientIds.Contains(normalized);
+    }
+
+    public void SetExcludedIngredients(IEnumerable<string>? ids)
+    {
+        ExcludedIngredientIds.Clear();
+        if (ids == null) { return; }
+        foreach (string id in ids)
+        {
+            string normalized = NormalizeId(id);
+            if (normalized.Length > 0)
+            {
+                ExcludedIngredientIds.Add(normalized);
+            }
+        }
     }
 
     public static string BuildEntryKey(string? prefabId, uint recipeHash)
@@ -102,10 +133,29 @@ public sealed class AutoBuildEntry
             RecipeHash = 0;
             MinCount = 0;
             ReplaceLowerQuality = false;
+            ExcludedIngredientIds.Clear();
         }
         else if (MinCount < 0)
         {
             MinCount = 0;
+        }
+
+        if (ExcludedIngredientIds.Count > 0)
+        {
+            var normalized = new List<string>(ExcludedIngredientIds.Count);
+            foreach (string id in ExcludedIngredientIds)
+            {
+                string n = NormalizeId(id);
+                if (n.Length > 0)
+                {
+                    normalized.Add(n);
+                }
+            }
+            ExcludedIngredientIds.Clear();
+            foreach (string n in normalized)
+            {
+                ExcludedIngredientIds.Add(n);
+            }
         }
 
         if (!supportsQualityReplace)
@@ -119,15 +169,23 @@ public sealed class AutoBuildEntry
         }
     }
 
-    public AutoBuildEntry Clone() => new()
+    public AutoBuildEntry Clone()
     {
-        PrefabId = PrefabId,
-        RecipeHash = RecipeHash,
-        MinCount = MinCount,
-        MaxCount = MaxCount,
-        IncludeEquipped = IncludeEquipped,
-        ReplaceLowerQuality = ReplaceLowerQuality,
-        PreferredBotCharacterId = PreferredBotCharacterId,
-        Suspended = Suspended
-    };
+        var copy = new AutoBuildEntry
+        {
+            PrefabId = PrefabId,
+            RecipeHash = RecipeHash,
+            MinCount = MinCount,
+            MaxCount = MaxCount,
+            IncludeEquipped = IncludeEquipped,
+            ReplaceLowerQuality = ReplaceLowerQuality,
+            PreferredBotCharacterId = PreferredBotCharacterId,
+            Suspended = Suspended
+        };
+        foreach (string id in ExcludedIngredientIds)
+        {
+            copy.ExcludedIngredientIds.Add(id);
+        }
+        return copy;
+    }
 }

@@ -220,4 +220,28 @@
   <improvedbots.autobuild.col.suspend>一時停止</improvedbots.autobuild.col.suspend>
   <improvedbots.autobuild.tooltip.suspend>削除せずにこの自動建造オーダーを一時停止します。再開するまでこのアイテムの進行中の製作はキャンセルされます。</improvedbots.autobuild.tooltip.suspend>
   <improvedbots.autobuild.status.suspended>停止中</improvedbots.autobuild.status.suspended>
+  <improvedbots.autobuild.tooltip.clickingredients>クリックして許可する素材を選択します。</improvedbots.autobuild.tooltip.clickingredients>
+  <improvedbots.autobuild.tooltip.excludedingredients>除外: [items]</improvedbots.autobuild.tooltip.excludedingredients>
+  <improvedbots.autobuild.ingredients.title>許可する素材: [item]</improvedbots.autobuild.ingredients.title>
+  <improvedbots.autobuild.ingredients.hint>この項目でボットに使用させたくないアイテムのチェックを外してください。</improvedbots.autobuild.ingredients.hint>
+  <improvedbots.autobuild.ingredients.allowall>すべて許可</improvedbots.autobuild.ingredients.allowall>
+  <improvedbots.autobuild.ingredients.apply>適用</improvedbots.autobuild.ingredients.apply>
+  <improvedbots.autobuild.ingredients.lastallowed>この素材には少なくとも1つのオプションを有効にしておく必要があります。</improvedbots.autobuild.ingredients.lastallowed>
+  <improvedbots.autobuild.ingredients.excludeall>すべて除外</improvedbots.autobuild.ingredients.excludeall>
+  <improvedbots.autobuild.ingredients.slotlabel>素材 [index]</improvedbots.autobuild.ingredients.slotlabel>
+  <improvedbots.autobuild.ingredients.slotlabel_min>素材 [index] (≥[pct]%)</improvedbots.autobuild.ingredients.slotlabel_min>
+  <improvedbots.autobuild.ingredients.recycleslotlabel>リサイクル素材 (≤[pct]%)</improvedbots.autobuild.ingredients.recycleslotlabel>
+  <improvedbots.autodeconstruct.settings.excludedcrates>配送クレートフィルター</improvedbots.autodeconstruct.settings.excludedcrates>
+  <improvedbots.autodeconstruct.settings.excludedcrates.tooltip>ボットが自動分解できる配送クレートの種類を選択します。Sarissaアイテムはデフォルトで除外されます。</improvedbots.autodeconstruct.settings.excludedcrates.tooltip>
+  <improvedbots.autodeconstruct.settings.excludedcrates.default>フィルター... (デフォルト)</improvedbots.autodeconstruct.settings.excludedcrates.default>
+  <improvedbots.autodeconstruct.settings.excludedcrates.allallowed>フィルター... (すべて許可)</improvedbots.autodeconstruct.settings.excludedcrates.allallowed>
+  <improvedbots.autodeconstruct.settings.excludedcrates.count>フィルター... ([count]件除外)</improvedbots.autodeconstruct.settings.excludedcrates.count>
+  <improvedbots.autodeconstruct.crates.title>許可する配送クレート</improvedbots.autodeconstruct.crates.title>
+  <improvedbots.autodeconstruct.crates.hint>ボットに自動分解させたくないクレートの種類のチェックを外してください。</improvedbots.autodeconstruct.crates.hint>
+  <improvedbots.autodeconstruct.crates.grouplabel>配送クレート</improvedbots.autodeconstruct.crates.grouplabel>
+  <improvedbots.autodeconstruct.settings.excludedammoboxes>空の弾薬箱フィルター</improvedbots.autodeconstruct.settings.excludedammoboxes>
+  <improvedbots.autodeconstruct.settings.excludedammoboxes.tooltip>ボットが自動分解できる空の弾薬箱の種類を選択します。Sarissaアイテムはデフォルトで除外されます。</improvedbots.autodeconstruct.settings.excludedammoboxes.tooltip>
+  <improvedbots.autodeconstruct.ammoboxes.title>許可する空の弾薬箱</improvedbots.autodeconstruct.ammoboxes.title>
+  <improvedbots.autodeconstruct.ammoboxes.hint>ボットに自動分解させたくない弾薬箱の種類のチェックを外してください。</improvedbots.autodeconstruct.ammoboxes.hint>
+  <improvedbots.autodeconstruct.ammoboxes.grouplabel>弾薬箱</improvedbots.autodeconstruct.ammoboxes.grouplabel>
 </infotexts>

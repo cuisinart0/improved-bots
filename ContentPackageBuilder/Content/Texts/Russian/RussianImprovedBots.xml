@@ -220,4 +220,28 @@
   <improvedbots.autobuild.col.suspend>Приост.</improvedbots.autobuild.col.suspend>
   <improvedbots.autobuild.tooltip.suspend>Приостанавливает этот заказ авто-создания без его удаления. Активное создание этого предмета будет отменено до возобновления.</improvedbots.autobuild.tooltip.suspend>
   <improvedbots.autobuild.status.suspended>Приостановлено</improvedbots.autobuild.status.suspended>
+  <improvedbots.autobuild.tooltip.clickingredients>Нажмите, чтобы выбрать разрешённые ингредиенты.</improvedbots.autobuild.tooltip.clickingredients>
+  <improvedbots.autobuild.tooltip.excludedingredients>Исключено: [items]</improvedbots.autobuild.tooltip.excludedingredients>
+  <improvedbots.autobuild.ingredients.title>Разрешённые ингредиенты: [item]</improvedbots.autobuild.ingredients.title>
+  <improvedbots.autobuild.ingredients.hint>Снимите флажки с предметов, которые боты не должны использовать для этой записи.</improvedbots.autobuild.ingredients.hint>
+  <improvedbots.autobuild.ingredients.allowall>Разрешить все</improvedbots.autobuild.ingredients.allowall>
+  <improvedbots.autobuild.ingredients.apply>Применить</improvedbots.autobuild.ingredients.apply>
+  <improvedbots.autobuild.ingredients.lastallowed>Для этого ингредиента должен оставаться включённым хотя бы один вариант.</improvedbots.autobuild.ingredients.lastallowed>
+  <improvedbots.autobuild.ingredients.excludeall>Исключить все</improvedbots.autobuild.ingredients.excludeall>
+  <improvedbots.autobuild.ingredients.slotlabel>Ингредиент [index]</improvedbots.autobuild.ingredients.slotlabel>
+  <improvedbots.autobuild.ingredients.slotlabel_min>Ингредиент [index] (≥[pct]%)</improvedbots.autobuild.ingredients.slotlabel_min>
+  <improvedbots.autobuild.ingredients.recycleslotlabel>Вход переработки (≤[pct]%)</improvedbots.autobuild.ingredients.recycleslotlabel>
+  <improvedbots.autodeconstruct.settings.excludedcrates>Фильтр ящиков доставки</improvedbots.autodeconstruct.settings.excludedcrates>
+  <improvedbots.autodeconstruct.settings.excludedcrates.tooltip>Выберите, какие типы ящиков доставки боты могут автоматически разбирать. Предметы Sarissa исключены по умолчанию.</improvedbots.autodeconstruct.settings.excludedcrates.tooltip>
+  <improvedbots.autodeconstruct.settings.excludedcrates.default>Фильтр... (По умолчанию)</improvedbots.autodeconstruct.settings.excludedcrates.default>
+  <improvedbots.autodeconstruct.settings.excludedcrates.allallowed>Фильтр... (Все разрешены)</improvedbots.autodeconstruct.settings.excludedcrates.allallowed>
+  <improvedbots.autodeconstruct.settings.excludedcrates.count>Фильтр... (исключено: [count])</improvedbots.autodeconstruct.settings.excludedcrates.count>
+  <improvedbots.autodeconstruct.crates.title>Разрешённые ящики доставки</improvedbots.autodeconstruct.crates.title>
+  <improvedbots.autodeconstruct.crates.hint>Снимите флажки с типов ящиков, которые боты не должны автоматически разбирать.</improvedbots.autodeconstruct.crates.hint>
+  <improvedbots.autodeconstruct.crates.grouplabel>Ящики доставки</improvedbots.autodeconstruct.crates.grouplabel>
+  <improvedbots.autodeconstruct.settings.excludedammoboxes>Фильтр пустых ящиков с боеприпасами</improvedbots.autodeconstruct.settings.excludedammoboxes>
+  <improvedbots.autodeconstruct.settings.excludedammoboxes.tooltip>Выберите, какие типы пустых ящиков с боеприпасами боты могут автоматически разбирать. Предметы Sarissa исключены по умолчанию.</improvedbots.autodeconstruct.settings.excludedammoboxes.tooltip>
+  <improvedbots.autodeconstruct.ammoboxes.title>Разрешённые пустые ящики с боеприпасами</improvedbots.autodeconstruct.ammoboxes.title>
+  <improvedbots.autodeconstruct.ammoboxes.hint>Снимите флажки с типов ящиков с боеприпасами, которые боты не должны автоматически разбирать.</improvedbots.autodeconstruct.ammoboxes.hint>
+  <improvedbots.autodeconstruct.ammoboxes.grouplabel>Ящики с боеприпасами</improvedbots.autodeconstruct.ammoboxes.grouplabel>
 </infotexts>

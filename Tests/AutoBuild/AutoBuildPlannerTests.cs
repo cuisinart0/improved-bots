@@ -1695,4 +1695,36 @@ public sealed class AutoBuildPlannerTests
             .Should().BeFalse();
         missing.Should().Be("Half+ Fuel Tank");
     }
+
+    [Fact]
+    public void TrySelectIngredients_FilteredMultiChoiceSlot_UsesAllowedOrReportsMissing()
+    {
+        // Simulates BuildRequirementSnapshots having filtered out "coilgunammoboxpiercing".
+        var req = new List<RecipeRequirementSnapshot>
+        {
+            new(["coilgunammobox"], 1, 0f, 0f, false, "Coilgun Ammunition Box"),
+            new(["lead"], 1, 0f, 1f, false, "Lead")
+        };
+
+        // Only excluded box + lead available -> MissingMaterials.
+        var onlyExcludedPool = new List<IngredientCandidateSnapshot>
+        {
+            new(1, "coilgunammoboxpiercing", 0, 0f, false, true, 1f, true),
+            new(2, "lead", 0, 100f, false, true, 1f, true)
+        };
+        AutoBuildPlanner.TrySelectIngredients("coilgunammobox", req, onlyExcludedPool, [], null, out _, out var missing)
+            .Should().BeFalse();
+        missing.Should().Be("Coilgun Ammunition Box");
+
+        // Both excluded (closer / in fab) and allowed available -> picks allowed only.
+        var mixedPool = new List<IngredientCandidateSnapshot>
+        {
+            new(1, "coilgunammoboxpiercing", 0, 0f, true, true, 0f, true),
+            new(2, "coilgunammobox", 0, 0f, false, true, 5f, true),
+            new(3, "lead", 0, 100f, false, true, 1f, true)
+        };
+        AutoBuildPlanner.TrySelectIngredients("coilgunammobox", req, mixedPool, [], null, out var selected, out _)
+            .Should().BeTrue();
+        selected.Should().Contain(2).And.Contain(3).And.NotContain(1);
+    }
 }

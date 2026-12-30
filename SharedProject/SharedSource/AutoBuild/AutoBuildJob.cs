@@ -37,6 +37,7 @@ public sealed class AutoBuildJob
 
     public List<ushort> ReservedIngredientIds { get; } = new();
     public List<ushort> ProducedItemIds { get; } = new();
+    public HashSet<string>? ExcludedIngredientIds { get; init; }
 
     public ushort? TargetOldItemId { get; set; }
     public int TargetOldItemQuality { get; set; }

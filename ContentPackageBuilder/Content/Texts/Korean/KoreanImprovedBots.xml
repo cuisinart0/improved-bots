@@ -220,4 +220,28 @@
   <improvedbots.autobuild.col.suspend>보류</improvedbots.autobuild.col.suspend>
   <improvedbots.autobuild.tooltip.suspend>이 자동 제작 주문을 제거하지 않고 일시 보류합니다. 재개할 때까지 이 아이템의 진행 중인 제작이 취소됩니다.</improvedbots.autobuild.tooltip.suspend>
   <improvedbots.autobuild.status.suspended>보류됨</improvedbots.autobuild.status.suspended>
+  <improvedbots.autobuild.tooltip.clickingredients>클릭하여 허용할 재료를 선택합니다.</improvedbots.autobuild.tooltip.clickingredients>
+  <improvedbots.autobuild.tooltip.excludedingredients>제외됨: [items]</improvedbots.autobuild.tooltip.excludedingredients>
+  <improvedbots.autobuild.ingredients.title>허용된 재료: [item]</improvedbots.autobuild.ingredients.title>
+  <improvedbots.autobuild.ingredients.hint>이 항목에서 봇이 사용하지 않기를 원하는 아이템의 선택을 해제하세요.</improvedbots.autobuild.ingredients.hint>
+  <improvedbots.autobuild.ingredients.allowall>모두 허용</improvedbots.autobuild.ingredients.allowall>
+  <improvedbots.autobuild.ingredients.apply>적용</improvedbots.autobuild.ingredients.apply>
+  <improvedbots.autobuild.ingredients.lastallowed>이 재료에는 최소 하나의 옵션이 활성화되어 있어야 합니다.</improvedbots.autobuild.ingredients.lastallowed>
+  <improvedbots.autobuild.ingredients.excludeall>모두 제외</improvedbots.autobuild.ingredients.excludeall>
+  <improvedbots.autobuild.ingredients.slotlabel>재료 [index]</improvedbots.autobuild.ingredients.slotlabel>
+  <improvedbots.autobuild.ingredients.slotlabel_min>재료 [index] (≥[pct]%)</improvedbots.autobuild.ingredients.slotlabel_min>
+  <improvedbots.autobuild.ingredients.recycleslotlabel>재활용 재료 (≤[pct]%)</improvedbots.autobuild.ingredients.recycleslotlabel>
+  <improvedbots.autodeconstruct.settings.excludedcrates>배달 상자 필터</improvedbots.autodeconstruct.settings.excludedcrates>
+  <improvedbots.autodeconstruct.settings.excludedcrates.tooltip>봇이 자동으로 분해할 수 있는 배달 상자 유형을 선택합니다. Sarissa 아이템은 기본적으로 제외됩니다.</improvedbots.autodeconstruct.settings.excludedcrates.tooltip>
+  <improvedbots.autodeconstruct.settings.excludedcrates.default>필터... (기본값)</improvedbots.autodeconstruct.settings.excludedcrates.default>
+  <improvedbots.autodeconstruct.settings.excludedcrates.allallowed>필터... (모두 허용)</improvedbots.autodeconstruct.settings.excludedcrates.allallowed>
+  <improvedbots.autodeconstruct.settings.excludedcrates.count>필터... ([count]개 제외됨)</improvedbots.autodeconstruct.settings.excludedcrates.count>
+  <improvedbots.autodeconstruct.crates.title>허용된 배달 상자</improvedbots.autodeconstruct.crates.title>
+  <improvedbots.autodeconstruct.crates.hint>봇이 자동으로 분해하지 않기를 원하는 상자 유형의 선택을 해제하세요.</improvedbots.autodeconstruct.crates.hint>
+  <improvedbots.autodeconstruct.crates.grouplabel>배달 상자</improvedbots.autodeconstruct.crates.grouplabel>
+  <improvedbots.autodeconstruct.settings.excludedammoboxes>빈 탄약 상자 필터</improvedbots.autodeconstruct.settings.excludedammoboxes>
+  <improvedbots.autodeconstruct.settings.excludedammoboxes.tooltip>봇이 자동으로 분해할 수 있는 빈 탄약 상자 유형을 선택합니다. Sarissa 아이템은 기본적으로 제외됩니다.</improvedbots.autodeconstruct.settings.excludedammoboxes.tooltip>
+  <improvedbots.autodeconstruct.ammoboxes.title>허용된 빈 탄약 상자</improvedbots.autodeconstruct.ammoboxes.title>
+  <improvedbots.autodeconstruct.ammoboxes.hint>봇이 자동으로 분해하지 않기를 원하는 탄약 상자 유형의 선택을 해제하세요.</improvedbots.autodeconstruct.ammoboxes.hint>
+  <improvedbots.autodeconstruct.ammoboxes.grouplabel>탄약 상자</improvedbots.autodeconstruct.ammoboxes.grouplabel>
 </infotexts>

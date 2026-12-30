@@ -73,4 +73,40 @@ public sealed class AutoBuildXmlTests
         restored[1].Entries[0].ReplaceLowerQuality.Should().BeTrue();
         restored[1].Entries[0].Suspended.Should().BeTrue();
     }
+
+    private static readonly string[] RawExcludedIds = { "  CoilgunAmmoBoxPiercing ", "coilgunammoboxpiercing", "", "coilgunammoboxexplosive" };
+    private static readonly string[] ExpectedExcludedIds = { "coilgunammoboxpiercing", "coilgunammoboxexplosive" };
+
+    [Fact]
+    public void ExcludedIngredients_RoundTripInConfigAndPresets_NormalizesAndDeduplicates()
+    {
+        var entry = new AutoBuildEntry(
+            "coilgunammobox",
+            minCount: 2,
+            excludedIngredientIds: RawExcludedIds);
+
+        var config = new AutoBuildConfig();
+        config.Entries.Add(entry);
+
+        var configXml = AutoBuildXmlSerializer.ConfigToXml(config);
+        var restoredConfig = AutoBuildXmlSerializer.ConfigFromXml(configXml);
+
+        restoredConfig.Entries.Should().ContainSingle();
+        restoredConfig.Entries[0].ExcludedIngredientIds.Should().BeEquivalentTo(ExpectedExcludedIds);
+
+        var preset = AutoBuildPreset.FromConfig("ammo", "Ammo", config);
+        var presetsXml = AutoBuildXmlSerializer.PresetsToXml(new[] { preset });
+        var restoredPresets = AutoBuildXmlSerializer.PresetsFromXml(presetsXml);
+
+        restoredPresets.Should().ContainSingle();
+        restoredPresets[0].Entries[0].ExcludedIngredientIds.Should().BeEquivalentTo(ExpectedExcludedIds);
+
+        // Backwards compatibility: entries without <Exclude> load with empty exclusions.
+        var legacy = new AutoBuildConfig();
+        legacy.Entries.Add(new AutoBuildEntry("wrench", minCount: 1));
+        var legacyXml = AutoBuildXmlSerializer.ConfigToXml(legacy);
+        legacyXml.Element("Entry")!.Elements("Exclude").Should().BeEmpty();
+        var restoredLegacy = AutoBuildXmlSerializer.ConfigFromXml(legacyXml);
+        restoredLegacy.Entries[0].ExcludedIngredientIds.Should().BeEmpty();
+    }
 }

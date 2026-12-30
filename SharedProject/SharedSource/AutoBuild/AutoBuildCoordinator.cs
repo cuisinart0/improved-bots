@@ -194,9 +194,14 @@ public static class AutoBuildCoordinator
                         var req = recipe.RequiredItems[reqIdx];
                         if (req.MaxCondition >= 1f - 1e-4f || req.MinCondition > 1e-4f) { continue; }
 
+                        bool isMultiChoice = req.ItemPrefabs.Count() > 1;
                         protectedPrefabs ??= new HashSet<Identifier>();
                         foreach (var reqPrefab in req.ItemPrefabs)
                         {
+                            if (isMultiChoice && entry.IsIngredientExcluded(reqPrefab.Identifier.Value))
+                            {
+                                continue;
+                            }
                             protectedPrefabs.Add(reqPrefab.Identifier);
                         }
                     }
@@ -663,7 +668,7 @@ public static class AutoBuildCoordinator
         bool enemiesAboard = AutoBuildHelpers.AnyEnemiesAboard;
         bool enabled = FeatureGateRules.IsAutoBuildDispatchEnabled(AutoBuildSettings.Enabled, config.Enabled);
 
-        ValidateActiveJobs(allowedSubs, enabled, enemiesAboard, now);
+        ValidateActiveJobs(config, allowedSubs, enabled, enemiesAboard, now);
 
         if (!AutoBuildSettings.Enabled)
         {
@@ -829,7 +834,7 @@ public static class AutoBuildCoordinator
         {
             for (int i = 0; i < plan.Actions.Count; i++)
             {
-                if (!DispatchAction(plan.Actions[i], now))
+                if (!DispatchAction(plan.Actions[i], config, now))
                 {
                     var failed = plan.Actions[i];
                     string failedKey = !string.IsNullOrEmpty(failed.SourceEntryKey)
@@ -845,6 +850,7 @@ public static class AutoBuildCoordinator
     }
 
     private static void ValidateActiveJobs(
+        AutoBuildConfig config,
         HashSet<Submarine> allowedSubs,
         bool enabled,
         bool enemiesAboard,
@@ -871,6 +877,34 @@ public static class AutoBuildCoordinator
             {
                 CancelJob(job.Id, cancelFabricatorIfActive: false);
                 continue;
+            }
+
+            if (!job.FabricationStarted &&
+                job.Kind != AutoBuildActionKind.DeconstructExcess &&
+                !string.IsNullOrEmpty(job.SourceEntryKey))
+            {
+                var matchingEntry = config.Entries.FirstOrDefault(e =>
+                    string.Equals(e.EntryKey, job.SourceEntryKey, StringComparison.OrdinalIgnoreCase));
+                if (matchingEntry != null && matchingEntry.ExcludedIngredientIds.Count > 0)
+                {
+                    bool usesExcluded = false;
+                    for (int r = 0; r < job.ReservedIngredientIds.Count; r++)
+                    {
+                        if (Entity.FindEntityByID(job.ReservedIngredientIds[r]) is Item ing &&
+                            !ing.Removed &&
+                            matchingEntry.IsIngredientExcluded(ing.Prefab.Identifier.Value))
+                        {
+                            usesExcluded = true;
+                            break;
+                        }
+                    }
+
+                    if (usesExcluded)
+                    {
+                        CancelJob(job.Id, cancelFabricatorIfActive: false);
+                        continue;
+                    }
+                }
             }
 
             if (job.FabricationStarted && machineInvalid && job.Phase == AutoBuildJobPhase.WaitingForFabricator)
@@ -1230,7 +1264,7 @@ public static class AutoBuildCoordinator
                     unlockedList,
                     recipe =>
                     {
-                        var reqs = AutoBuildHelpers.BuildRequirementSnapshots(recipe);
+                        var reqs = AutoBuildHelpers.BuildRequirementSnapshots(recipe, entry.ExcludedIngredientIds);
                         return AutoBuildPlanner.TrySelectIngredients(
                             entry.PrefabId,
                             reqs,
@@ -1254,7 +1288,7 @@ public static class AutoBuildCoordinator
                 batchAmount = Math.Max(1, primaryRecipe.Amount);
                 if (needsIngredients)
                 {
-                    requirements = AutoBuildHelpers.BuildRequirementSnapshots(primaryRecipe);
+                    requirements = AutoBuildHelpers.BuildRequirementSnapshots(primaryRecipe, entry.ExcludedIngredientIds);
                 }
 
                 if (fabsSupportingHash.TryGetValue(primaryRecipe.RecipeHash, out var supportingFabs))
@@ -1353,7 +1387,7 @@ public static class AutoBuildCoordinator
                     unlockedList,
                     recipe =>
                     {
-                        var reqs = AutoBuildHelpers.BuildRequirementSnapshots(recipe);
+                        var reqs = AutoBuildHelpers.BuildRequirementSnapshots(recipe, entry.ExcludedIngredientIds);
                         return AutoBuildPlanner.TrySelectIngredients(
                             entry.PrefabId,
                             reqs,
@@ -1370,7 +1404,7 @@ public static class AutoBuildCoordinator
                     primaryRecipe = refined;
                     selectedRecipeHash = primaryRecipe.RecipeHash;
                     batchAmount = Math.Max(1, primaryRecipe.Amount);
-                    requirements = AutoBuildHelpers.BuildRequirementSnapshots(primaryRecipe);
+                    requirements = AutoBuildHelpers.BuildRequirementSnapshots(primaryRecipe, entry.ExcludedIngredientIds);
                     if (fabsSupportingHash.TryGetValue(primaryRecipe.RecipeHash, out var supportingFabs2))
                     {
                         candidateFabIds = supportingFabs2;
@@ -1640,7 +1674,7 @@ public static class AutoBuildCoordinator
         }
     }
 
-    private static bool DispatchAction(PlannedAutoBuildAction action, double now)
+    private static bool DispatchAction(PlannedAutoBuildAction action, AutoBuildConfig config, double now)
     {
         if (Entity.FindEntityByID(action.BotId) is not Character bot ||
             bot.AIController is not HumanAIController hai)
@@ -1687,6 +1721,18 @@ public static class AutoBuildCoordinator
             targetDeconstructIsSpent = targetDeconItem.ConditionPercentage <= 0f;
         }
 
+        HashSet<string>? excludedIngredientIds = null;
+        if (action.Kind is AutoBuildActionKind.Build or AutoBuildActionKind.QualityReplace &&
+            !string.IsNullOrEmpty(action.SourceEntryKey))
+        {
+            var entry = config.Entries.FirstOrDefault(e =>
+                string.Equals(e.EntryKey, action.SourceEntryKey, StringComparison.OrdinalIgnoreCase));
+            if (entry != null && entry.ExcludedIngredientIds.Count > 0)
+            {
+                excludedIngredientIds = new HashSet<string>(entry.ExcludedIngredientIds, StringComparer.OrdinalIgnoreCase);
+            }
+        }
+
         var job = new AutoBuildJob
         {
             Kind = action.Kind,
@@ -1704,7 +1750,8 @@ public static class AutoBuildCoordinator
             TargetDeconstructItemId = action.TargetDeconstructItemId,
             TargetDeconstructIsSpent = targetDeconstructIsSpent,
             BotCapabilitySignature = action.BotCapabilitySignature,
-            BatchOutputAmount = batchAmt
+            BatchOutputAmount = batchAmt,
+            ExcludedIngredientIds = excludedIngredientIds
         };
 
         job.ReservedIngredientIds.AddRange(action.IngredientItemIds);

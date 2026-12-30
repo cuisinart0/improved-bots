@@ -335,6 +335,15 @@ public static class AutoBuildXmlSerializer
         {
             el.Add(new XAttribute("suspended", "true"));
         }
+        if (entry.ExcludedIngredientIds.Count > 0)
+        {
+            var sorted = new List<string>(entry.ExcludedIngredientIds);
+            sorted.Sort(StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < sorted.Count; i++)
+            {
+                el.Add(new XElement("Exclude", new XAttribute("prefab", sorted[i])));
+            }
+        }
 
         return el;
     }
@@ -381,6 +390,17 @@ public static class AutoBuildXmlSerializer
             preferredBot = parsedPreferredBot;
         }
 
-        return new AutoBuildEntry(prefabId, min, max, equipped, replaceQuality, preferredBot, recipeHash, suspended);
+        List<string>? excludedIngredients = null;
+        foreach (var excludeEl in el.Elements("Exclude"))
+        {
+            string excludedId = AutoBuildEntry.NormalizeId(excludeEl.Attribute("prefab")?.Value);
+            if (excludedId.Length > 0)
+            {
+                excludedIngredients ??= new List<string>();
+                excludedIngredients.Add(excludedId);
+            }
+        }
+
+        return new AutoBuildEntry(prefabId, min, max, equipped, replaceQuality, preferredBot, recipeHash, suspended, excludedIngredients);
     }
 }

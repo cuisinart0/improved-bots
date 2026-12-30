@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using ImprovedBots.Core.AutoBuild;
+using ImprovedBots.Core.Common;
 using ImprovedBots.Loadout;
 using Barotrauma;
 using Barotrauma.Abilities;
@@ -311,23 +313,177 @@ public static class AutoBuildHelpers
         return ordered[0];
     }
 
-    public static List<RecipeRequirementSnapshot> BuildRequirementSnapshots(FabricationRecipe? recipe)
+    public readonly record struct ConfigurableIngredientSlot(
+        string Label,
+        float MinCondition,
+        float MaxCondition,
+        IReadOnlyList<ItemPrefab> Prefabs);
+
+    public static bool IsDefaultExcludedIngredient(ItemPrefab? prefab) =>
+        ItemExclusionList.IsDefaultExcluded(prefab?.Identifier.Value, prefab?.Name.Value);
+
+    public static List<string> GetDefaultExcludedIngredientIds(ItemPrefab? prefab, uint recipeHash)
+    {
+        var excluded = new List<string>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var slots = GetConfigurableIngredientSlots(prefab, recipeHash);
+        for (int s = 0; s < slots.Count; s++)
+        {
+            var slot = slots[s];
+            bool hasNonExcluded = false;
+            for (int p = 0; p < slot.Prefabs.Count; p++)
+            {
+                if (!IsDefaultExcludedIngredient(slot.Prefabs[p]))
+                {
+                    hasNonExcluded = true;
+                    break;
+                }
+            }
+            if (!hasNonExcluded) { continue; }
+
+            for (int p = 0; p < slot.Prefabs.Count; p++)
+            {
+                var candidate = slot.Prefabs[p];
+                if (!IsDefaultExcludedIngredient(candidate)) { continue; }
+                string normalized = AutoBuildEntry.NormalizeId(candidate.Identifier.Value);
+                if (normalized.Length > 0 && seen.Add(normalized))
+                {
+                    excluded.Add(normalized);
+                }
+            }
+        }
+        return excluded;
+    }
+
+    public static List<ConfigurableIngredientSlot> GetConfigurableIngredientSlots(ItemPrefab? prefab, uint recipeHash)
+    {
+        var slots = new List<ConfigurableIngredientSlot>();
+        if (prefab == null) { return slots; }
+
+        List<FabricationRecipe> recipes;
+        if (recipeHash != 0)
+        {
+            var exact = FindRecipeByHash(prefab, recipeHash);
+            recipes = exact != null ? new List<FabricationRecipe>(1) { exact } : new List<FabricationRecipe>(0);
+        }
+        else
+        {
+            recipes = GetEligibleRecipes(prefab);
+        }
+
+        if (recipes.Count == 0) { return slots; }
+
+        var seenSignatures = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        int normalSlotIndex = 1;
+        for (int r = 0; r < recipes.Count; r++)
+        {
+            var recipe = recipes[r];
+            if (recipe == null || recipe.RequiredItems.IsDefaultOrEmpty) { continue; }
+
+            for (int i = 0; i < recipe.RequiredItems.Length; i++)
+            {
+                var req = recipe.RequiredItems[i];
+                if (req.ItemPrefabs.Count() <= 1) { continue; }
+
+                var prefabs = new List<ItemPrefab>();
+                var seenPrefabIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var p in req.ItemPrefabs)
+                {
+                    if (p == null || p.Identifier.IsEmpty) { continue; }
+                    if (seenPrefabIds.Add(p.Identifier.Value))
+                    {
+                        prefabs.Add(p);
+                    }
+                }
+                if (prefabs.Count <= 1) { continue; }
+
+                var sortedIds = new List<string>(seenPrefabIds);
+                sortedIds.Sort(StringComparer.OrdinalIgnoreCase);
+                int minBucket = (int)Math.Round(req.MinCondition * 10000f);
+                int maxBucket = (int)Math.Round(req.MaxCondition * 10000f);
+                string sig = $"{minBucket}:{maxBucket}:{string.Join("|", sortedIds)}";
+                if (!seenSignatures.Add(sig)) { continue; }
+
+                // Put the target item first if present, then sort alphabetically by display name.
+                prefabs.Sort((a, b) =>
+                {
+                    bool aIsTarget = a.Identifier == prefab.Identifier;
+                    bool bIsTarget = b.Identifier == prefab.Identifier;
+                    if (aIsTarget != bIsTarget) { return aIsTarget ? -1 : 1; }
+                    return string.Compare(a.Name.Value, b.Name.Value, StringComparison.OrdinalIgnoreCase);
+                });
+
+                string label;
+                if (req.MaxCondition < 1f - 1e-4f)
+                {
+                    int maxPct = (int)Math.Round(req.MaxCondition * 100f);
+                    label = Localization.GetFormatted(
+                        "improvedbots.autobuild.ingredients.recycleslotlabel",
+                        ("[pct]", maxPct.ToString(CultureInfo.InvariantCulture))).Value;
+                }
+                else if (req.MinCondition > 1e-4f && req.MinCondition < 1f - 1e-4f)
+                {
+                    int minPct = (int)Math.Round(req.MinCondition * 100f);
+                    label = Localization.GetFormatted(
+                        "improvedbots.autobuild.ingredients.slotlabel_min",
+                        ("[index]", normalSlotIndex.ToString(CultureInfo.InvariantCulture)),
+                        ("[pct]", minPct.ToString(CultureInfo.InvariantCulture))).Value;
+                    normalSlotIndex++;
+                }
+                else
+                {
+                    label = Localization.GetFormatted(
+                        "improvedbots.autobuild.ingredients.slotlabel",
+                        ("[index]", normalSlotIndex.ToString(CultureInfo.InvariantCulture))).Value;
+                    normalSlotIndex++;
+                }
+
+                slots.Add(new ConfigurableIngredientSlot(label, req.MinCondition, req.MaxCondition, prefabs));
+            }
+        }
+
+        return slots;
+    }
+
+    public static List<RecipeRequirementSnapshot> BuildRequirementSnapshots(
+        FabricationRecipe? recipe,
+        IReadOnlySet<string>? excludedIngredientIds = null)
     {
         if (recipe == null) { return new List<RecipeRequirementSnapshot>(0); }
 
-        lock (CacheLock)
+        bool hasExclusions = excludedIngredientIds != null && excludedIngredientIds.Count > 0;
+        if (!hasExclusions)
         {
-            if (RequirementSnapshotsCache.TryGetValue(recipe.RecipeHash, out var cached))
+            lock (CacheLock)
             {
-                return cached;
+                if (RequirementSnapshotsCache.TryGetValue(recipe.RecipeHash, out var cached))
+                {
+                    return cached;
+                }
             }
         }
 
         var requirements = new List<RecipeRequirementSnapshot>(recipe.RequiredItems.Length);
         foreach (var req in recipe.RequiredItems)
         {
-            var acceptable = req.ItemPrefabs.Select(p => p.Identifier.Value.ToLowerInvariant()).ToList();
-            string label = req.ItemPrefabs.FirstOrDefault()?.Name.Value ?? acceptable.FirstOrDefault() ?? "?";
+            bool isMultiChoice = req.ItemPrefabs.Count() > 1;
+            var acceptable = new List<string>();
+            string? firstAllowedName = null;
+            string? firstAnyName = null;
+
+            foreach (var p in req.ItemPrefabs)
+            {
+                string id = p.Identifier.Value.ToLowerInvariant();
+                firstAnyName ??= p.Name.Value;
+                if (hasExclusions && isMultiChoice && excludedIngredientIds!.Contains(id))
+                {
+                    continue;
+                }
+                acceptable.Add(id);
+                firstAllowedName ??= p.Name.Value;
+            }
+
+            string label = firstAllowedName ?? firstAnyName ?? acceptable.FirstOrDefault() ?? "?";
             requirements.Add(new RecipeRequirementSnapshot(
                 acceptable,
                 req.Amount,
@@ -337,9 +493,12 @@ public static class AutoBuildHelpers
                 label));
         }
 
-        lock (CacheLock)
+        if (!hasExclusions)
         {
-            RequirementSnapshotsCache[recipe.RecipeHash] = requirements;
+            lock (CacheLock)
+            {
+                RequirementSnapshotsCache[recipe.RecipeHash] = requirements;
+            }
         }
         return requirements;
     }

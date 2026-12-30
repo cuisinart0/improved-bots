@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using ImprovedBots.AutoBuild;
 using ImprovedBots.Core.AutoBuild;
+using ImprovedBots.UI;
 using Barotrauma;
 using Microsoft.Xna.Framework;
 
@@ -37,6 +38,7 @@ internal static class AutoBuildEditor
         public required int BatchAmount { get; init; }
         public required string ItemName { get; init; }
         public required string RecipeTooltip { get; init; }
+        public required bool HasConfigurableIngredients { get; init; }
         public required GUITextBlock NameBlock { get; init; }
         public required GUITextBlock CountsText { get; init; }
         public required GUITextBlock MinValueText { get; init; }
@@ -112,6 +114,7 @@ internal static class AutoBuildEditor
     {
         ClosePicker();
         CloseSavePresetModal();
+        ItemFilterModal.Close();
 
         if (_window != null)
         {
@@ -158,6 +161,10 @@ internal static class AutoBuildEditor
 
     private static bool OnEscapeKey()
     {
+        if (ItemFilterModal.TryHandleEscape())
+        {
+            return true;
+        }
         if (_savePresetModal != null)
         {
             CloseSavePresetModal();
@@ -419,7 +426,7 @@ internal static class AutoBuildEditor
                         : prefab.Name.Value;
                     if (recipe.Amount > 1)
                     {
-                        displayName = $"{displayName} (×{recipe.Amount})";
+                        displayName = $"{displayName} (Ã—{recipe.Amount})";
                     }
 
                     catalog.Add(new PickerCandidate(
@@ -709,7 +716,7 @@ internal static class AutoBuildEditor
         _updatingWidgets = true;
         try
         {
-            string unlimitedText = Localization.Get("improvedbots.autobuild.editor.unlimited", "∞");
+            string unlimitedText = Localization.Get("improvedbots.autobuild.editor.unlimited", "âˆž");
 
             for (int i = 0; i < _rowWidgets.Count; i++)
             {
@@ -733,21 +740,7 @@ internal static class AutoBuildEditor
                 bool hasBatchWarning = rw.BatchAmount > 1 &&
                                        entry.MaxCount.HasValue &&
                                        entry.MaxCount.Value < entry.MinCount + rw.BatchAmount - 1;
-                if (hasBatchWarning)
-                {
-                    string warn = Localization.GetFormatted(
-                        "improvedbots.autobuild.tooltip.batchwarning",
-                        ("[batch]", rw.BatchAmount.ToString(CultureInfo.InvariantCulture))).Value;
-                    rw.NameBlock.ToolTip = string.IsNullOrEmpty(rw.RecipeTooltip)
-                        ? warn
-                        : $"{rw.RecipeTooltip}\n{warn}";
-                    rw.NameBlock.TextColor = Color.Orange;
-                }
-                else
-                {
-                    rw.NameBlock.ToolTip = !string.IsNullOrEmpty(rw.RecipeTooltip) ? rw.RecipeTooltip : rw.ItemName;
-                    rw.NameBlock.TextColor = GUIStyle.TextColorNormal;
-                }
+                ApplyNameBlockAppearance(rw.NameBlock, rw.ItemName, rw.RecipeTooltip, entry, rw.HasConfigurableIngredients, hasBatchWarning);
 
                 if (rw.EqTickBox.Selected != entry.IncludeEquipped)
                 {
@@ -946,7 +939,7 @@ internal static class AutoBuildEditor
             string baseDisplayName = !string.IsNullOrWhiteSpace(recipe?.DisplayName.Value)
                 ? recipe!.DisplayName.Value
                 : (prefab?.Name.Value ?? entry.PrefabId);
-            string itemName = batch > 1 ? $"{baseDisplayName} (×{batch})" : baseDisplayName;
+            string itemName = batch > 1 ? $"{baseDisplayName} (Ã—{batch})" : baseDisplayName;
             string ingredientsSummary = AutoBuildHelpers.FormatRecipeIngredientsSummary(recipe);
             bool hasBatchWarning = batch > 1 && entry.MaxCount.HasValue && entry.MaxCount.Value < entry.MinCount + batch - 1;
             string countsText = status != null ? $"{status.StorageCount} / {status.EquippedCount}" : "- / -";
@@ -1068,29 +1061,45 @@ internal static class AutoBuildEditor
             }
 
             int itemNameWidthPx = Math.Max(40, layout.Item - itemIconSizePx - itemIconGapPx);
-            var nameBlock = new GUITextBlock(
-                new RectTransform(new Point(itemNameWidthPx, rowInnerHeightPx), itemGroup.RectTransform, isFixedSize: true),
-                rowData.ItemName,
-                font: GUIStyle.SmallFont,
-                textAlignment: Alignment.CenterLeft)
-            {
-                ToolTip = rowData.ItemName
-            };
+            var configurableSlots = caps.IsCraftable
+                ? AutoBuildHelpers.GetConfigurableIngredientSlots(prefab, entry.RecipeHash)
+                : new List<AutoBuildHelpers.ConfigurableIngredientSlot>(0);
+            bool hasConfigurableIngredients = configurableSlots.Count > 0;
 
-            if (rowData.HasBatchWarning)
+            GUITextBlock nameBlock;
+            if (hasConfigurableIngredients)
             {
-                string warn = Localization.GetFormatted(
-                    "improvedbots.autobuild.tooltip.batchwarning",
-                    ("[batch]", rowData.BatchAmount.ToString(CultureInfo.InvariantCulture))).Value;
-                nameBlock.ToolTip = string.IsNullOrEmpty(rowData.RecipeTooltip)
-                    ? warn
-                    : $"{rowData.RecipeTooltip}\n{warn}";
-                nameBlock.TextColor = Color.Orange;
+                int capturedIndex = index;
+                var nameBtn = new GUIButton(
+                    new RectTransform(new Point(itemNameWidthPx, rowInnerHeightPx), itemGroup.RectTransform, isFixedSize: true),
+                    style: null)
+                {
+                    OnClicked = (_, _) =>
+                    {
+                        OpenIngredientFilterModal(capturedIndex);
+                        return true;
+                    }
+                };
+                nameBlock = new GUITextBlock(
+                    new RectTransform(Vector2.One, nameBtn.RectTransform),
+                    rowData.ItemName,
+                    font: GUIStyle.SmallFont,
+                    textAlignment: Alignment.CenterLeft)
+                {
+                    CanBeFocused = false,
+                    HoverTextColor = Color.White
+                };
             }
-            else if (!string.IsNullOrEmpty(rowData.RecipeTooltip))
+            else
             {
-                nameBlock.ToolTip = rowData.RecipeTooltip;
+                nameBlock = new GUITextBlock(
+                    new RectTransform(new Point(itemNameWidthPx, rowInnerHeightPx), itemGroup.RectTransform, isFixedSize: true),
+                    rowData.ItemName,
+                    font: GUIStyle.SmallFont,
+                    textAlignment: Alignment.CenterLeft);
             }
+
+            ApplyNameBlockAppearance(nameBlock, rowData.ItemName, rowData.RecipeTooltip, entry, hasConfigurableIngredients, rowData.HasBatchWarning);
 
             // Live counts (Storage / Equipped)
             var countsBlock = new GUITextBlock(
@@ -1136,7 +1145,7 @@ internal static class AutoBuildEditor
             // Max stepper
             string maxLabel = entry.MaxCount.HasValue
                 ? entry.MaxCount.Value.ToString(CultureInfo.InvariantCulture)
-                : Localization.Get("improvedbots.autobuild.editor.unlimited", "∞");
+                : Localization.Get("improvedbots.autobuild.editor.unlimited", "âˆž");
             var maxValueBlock = BuildStepper(
                 row,
                 widthPx: layout.Max,
@@ -1253,6 +1262,7 @@ internal static class AutoBuildEditor
                 BatchAmount = rowData.BatchAmount,
                 ItemName = rowData.ItemName,
                 RecipeTooltip = rowData.RecipeTooltip,
+                HasConfigurableIngredients = hasConfigurableIngredients,
                 NameBlock = nameBlock,
                 CountsText = countsBlock,
                 MinValueText = minValueBlock,
@@ -1784,13 +1794,17 @@ internal static class AutoBuildEditor
                     ToolTip = tooltipText,
                     OnClicked = (_, _) =>
                     {
+                        var defaultExcluded = cand.IsCraftable
+                            ? AutoBuildHelpers.GetDefaultExcludedIngredientIds(prefab, cand.RecipeHash)
+                            : null;
                         var newEntry = new AutoBuildEntry(
                             prefab.Identifier.Value,
                             minCount: cand.IsCraftable ? 1 : 0,
                             maxCount: null,
                             includeEquipped: false,
                             replaceLowerQuality: false,
-                            recipeHash: cand.RecipeHash);
+                            recipeHash: cand.RecipeHash,
+                            excludedIngredientIds: defaultExcluded);
                         newEntry.Normalize(cand.IsCraftable, cand.SupportsQualityReplace);
                         _config.AddOrUpdateEntry(newEntry);
                         CommitConfig();
@@ -1911,5 +1925,123 @@ internal static class AutoBuildEditor
             _savePresetModal.Close();
             _savePresetModal = null;
         }
+    }
+
+    private static void ApplyNameBlockAppearance(
+        GUITextBlock nameBlock,
+        string itemName,
+        string recipeTooltip,
+        AutoBuildEntry entry,
+        bool hasConfigurableIngredients,
+        bool hasBatchWarning)
+    {
+        bool isFiltered = hasConfigurableIngredients && entry.ExcludedIngredientIds.Count > 0;
+
+        if (!string.Equals(nameBlock.Text.SanitizedValue, itemName, StringComparison.Ordinal))
+        {
+            nameBlock.Text = itemName;
+        }
+
+        var tooltipLines = new List<string>(4);
+        if (!string.IsNullOrEmpty(recipeTooltip))
+        {
+            tooltipLines.Add(recipeTooltip);
+        }
+
+        if (isFiltered)
+        {
+            var excludedNames = new List<string>(entry.ExcludedIngredientIds.Count);
+            foreach (string id in entry.ExcludedIngredientIds.OrderBy(s => s, StringComparer.OrdinalIgnoreCase))
+            {
+                if (ItemPrefab.Prefabs.TryGet(id.ToIdentifier(), out var exPrefab) && !string.IsNullOrWhiteSpace(exPrefab.Name.Value))
+                {
+                    excludedNames.Add(exPrefab.Name.Value);
+                }
+                else
+                {
+                    excludedNames.Add(id);
+                }
+            }
+
+            tooltipLines.Add(Localization.GetFormatted(
+                "improvedbots.autobuild.tooltip.excludedingredients",
+                ("[items]", string.Join(", ", excludedNames))).Value);
+        }
+
+        if (hasConfigurableIngredients)
+        {
+            tooltipLines.Add(Localization.Get(
+                "improvedbots.autobuild.tooltip.clickingredients",
+                "Click to choose allowed ingredients."));
+        }
+
+        if (hasBatchWarning)
+        {
+            tooltipLines.Add(Localization.GetFormatted(
+                "improvedbots.autobuild.tooltip.batchwarning",
+                ("[batch]", Math.Max(1, _rowWidgets.FirstOrDefault(w => w.NameBlock == nameBlock)?.BatchAmount ?? 1).ToString(CultureInfo.InvariantCulture))).Value);
+            nameBlock.TextColor = Color.Orange;
+        }
+        else if (isFiltered)
+        {
+            nameBlock.TextColor = Color.Yellow;
+        }
+        else if (hasConfigurableIngredients)
+        {
+            nameBlock.TextColor = Color.LightSkyBlue;
+        }
+        else
+        {
+            nameBlock.TextColor = GUIStyle.TextColorNormal;
+        }
+
+        string tooltip = tooltipLines.Count > 0 ? string.Join("\n", tooltipLines) : itemName;
+        nameBlock.ToolTip = tooltip;
+        if (nameBlock.Parent is GUIButton btn)
+        {
+            btn.ToolTip = tooltip;
+        }
+    }
+
+    private static void OpenIngredientFilterModal(int entryIndex)
+    {
+        if (entryIndex < 0 || entryIndex >= _config.Entries.Count) { return; }
+
+        var entry = _config.Entries[entryIndex];
+        ItemPrefab.Prefabs.TryGet(entry.PrefabId.ToIdentifier(), out var prefab);
+        if (prefab == null) { return; }
+
+        var slots = AutoBuildHelpers.GetConfigurableIngredientSlots(prefab, entry.RecipeHash);
+        if (slots.Count == 0) { return; }
+
+        var recipe = AutoBuildHelpers.FindRecipeByHash(prefab, entry.RecipeHash);
+        string itemName = !string.IsNullOrWhiteSpace(recipe?.DisplayName.Value)
+            ? recipe!.DisplayName.Value
+            : prefab.Name.Value;
+
+        var groups = new List<ItemFilterGroup>(slots.Count);
+        for (int i = 0; i < slots.Count; i++)
+        {
+            groups.Add(new ItemFilterGroup(slots[i].Label, slots[i].Prefabs));
+        }
+
+        string entryKey = entry.EntryKey;
+        ItemFilterModal.Open(
+            Localization.GetFormatted("improvedbots.autobuild.ingredients.title", ("[item]", itemName)),
+            Localization.Get(
+                "improvedbots.autobuild.ingredients.hint",
+                "Uncheck items you do not want bots to use for this entry."),
+            groups,
+            entry.ExcludedIngredientIds,
+            requireAtLeastOnePerGroup: true,
+            onApply: excluded =>
+            {
+                if (entryIndex >= 0 && entryIndex < _config.Entries.Count &&
+                    string.Equals(_config.Entries[entryIndex].EntryKey, entryKey, StringComparison.OrdinalIgnoreCase))
+                {
+                    _config.Entries[entryIndex].SetExcludedIngredients(excluded);
+                    CommitConfig();
+                }
+            });
     }
 }

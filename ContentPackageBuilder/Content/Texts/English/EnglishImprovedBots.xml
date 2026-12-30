@@ -221,4 +221,28 @@
   <improvedbots.autobuild.col.suspend>Suspend</improvedbots.autobuild.col.suspend>
   <improvedbots.autobuild.tooltip.suspend>Suspend this auto-build order without removing it. Active crafting for this item will be cancelled until resumed.</improvedbots.autobuild.tooltip.suspend>
   <improvedbots.autobuild.status.suspended>Suspended</improvedbots.autobuild.status.suspended>
+  <improvedbots.autobuild.tooltip.clickingredients>Click to choose allowed ingredients.</improvedbots.autobuild.tooltip.clickingredients>
+  <improvedbots.autobuild.tooltip.excludedingredients>Excluded: [items]</improvedbots.autobuild.tooltip.excludedingredients>
+  <improvedbots.autobuild.ingredients.title>Allowed Ingredients: [item]</improvedbots.autobuild.ingredients.title>
+  <improvedbots.autobuild.ingredients.hint>Uncheck items you do not want bots to use for this entry.</improvedbots.autobuild.ingredients.hint>
+  <improvedbots.autobuild.ingredients.allowall>Allow all</improvedbots.autobuild.ingredients.allowall>
+  <improvedbots.autobuild.ingredients.apply>Apply</improvedbots.autobuild.ingredients.apply>
+  <improvedbots.autobuild.ingredients.lastallowed>At least one option must remain enabled for this ingredient.</improvedbots.autobuild.ingredients.lastallowed>
+  <improvedbots.autobuild.ingredients.excludeall>Exclude all</improvedbots.autobuild.ingredients.excludeall>
+  <improvedbots.autobuild.ingredients.slotlabel>Ingredient [index]</improvedbots.autobuild.ingredients.slotlabel>
+  <improvedbots.autobuild.ingredients.slotlabel_min>Ingredient [index] (≥[pct]%)</improvedbots.autobuild.ingredients.slotlabel_min>
+  <improvedbots.autobuild.ingredients.recycleslotlabel>Recycle input (≤[pct]%)</improvedbots.autobuild.ingredients.recycleslotlabel>
+  <improvedbots.autodeconstruct.settings.excludedcrates>Delivery Crate Filter</improvedbots.autodeconstruct.settings.excludedcrates>
+  <improvedbots.autodeconstruct.settings.excludedcrates.tooltip>Choose which delivery crate types bots are allowed to auto-deconstruct. Sarissa items are excluded by default.</improvedbots.autodeconstruct.settings.excludedcrates.tooltip>
+  <improvedbots.autodeconstruct.settings.excludedcrates.default>Filter... (Default)</improvedbots.autodeconstruct.settings.excludedcrates.default>
+  <improvedbots.autodeconstruct.settings.excludedcrates.allallowed>Filter... (All allowed)</improvedbots.autodeconstruct.settings.excludedcrates.allallowed>
+  <improvedbots.autodeconstruct.settings.excludedcrates.count>Filter... ([count] excluded)</improvedbots.autodeconstruct.settings.excludedcrates.count>
+  <improvedbots.autodeconstruct.crates.title>Allowed Delivery Crates</improvedbots.autodeconstruct.crates.title>
+  <improvedbots.autodeconstruct.crates.hint>Uncheck crate types you do not want bots to auto-deconstruct.</improvedbots.autodeconstruct.crates.hint>
+  <improvedbots.autodeconstruct.crates.grouplabel>Delivery Crates</improvedbots.autodeconstruct.crates.grouplabel>
+  <improvedbots.autodeconstruct.settings.excludedammoboxes>Empty Ammo Box Filter</improvedbots.autodeconstruct.settings.excludedammoboxes>
+  <improvedbots.autodeconstruct.settings.excludedammoboxes.tooltip>Choose which empty ammo box types bots are allowed to auto-deconstruct. Sarissa items are excluded by default.</improvedbots.autodeconstruct.settings.excludedammoboxes.tooltip>
+  <improvedbots.autodeconstruct.ammoboxes.title>Allowed Empty Ammo Boxes</improvedbots.autodeconstruct.ammoboxes.title>
+  <improvedbots.autodeconstruct.ammoboxes.hint>Uncheck ammo box types you do not want bots to auto-deconstruct.</improvedbots.autodeconstruct.ammoboxes.hint>
+  <improvedbots.autodeconstruct.ammoboxes.grouplabel>Ammo Boxes</improvedbots.autodeconstruct.ammoboxes.grouplabel>
 </infotexts>

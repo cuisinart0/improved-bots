@@ -98,6 +98,15 @@ internal static class AutoBuildScenarios
 
         GameTestRegistry.Register(new GameTest
         {
+            Name = "autobuild.excluded_ingredients",
+            Description = "Excluded multi-choice ingredients are not protected from Auto-Deconstruct, are dropped from fabricator InputContainer instead of consumed, and report MissingMaterials when only excluded items remain.",
+            TimeoutSeconds = 75f,
+            RequiredSub = FabricatorSub,
+            Run = ExcludedIngredients
+        });
+
+        GameTestRegistry.Register(new GameTest
+        {
             Name = "autobuild.railgun_canister_full_loader",
             Description = "Crafting a railgun canister shell when railgunloadersmall is full stores it in storage (never the turret loader) and does not get stuck.",
             TimeoutSeconds = 120f,
@@ -975,6 +984,203 @@ internal static class AutoBuildScenarios
                       i != null && i.Prefab.Identifier == "coilgunammobox".ToIdentifier()) ?? false),
             35f,
             "ammo box recycle craft produced a usable coilgunammobox");
+    }
+
+    private static IEnumerable<GameTestWait?> ExcludedIngredients(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        PreserveConfig(ctx);
+        AutoDeconstructSettings.SetDeconstructEmptyAmmoBoxesForTesting(false);
+        ctx.OnCleanup(() => AutoDeconstructSettings.SetDeconstructEmptyAmmoBoxesForTesting(null));
+
+        TrackCreatedItemsForCleanup(ctx, "coilgunammobox");
+        TrackCreatedItemsForCleanup(ctx, "coilgunammoboxpiercing");
+        TrackCreatedItemsForCleanup(ctx, "lead");
+
+        var fab = FindFabricator(ctx, "coilgunammobox");
+        var ammoPrefab = ctx.RequireItemPrefab("coilgunammobox");
+        var piercingPrefab = ctx.RequireItemPrefab("coilgunammoboxpiercing");
+        AutoBuildHelpers.CollectRecipesForFabricator(ammoPrefab, fab, checker: null, out var unlocked, out _);
+        var recycle = unlocked.FirstOrDefault(AutoBuildHelpers.IsRecycleRecipe);
+        ctx.Assert(recycle != null, "coilgunammobox must expose a recycle fabricator recipe.");
+
+        bool hasMultiChoiceWithPiercing = recycle!.RequiredItems.Any(req =>
+            req.ItemPrefabs.Count() > 1 &&
+            req.ItemPrefabs.Any(p => p.Identifier == ammoPrefab.Identifier) &&
+            req.ItemPrefabs.Any(p => p.Identifier == piercingPrefab.Identifier));
+        ctx.Assert(
+            hasMultiChoiceWithPiercing,
+            "coilgunammobox recycle recipe must have a multi-choice slot containing both coilgunammobox and coilgunammoboxpiercing.");
+
+        Character? bot = null;
+        var getBot = QueueTempCrewBot(ctx, "ExcludeTester", fab.Item.WorldPosition, "weapons", 100f);
+        yield return GameTestWait.Until(() => (bot = getBot()) != null, 5f, "bot spawned");
+
+        var leadPrefab = ctx.RequireItemPrefab("lead");
+        var container = FindAccessibleContainer(ctx, bot!, leadPrefab, fab.Item.WorldPosition, minEmptySlots: 4);
+        var loaderContainer = Item.ItemList
+            .Where(it =>
+                !it.Removed &&
+                it.Submarine == Submarine.MainSub &&
+                it.HasTag("turretammosource".ToIdentifier()) &&
+                it.HasAccess(bot!))
+            .Select(it => it.GetComponent<ItemContainer>())
+            .Where(c => c?.Inventory != null &&
+                        c.Inventory.CanProbablyBePut(ammoPrefab) &&
+                        !string.Equals(c.Item.CurrentHull?.RoomName, "roomname.armory", StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(c => !c!.Item.Prefab.Identifier.Value.Contains("shelf", StringComparison.OrdinalIgnoreCase))
+            .ThenByDescending(c => CountFreeSlots(c!.Inventory) >= 1)
+            .ThenBy(c => Vector2.DistanceSquared(c!.Item.WorldPosition, fab.Item.WorldPosition))
+            .FirstOrDefault();
+
+        var ammoContainer = loaderContainer ?? container;
+        if (CountFreeSlots(ammoContainer.Inventory) == 0)
+        {
+            var existingAmmo = ammoContainer.Inventory.AllItems.FirstOrDefault(i => i != null && !i.Removed);
+            if (existingAmmo != null)
+            {
+                existingAmmo.Drop(null, createNetworkEvent: false);
+                Entity.Spawner?.AddItemToRemoveQueue(existingAmmo);
+                yield return GameTestWait.Frames(2);
+            }
+        }
+
+        // Clear fabricator InputContainer before Phase A so the excluded piercing box is the only thing inside.
+        foreach (var existing in fab.InputContainer.Inventory.AllItems.ToList())
+        {
+            if (existing != null && !existing.Removed)
+            {
+                existing.Drop(null, createNetworkEvent: false);
+            }
+        }
+
+        // Worst-case setup: place the excluded 0% piercing box directly inside fab.InputContainer
+        // (highest sort priority in Barotrauma's Fabricator.SortIngredients).
+        var excludedBox = SpawnInContainer(ctx, "coilgunammoboxpiercing", fab.InputContainer);
+        var allowedBox = SpawnInContainer(ctx, "coilgunammobox", ammoContainer);
+        var phaseAIngredients = new List<SpawnHandle<Item>>();
+        foreach (var req in recycle.RequiredItems)
+        {
+            if (req.MaxCondition < 1f - 1e-4f) { continue; }
+            var reqPrefab = req.ItemPrefabs.FirstOrDefault();
+            if (reqPrefab == null) { continue; }
+            for (int i = 0; i < req.Amount; i++)
+            {
+                phaseAIngredients.Add(SpawnInContainer(ctx, reqPrefab.Identifier.Value, container));
+            }
+        }
+        yield return GameTestWait.Until(
+            () => excludedBox.IsSpawned && allowedBox.IsSpawned && phaseAIngredients.All(h => h.IsSpawned),
+            5f,
+            "excluded piercing box, allowed coilgunammobox, and recycle ingredients spawned");
+
+        excludedBox.Value!.Condition = 0f;
+        allowedBox.Value!.Condition = 0f;
+        Item.DeconstructItems.Remove(excludedBox.Value);
+        Item.DeconstructItems.Remove(allowedBox.Value);
+
+        int before = CountStorage("coilgunammobox".ToIdentifier());
+        string[] excludedPiercing = ["coilgunammoboxpiercing"];
+        var cfg = new AutoBuildConfig { Enabled = true };
+        cfg.Entries.Add(new AutoBuildEntry(
+            "coilgunammobox",
+            minCount: before + 1,
+            preferredBotCharacterId: bot!.Info!.GetIdentifierUsingOriginalName(),
+            recipeHash: recycle.RecipeHash,
+            excludedIngredientIds: excludedPiercing));
+        AutoBuildRegistry.SetConfig(cfg);
+
+        ItemIndex.Rebuild();
+
+        // Verify Auto-Deconstruct protection predicate skips the excluded spent piercing box
+        // while continuing to protect the allowed spent coilgunammobox.
+        var allowedSubs = AutoBuildHelpers.GetAllowedSubmarines();
+        var protectedPredicate = AutoBuildCoordinator.CreateSpentRecycleProtector(allowedSubs);
+        ctx.Assert(protectedPredicate != null, "CreateSpentRecycleProtector should return a predicate for active recycle shortfall.");
+        ctx.Assert(
+            protectedPredicate!(allowedBox.Value),
+            "Allowed spent coilgunammobox must remain protected from Auto-Deconstruct.");
+        ctx.Assert(
+            !protectedPredicate(excludedBox.Value),
+            "Excluded spent coilgunammoboxpiercing must NOT be protected from Auto-Deconstruct.");
+
+        UpdateScheduler.Wake(AutoBuildCoordinator.ScanTaskId);
+
+        // Wait for Phase A craft to complete.
+        bool phaseADone = false;
+        double phaseADeadline = Timing.TotalTime + 25.0;
+        while (Timing.TotalTime < phaseADeadline)
+        {
+            if (CountStorage("coilgunammobox".ToIdentifier()) >= before + 1 &&
+                AutoBuildCoordinator.GetJobForBot(bot!.ID) == null)
+            {
+                phaseADone = true;
+                break;
+            }
+            yield return null;
+        }
+
+        if (!phaseADone)
+        {
+            var job = AutoBuildCoordinator.GetJobForBot(bot!.ID);
+            var st = AutoBuildNetworking.GetLatestStatuses()
+                .FirstOrDefault(s => string.Equals(s.EntryKey, cfg.Entries[0].EntryKey, StringComparison.OrdinalIgnoreCase));
+            var hai = bot!.AIController as HumanAIController;
+            string curObj = hai?.ObjectiveManager?.CurrentObjective?.ToString() ?? "null";
+            string fabIn = string.Join(", ", fab.InputContainer.Inventory.AllItems.Where(i => i != null).Select(i => $"{i.Prefab.Identifier}({i.ConditionPercentage:0}%)"));
+            string fabOut = string.Join(", ", fab.OutputContainer.Inventory.AllItems.Where(i => i != null).Select(i => $"{i.Prefab.Identifier}({i.ConditionPercentage:0}%)"));
+            int nowCount = CountStorage("coilgunammobox".ToIdentifier());
+            ctx.Info($"DIAG Phase A: before={before}, now={nowCount}, status={st?.Status}, statusArg={st?.StatusArg}, jobPhase={job?.Phase}, jobKind={job?.Kind}, fabActive={fab.IsActive}, curObj={curObj}, allowedRemoved={allowedBox.Value.Removed}, allowedParent={allowedBox.Value.ParentInventory?.Owner?.ToString() ?? "null"}, excludedRemoved={excludedBox.Value.Removed}, excludedParent={excludedBox.Value.ParentInventory?.Owner?.ToString() ?? "null"}, fabIn=[{fabIn}], fabOut=[{fabOut}]");
+        }
+
+        ctx.Assert(phaseADone, "Phase A: recycle craft completed using allowed coilgunammobox.");
+
+        ctx.Assert(
+            allowedBox.Value.Removed,
+            "Phase A: Allowed 0% coilgunammobox should have been consumed by recycling.");
+        ctx.Assert(
+            !excludedBox.Value.Removed,
+            "Phase A: Excluded 0% coilgunammoboxpiercing (placed in InputContainer) must NOT have been consumed.");
+
+        // Phase B: Raise Min by 1 with only the excluded 0% piercing box + non-spent recycle ingredients available.
+        var phaseBIngredients = new List<SpawnHandle<Item>>();
+        foreach (var req in recycle.RequiredItems)
+        {
+            if (req.MaxCondition < 1f - 1e-4f) { continue; }
+            var reqPrefab = req.ItemPrefabs.FirstOrDefault();
+            if (reqPrefab == null) { continue; }
+            for (int i = 0; i < req.Amount; i++)
+            {
+                phaseBIngredients.Add(SpawnInContainer(ctx, reqPrefab.Identifier.Value, container));
+            }
+        }
+        yield return GameTestWait.Until(() => phaseBIngredients.All(h => h.IsSpawned), 5f, "Phase B recycle ingredients spawned");
+
+        var cfgPhaseB = new AutoBuildConfig { Enabled = true };
+        cfgPhaseB.Entries.Add(new AutoBuildEntry(
+            "coilgunammobox",
+            minCount: CountStorage("coilgunammobox".ToIdentifier()) + 1,
+            preferredBotCharacterId: bot!.Info!.GetIdentifierUsingOriginalName(),
+            recipeHash: recycle.RecipeHash,
+            excludedIngredientIds: excludedPiercing));
+        AutoBuildRegistry.SetConfig(cfgPhaseB);
+        ItemIndex.Rebuild();
+        UpdateScheduler.Wake(AutoBuildCoordinator.ScanTaskId);
+
+        string entryKey = cfgPhaseB.Entries[0].EntryKey;
+        yield return GameTestWait.Until(
+            () =>
+            {
+                var st = AutoBuildNetworking.GetLatestStatuses()
+                    .FirstOrDefault(s => string.Equals(s.EntryKey, entryKey, StringComparison.OrdinalIgnoreCase));
+                return st != null && st.Status == AutoBuildStatusCode.MissingMaterials;
+            },
+            15f,
+            "Phase B: status reports MissingMaterials when only excluded recycle input remains");
+
+        ctx.Assert(
+            !excludedBox.Value.Removed,
+            "Phase B: Excluded 0% coilgunammoboxpiercing must still remain untouched.");
     }
 
     /// <summary>

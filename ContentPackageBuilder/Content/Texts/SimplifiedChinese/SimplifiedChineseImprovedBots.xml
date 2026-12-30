@@ -220,4 +220,28 @@
   <improvedbots.autobuild.col.suspend>挂起</improvedbots.autobuild.col.suspend>
   <improvedbots.autobuild.tooltip.suspend>挂起此自动制造订单而不删除它。在恢复之前，此物品的当前制造将被取消。</improvedbots.autobuild.tooltip.suspend>
   <improvedbots.autobuild.status.suspended>已挂起</improvedbots.autobuild.status.suspended>
+  <improvedbots.autobuild.tooltip.clickingredients>点击选择允许使用的材料。</improvedbots.autobuild.tooltip.clickingredients>
+  <improvedbots.autobuild.tooltip.excludedingredients>已排除：[items]</improvedbots.autobuild.tooltip.excludedingredients>
+  <improvedbots.autobuild.ingredients.title>允许的材料：[item]</improvedbots.autobuild.ingredients.title>
+  <improvedbots.autobuild.ingredients.hint>取消勾选不希望机器人在该条目中使用的物品。</improvedbots.autobuild.ingredients.hint>
+  <improvedbots.autobuild.ingredients.allowall>全部允许</improvedbots.autobuild.ingredients.allowall>
+  <improvedbots.autobuild.ingredients.apply>应用</improvedbots.autobuild.ingredients.apply>
+  <improvedbots.autobuild.ingredients.lastallowed>此材料必须至少保留一个启用选项。</improvedbots.autobuild.ingredients.lastallowed>
+  <improvedbots.autobuild.ingredients.excludeall>全部排除</improvedbots.autobuild.ingredients.excludeall>
+  <improvedbots.autobuild.ingredients.slotlabel>材料 [index]</improvedbots.autobuild.ingredients.slotlabel>
+  <improvedbots.autobuild.ingredients.slotlabel_min>材料 [index] (≥[pct]%)</improvedbots.autobuild.ingredients.slotlabel_min>
+  <improvedbots.autobuild.ingredients.recycleslotlabel>回收材料 (≤[pct]%)</improvedbots.autobuild.ingredients.recycleslotlabel>
+  <improvedbots.autodeconstruct.settings.excludedcrates>运输箱筛选</improvedbots.autodeconstruct.settings.excludedcrates>
+  <improvedbots.autodeconstruct.settings.excludedcrates.tooltip>选择允许机器人自动拆解的运输箱类型。默认排除 Sarissa 物品。</improvedbots.autodeconstruct.settings.excludedcrates.tooltip>
+  <improvedbots.autodeconstruct.settings.excludedcrates.default>筛选... (默认)</improvedbots.autodeconstruct.settings.excludedcrates.default>
+  <improvedbots.autodeconstruct.settings.excludedcrates.allallowed>筛选... (全部允许)</improvedbots.autodeconstruct.settings.excludedcrates.allallowed>
+  <improvedbots.autodeconstruct.settings.excludedcrates.count>筛选... (已排除 [count] 个)</improvedbots.autodeconstruct.settings.excludedcrates.count>
+  <improvedbots.autodeconstruct.crates.title>允许拆解的运输箱</improvedbots.autodeconstruct.crates.title>
+  <improvedbots.autodeconstruct.crates.hint>取消勾选不希望机器人自动拆解的运输箱类型。</improvedbots.autodeconstruct.crates.hint>
+  <improvedbots.autodeconstruct.crates.grouplabel>运输箱</improvedbots.autodeconstruct.crates.grouplabel>
+  <improvedbots.autodeconstruct.settings.excludedammoboxes>空弹药箱筛选</improvedbots.autodeconstruct.settings.excludedammoboxes>
+  <improvedbots.autodeconstruct.settings.excludedammoboxes.tooltip>选择允许机器人自动拆解的空弹药箱类型。默认排除 Sarissa 物品。</improvedbots.autodeconstruct.settings.excludedammoboxes.tooltip>
+  <improvedbots.autodeconstruct.ammoboxes.title>允许拆解的空弹药箱</improvedbots.autodeconstruct.ammoboxes.title>
+  <improvedbots.autodeconstruct.ammoboxes.hint>取消勾选不希望机器人自动拆解的弹药箱类型。</improvedbots.autodeconstruct.ammoboxes.hint>
+  <improvedbots.autodeconstruct.ammoboxes.grouplabel>弹药箱</improvedbots.autodeconstruct.ammoboxes.grouplabel>
 </infotexts>

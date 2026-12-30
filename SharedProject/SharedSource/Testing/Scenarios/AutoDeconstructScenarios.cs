@@ -4,6 +4,7 @@ using System.Linq;
 using Barotrauma;
 using Barotrauma.Items.Components;
 using ImprovedBots.AutoDeconstruct;
+using ImprovedBots.Core.Common;
 using ImprovedBots.Scheduling;
 
 namespace ImprovedBots.Testing.Scenarios;
@@ -42,6 +43,24 @@ internal static class AutoDeconstructScenarios
             TimeoutSeconds = 45f,
             RequiredSub = DeconstructorSub,
             Run = DeconstructStoreCrate
+        });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "autodeconstruct.excluded_crate",
+            Description = "When a delivery crate type is excluded in Auto-Deconstruct settings, it is never auto-marked or deconstructed while allowed crate types are processed normally; Sarissa items are excluded by default.",
+            TimeoutSeconds = 45f,
+            RequiredSub = DeconstructorSub,
+            Run = DeconstructExcludedCrate
+        });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "autodeconstruct.excluded_ammo_box",
+            Description = "When an empty ammo box type is excluded in Auto-Deconstruct settings, it is never auto-marked or deconstructed while allowed empty ammo box types are processed normally.",
+            TimeoutSeconds = 45f,
+            RequiredSub = DeconstructorSub,
+            Run = DeconstructExcludedAmmoBox
         });
     }
 
@@ -219,6 +238,142 @@ internal static class AutoDeconstructScenarios
         ctx.Assert(!storeWrench.Removed, "Item inside store delivery crate must be preserved by the deconstructor.");
         ctx.Assert(!storageCrate.Removed, "Regular non-empty storage crate must not be deconstructed.");
         ctx.Assert(!storageWrench.Removed, "Item inside regular storage crate must not be removed.");
+    }
+
+    private static IEnumerable<GameTestWait?> DeconstructExcludedCrate(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        var sub = Submarine.MainSub!;
+        var decon = FindDeconstructor(ctx, sub);
+        var spawnHull = decon.Item.CurrentHull ?? Hull.HullList.FirstOrDefault(h => h.Submarine == sub);
+        ctx.Assert(spawnHull != null, "No hull found near deconstructor.");
+
+        var eligibleCrates = AutoDeconstructSettings.GetEligibleCratePrefabs();
+        ctx.Assert(eligibleCrates.Count >= 2, $"Expected at least 2 eligible crate prefabs, found {eligibleCrates.Count}.");
+
+        var excludedPrefab = eligibleCrates.FirstOrDefault(p => p.Identifier == "metalcrate".ToIdentifier()) ?? eligibleCrates[0];
+        var allowedPrefab = eligibleCrates.FirstOrDefault(p => p.Identifier != excludedPrefab.Identifier)!;
+
+        // Verify default exclusion rule excludes Sarissa items and allows normal crates.
+        ctx.Assert(
+            ItemExclusionList.IsExcluded("sarissacrate", "Sarissa Crate", isDefaultSentinel: true, explicitExclusions: null),
+            "Default exclusion mode must exclude Sarissa items.");
+        ctx.Assert(
+            !ItemExclusionList.IsExcluded(excludedPrefab.Identifier.Value, excludedPrefab.Name.Value, isDefaultSentinel: true, explicitExclusions: null),
+            $"Default exclusion mode must not exclude '{excludedPrefab.Identifier.Value}'.");
+
+        var getBot = ctx.SpawnCrewBot("AutoDeconFilterBot", spawnHull!.WorldPosition);
+        yield return GameTestWait.Until(() => getBot() != null, 10f, "spawn crew bot");
+
+        var excludedCrateRef = ctx.SpawnItem(excludedPrefab.Identifier.Value, spawnHull.WorldPosition);
+        var allowedCrateRef = ctx.SpawnItem(allowedPrefab.Identifier.Value, spawnHull.WorldPosition);
+        yield return GameTestWait.Until(
+            () => excludedCrateRef.IsSpawned && allowedCrateRef.IsSpawned,
+            10f,
+            "spawn excluded and allowed crates");
+
+        var excludedCrate = excludedCrateRef.Value!;
+        var allowedCrate = allowedCrateRef.Value!;
+
+        AutoDeconstructSettings.SetDeconstructEmptyAmmoBoxesForTesting(false);
+        AutoDeconstructSettings.SetDeconstructDeliveryCratesForTesting(true);
+        AutoDeconstructSettings.SetExcludedCratesForTesting([excludedPrefab.Identifier.Value]);
+        ctx.OnCleanup(() =>
+        {
+            AutoDeconstructSettings.SetDeconstructEmptyAmmoBoxesForTesting(null);
+            AutoDeconstructSettings.SetDeconstructDeliveryCratesForTesting(null);
+            AutoDeconstructSettings.ClearExcludedCratesOverrideForTesting();
+        });
+
+        ItemIndex.Rebuild();
+
+        yield return GameTestWait.Until(
+            () => Item.DeconstructItems.Contains(allowedCrate),
+            10f,
+            "allowed crate auto-marked for deconstruction");
+
+        ctx.Assert(
+            !Item.DeconstructItems.Contains(excludedCrate),
+            $"Excluded crate '{excludedPrefab.Identifier.Value}' must not be marked for deconstruction.");
+
+        var bot = getBot()!;
+        var deconOrderPrefab = OrderPrefab.Prefabs["deconstructitems".ToIdentifier()];
+        ctx.Assert(deconOrderPrefab != null, "deconstructitems order prefab not found.");
+        bot.SetOrder(new Order(deconOrderPrefab!, Identifier.Empty, null, orderGiver: null).WithManualPriority(CharacterInfo.HighestManualOrderPriority), isNewOrder: true, speak: false);
+
+        yield return GameTestWait.Until(
+            () => allowedCrate.Removed,
+            35f,
+            "allowed crate deconstructed by deconstructitems order");
+
+        ctx.Assert(!excludedCrate.Removed, $"Excluded crate '{excludedPrefab.Identifier.Value}' must not be deconstructed.");
+        ctx.Assert(!Item.DeconstructItems.Contains(excludedCrate), $"Excluded crate '{excludedPrefab.Identifier.Value}' must remain unmarked.");
+    }
+
+    private static IEnumerable<GameTestWait?> DeconstructExcludedAmmoBox(GameTestContext ctx)
+    {
+        ctx.RequireRunningRound();
+        var sub = Submarine.MainSub!;
+        var decon = FindDeconstructor(ctx, sub);
+        var spawnHull = decon.Item.CurrentHull ?? Hull.HullList.FirstOrDefault(h => h.Submarine == sub);
+        ctx.Assert(spawnHull != null, "No hull found near deconstructor.");
+
+        var eligibleAmmo = AutoDeconstructSettings.GetEligibleAmmoBoxPrefabs();
+        ctx.Assert(eligibleAmmo.Count >= 2, $"Expected at least 2 eligible ammo box prefabs, found {eligibleAmmo.Count}.");
+
+        var excludedPrefab = eligibleAmmo.FirstOrDefault(p => p.Identifier == "coilgunammobox".ToIdentifier()) ?? eligibleAmmo[0];
+        var allowedPrefab =
+            eligibleAmmo.FirstOrDefault(p => p.Identifier == "coilgunammoboxpiercing".ToIdentifier() && p.Identifier != excludedPrefab.Identifier) ??
+            eligibleAmmo.FirstOrDefault(p => p.Identifier != excludedPrefab.Identifier)!;
+
+        var getBot = ctx.SpawnCrewBot("AutoDeconAmmoFilterBot", spawnHull!.WorldPosition);
+        yield return GameTestWait.Until(() => getBot() != null, 10f, "spawn crew bot");
+
+        var excludedBoxRef = ctx.SpawnItem(excludedPrefab.Identifier.Value, spawnHull.WorldPosition);
+        var allowedBoxRef = ctx.SpawnItem(allowedPrefab.Identifier.Value, spawnHull.WorldPosition);
+        yield return GameTestWait.Until(
+            () => excludedBoxRef.IsSpawned && allowedBoxRef.IsSpawned,
+            10f,
+            "spawn excluded and allowed ammo boxes");
+
+        var excludedBox = excludedBoxRef.Value!;
+        var allowedBox = allowedBoxRef.Value!;
+        excludedBox.Condition = 0f;
+        allowedBox.Condition = 0f;
+
+        AutoDeconstructSettings.SetDeconstructEmptyAmmoBoxesForTesting(true);
+        AutoDeconstructSettings.SetDeconstructDeliveryCratesForTesting(false);
+        AutoDeconstructSettings.SetExcludedAmmoBoxesForTesting([excludedPrefab.Identifier.Value]);
+        ctx.OnCleanup(() =>
+        {
+            AutoDeconstructSettings.SetDeconstructEmptyAmmoBoxesForTesting(null);
+            AutoDeconstructSettings.SetDeconstructDeliveryCratesForTesting(null);
+            AutoDeconstructSettings.ClearExcludedAmmoBoxesOverrideForTesting();
+        });
+
+        ItemIndex.Rebuild();
+
+        yield return GameTestWait.Until(
+            () => Item.DeconstructItems.Contains(allowedBox),
+            10f,
+            "allowed empty ammo box auto-marked for deconstruction");
+
+        ctx.Assert(
+            !Item.DeconstructItems.Contains(excludedBox),
+            $"Excluded empty ammo box '{excludedPrefab.Identifier.Value}' must not be marked for deconstruction.");
+
+        var bot = getBot()!;
+        var deconOrderPrefab = OrderPrefab.Prefabs["deconstructitems".ToIdentifier()];
+        ctx.Assert(deconOrderPrefab != null, "deconstructitems order prefab not found.");
+        bot.SetOrder(new Order(deconOrderPrefab!, Identifier.Empty, null, orderGiver: null).WithManualPriority(CharacterInfo.HighestManualOrderPriority), isNewOrder: true, speak: false);
+
+        yield return GameTestWait.Until(
+            () => allowedBox.Removed,
+            35f,
+            "allowed empty ammo box deconstructed by deconstructitems order");
+
+        ctx.Assert(!excludedBox.Removed, $"Excluded empty ammo box '{excludedPrefab.Identifier.Value}' must not be deconstructed.");
+        ctx.Assert(!Item.DeconstructItems.Contains(excludedBox), $"Excluded empty ammo box '{excludedPrefab.Identifier.Value}' must remain unmarked.");
     }
 
     private static Deconstructor FindDeconstructor(GameTestContext ctx, Submarine sub)

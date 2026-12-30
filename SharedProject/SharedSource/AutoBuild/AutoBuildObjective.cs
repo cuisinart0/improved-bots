@@ -213,7 +213,13 @@ public sealed class AutoBuildObjective : AIObjective
                 AbortJob(job);
                 return;
             }
-            if (AutoBuildHelpers.IsInFabricatorInputOrLinked(candidate, fab)) { continue; }
+            bool requireInputStaging = job.ExcludedIngredientIds is { Count: > 0 };
+            if (requireInputStaging
+                ? candidate.ParentInventory == fab.InputContainer.Inventory
+                : AutoBuildHelpers.IsInFabricatorInputOrLinked(candidate, fab))
+            {
+                continue;
+            }
 
             if (candidate.GetRootInventoryOwner() == character)
             {
@@ -378,6 +384,44 @@ public sealed class AutoBuildObjective : AIObjective
         {
             AbortJob(job);
             return;
+        }
+
+        // When exclusions are active, drop any unreserved excluded items from InputContainer
+        // so Fabricator.StartFabricating cannot consume them (InputContainer has highest sort priority).
+        if (job.ExcludedIngredientIds is { Count: > 0 })
+        {
+            List<Item>? excludedInInput = null;
+            foreach (var item in fab.InputContainer.Inventory.AllItemsMod)
+            {
+                if (item == null || item.Removed || item.Illegitimate) { continue; }
+                if (job.ReservedIngredientIds.Contains(item.ID)) { continue; }
+                if (job.ExcludedIngredientIds.Contains(item.Prefab.Identifier.Value))
+                {
+                    excludedInInput ??= new List<Item>();
+                    excludedInInput.Add(item);
+                }
+            }
+
+            if (excludedInInput != null && excludedInInput.Count > 0)
+            {
+                if (!IsWithinReach(fab.Item))
+                {
+                    if (!HasActiveGoTo())
+                    {
+                        NavigateTo(fab.Item, null, () =>
+                        {
+                            AutoBuildCoordinator.MarkEntityUnreachableForBot(character.ID, fab.Item.ID, Timing.TotalTimeUnpaused);
+                            AbortJob(job);
+                        });
+                    }
+                    return;
+                }
+
+                for (int i = 0; i < excludedInInput.Count; i++)
+                {
+                    excludedInInput[i].Drop(character, createNetworkEvent: true);
+                }
+            }
         }
 
         bool needsOutputSpace =

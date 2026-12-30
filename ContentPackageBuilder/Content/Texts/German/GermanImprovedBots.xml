@@ -220,4 +220,28 @@
   <improvedbots.autobuild.col.suspend>Aussetzen</improvedbots.autobuild.col.suspend>
   <improvedbots.autobuild.tooltip.suspend>Setzt diesen Auto-Bau-Auftrag aus, ohne ihn zu entfernen. Aktive Herstellung für diesen Gegenstand wird bis zur Fortsetzung abgebrochen.</improvedbots.autobuild.tooltip.suspend>
   <improvedbots.autobuild.status.suspended>Ausgesetzt</improvedbots.autobuild.status.suspended>
+  <improvedbots.autobuild.tooltip.clickingredients>Klicken, um erlaubte Zutaten auszuwählen.</improvedbots.autobuild.tooltip.clickingredients>
+  <improvedbots.autobuild.tooltip.excludedingredients>Ausgeschlossen: [items]</improvedbots.autobuild.tooltip.excludedingredients>
+  <improvedbots.autobuild.ingredients.title>Erlaubte Zutaten: [item]</improvedbots.autobuild.ingredients.title>
+  <improvedbots.autobuild.ingredients.hint>Deaktivieren Sie Gegenstände, die Bots für diesen Eintrag nicht verwenden sollen.</improvedbots.autobuild.ingredients.hint>
+  <improvedbots.autobuild.ingredients.allowall>Alle erlauben</improvedbots.autobuild.ingredients.allowall>
+  <improvedbots.autobuild.ingredients.apply>Anwenden</improvedbots.autobuild.ingredients.apply>
+  <improvedbots.autobuild.ingredients.lastallowed>Mindestens eine Option muss für diese Zutat aktiviert bleiben.</improvedbots.autobuild.ingredients.lastallowed>
+  <improvedbots.autobuild.ingredients.excludeall>Alle ausschließen</improvedbots.autobuild.ingredients.excludeall>
+  <improvedbots.autobuild.ingredients.slotlabel>Zutat [index]</improvedbots.autobuild.ingredients.slotlabel>
+  <improvedbots.autobuild.ingredients.slotlabel_min>Zutat [index] (≥[pct]%)</improvedbots.autobuild.ingredients.slotlabel_min>
+  <improvedbots.autobuild.ingredients.recycleslotlabel>Recycling-Eingang (≤[pct]%)</improvedbots.autobuild.ingredients.recycleslotlabel>
+  <improvedbots.autodeconstruct.settings.excludedcrates>Lieferkisten-Filter</improvedbots.autodeconstruct.settings.excludedcrates>
+  <improvedbots.autodeconstruct.settings.excludedcrates.tooltip>Wähle, welche Lieferkistentypen Bots automatisch zerlegen dürfen. Sarissa-Gegenstände sind standardmäßig ausgeschlossen.</improvedbots.autodeconstruct.settings.excludedcrates.tooltip>
+  <improvedbots.autodeconstruct.settings.excludedcrates.default>Filtern... (Standard)</improvedbots.autodeconstruct.settings.excludedcrates.default>
+  <improvedbots.autodeconstruct.settings.excludedcrates.allallowed>Filtern... (Alle erlaubt)</improvedbots.autodeconstruct.settings.excludedcrates.allallowed>
+  <improvedbots.autodeconstruct.settings.excludedcrates.count>Filtern... ([count] ausgeschlossen)</improvedbots.autodeconstruct.settings.excludedcrates.count>
+  <improvedbots.autodeconstruct.crates.title>Erlaubte Lieferkisten</improvedbots.autodeconstruct.crates.title>
+  <improvedbots.autodeconstruct.crates.hint>Deaktiviere Kistentypen, die Bots nicht automatisch zerlegen sollen.</improvedbots.autodeconstruct.crates.hint>
+  <improvedbots.autodeconstruct.crates.grouplabel>Lieferkisten</improvedbots.autodeconstruct.crates.grouplabel>
+  <improvedbots.autodeconstruct.settings.excludedammoboxes>Leere Munitionskisten-Filter</improvedbots.autodeconstruct.settings.excludedammoboxes>
+  <improvedbots.autodeconstruct.settings.excludedammoboxes.tooltip>Wähle, welche leeren Munitionskistentypen Bots automatisch zerlegen dürfen. Sarissa-Gegenstände sind standardmäßig ausgeschlossen.</improvedbots.autodeconstruct.settings.excludedammoboxes.tooltip>
+  <improvedbots.autodeconstruct.ammoboxes.title>Erlaubte leere Munitionskisten</improvedbots.autodeconstruct.ammoboxes.title>
+  <improvedbots.autodeconstruct.ammoboxes.hint>Deaktiviere Munitionskistentypen, die Bots nicht automatisch zerlegen sollen.</improvedbots.autodeconstruct.ammoboxes.hint>
+  <improvedbots.autodeconstruct.ammoboxes.grouplabel>Munitionskisten</improvedbots.autodeconstruct.ammoboxes.grouplabel>
 </infotexts>

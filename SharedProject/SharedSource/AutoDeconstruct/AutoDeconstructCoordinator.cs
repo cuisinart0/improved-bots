@@ -275,13 +275,16 @@ public static class AutoDeconstructCoordinator
     }
 
     private static bool IsEmptyAmmoBox(Item item) =>
-        item.HasTag(AmmoBoxTag) && item.Condition <= 0f;
+        item.HasTag(AmmoBoxTag) &&
+        item.Condition <= 0f &&
+        !AutoDeconstructSettings.IsAmmoBoxExcluded(item.Prefab);
 
     private static bool IsDeliveryCrate(Item item)
     {
         if (!item.HasTag(Tags.Crate) ||
             !item.HasTag(Tags.AllowCleanup) ||
-            item.HasTag(Tags.CargoMissionItem))
+            item.HasTag(Tags.CargoMissionItem) ||
+            AutoDeconstructSettings.IsCrateExcluded(item.Prefab))
         {
             return false;
         }
