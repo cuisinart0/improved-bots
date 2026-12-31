@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using ImprovedBots.Common;
+using ImprovedBots.Common.Items;
 using ImprovedBots.Core.LootCorpses;
 using ImprovedBots.Loadout;
 using ImprovedBots.LootCorpses;
@@ -553,7 +554,7 @@ internal static class LootCorpsesScenarios
 
         LootCorpsesCoordinator.StartOrToggle(bot, null);
         yield return GameTestWait.Frames(5);
-        ctx.Assert(!LootCorpsesHelpers.BotHasScooter(bot), "Bot must not grab scooter when setting is disabled.");
+        ctx.Assert(!DivingScooter.BotHasAny(bot), "Bot must not grab scooter when setting is disabled.");
         LootCorpsesCoordinator.StartOrToggle(bot, null, forceCancel: true);
         yield return GameTestWait.Frames(2);
 
@@ -566,7 +567,7 @@ internal static class LootCorpsesScenarios
 
         ctx.Assert(bot.CurrentHull != null && bot.Submarine == sub, "Bot should be back inside the submarine.");
         ctx.Assert(loot.Value!.ParentInventory == null && loot.Value.Submarine == sub, "Loot should be dropped on the sub floor.");
-        ctx.Assert(!LootCorpsesHelpers.BotHasScooter(bot), "Bot should no longer carry the borrowed scooter.");
+        ctx.Assert(!DivingScooter.BotHasAny(bot), "Bot should no longer carry the borrowed scooter.");
         ctx.Assert(scooter.Value!.ParentInventory == cabinetInv, "Borrowed scooter should be returned to its original cabinet.");
     }
 

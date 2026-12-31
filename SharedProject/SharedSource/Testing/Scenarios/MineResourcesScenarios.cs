@@ -5,6 +5,7 @@ using System.Linq;
 #if CLIENT
 using ImprovedBots.Client.UI;
 #endif
+using ImprovedBots.Common.Items;
 using ImprovedBots.Core.LootCorpses;
 using ImprovedBots.Core.MineResources;
 using ImprovedBots.Loadout;
@@ -193,7 +194,7 @@ internal static class MineResourcesScenarios
         Vector2 outsidePos = GetOutsideAirlockPosition(sub);
         Item ore = SpawnOutsideResource(ctx, oreId, outsidePos, bot, includePlants: false);
         ctx.Assert(
-            !MineResourcesHelpers.RequiresPlasmaCutter(ore),
+            !(MineableResource.TryFrom(ore, out var oreRes) && oreRes.RequiresPlasmaCutter),
             "Inventory-full preflight ore must be detached so cutter availability is irrelevant.");
 
         MineResourcesCoordinator.StartOrToggle(bot, null);
@@ -256,7 +257,7 @@ internal static class MineResourcesScenarios
         string plantId = ResolvePlantPrefabId(ctx);
         Vector2 outsidePos = GetOutsideAirlockPosition(sub);
         Item plant = SpawnOutsideResource(ctx, plantId, outsidePos, bot, includePlants: true);
-        ctx.Assert(plant.HasTag(MineResourcesHelpers.PlantTag), "Plant prefab must carry the plant tag.");
+        ctx.Assert(plant.HasTag(MineableResource.PlantTag), "Plant prefab must carry the plant tag.");
 
         MineResourcesSettings.SetIncludePlantsForTesting(false);
         ctx.OnCleanup(() => MineResourcesSettings.SetIncludePlantsForTesting(null));
@@ -323,7 +324,7 @@ internal static class MineResourcesScenarios
         string oreId = ResolveOrePrefabId(ctx);
         Vector2 outsidePos = GetOutsideAirlockPosition(sub) + new Vector2(80f, 0f);
         Item ore = SpawnOutsideResource(ctx, oreId, outsidePos, bot, includePlants: false);
-        ctx.Assert(!MineResourcesHelpers.RequiresPlasmaCutter(ore), "Happy-path ore must be detached (no cutter phase).");
+        ctx.Assert(!(MineableResource.TryFrom(ore, out var oreRes) && oreRes.RequiresPlasmaCutter), "Happy-path ore must be detached (no cutter phase).");
 
         MineResourcesCoordinator.StartOrToggle(bot, null);
         ctx.Assert(MineResourcesCoordinator.IsBotMining(bot), "Bot should begin mining.");
@@ -409,7 +410,7 @@ internal static class MineResourcesScenarios
 
         MineResourcesCoordinator.StartOrToggle(bot, null);
         yield return GameTestWait.Frames(5);
-        ctx.Assert(!LootCorpsesHelpers.BotHasScooter(bot), "Bot must not grab scooter when mining scooter setting is disabled.");
+        ctx.Assert(!DivingScooter.BotHasAny(bot), "Bot must not grab scooter when mining scooter setting is disabled.");
         MineResourcesCoordinator.StartOrToggle(bot, null, forceCancel: true);
         yield return GameTestWait.Frames(2);
 
@@ -421,7 +422,7 @@ internal static class MineResourcesScenarios
 
         ctx.Assert(bot.CurrentHull != null && bot.Submarine == sub, "Bot should be back inside the submarine.");
         ctx.Assert(ore.ParentInventory == null && ore.Submarine == sub, "Mined ore should be dropped on the sub floor.");
-        ctx.Assert(!LootCorpsesHelpers.BotHasScooter(bot), "Bot should no longer carry the borrowed scooter.");
+        ctx.Assert(!DivingScooter.BotHasAny(bot), "Bot should no longer carry the borrowed scooter.");
         ctx.Assert(scooter.Value!.ParentInventory == cabinetInv, "Borrowed scooter should be returned to its original cabinet.");
     }
 
@@ -443,7 +444,7 @@ internal static class MineResourcesScenarios
         string oreId = ResolveOrePrefabId(ctx);
         Vector2 outsidePos = GetOutsideAirlockPosition(sub) + new Vector2(80f, 0f);
         Item ore = SpawnAttachedOre(ctx, oreId, outsidePos, bot);
-        ctx.Assert(MineResourcesHelpers.RequiresPlasmaCutter(ore), "No-cutter ore must require a plasma cutter.");
+        ctx.Assert((MineableResource.TryFrom(ore, out var oreRes) && oreRes.RequiresPlasmaCutter), "No-cutter ore must require a plasma cutter.");
 
         MineResourcesCoordinator.StartOrToggle(bot, null);
         yield return GameTestWait.Frames(5);
@@ -486,7 +487,7 @@ internal static class MineResourcesScenarios
 
         var oxygen = ctx.SpawnItem("oxygentank", cutter.Value!.OwnInventory!);
         yield return GameTestWait.Until(() => oxygen.IsSpawned, 10f, "spawn cutter oxygen tank");
-        ctx.Assert(MineResourcesHelpers.IsCutterFueled(cutter.Value), "Spawned plasma cutter must be fueled.");
+        ctx.Assert(PlasmaCutter.TryFrom(cutter.Value, out var spawnedCutter) && spawnedCutter.IsFueled, "Spawned plasma cutter must be fueled.");
 
         // FindBestAvailableCutterOnSub reads ItemIndex; rebuild so the freshly spawned cutter is visible
         // (stock cutters keep the cuttingequipment bucket non-empty, so the helper won't auto-rebuild).
@@ -514,7 +515,7 @@ internal static class MineResourcesScenarios
         ctx.Assert(cutter.Value!.ParentInventory == cabinetInv, "Borrowed plasma cutter should be returned to its original cabinet.");
         ctx.Assert(bot.Inventory.FindEquippedItemByTag(Tags.HeavyDivingGear) == null, "Diving suit should be stowed/removed on return.");
         ctx.Assert(
-            bot.Inventory.FindAllItems(MineResourcesHelpers.IsPlasmaCutterItem, recursive: true).Count == 0,
+            bot.Inventory.FindAllItems(PlasmaCutter.IsMatch, recursive: true).Count == 0,
             "Bot should no longer carry the borrowed plasma cutter.");
     }
 
@@ -564,7 +565,7 @@ internal static class MineResourcesScenarios
 
         foreach (Item item in Item.ItemList)
         {
-            if (!MineResourcesHelpers.IsPlasmaCutterItem(item) || item.Removed) { continue; }
+            if (!PlasmaCutter.IsMatch(item) || item.Removed) { continue; }
             if (item.GetRootInventoryOwner() is Character owner && owner == bot) { continue; }
 
             if (LoadoutCoordinator.Reservations.TryReserve(item.ID, fakeOwnerId, now, ttlSeconds))
@@ -589,12 +590,12 @@ internal static class MineResourcesScenarios
         var holdable = ore.GetComponent<Holdable>();
         ctx.Assert(holdable != null, $"Ore '{prefabId}' must have a Holdable component to attach.");
         ctx.Assert(
-            MineResourcesHelpers.GetLevelResourceComponent(ore) != null,
+            MineableResource.GetLevelResourceComponent(ore) != null,
             $"Ore '{prefabId}' must have a LevelResource component.");
 
         holdable!.Attached = true;
-        ctx.Assert(MineResourcesHelpers.IsLevelResourceAttached(ore), "Ore Holdable.Attached must report as attached.");
-        ctx.Assert(MineResourcesHelpers.RequiresPlasmaCutter(ore), "Attached ore must require a plasma cutter.");
+        ctx.Assert(MineableResource.IsLevelResourceAttached(ore), "Ore Holdable.Attached must report as attached.");
+        ctx.Assert((MineableResource.TryFrom(ore, out var oreRes) && oreRes.RequiresPlasmaCutter), "Attached ore must require a plasma cutter.");
         ctx.Assert(
             MineResourcesHelpers.IsEligibleResourceItem(ore, bot, includePlants: false),
             "Attached ore must remain an eligible mining target.");
@@ -629,7 +630,7 @@ internal static class MineResourcesScenarios
         {
             if (ItemPrefab.Prefabs.TryGet(id.ToIdentifier(), out var prefab) &&
                 prefab != null &&
-                prefab.Tags.Contains(MineResourcesHelpers.OreTag))
+                prefab.Tags.Contains(MineableResource.OreTag))
             {
                 return id;
             }
@@ -645,7 +646,7 @@ internal static class MineResourcesScenarios
         {
             if (ItemPrefab.Prefabs.TryGet(id.ToIdentifier(), out var prefab) &&
                 prefab != null &&
-                prefab.Tags.Contains(MineResourcesHelpers.PlantTag))
+                prefab.Tags.Contains(MineableResource.PlantTag))
             {
                 return id;
             }
@@ -679,7 +680,7 @@ internal static class MineResourcesScenarios
         ctx.Assert(spawned != null && !spawned.Removed, $"Failed to spawn '{prefabId}' in world.");
 
         // Plants often require LevelResource or an attached Pickable/Holdable to be eligible.
-        if (spawned!.HasTag(MineResourcesHelpers.PlantTag) &&
+        if (spawned!.HasTag(MineableResource.PlantTag) &&
             !MineResourcesHelpers.IsEligibleResourceItem(spawned, bot, includePlants: true))
         {
             var holdable = spawned.GetComponent<Holdable>();
@@ -693,8 +694,8 @@ internal static class MineResourcesScenarios
             MineResourcesHelpers.IsEligibleResourceItem(spawned, bot, includePlants),
             $"Spawned '{prefabId}' at {worldPos} is not an eligible mining resource " +
             $"(sub={spawned.Submarine?.Info?.Name ?? "null"}, hull={spawned.CurrentHull?.RoomName ?? "null"}, " +
-            $"attached={MineResourcesHelpers.IsLevelResourceAttached(spawned)}, " +
-            $"levelResource={MineResourcesHelpers.GetLevelResourceComponent(spawned) != null}).");
+            $"attached={MineableResource.IsLevelResourceAttached(spawned)}, " +
+            $"levelResource={MineableResource.GetLevelResourceComponent(spawned) != null}).");
         ctx.Assert(
             spawned.Submarine == null && spawned.CurrentHull == null,
             $"Resource must spawn outside sub (sub={spawned.Submarine}, hull={spawned.CurrentHull}).");
@@ -796,7 +797,7 @@ internal static class MineResourcesScenarios
             outsidePos.Y += 100f;
         }
         Item ore = SpawnOutsideResource(ctx, oreId, outsidePos, bot, includePlants: false);
-        ctx.Assert(!MineResourcesHelpers.RequiresPlasmaCutter(ore), "Badge recall test ore must be detached.");
+        ctx.Assert(!(MineableResource.TryFrom(ore, out var oreRes) && oreRes.RequiresPlasmaCutter), "Badge recall test ore must be detached.");
 
         MineResourcesCoordinator.StartOrToggle(bot, null);
         ctx.Assert(MineResourcesCoordinator.IsBotMining(bot), "Bot should begin mining.");
@@ -891,7 +892,7 @@ internal static class MineResourcesScenarios
         ctx.Assert(putCutterA, "Part A: failed to place plasmacutter in pocket.");
         ctx.Assert(tempBot.Inventory.GetItemInLimbSlot(InvSlotType.Bag) == null, "Part A: Bag must be empty.");
 
-        bool resultA = MineResourcesHelpers.TryEquipPlasmaCutter(tempBot, cutter.Value!);
+        bool resultA = PlasmaCutter.TryFrom(cutter.Value, out var cutterA) && cutterA.TryEquip(tempBot);
         ctx.Assert(resultA, "Part A: TryEquipPlasmaCutter should succeed when Bag is empty for a held 2H weapon.");
         ctx.Assert(tempBot.Inventory.GetItemInLimbSlot(InvSlotType.Bag) == rifle.Value, "Part A: assaultrifle should be stowed in Bag.");
         ctx.Assert(tempBot.HasEquippedItem(cutter.Value!), "Part A: plasmacutter should be equipped.");
@@ -904,7 +905,7 @@ internal static class MineResourcesScenarios
         bool equippedBelt = tempBot.Inventory.TryPutItem(toolbelt.Value!, tempBot, new[] { InvSlotType.Bag }, createNetworkEvent: true);
         ctx.Assert(equippedBelt, "Part B: failed to equip toolbelt in Bag.");
 
-        MineResourcesHelpers.TryEquipPlasmaCutter(tempBot, cutter.Value!);
+        if (PlasmaCutter.TryFrom(cutter.Value, out var cutterB)) { cutterB.TryEquip(tempBot); }
         ctx.Assert(tempBot.Inventory.Contains(rifle.Value!), "Part B: bot dropped assaultrifle when Bag was occupied during TryEquipPlasmaCutter.");
     }
 }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using ImprovedBots.Common.Items;
 using Barotrauma;
 using Barotrauma.Items.Components;
 using FarseerPhysics;
@@ -629,29 +630,38 @@ internal sealed class OpenWaterNavigator
             return ObstacleCutResult.Destroyed;
         }
 
-        Item? cutter = null;
+        PlasmaCutter cutterWrapper = default;
+        bool hasCutter = false;
         var inv = bot.Inventory;
         if (inv != null)
         {
             Item? right = inv.GetItemInLimbSlot(InvSlotType.RightHand);
-            if (MineResourcesHelpers.IsCutterFueled(right)) { cutter = right; }
+            if (PlasmaCutter.TryFrom(right, out var rightCutter) && rightCutter.IsFueled)
+            {
+                cutterWrapper = rightCutter;
+                hasCutter = true;
+            }
             else
             {
                 Item? left = inv.GetItemInLimbSlot(InvSlotType.LeftHand);
-                if (MineResourcesHelpers.IsCutterFueled(left)) { cutter = left; }
+                if (PlasmaCutter.TryFrom(left, out var leftCutter) && leftCutter.IsFueled)
+                {
+                    cutterWrapper = leftCutter;
+                    hasCutter = true;
+                }
             }
         }
-        cutter ??= MineResourcesHelpers.FindPlasmaCutterInInventory(bot, requireFueled: true);
-        if (cutter == null)
+        if (!hasCutter)
         {
-            Item? unfueled = MineResourcesHelpers.FindPlasmaCutterInInventory(bot, requireFueled: false);
-            if (unfueled != null && MineResourcesHelpers.TryRefuelCutterFromInventory(bot, unfueled))
-            {
-                cutter = unfueled;
-            }
+            hasCutter = PlasmaCutter.TryFindInInventory(bot, requireFueled: true, out cutterWrapper);
+        }
+        if (!hasCutter && PlasmaCutter.TryFindInInventory(bot, requireFueled: false, out var unfueled) && unfueled.TryRefuelFrom(bot))
+        {
+            cutterWrapper = unfueled;
+            hasCutter = true;
         }
 
-        if (cutter == null || cutter.GetComponent<RepairTool>() is not { } repairTool)
+        if (!hasCutter || cutterWrapper.Item.GetComponent<RepairTool>() is not { } repairTool)
         {
             _suppressBreakthroughForGoal = true;
             ClearPendingObstacle();
@@ -659,13 +669,14 @@ internal sealed class OpenWaterNavigator
             return ObstacleCutResult.CannotCut;
         }
 
-        if (!MineResourcesHelpers.TryEquipPlasmaCutter(bot, cutter))
+        if (!cutterWrapper.TryEquip(bot))
         {
             _suppressBreakthroughForGoal = true;
             ClearPendingObstacle();
             _plan = null;
             return ObstacleCutResult.CannotCut;
         }
+        Item cutter = cutterWrapper.Item;
 
         bot.AnimController.SimplePhysicsEnabled = false;
         bot.SelectedItem = null;
@@ -1393,10 +1404,7 @@ internal sealed class OpenWaterNavigator
     }
 
     private static bool IsChargedScooter(Item? item) =>
-        item != null &&
-        !item.Removed &&
-        item.HasTag(Tags.Scooter) &&
-        LootCorpsesHelpers.GetScooterBestBatteryPercent(item) > 0f;
+        DivingScooter.TryFrom(item, out var scooter) && scooter.IsCharged;
 
     private static void StowPocketableScooter(Character bot)
     {
@@ -1410,10 +1418,8 @@ internal sealed class OpenWaterNavigator
     private static void TryStowScooterSlot(Character bot, CharacterInventory inv, InvSlotType slot)
     {
         Item? item = inv.GetItemInLimbSlot(slot);
-        if (item == null || item.Removed || !item.HasTag(Tags.Scooter)) { return; }
-        if (!item.AllowedSlots.Contains(InvSlotType.Any)) { return; }
-
-        bot.TryPutItemInAnySlot(item);
+        if (!DivingScooter.TryFrom(item, out var scooter)) { return; }
+        scooter.TryStowIfPocketable(bot);
     }
 
     private bool IsCellClear(

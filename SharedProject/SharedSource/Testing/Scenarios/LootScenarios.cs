@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using HarmonyLib;
 using ImprovedBots.Common;
+using ImprovedBots.Common.Items;
 using ImprovedBots.Core.Loot;
 using ImprovedBots.Core.Looting;
 using ImprovedBots.Loot;
@@ -230,7 +231,7 @@ internal static class LootScenarios
         }
 
         // Diving suit stowed!
-        ctx.Assert(!BotLootAndReturnHelpers.HasRemovableDivingSuit(bot), "Bot should stow removable diving suit once idle.");
+        ctx.Assert(!DivingSuit.BotHasRemovable(bot), "Bot should stow removable diving suit once idle.");
 
         // Wait 1.5 s to verify zero drop-off / re-grab race (LootObjective stays Idle and never re-wakes).
         yield return GameTestWait.Seconds(1.5f);
@@ -423,7 +424,7 @@ internal static class LootScenarios
         ctx.Assert(bot.Submarine == sub && bot.CurrentHull != null, "Drained bot should be back inside the submarine.");
         ctx.Assert(pickedItem!.Submarine == sub && pickedItem.CurrentHull != null, $"Picked loot item ({pickedItem.Prefab.Identifier}) should be dropped inside Dugong.");
         ctx.Assert(pickedItem.ParentInventory == null || pickedItem.ParentInventory.Owner != bot, "Bot should not still hold carried loot after draining.");
-        ctx.Assert(!BotLootAndReturnHelpers.HasRemovableDivingSuit(bot), "Bot should stow diving suit after draining.");
+        ctx.Assert(!DivingSuit.BotHasRemovable(bot), "Bot should stow diving suit after draining.");
     }
 
     private static IEnumerable<GameTestWait?> RangeSliderFiltering(GameTestContext ctx)

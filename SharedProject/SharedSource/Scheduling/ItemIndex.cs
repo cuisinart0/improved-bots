@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using ImprovedBots.Common.Items;
 using Barotrauma;
 using Barotrauma.Items.Components;
 using Microsoft.Xna.Framework;
@@ -21,9 +22,6 @@ public static class ItemIndex
         Vector2 WorldPosition,
         int Quality,
         float ConditionPercentage);
-
-    private static readonly Identifier AmmoBoxTag = "ammobox".ToIdentifier();
-    private static readonly Identifier CuttingEquipmentTag = "cuttingequipment".ToIdentifier();
 
     private sealed class IndexBuffer
     {
@@ -69,11 +67,11 @@ public static class ItemIndex
     private static readonly HashSet<Identifier> PendingNewPrefabs = new();
     private static readonly Identifier[] TrackedTags =
     {
-        AmmoBoxTag,
+        AmmoBox.Tag,
         Tags.Crate,
         Tags.Scooter,
         Tags.OxygenSource,
-        CuttingEquipmentTag,
+        PlasmaCutter.CuttingEquipmentTag,
         Tags.ReactorFuel
     };
 

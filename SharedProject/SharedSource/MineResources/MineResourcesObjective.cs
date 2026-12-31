@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using ImprovedBots.Common;
+using ImprovedBots.Common.Items;
 using ImprovedBots.Core.LootCorpses;
 using ImprovedBots.Core.Looting;
 using ImprovedBots.Core.MineResources;
@@ -161,7 +162,7 @@ public sealed class MineResourcesObjective : AIObjective
         if (_cutterUnavailable) { return false; }
         if (_cachedCutterCheckTimer <= 0f)
         {
-            _cachedHasUsableCutter = MineResourcesHelpers.HasUsablePlasmaCutter(character);
+            _cachedHasUsableCutter = PlasmaCutter.BotHasUsable(character);
             _cachedCutterCheckTimer = RecheckIntervalSeconds;
         }
         return _cachedHasUsableCutter;
@@ -276,7 +277,7 @@ public sealed class MineResourcesObjective : AIObjective
             _allowedSubsBuffer.Contains(character.Submarine))
         {
             if (_minedItemIds.Count > 0 ||
-                LootCorpsesHelpers.HasRemovableDivingSuit(character) ||
+                DivingSuit.BotHasRemovable(character) ||
                 HasBorrowedScooter() ||
                 HasBorrowedCutter())
             {
@@ -409,7 +410,7 @@ public sealed class MineResourcesObjective : AIObjective
 
             _homeSub = LootCorpsesHelpers.ResolveHomeSub(character, _allowedSubsBuffer);
             bool includePlants = MineResourcesSettings.IncludePlants;
-            bool hasUsableCutter = !_cutterUnavailable && MineResourcesHelpers.HasUsablePlasmaCutter(character);
+            bool hasUsableCutter = !_cutterUnavailable && PlasmaCutter.BotHasUsable(character);
             _cachedHasUsableCutter = hasUsableCutter;
             _cachedCutterCheckTimer = RecheckIntervalSeconds;
             if (_homeSub == null || !MineResourcesHelpers.IsEligibleResourceItem(_targetResource, character, includePlants))
@@ -427,8 +428,8 @@ public sealed class MineResourcesObjective : AIObjective
                 _targetResource.ID,
                 _targetResource.WorldPosition.X,
                 _targetResource.WorldPosition.Y,
-                MineResourcesHelpers.RequiresPlasmaCutter(_targetResource),
-                _targetResource.HasTag(MineResourcesHelpers.PlantTag),
+                (MineableResource.TryFrom(_targetResource, out var reqRes) && reqRes.RequiresPlasmaCutter),
+                _targetResource.HasTag(MineableResource.PlantTag),
                 _targetResource.Submarine != null || _targetResource.CurrentHull != null);
 
             if (!ResourceTargetSelector.IsStillValidActiveTarget(
@@ -597,7 +598,7 @@ public sealed class MineResourcesObjective : AIObjective
         }
 
         // If the bot already carries a fueled plasma cutter, we're ready immediately.
-        if (MineResourcesHelpers.FindPlasmaCutterInInventory(character, requireFueled: true) != null)
+        if (PlasmaCutter.TryFindInInventory(character, requireFueled: true, out _))
         {
             ReleaseCutterReservation();
             ReleaseRefuelO2Reservation();
@@ -613,13 +614,12 @@ public sealed class MineResourcesObjective : AIObjective
         // If the bot already carries an unfueled plasma cutter (either owned or just borrowed),
         // refuel it now — first from inventory, otherwise by grabbing an oxygen tank from the sub
         // (oxygen tank shelves, lockers, cabinets, or floor) BEFORE putting on a diving suit.
-        Item? carriedCutter = MineResourcesHelpers.FindPlasmaCutterInInventory(character, requireFueled: false);
-        if (carriedCutter != null)
+        if (PlasmaCutter.TryFindInInventory(character, requireFueled: false, out var carriedCutter))
         {
             ReleaseCutterReservation();
             RemoveSubObjective(ref _getCutterObjective);
 
-            if (MineResourcesHelpers.TryRefuelCutterFromInventory(character, carriedCutter))
+            if (carriedCutter.TryRefuelFrom(character))
             {
                 ReleaseRefuelO2Reservation();
                 RemoveSubObjective(ref _refuelCutterObjective);
@@ -633,7 +633,7 @@ public sealed class MineResourcesObjective : AIObjective
                 ReleaseRefuelO2Reservation();
                 RemoveSubObjective(ref _refuelCutterObjective);
                 _cutterAttempted = true;
-                _cutterUnavailable = !MineResourcesHelpers.HasUsablePlasmaCutter(character);
+                _cutterUnavailable = !PlasmaCutter.BotHasUsable(character);
                 TransitionTo(MineResourcesPhase.GrabbingScooter, "cutter_no_oxygen_available");
                 return;
             }
@@ -646,7 +646,7 @@ public sealed class MineResourcesObjective : AIObjective
                 {
                     _cutterRefuelAttempted = true;
                     _cutterAttempted = true;
-                    _cutterUnavailable = !MineResourcesHelpers.HasUsablePlasmaCutter(character);
+                    _cutterUnavailable = !PlasmaCutter.BotHasUsable(character);
                     TransitionTo(MineResourcesPhase.GrabbingScooter, "cutter_no_oxygen_available");
                     return;
                 }
@@ -665,7 +665,7 @@ public sealed class MineResourcesObjective : AIObjective
                 RemoveSubObjective(ref _refuelCutterObjective);
                 _cutterRefuelAttempted = true;
                 _cutterAttempted = true;
-                _cutterUnavailable = !MineResourcesHelpers.HasUsablePlasmaCutter(character);
+                _cutterUnavailable = !PlasmaCutter.BotHasUsable(character);
                 TransitionTo(MineResourcesPhase.GrabbingScooter, "cutter_refuel_failed");
                 return;
             }
@@ -689,13 +689,12 @@ public sealed class MineResourcesObjective : AIObjective
                         ReleaseRefuelO2Reservation();
                         _refuelO2Tank = null;
                         _cutterRefuelAttempted = true;
-                        Item? cutterNow = MineResourcesHelpers.FindPlasmaCutterInInventory(character, requireFueled: false);
-                        if (cutterNow != null)
+                        if (PlasmaCutter.TryFindInInventory(character, requireFueled: false, out var cutterNow))
                         {
-                            MineResourcesHelpers.TryRefuelCutterFromInventory(character, cutterNow);
+                            cutterNow.TryRefuelFrom(character);
                         }
                         _cutterAttempted = true;
-                        _cutterUnavailable = !MineResourcesHelpers.HasUsablePlasmaCutter(character);
+                        _cutterUnavailable = !PlasmaCutter.BotHasUsable(character);
                         TransitionTo(MineResourcesPhase.GrabbingScooter, "cutter_refuel_completed");
                     },
                     onAbandon: () =>
@@ -705,7 +704,7 @@ public sealed class MineResourcesObjective : AIObjective
                         _refuelO2Tank = null;
                         _cutterRefuelAttempted = true;
                         _cutterAttempted = true;
-                        _cutterUnavailable = !MineResourcesHelpers.HasUsablePlasmaCutter(character);
+                        _cutterUnavailable = !PlasmaCutter.BotHasUsable(character);
                         TransitionTo(MineResourcesPhase.GrabbingScooter, "cutter_refuel_abandoned");
                     });
             }
@@ -719,7 +718,7 @@ public sealed class MineResourcesObjective : AIObjective
             if (cutter == null || !LoadoutCoordinator.Reservations.TryReserve(cutter.ID, character.ID, now))
             {
                 _cutterAttempted = true;
-                _cutterUnavailable = !MineResourcesHelpers.HasUsablePlasmaCutter(character);
+                _cutterUnavailable = !PlasmaCutter.BotHasUsable(character);
                 TransitionTo(MineResourcesPhase.GrabbingScooter, "no_cutter_available");
                 return;
             }
@@ -737,7 +736,7 @@ public sealed class MineResourcesObjective : AIObjective
         {
             ReleaseCutterReservation();
             RemoveSubObjective(ref _getCutterObjective);
-            if (MineResourcesHelpers.TryRefuelCutterFromInventory(character, _borrowedCutter))
+            if (PlasmaCutter.TryFrom(_borrowedCutter, out var borrowed) && borrowed.TryRefuelFrom(character))
             {
                 _cutterAttempted = true;
                 TransitionTo(MineResourcesPhase.GrabbingScooter, "cutter_grabbed");
@@ -753,7 +752,7 @@ public sealed class MineResourcesObjective : AIObjective
             ClearBorrowedCutterTracking();
             RemoveSubObjective(ref _getCutterObjective);
             _cutterAttempted = true;
-            _cutterUnavailable = !MineResourcesHelpers.HasUsablePlasmaCutter(character);
+            _cutterUnavailable = !PlasmaCutter.BotHasUsable(character);
             TransitionTo(MineResourcesPhase.GrabbingScooter, "cutter_grab_failed");
             return;
         }
@@ -783,7 +782,7 @@ public sealed class MineResourcesObjective : AIObjective
                     else
                     {
                         ReleaseCutterReservation();
-                        if (MineResourcesHelpers.TryRefuelCutterFromInventory(character, _borrowedCutter!))
+                        if (PlasmaCutter.TryFrom(_borrowedCutter, out var borrowed) && borrowed.TryRefuelFrom(character))
                         {
                             _cutterAttempted = true;
                             TransitionTo(MineResourcesPhase.GrabbingScooter, "cutter_get_completed");
@@ -804,7 +803,7 @@ public sealed class MineResourcesObjective : AIObjective
                         ReleaseCutterReservation();
                     }
                     _cutterAttempted = true;
-                    _cutterUnavailable = !MineResourcesHelpers.HasUsablePlasmaCutter(character);
+                    _cutterUnavailable = !PlasmaCutter.BotHasUsable(character);
                     TransitionTo(MineResourcesPhase.GrabbingScooter, "cutter_get_abandoned");
                 });
         }
@@ -812,7 +811,7 @@ public sealed class MineResourcesObjective : AIObjective
 
     private void ActGrabbingScooter(float deltaTime)
     {
-        if (_scooterAttempted || !MineResourcesSettings.UseDivingScooter || LootCorpsesHelpers.BotHasScooter(character))
+        if (_scooterAttempted || !MineResourcesSettings.UseDivingScooter || DivingScooter.BotHasAny(character))
         {
             ReleaseScooterReservation();
             _scooterAttempted = true;
@@ -947,7 +946,7 @@ public sealed class MineResourcesObjective : AIObjective
         double now = Timing.TotalTimeUnpaused;
         MineResourcesCoordinator.Reservations.PruneExpired(now);
 
-        bool hasUsableCutter = !_cutterUnavailable && MineResourcesHelpers.HasUsablePlasmaCutter(character);
+        bool hasUsableCutter = !_cutterUnavailable && PlasmaCutter.BotHasUsable(character);
         _cachedHasUsableCutter = hasUsableCutter;
         _cachedCutterCheckTimer = RecheckIntervalSeconds;
         bool includePlants = MineResourcesSettings.IncludePlants;
@@ -1056,7 +1055,7 @@ public sealed class MineResourcesObjective : AIObjective
         if (character.CurrentHull != null && _allowedSubsBuffer.Contains(character.Submarine!))
         {
             if (_minedItemIds.Count > 0 ||
-                LootCorpsesHelpers.HasRemovableDivingSuit(character) ||
+                DivingSuit.BotHasRemovable(character) ||
                 HasBorrowedScooter() ||
                 HasBorrowedCutter())
             {
@@ -1107,7 +1106,7 @@ public sealed class MineResourcesObjective : AIObjective
 
             _homeSub = LootCorpsesHelpers.ResolveHomeSub(character, _allowedSubsBuffer);
             bool includePlants = MineResourcesSettings.IncludePlants;
-            bool hasUsableCutter = !_cutterUnavailable && MineResourcesHelpers.HasUsablePlasmaCutter(character);
+            bool hasUsableCutter = !_cutterUnavailable && PlasmaCutter.BotHasUsable(character);
             _cachedHasUsableCutter = hasUsableCutter;
             _cachedCutterCheckTimer = RecheckIntervalSeconds;
             if (_homeSub == null || !MineResourcesHelpers.IsEligibleResourceItem(_targetResource, character, includePlants))
@@ -1125,8 +1124,8 @@ public sealed class MineResourcesObjective : AIObjective
                 _targetResource.ID,
                 _targetResource.WorldPosition.X,
                 _targetResource.WorldPosition.Y,
-                MineResourcesHelpers.RequiresPlasmaCutter(_targetResource),
-                _targetResource.HasTag(MineResourcesHelpers.PlantTag),
+                (MineableResource.TryFrom(_targetResource, out var reqRes) && reqRes.RequiresPlasmaCutter),
+                _targetResource.HasTag(MineableResource.PlantTag),
                 _targetResource.Submarine != null || _targetResource.CurrentHull != null);
 
             if (!ResourceTargetSelector.IsStillValidActiveTarget(
@@ -1204,7 +1203,7 @@ public sealed class MineResourcesObjective : AIObjective
 
                 if (status == OpenWaterNavStatus.BreakObstacle)
                 {
-                    Item? nonPocketableScooter = MineResourcesHelpers.FindEquippedNonPocketableScooter(character);
+                    Item? nonPocketableScooter = DivingScooter.TryFindEquippedNonPocketable(character, out var nonPocketableScooterObj) ? nonPocketableScooterObj.Item : null;
                     if (nonPocketableScooter != null)
                     {
                         nonPocketableScooter.Drop(character);
@@ -1353,7 +1352,7 @@ public sealed class MineResourcesObjective : AIObjective
     {
         _harvestTimer = 0f;
         _cutNoProgressTimer = 0f;
-        _lastDeattachTimer = _targetResource != null ? MineResourcesHelpers.GetDeattachTimer(_targetResource) : 0f;
+        _lastDeattachTimer = _targetResource != null ? MineableResource.GetDeattachTimer(_targetResource) : 0f;
         _cutAimSweepPhase = 0f;
         _cutAimSweepOffset = 0f;
         _cutBarrelOffsetSmoothed = 0f;
@@ -1417,16 +1416,16 @@ public sealed class MineResourcesObjective : AIObjective
         MineResourcesCoordinator.Reservations.Renew(_targetResource.ID, character.ID, now);
 
         // Case 1: Attached ore requiring plasma cutter.
-        if (MineResourcesHelpers.RequiresPlasmaCutter(_targetResource))
+        if ((MineableResource.TryFrom(_targetResource, out var reqRes) && reqRes.RequiresPlasmaCutter))
         {
             ActCutAttachedOre(deltaTime);
             return;
         }
 
         // Case 2: Attached harvestable plant requiring Pickable interaction.
-        if (_targetResource.HasTag(MineResourcesHelpers.PlantTag))
+        if (_targetResource.HasTag(MineableResource.PlantTag))
         {
-            var pickable = MineResourcesHelpers.GetHandPickablePlant(_targetResource);
+            var pickable = MineableResource.GetHandPickablePlant(_targetResource);
             if (pickable != null && (pickable.IsAttached || pickable.PickingTime > 0f))
             {
                 float dist = Vector2.Distance(character.WorldPosition, _targetResource.WorldPosition);
@@ -1481,17 +1480,14 @@ public sealed class MineResourcesObjective : AIObjective
 
     private void ActCutAttachedOre(float deltaTime)
     {
-        Item? cutter = MineResourcesHelpers.FindPlasmaCutterInInventory(character, requireFueled: true);
-        if (cutter == null)
+        bool hasCutter = PlasmaCutter.TryFindInInventory(character, requireFueled: true, out var cutterWrapper);
+        if (!hasCutter && PlasmaCutter.TryFindInInventory(character, requireFueled: false, out var unfueled) && unfueled.TryRefuelFrom(character))
         {
-            Item? unfueled = MineResourcesHelpers.FindPlasmaCutterInInventory(character, requireFueled: false);
-            if (unfueled != null && MineResourcesHelpers.TryRefuelCutterFromInventory(character, unfueled))
-            {
-                cutter = unfueled;
-            }
+            cutterWrapper = unfueled;
+            hasCutter = true;
         }
 
-        if (cutter == null)
+        if (!hasCutter)
         {
             _cutterUnavailable = true;
             ReleaseCurrentResourceReservation();
@@ -1500,6 +1496,7 @@ public sealed class MineResourcesObjective : AIObjective
             return;
         }
 
+        Item cutter = cutterWrapper.Item;
         var repairTool = cutter.GetComponent<RepairTool>();
         if (repairTool == null)
         {
@@ -1510,16 +1507,15 @@ public sealed class MineResourcesObjective : AIObjective
             return;
         }
 
-        Item? nonPocketableScooter = MineResourcesHelpers.FindEquippedNonPocketableScooter(character);
-        if (nonPocketableScooter != null)
+        if (DivingScooter.TryFindEquippedNonPocketable(character, out var nonPocketableScooter))
         {
             // Two-handed cargo scooters cannot fit in pocket slots; park neutrally buoyant beside the bot while cutting.
-            nonPocketableScooter.Drop(character);
-            _parkedScooter = nonPocketableScooter;
+            nonPocketableScooter.Item.Drop(character);
+            _parkedScooter = nonPocketableScooter.Item;
             _parkedScooterRecoverTimer = 0f;
         }
 
-        if (!MineResourcesHelpers.TryEquipPlasmaCutter(character, cutter))
+        if (!cutterWrapper.TryEquip(character))
         {
             _skippedResourceIds.Add(_targetResource!.ID);
             ReleaseCurrentResourceReservation();
@@ -1642,8 +1638,8 @@ public sealed class MineResourcesObjective : AIObjective
             }
         }
 
-        float currentTimer = MineResourcesHelpers.GetDeattachTimer(_targetResource);
-        if (currentTimer > _lastDeattachTimer + 0.001f || !MineResourcesHelpers.IsLevelResourceAttached(_targetResource))
+        float currentTimer = MineableResource.GetDeattachTimer(_targetResource);
+        if (currentTimer > _lastDeattachTimer + 0.001f || !MineableResource.IsLevelResourceAttached(_targetResource))
         {
             _lastDeattachTimer = currentTimer;
             _cutNoProgressTimer = 0f;
@@ -1817,9 +1813,9 @@ public sealed class MineResourcesObjective : AIObjective
         }
 
         float reach;
-        if (MineResourcesHelpers.RequiresPlasmaCutter(target))
+        if (MineableResource.TryFrom(target, out var targetRes) && targetRes.RequiresPlasmaCutter)
         {
-            Item? cutter = MineResourcesHelpers.FindPlasmaCutterInInventory(character, requireFueled: false);
+            Item? cutter = PlasmaCutter.TryFindInInventory(character, requireFueled: false, out var found) ? found.Item : null;
             var rt = cutter?.GetComponent<RepairTool>();
             reach = rt != null
                 ? Math.Clamp(rt.CalculateReach(character) * 0.65f, 155f, 190f)
@@ -1879,7 +1875,7 @@ public sealed class MineResourcesObjective : AIObjective
 
                     if (navStatus == OpenWaterNavStatus.BreakObstacle)
                     {
-                        Item? nonPocketableScooter = MineResourcesHelpers.FindEquippedNonPocketableScooter(character);
+                        Item? nonPocketableScooter = DivingScooter.TryFindEquippedNonPocketable(character, out var nonPocketableScooterObj) ? nonPocketableScooterObj.Item : null;
                         if (nonPocketableScooter != null)
                         {
                             nonPocketableScooter.Drop(character);
@@ -2015,29 +2011,29 @@ public sealed class MineResourcesObjective : AIObjective
             return;
         }
 
-        if (!LootCorpsesHelpers.HasRemovableDivingSuit(character))
+        if (!DivingSuit.BotHasRemovable(character))
         {
             RemoveSubObjective(ref _stowSuitObjective);
             TransitionAfterStowingSuit("no_removable_suit");
             return;
         }
 
-        Item? divingSuit = character.Inventory?.FindEquippedItemByTag(Tags.HeavyDivingGear);
-        if (divingSuit == null)
+        if (!DivingSuit.TryGetEquipped(character, out var suit))
         {
             RemoveSubObjective(ref _stowSuitObjective);
             TransitionAfterStowingSuit("no_suit_found");
             return;
         }
+        Item divingSuit = suit.Item;
 
         if (_stowSuitObjective == null)
         {
-            Item? locker = LootCorpsesHelpers.FindDivingSuitLocker(character, divingSuit, _allowedSubsBuffer);
+            Item? locker = suit.FindLocker(character, _allowedSubsBuffer);
             var lockerContainer = locker?.GetComponent<ItemContainer>();
             if (lockerContainer == null)
             {
                 if (HullSafetyHelpers.IsSafeToStowSuitHull(character.CurrentHull, character) &&
-                    LootCorpsesHelpers.ShouldRemoveDivingSuit(character, character.CurrentHull, out _))
+                    suit.ShouldRemoveFor(character, character.CurrentHull))
                 {
                     divingSuit.Drop(character);
                     HumanAIController.ReequipUnequipped();
@@ -2062,10 +2058,10 @@ public sealed class MineResourcesObjective : AIObjective
                 onAbandon: () =>
                 {
                     RemoveSubObjective(ref _stowSuitObjective);
-                    if (divingSuit != null && !divingSuit.Removed &&
+                    if (!divingSuit.Removed &&
                         character.HasEquippedItem(divingSuit) &&
                         HullSafetyHelpers.IsSafeToStowSuitHull(character.CurrentHull, character) &&
-                        LootCorpsesHelpers.ShouldRemoveDivingSuit(character, character.CurrentHull, out _))
+                        suit.ShouldRemoveFor(character, character.CurrentHull))
                     {
                         divingSuit.Drop(character);
                     }
@@ -2077,10 +2073,9 @@ public sealed class MineResourcesObjective : AIObjective
 
     private void ActDroppingLoot()
     {
-        if (LootCorpsesHelpers.ShouldRemoveDivingSuit(character, character.CurrentHull, out var leftoverSuit) &&
-            leftoverSuit != null)
+        if (DivingSuit.TryGetRemovable(character, character.CurrentHull, out var leftoverSuit))
         {
-            leftoverSuit.Drop(character);
+            leftoverSuit.Item.Drop(character);
             HumanAIController.ReequipUnequipped();
         }
 
@@ -2317,7 +2312,7 @@ public sealed class MineResourcesObjective : AIObjective
             _targetResource != null &&
             !_targetResource.Removed &&
             _targetResource.ParentInventory == null &&
-            MineResourcesHelpers.RequiresPlasmaCutter(_targetResource) &&
+            (MineableResource.TryFrom(_targetResource, out var reqRes) && reqRes.RequiresPlasmaCutter) &&
             !(character.CurrentHull == null && LootCorpsesHelpers.IsLowOxygenOrHealth(character)))
         {
             float distSq = Vector2.DistanceSquared(character.WorldPosition, _parkedScooter.WorldPosition);
@@ -2369,7 +2364,7 @@ public sealed class MineResourcesObjective : AIObjective
         float pickupReach = Math.Max(Character.MaxCharacterInteractionDistance, 140f);
         if (dist <= pickupReach)
         {
-            if (MineResourcesHelpers.TryReequipParkedScooter(character, _parkedScooter))
+            if (DivingScooter.TryFrom(_parkedScooter, out var parked) && parked.TryEquip(character))
             {
                 _parkedScooter = null;
                 _parkedScooterRecoverTimer = 0f;

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using ImprovedBots.Common;
+using ImprovedBots.Common.Items;
 using ImprovedBots.Core.LootCorpses;
 using ImprovedBots.Core.Looting;
 using ImprovedBots.Core.Spatial;
@@ -57,17 +58,8 @@ public static class LootCorpsesHelpers
             LootCorpsesConfig.MinHealthAbortPercent,
             LootCorpsesConfig.MinOxygenAbortRatio);
 
-    public static bool HasRemovableDivingSuit(Character bot) =>
-        BotLootAndReturnHelpers.HasRemovableDivingSuit(bot);
-
-    public static bool ShouldRemoveDivingSuit(Character bot, Hull? targetHull, out Item? divingSuit) =>
-        BotLootAndReturnHelpers.ShouldRemoveDivingSuit(bot, targetHull, out divingSuit);
-
     public static Hull? FindNearestDrySafeInteriorHull(Character bot, Submarine homeSub) =>
         BotLootAndReturnHelpers.FindNearestDrySafeInteriorHull(bot, homeSub);
-
-    public static Item? FindDivingSuitLocker(Character bot, Item divingSuit, HashSet<Submarine> allowedSubs) =>
-        BotLootAndReturnHelpers.FindDivingSuitLocker(bot, divingSuit, allowedSubs);
 
     public static bool IsEligibleCorpseCharacter(Character corpse, Character bot, HashSet<Submarine> allowedSubs)
     {
@@ -315,77 +307,6 @@ public static class LootCorpsesHelpers
         return snapshots;
     }
 
-    public static bool BotHasScooter(Character? bot)
-    {
-        if (bot?.Inventory == null) { return false; }
-        return bot.Inventory.FindItem(static i => i != null && !i.Removed && i.HasTag(Tags.Scooter), recursive: true) != null;
-    }
-
-    public static float GetScooterBestBatteryPercent(Item? scooter)
-    {
-        var inv = scooter?.OwnInventory;
-        if (inv == null) { return 0f; }
-
-        float best = 0f;
-        for (int i = 0; i < inv.Capacity; i++)
-        {
-            var items = inv.GetItemsAt(i);
-            if (items is IReadOnlyList<Item> slotItems)
-            {
-                for (int j = 0; j < slotItems.Count; j++)
-                {
-                    var contained = slotItems[j];
-                    if (contained != null &&
-                        !contained.Removed &&
-                        contained.HasTag(Tags.MobileBattery) &&
-                        contained.Condition > 0f &&
-                        contained.ConditionPercentage > best)
-                    {
-                        best = contained.ConditionPercentage;
-                    }
-                }
-            }
-            else
-            {
-                foreach (Item contained in items)
-                {
-                    if (contained != null &&
-                        !contained.Removed &&
-                        contained.HasTag(Tags.MobileBattery) &&
-                        contained.Condition > 0f &&
-                        contained.ConditionPercentage > best)
-                    {
-                        best = contained.ConditionPercentage;
-                    }
-                }
-            }
-        }
-        return best;
-    }
-
-    public static bool ScooterProvidesCargoSlots(Item? scooter)
-    {
-        if (scooter == null || scooter.Removed) { return false; }
-        var container = scooter.GetComponent<ItemContainer>();
-        if (container == null || !container.DrawInventory || !container.AllowDragAndDrop || container.AutoInject)
-        {
-            return false;
-        }
-
-        int batterySubSlot = container.HasSubContainers
-            ? (container.FindSuitableSubContainerIndex(Tags.MobileBattery) ?? -1)
-            : -1;
-
-        for (int i = 0; i < container.Capacity; i++)
-        {
-            if (i != batterySubSlot && !BotLootAndReturnHelpers.IsBatteryOnlySlot(container, i))
-            {
-                return true;
-            }
-        }
-        return false;
-    }
-
     public static Item? FindScooterToGrab(
         Character bot,
         Submarine? homeSub,
@@ -393,7 +314,7 @@ public static class LootCorpsesHelpers
         WorldBounds bounds,
         double now)
     {
-        if (!LootCorpsesSettings.UseDivingScooter || BotHasScooter(bot))
+        if (!LootCorpsesSettings.UseDivingScooter || DivingScooter.BotHasAny(bot))
         {
             return null;
         }
@@ -443,11 +364,12 @@ public static class LootCorpsesHelpers
         for (int i = 0; i < indexed.Count; i++)
         {
             var entry = indexed[i];
-            var item = entry.Item;
+            if (!DivingScooter.TryFrom(entry.Item, out var candidate)) { continue; }
+            var item = candidate.Item;
             if (blockBulkyScooter && IsUnstorableOrBulky(item)) { continue; }
             if (!ItemSourceHelpers.IsAvailableIndexedSourceForBot(in entry, bot, allowedSubs, now, checkReservation: false)) { continue; }
 
-            float batteryPercent = GetScooterBestBatteryPercent(item);
+            float batteryPercent = candidate.BestBatteryPercent;
             bool reservedByOther = LoadoutCoordinator.Reservations.IsReservedByOther(item.ID, bot.ID, now);
 
             byId[item.ID] = item;
@@ -458,7 +380,7 @@ public static class LootCorpsesHelpers
                 batteryPercent,
                 entry.Quality,
                 FitsInAnySlot: !IsUnstorableOrBulky(item),
-                ProvidesCargoSlots: ScooterProvidesCargoSlots(item),
+                ProvidesCargoSlots: candidate.HasCargoSlots,
                 IsReservedByOther: reservedByOther));
         }
 

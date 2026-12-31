@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using ImprovedBots.AwayTeam;
+using ImprovedBots.Common.Items;
 using ImprovedBots.Commands;
 using ImprovedBots.Core.AwayTeam;
 using ImprovedBots.Core.LootCorpses;
@@ -678,7 +679,7 @@ internal static class AwayTeamScenarios
         Vector2 outsidePos = GetOutsideAirlockPosition(sub);
         Item ore = SpawnOutsideOre(ctx, oreId, outsidePos, bot);
         ctx.Assert(ore.Submarine == null && ore.CurrentHull == null, "Ore must spawn outside the sub.");
-        ctx.Assert(!MineResourcesHelpers.RequiresPlasmaCutter(ore),
+        ctx.Assert(!(MineableResource.TryFrom(ore, out var oreRes) && oreRes.RequiresPlasmaCutter),
             "Loose ore for this scenario must not require a plasma cutter.");
 
         AwayTeamCoordinator.AddMember(bot, speak: false);
@@ -902,7 +903,7 @@ internal static class AwayTeamScenarios
         {
             ores[i] = SpawnOutsideOre(ctx, oreId, oreBase + new Vector2(i * 55f, i * 20f), miner);
             ctx.Assert(ores[i].Submarine == null && ores[i].CurrentHull == null, $"Ore {i} must spawn outside.");
-            ctx.Assert(!MineResourcesHelpers.RequiresPlasmaCutter(ores[i]), $"Ore {i} must be loose.");
+            ctx.Assert(!(MineableResource.TryFrom(ores[i], out var oreRes) && oreRes.RequiresPlasmaCutter), $"Ore {i} must be loose.");
         }
 
         Character.Controlled = outsider;
@@ -1200,7 +1201,7 @@ internal static class AwayTeamScenarios
                 continue;
             }
 
-            if (!item.HasTag(MineResourcesHelpers.OreTag) && !item.HasTag(MineResourcesHelpers.PlantTag))
+            if (!item.HasTag(MineableResource.OreTag) && !item.HasTag(MineableResource.PlantTag))
             {
                 continue;
             }
@@ -1372,7 +1373,7 @@ internal static class AwayTeamScenarios
         {
             if (ItemPrefab.Prefabs.TryGet(id.ToIdentifier(), out var prefab) &&
                 prefab != null &&
-                prefab.Tags.Contains(MineResourcesHelpers.OreTag))
+                prefab.Tags.Contains(MineableResource.OreTag))
             {
                 return id;
             }
@@ -1411,7 +1412,7 @@ internal static class AwayTeamScenarios
             MineResourcesHelpers.IsEligibleResourceItem(spawned, bot, includePlants: false),
             $"Spawned ore '{prefabId}' must be an eligible mining target " +
             $"(sub={spawned.Submarine?.Info?.Name ?? "null"}, hull={spawned.CurrentHull?.RoomName ?? "null"}, " +
-            $"attached={MineResourcesHelpers.IsLevelResourceAttached(spawned)}).");
+            $"attached={MineableResource.IsLevelResourceAttached(spawned)}).");
         ctx.OnCleanup(() =>
         {
             if (spawned is { Removed: false })

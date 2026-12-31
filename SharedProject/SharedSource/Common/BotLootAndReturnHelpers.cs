@@ -4,6 +4,7 @@ using System.Linq;
 using ImprovedBots.Core.Looting;
 using ImprovedBots.Core.Spatial;
 using ImprovedBots.Loadout;
+using ImprovedBots.Common.Items;
 using Barotrauma;
 using Barotrauma.Items.Components;
 using Microsoft.Xna.Framework;
@@ -162,9 +163,9 @@ public static class BotLootAndReturnHelpers
         }
 
         var allowedSlots = new List<int>();
-        bool isScooter = item.HasTag(Tags.Scooter);
-        int batterySubSlot = isScooter && container.HasSubContainers
-            ? (container.FindSuitableSubContainerIndex(Tags.MobileBattery) ?? -1)
+        bool isScooter = DivingScooter.IsMatch(item);
+        int batterySubSlot = isScooter
+            ? DivingScooter.GetBatterySubSlotIndex(container)
             : -1;
 
         for (int i = 0; i < container.Capacity; i++)
@@ -457,9 +458,9 @@ public static class BotLootAndReturnHelpers
         float total = 0f;
         BotInventoryHelpers.WalkInventory(bot.Inventory, ref total, static (Item item, Inventory _, ref float acc) =>
         {
-            if (item.HasTag(Tags.OxygenSource) && item.Condition > 0f)
+            if (OxygenTank.TryFrom(item, out var tank) && tank.HasOxygen)
             {
-                acc += item.ConditionPercentage / 100f;
+                acc += tank.OxygenRatio;
             }
             return BotInventoryHelpers.InventoryWalkAction.Continue;
         });
@@ -477,37 +478,6 @@ public static class BotLootAndReturnHelpers
         if (bot.IsImmuneToPressure) { return false; }
 
         return GetTotalOxygenRatio(bot) < minOxygenRatio;
-    }
-
-    public static bool HasRemovableDivingSuit(Character bot) =>
-        ShouldRemoveDivingSuit(bot, targetHull: null, out _);
-
-    public static bool ShouldRemoveDivingSuit(Character bot, Hull? targetHull, out Item? divingSuit)
-    {
-        divingSuit = bot.Inventory?.FindEquippedItemByTag(Tags.HeavyDivingGear);
-        if (divingSuit == null || !divingSuit.IsInteractable(bot))
-        {
-            return false;
-        }
-
-        if (divingSuit.HasTag(Tags.DivingGearWearableIndoors))
-        {
-            return false;
-        }
-
-        if (LoadoutCoordinator.IsWearingLoadoutDivingGear(bot))
-        {
-            return false;
-        }
-
-        if (targetHull != null &&
-            bot.AIController is HumanAIController hai &&
-            hai.NeedsDivingGear(targetHull, out _))
-        {
-            return false;
-        }
-
-        return true;
     }
 
     public static Hull? FindNearestDrySafeInteriorHull(Character bot, Submarine homeSub)
@@ -542,47 +512,6 @@ public static class BotLootAndReturnHelpers
         }
 
         return bestDry ?? fallbackSafe;
-    }
-
-    public static Item? FindDivingSuitLocker(Character bot, Item divingSuit, HashSet<Submarine> allowedSubs)
-    {
-        Item? bestDedicated = null;
-        float bestDedicatedDistSq = float.MaxValue;
-        Item? bestAny = null;
-        float bestAnyDistSq = float.MaxValue;
-
-        var containers = Item.ContainerItems;
-        for (int i = 0; i < containers.Count; i++)
-        {
-            var item = containers[i];
-            if (item == null || item.Removed || item.Submarine == null || !allowedSubs.Contains(item.Submarine)) { continue; }
-            if (!item.IsInteractable(bot) || !item.HasAccess(bot)) { continue; }
-            if (!HullSafetyHelpers.IsSafeToStowSuitHull(item.CurrentHull, bot)) { continue; }
-
-            var container = item.GetComponent<ItemContainer>();
-            if (container == null || container.Inventory == null) { continue; }
-            if (!container.CanBeContained(divingSuit) || !container.Inventory.CanBePut(divingSuit)) { continue; }
-
-            bool isDedicated = item.HasTag("diving".ToIdentifier()) ||
-                               item.Prefab.Identifier.Value.Contains("divingsuitlocker", StringComparison.OrdinalIgnoreCase);
-            float distSq = Vector2.DistanceSquared(bot.WorldPosition, item.WorldPosition);
-
-            if (isDedicated)
-            {
-                if (distSq < bestDedicatedDistSq)
-                {
-                    bestDedicated = item;
-                    bestDedicatedDistSq = distSq;
-                }
-            }
-            else if (distSq < bestAnyDistSq)
-            {
-                bestAny = item;
-                bestAnyDistSq = distSq;
-            }
-        }
-
-        return bestDedicated ?? bestAny;
     }
 
     public static AIObjective CreateReturnObjective(

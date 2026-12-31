@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using ImprovedBots.Common;
+using ImprovedBots.Common.Items;
 using ImprovedBots.Core.LootCorpses;
 using ImprovedBots.Core.Looting;
 using ImprovedBots.Core.Spatial;
@@ -115,7 +116,7 @@ public sealed class LootCorpsesObjective : AIObjective
         if (hasScooter) { return false; }
         if (_cachedCanBreakTimer <= 0f)
         {
-            _cachedCanBreak = MineResourcesHelpers.HasUsablePlasmaCutter(character);
+            _cachedCanBreak = PlasmaCutter.BotHasUsable(character);
             _cachedCanBreakTimer = RecheckIntervalSeconds;
         }
         return _cachedCanBreak;
@@ -222,7 +223,7 @@ public sealed class LootCorpsesObjective : AIObjective
             _allowedSubsBuffer.Contains(character.Submarine))
         {
             if (_lootedItemIds.Count > 0 ||
-                LootCorpsesHelpers.HasRemovableDivingSuit(character) ||
+                DivingSuit.BotHasRemovable(character) ||
                 HasBorrowedScooter())
             {
                 TransitionTo(LootCorpsesPhase.StowingDivingSuit, "recalled_inside");
@@ -508,7 +509,7 @@ public sealed class LootCorpsesObjective : AIObjective
 
     private void ActGrabbingScooter(float deltaTime)
     {
-        if (_scooterAttempted || !LootCorpsesSettings.UseDivingScooter || LootCorpsesHelpers.BotHasScooter(character))
+        if (_scooterAttempted || !LootCorpsesSettings.UseDivingScooter || DivingScooter.BotHasAny(character))
         {
             ReleaseScooterReservation();
             _scooterAttempted = true;
@@ -658,7 +659,7 @@ public sealed class LootCorpsesObjective : AIObjective
         if (character.CurrentHull != null && _allowedSubsBuffer.Contains(character.Submarine!))
         {
             if (_lootedItemIds.Count > 0 ||
-                LootCorpsesHelpers.HasRemovableDivingSuit(character) ||
+                DivingSuit.BotHasRemovable(character) ||
                 HasBorrowedScooter())
             {
                 TransitionTo(LootCorpsesPhase.StowingDivingSuit, "no_more_corpses_inside");
@@ -868,7 +869,7 @@ public sealed class LootCorpsesObjective : AIObjective
                 }
 
                 ISpatialEntity approachTarget = LootCorpsesHelpers.FindBestApproachEntity(character, corpse);
-                bool canBreak = GetCachedCanBreak(MineResourcesHelpers.FindEquippedNonPocketableScooter(character) != null);
+                bool canBreak = GetCachedCanBreak(DivingScooter.TryFindEquippedNonPocketable(character, out _));
                 var status = _openWaterNav.Step(
                     character,
                     approachTarget.WorldPosition,
@@ -1180,7 +1181,7 @@ public sealed class LootCorpsesObjective : AIObjective
                 WayPoint? homeExitWp = _cachedReturnExitWp;
                 if (homeExitWp != null && Vector2.Distance(character.WorldPosition, homeExitWp.WorldPosition) > 260f)
                 {
-                    bool canBreak = GetCachedCanBreak(MineResourcesHelpers.FindEquippedNonPocketableScooter(character) != null);
+                    bool canBreak = GetCachedCanBreak(DivingScooter.TryFindEquippedNonPocketable(character, out _));
                     var navStatus = _openWaterNav.Step(
                         character,
                         homeExitWp.WorldPosition,
@@ -1321,29 +1322,29 @@ public sealed class LootCorpsesObjective : AIObjective
             return;
         }
 
-        if (!LootCorpsesHelpers.HasRemovableDivingSuit(character))
+        if (!DivingSuit.BotHasRemovable(character))
         {
             RemoveSubObjective(ref _stowSuitObjective);
             TransitionAfterStowingSuit("no_removable_suit");
             return;
         }
 
-        Item? divingSuit = character.Inventory?.FindEquippedItemByTag(Tags.HeavyDivingGear);
-        if (divingSuit == null)
+        if (!DivingSuit.TryGetEquipped(character, out var suit))
         {
             RemoveSubObjective(ref _stowSuitObjective);
             TransitionAfterStowingSuit("no_suit_found");
             return;
         }
+        Item divingSuit = suit.Item;
 
         if (_stowSuitObjective == null)
         {
-            Item? locker = LootCorpsesHelpers.FindDivingSuitLocker(character, divingSuit, _allowedSubsBuffer);
+            Item? locker = suit.FindLocker(character, _allowedSubsBuffer);
             var lockerContainer = locker?.GetComponent<ItemContainer>();
             if (lockerContainer == null)
             {
                 if (HullSafetyHelpers.IsSafeToStowSuitHull(character.CurrentHull, character) &&
-                    LootCorpsesHelpers.ShouldRemoveDivingSuit(character, character.CurrentHull, out _))
+                    suit.ShouldRemoveFor(character, character.CurrentHull))
                 {
                     divingSuit.Drop(character);
                     HumanAIController.ReequipUnequipped();
@@ -1368,10 +1369,10 @@ public sealed class LootCorpsesObjective : AIObjective
                 onAbandon: () =>
                 {
                     RemoveSubObjective(ref _stowSuitObjective);
-                    if (divingSuit != null && !divingSuit.Removed &&
+                    if (!divingSuit.Removed &&
                         character.HasEquippedItem(divingSuit) &&
                         HullSafetyHelpers.IsSafeToStowSuitHull(character.CurrentHull, character) &&
-                        LootCorpsesHelpers.ShouldRemoveDivingSuit(character, character.CurrentHull, out _))
+                        suit.ShouldRemoveFor(character, character.CurrentHull))
                     {
                         divingSuit.Drop(character);
                     }
@@ -1383,10 +1384,9 @@ public sealed class LootCorpsesObjective : AIObjective
 
     private void ActDroppingLoot()
     {
-        if (LootCorpsesHelpers.ShouldRemoveDivingSuit(character, character.CurrentHull, out var leftoverSuit) &&
-            leftoverSuit != null)
+        if (DivingSuit.TryGetRemovable(character, character.CurrentHull, out var leftoverSuit))
         {
-            leftoverSuit.Drop(character);
+            leftoverSuit.Item.Drop(character);
             HumanAIController.ReequipUnequipped();
         }
 

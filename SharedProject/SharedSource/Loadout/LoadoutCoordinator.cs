@@ -4,6 +4,7 @@ using System.Linq;
 using ImprovedBots.AutoBuild;
 using ImprovedBots.AutoDeconstruct;
 using ImprovedBots.Common;
+using ImprovedBots.Common.Items;
 using ImprovedBots.Core.Loadout;
 using ImprovedBots.Core.Settings;
 using ImprovedBots.Loot;
@@ -471,7 +472,7 @@ public static class LoadoutCoordinator
 
         var suit = bot.Inventory.GetItemInLimbSlot(InvSlotType.OuterClothes);
         if (suit != null &&
-            (suit.HasTag(Tags.DivingGear) || suit.HasTag(Tags.HeavyDivingGear) || suit.HasTag(Tags.LightDivingGear)) &&
+            DivingSuit.IsAnyDivingGear(suit) &&
             effective.Slots.TryGetValue(LoadoutSlot.Outer, out var wantedOuter) &&
             string.Equals(suit.Prefab.Identifier.Value, wantedOuter, StringComparison.OrdinalIgnoreCase))
         {

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using ImprovedBots.Common.Items;
 using Barotrauma;
 using Barotrauma.Items.Components;
 using ImprovedBots.Loadout;
@@ -52,9 +53,7 @@ public static class ItemSourceHelpers
         Item? parent = item.Container;
         while (parent != null)
         {
-            if (parent.HasTag(Tags.DivingGear) ||
-                parent.HasTag(Tags.HeavyDivingGear) ||
-                parent.HasTag(Tags.LightDivingGear) ||
+            if (DivingSuit.IsAnyDivingGear(parent) ||
                 parent.GetComponent<Wearable>() != null)
             {
                 return true;
@@ -66,9 +65,7 @@ public static class ItemSourceHelpers
 
     public static bool IsDisallowedContainerDevice(Item container)
     {
-        if (container.HasTag(Tags.DivingGear) ||
-            container.HasTag(Tags.HeavyDivingGear) ||
-            container.HasTag(Tags.LightDivingGear) ||
+        if (DivingSuit.IsAnyDivingGear(container) ||
             container.HasTag("turretammosource".ToIdentifier()) ||
             container.HasTag("depthchargeammosource".ToIdentifier()) ||
             container.HasTag("railgunammo".ToIdentifier()) ||

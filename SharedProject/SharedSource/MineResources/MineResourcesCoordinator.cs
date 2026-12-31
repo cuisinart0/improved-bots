@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using ImprovedBots.Common;
 using ImprovedBots.Core.LootCorpses;
+using ImprovedBots.Common.Items;
 using ImprovedBots.Core.MineResources;
 using ImprovedBots.Loadout;
 using ImprovedBots.Loot;
@@ -313,10 +314,10 @@ public static class MineResourcesCoordinator
             return;
         }
 
-        bool hasAnyCutterInInv = MineResourcesHelpers.FindPlasmaCutterInInventory(bot, requireFueled: false) != null;
+        bool hasAnyCutterInInv = PlasmaCutter.TryFindInInventory(bot, requireFueled: false, out _);
         bool hasSubOxygen = bot.CurrentHull != null &&
                             MineResourcesHelpers.FindBestOxygenTankOnSub(bot, allowedSubs, now) != null;
-        bool hasCutterAvailable = MineResourcesHelpers.HasUsablePlasmaCutter(bot) ||
+        bool hasCutterAvailable = PlasmaCutter.BotHasUsable(bot) ||
                                   (hasAnyCutterInInv && hasSubOxygen) ||
                                   (bot.CurrentHull != null &&
                                    MineResourcesHelpers.FindBestAvailableCutterOnSub(bot, allowedSubs, now) != null);

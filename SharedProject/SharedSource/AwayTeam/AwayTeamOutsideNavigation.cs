@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using ImprovedBots.Common;
 using ImprovedBots.MineResources;
+using ImprovedBots.Common.Items;
 using ImprovedBots.Navigation;
 using Barotrauma;
 using Microsoft.Xna.Framework;
@@ -72,14 +73,14 @@ internal static class AwayTeamOutsideNavigation
             Navigators[bot.ID] = state;
         }
 
-        bool hasScooter = MineResourcesHelpers.FindEquippedNonPocketableScooter(bot) != null;
+        bool hasScooter = DivingScooter.TryFindEquippedNonPocketable(bot, out _);
         bool canBreak = false;
         if (!hasScooter)
         {
             state.CanBreakCooldown -= deltaTime;
             if (state.CanBreakCooldown <= 0f)
             {
-                state.CachedCanBreak = MineResourcesHelpers.HasUsablePlasmaCutter(bot);
+                state.CachedCanBreak = PlasmaCutter.BotHasUsable(bot);
                 state.CanBreakCooldown = 0.75f;
             }
             canBreak = state.CachedCanBreak;

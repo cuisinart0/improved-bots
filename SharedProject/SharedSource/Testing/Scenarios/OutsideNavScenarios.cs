@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using ImprovedBots.Common;
+using ImprovedBots.Common.Items;
 using ImprovedBots.Core.Loot;
 using ImprovedBots.Core.MineResources;
 using ImprovedBots.Core.Spatial;
@@ -132,7 +133,7 @@ internal static class OutsideNavScenarios
         yield return GameTestWait.Until(() => cutter.IsSpawned, 10f, "spawn plasma cutter");
         var oxygen = ctx.SpawnItem("oxygentank", cutter.Value!.OwnInventory!);
         yield return GameTestWait.Until(() => oxygen.IsSpawned, 10f, "spawn cutter oxygen tank");
-        ctx.Assert(MineResourcesHelpers.IsCutterFueled(cutter.Value), "Spawned plasma cutter must be fueled.");
+        ctx.Assert(PlasmaCutter.TryFrom(cutter.Value, out var spawnedCutter) && spawnedCutter.IsFueled, "Spawned plasma cutter must be fueled.");
         ItemIndex.Rebuild();
 
         Vector2 airlockOutside = GetOutsideAirlockPosition(sub);
@@ -453,7 +454,7 @@ internal static class OutsideNavScenarios
 
         foreach (Item item in Item.ItemList)
         {
-            if (!MineResourcesHelpers.IsPlasmaCutterItem(item) || item.Removed) { continue; }
+            if (!PlasmaCutter.IsMatch(item) || item.Removed) { continue; }
             if (item.GetRootInventoryOwner() is Character owner && owner == bot) { continue; }
 
             if (LoadoutCoordinator.Reservations.TryReserve(item.ID, fakeOwnerId, now, ttlSeconds))
@@ -494,7 +495,7 @@ internal static class OutsideNavScenarios
         var holdable = ore.GetComponent<Holdable>();
         ctx.Assert(holdable != null, $"Ore '{prefabId}' must have a Holdable component to attach.");
         holdable!.Attached = true;
-        ctx.Assert(MineResourcesHelpers.RequiresPlasmaCutter(ore), "Attached ore must require a plasma cutter.");
+        ctx.Assert(MineableResource.TryFrom(ore, out var oreRes) && oreRes.RequiresPlasmaCutter, "Attached ore must require a plasma cutter.");
         ctx.Assert(
             MineResourcesHelpers.IsEligibleResourceItem(ore, bot, includePlants: false),
             "Attached ore must remain an eligible mining target.");
@@ -541,7 +542,7 @@ internal static class OutsideNavScenarios
         {
             if (ItemPrefab.Prefabs.TryGet(id.ToIdentifier(), out var prefab) &&
                 prefab != null &&
-                prefab.Tags.Contains(MineResourcesHelpers.OreTag))
+                prefab.Tags.Contains(MineableResource.OreTag))
             {
                 return id;
             }

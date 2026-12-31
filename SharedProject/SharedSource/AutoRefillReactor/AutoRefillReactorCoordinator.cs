@@ -5,6 +5,7 @@ using Barotrauma.Items.Components;
 using ImprovedBots.AutoBuild;
 using ImprovedBots.AwayTeam;
 using ImprovedBots.Common;
+using ImprovedBots.Common.Items;
 using ImprovedBots.Core.AutoRefillReactor;
 using ImprovedBots.Core.Common;
 using ImprovedBots.Loadout;
@@ -183,7 +184,7 @@ public static class AutoRefillReactorCoordinator
         {
             foreach (var item in bot.Inventory.AllItems)
             {
-                if (!IsUsableFuelRod(item)) { continue; }
+                if (!FuelRod.TryFrom(item, out var rod) || !rod.IsUsableForRefill) { continue; }
                 if (ItemSourceHelpers.IsInsideWearableOrDivingGear(item)) { continue; }
                 if (LoadoutCoordinator.Reservations.IsReservedByOther(item.ID, bot.ID, now)) { continue; }
                 if (AutoBuildCoordinator.IsItemReservedByAnyJob(item.ID, now)) { continue; }
@@ -192,8 +193,8 @@ public static class AutoRefillReactorCoordinator
                 CandidateRodMapBuffer[item.ID] = item;
                 RodCandidatesBuffer.Add(new FuelRodCandidate(
                     ItemId: item.ID,
-                    MatchesExistingReactorRodPrefab: MatchesPreferredPrefab(item, ExistingReactorRodPrefabsBuffer),
-                    ConditionPercentage: item.ConditionPercentage,
+                    MatchesExistingReactorRodPrefab: rod.MatchesPreferred(ExistingReactorRodPrefabsBuffer),
+                    ConditionPercentage: rod.ConditionPercent,
                     DistanceSqToBot: 0f));
             }
         }
@@ -208,7 +209,7 @@ public static class AutoRefillReactorCoordinator
                 var entry = indexedRods[i];
                 if (!AllowedSubsBuffer.Contains(entry.Submarine)) { continue; }
                 var item = entry.Item;
-                if (!IsUsableFuelRod(item)) { continue; }
+                if (!FuelRod.TryFrom(item, out var rod) || !rod.IsUsableForRefill) { continue; }
                 if (entry.RootOwner is Character) { continue; }
                 if (entry.Container != null && ItemSourceHelpers.IsDisallowedContainerDevice(entry.Container))
                 {
@@ -223,8 +224,8 @@ public static class AutoRefillReactorCoordinator
                 CandidateRodMapBuffer[item.ID] = item;
                 RodCandidatesBuffer.Add(new FuelRodCandidate(
                     ItemId: item.ID,
-                    MatchesExistingReactorRodPrefab: MatchesPreferredPrefab(item, ExistingReactorRodPrefabsBuffer),
-                    ConditionPercentage: item.ConditionPercentage,
+                    MatchesExistingReactorRodPrefab: rod.MatchesPreferred(ExistingReactorRodPrefabsBuffer),
+                    ConditionPercentage: rod.ConditionPercent,
                     DistanceSqToBot: distSq));
             }
         }
@@ -399,7 +400,7 @@ public static class AutoRefillReactorCoordinator
         if (bot.Inventory == null) { return false; }
         foreach (var item in bot.Inventory.AllItems)
         {
-            if (!IsUsableFuelRod(item)) { continue; }
+            if (!FuelRod.TryFrom(item, out var rod) || !rod.IsUsableForRefill) { continue; }
             if (ItemSourceHelpers.IsInsideWearableOrDivingGear(item)) { continue; }
             if (LoadoutCoordinator.Reservations.IsReservedByOther(item.ID, bot.ID, now)) { continue; }
             if (AutoBuildCoordinator.IsItemReservedByAnyJob(item.ID, now)) { continue; }
@@ -470,17 +471,4 @@ public static class AutoRefillReactorCoordinator
             }
         }
     }
-
-    private static bool MatchesPreferredPrefab(Item item, HashSet<Identifier> preferred) =>
-        preferred.Count > 0 && item.Prefab != null && preferred.Contains(item.Prefab.Identifier);
-
-    private static bool IsUsableFuelRod(Item? item) =>
-        item != null &&
-        !item.Removed &&
-        item.HasTag(Tags.ReactorFuel) &&
-        item.ConditionPercentage >= AutoRefillReactorConfig.MinReplacementRodConditionPercent &&
-        !item.OrderedToBeIgnored &&
-        !item.NonInteractable &&
-        !item.NonPlayerTeamInteractable &&
-        !item.IsHidden;
 }

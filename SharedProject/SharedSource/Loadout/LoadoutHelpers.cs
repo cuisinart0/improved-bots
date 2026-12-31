@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using ImprovedBots.Common;
 using ImprovedBots.Core.Loadout;
+using ImprovedBots.Common.Items;
 using Barotrauma;
 using Barotrauma.Items.Components;
 using Microsoft.Xna.Framework;
@@ -461,7 +462,7 @@ public static class LoadoutHelpers
     private static bool DoesOrderProtectItem(Identifier orderId, Item item)
     {
         if (orderId.IsEmpty) { return false; }
-        if (orderId.Contains("leak") && (item.HasTag("weldingequipment".ToIdentifier()) || item.Prefab.Identifier == "weldingtool" || item.Prefab.Identifier == "weldingfueltank"))
+        if (orderId.Contains("leak") && WeldingTool.IsWeldingEquipmentOrFuel(item))
         {
             return true;
         }

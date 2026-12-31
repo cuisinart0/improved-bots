@@ -5,6 +5,7 @@ using Barotrauma;
 using Barotrauma.Items.Components;
 using ImprovedBots.AutoBuild;
 using ImprovedBots.Common;
+using ImprovedBots.Common.Items;
 using ImprovedBots.Core.AutoDeconstruct;
 using ImprovedBots.Scheduling;
 
@@ -17,8 +18,6 @@ namespace ImprovedBots.AutoDeconstruct;
 /// </summary>
 public static class AutoDeconstructCoordinator
 {
-    public static readonly Identifier AmmoBoxTag = "ammobox".ToIdentifier();
-
     private static readonly object StateLock = new();
     private static readonly HashSet<ushort> AutoMarkedItemIds = new();
     private static readonly HashSet<ushort> StoreDeliveryCrateIds = new();
@@ -222,14 +221,15 @@ public static class AutoDeconstructCoordinator
 
         if (deconstructAmmo)
         {
-            var ammoBoxes = ItemIndex.FindByTag(AmmoBoxTag);
+            var ammoBoxes = ItemIndex.FindByTag(AmmoBox.Tag);
             for (int i = 0; i < ammoBoxes.Count; i++)
             {
                 var indexed = ammoBoxes[i];
                 if (!allowedSubs.Contains(indexed.Submarine)) { continue; }
                 var item = indexed.Item;
                 if (!seenIds.Add(item.ID)) { continue; }
-                if (IsEmptyAmmoBox(item) &&
+                if (AmmoBox.TryFrom(item, out var ammoBox) &&
+                    ammoBox.IsDeconstructEligible &&
                     IsCommonDeconstructEligible(item, now) &&
                     (spentRecycleProtector == null || !spentRecycleProtector(item)))
                 {
@@ -247,7 +247,9 @@ public static class AutoDeconstructCoordinator
                 if (!allowedSubs.Contains(indexed.Submarine)) { continue; }
                 var item = indexed.Item;
                 if (!seenIds.Add(item.ID)) { continue; }
-                if (IsDeliveryCrate(item) && IsCommonDeconstructEligible(item, now))
+                if (DeliveryCrate.TryFrom(item, out var crate) &&
+                    crate.IsDeconstructEligible(StoreDeliveryCrateIds) &&
+                    IsCommonDeconstructEligible(item, now))
                 {
                     if (item.CampaignInteractionType == CampaignMode.InteractionType.Cargo)
                     {
@@ -257,30 +259,6 @@ public static class AutoDeconstructCoordinator
                 }
             }
         }
-    }
-
-    private static bool IsEmptyAmmoBox(Item item) =>
-        item.HasTag(AmmoBoxTag) &&
-        item.Condition <= 0f &&
-        !AutoDeconstructSettings.IsAmmoBoxExcluded(item.Prefab);
-
-    private static bool IsDeliveryCrate(Item item)
-    {
-        if (!item.HasTag(Tags.Crate) ||
-            !item.HasTag(Tags.AllowCleanup) ||
-            item.HasTag(Tags.CargoMissionItem) ||
-            AutoDeconstructSettings.IsCrateExcluded(item.Prefab))
-        {
-            return false;
-        }
-
-        if (item.CampaignInteractionType == CampaignMode.InteractionType.Cargo ||
-            StoreDeliveryCrateIds.Contains(item.ID))
-        {
-            return true;
-        }
-
-        return item.OwnInventory == null || item.OwnInventory.IsEmpty();
     }
 
     private static bool IsCommonDeconstructEligible(Item item, double now)

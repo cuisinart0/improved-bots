@@ -6,6 +6,7 @@ using Barotrauma;
 using Barotrauma.Items.Components;
 using Barotrauma.Networking;
 using HarmonyLib;
+using ImprovedBots.Common.Items;
 using ImprovedBots.MineResources;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -332,8 +333,8 @@ internal static class SonarPlantScannerPatch
             count++;
 
             if (!hasHarvestablePlant &&
-                r.HasTag(MineResourcesHelpers.PlantTag) &&
-                MineResourcesHelpers.GetHandPickablePlant(r) != null)
+                r.HasTag(MineableResource.PlantTag) &&
+                MineableResource.GetHandPickablePlant(r) != null)
             {
                 hasHarvestablePlant = true;
             }
@@ -393,8 +394,8 @@ internal static class SonarPlantScannerPatch
                     item.Removed ||
                     item.ParentInventory != null ||
                     item.Submarine != null ||
-                    !item.HasTag(MineResourcesHelpers.PlantTag) ||
-                    MineResourcesHelpers.GetHandPickablePlant(item) == null)
+                    !item.HasTag(MineableResource.PlantTag) ||
+                    MineableResource.GetHandPickablePlant(item) == null)
                 {
                     continue;
                 }

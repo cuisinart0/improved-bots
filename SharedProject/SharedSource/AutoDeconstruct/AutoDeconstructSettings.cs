@@ -4,6 +4,7 @@ using System.Linq;
 using ImprovedBots.Core.AutoDeconstruct;
 using ImprovedBots.Core.Common;
 using ImprovedBots.Settings;
+using ImprovedBots.Common.Items;
 using Barotrauma;
 using Barotrauma.Plugins;
 
@@ -84,7 +85,7 @@ public static class AutoDeconstructSettings
         foreach (var prefab in ItemPrefab.Prefabs)
         {
             if (prefab == null || prefab.Identifier.IsEmpty) { continue; }
-            if (!prefab.Tags.Contains(AutoDeconstructCoordinator.AmmoBoxTag)) { continue; }
+            if (!prefab.Tags.Contains(AmmoBox.Tag)) { continue; }
             if (!prefab.AllowDeconstruct) { continue; }
             if (prefab.DeconstructItems.Any() &&
                 prefab.DeconstructItems.All(d => d.RequiredOtherItem.Length > 0))
