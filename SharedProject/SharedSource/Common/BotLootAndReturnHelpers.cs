@@ -31,7 +31,7 @@ public static class BotLootAndReturnHelpers
 
     public static Submarine? ResolveHomeSub(Character bot, HashSet<Submarine> allowedSubsBuffer)
     {
-        LoadoutHelpers.FillAllowedSubmarines(bot, allowedSubsBuffer);
+        SubmarineHelpers.FillAllowedSubmarines(bot, allowedSubsBuffer);
         if (bot.Submarine != null && allowedSubsBuffer.Contains(bot.Submarine))
         {
             return bot.Submarine;
@@ -701,7 +701,7 @@ public static class BotLootAndReturnHelpers
             return false;
         }
 
-        return !LoadoutHelpers.HullHasEnemy(hull, bot);
+        return !HullSafetyHelpers.HullHasEnemy(hull, bot);
     }
 
     public static Hull? FindNearestDrySafeInteriorHull(Character bot, Submarine homeSub)
@@ -716,7 +716,7 @@ public static class BotLootAndReturnHelpers
         foreach (Hull hull in Hull.HullList)
         {
             if (hull.Submarine != homeSub) { continue; }
-            if (LoadoutHelpers.HullHasEnemy(hull, bot)) { continue; }
+            if (HullSafetyHelpers.HullHasEnemy(hull, bot)) { continue; }
 
             float distSq = Vector2.DistanceSquared(bot.WorldPosition, hull.WorldPosition);
 
@@ -750,7 +750,7 @@ public static class BotLootAndReturnHelpers
             return false;
         }
 
-        return !LoadoutHelpers.HullHasEnemy(hull, bot);
+        return !HullSafetyHelpers.HullHasEnemy(hull, bot);
     }
 
     public static Item? FindDivingSuitLocker(Character bot, Item divingSuit, HashSet<Submarine> allowedSubs)

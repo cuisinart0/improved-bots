@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using ImprovedBots.Common;
 using ImprovedBots.Core.Loadout;
 using Barotrauma;
 using Barotrauma.Items.Components;
@@ -335,116 +336,6 @@ public static class LoadoutHelpers
         return combined;
     }
 
-    public static HashSet<Submarine> GetAllowedSubmarines(Character bot)
-    {
-        var result = new HashSet<Submarine>();
-        FillAllowedSubmarines(bot, result);
-        return result;
-    }
-
-    public static void FillAllowedSubmarines(Character? bot, HashSet<Submarine> destination)
-    {
-        destination.Clear();
-        if (bot == null || bot.Removed) { return; }
-
-        Submarine? root = null;
-        if (Submarine.MainSub != null &&
-            !Submarine.MainSub.Info.IsOutpost &&
-            Submarine.MainSub.TeamID == bot.TeamID)
-        {
-            root = Submarine.MainSub;
-        }
-        else if (Submarine.MainSubs != null)
-        {
-            var mainSubs = Submarine.MainSubs;
-            for (int i = 0; i < mainSubs.Length; i++)
-            {
-                var s = mainSubs[i];
-                if (s != null && !s.Info.IsOutpost && s.Info.IsPlayer && s.TeamID == bot.TeamID)
-                {
-                    root = s;
-                    break;
-                }
-            }
-        }
-
-        if (root == null && bot.Submarine != null &&
-            !bot.Submarine.Info.IsOutpost &&
-            bot.Submarine.Info.IsPlayer &&
-            bot.Submarine.TeamID == bot.TeamID)
-        {
-            root = bot.Submarine;
-        }
-
-        if (root == null) { return; }
-
-        destination.Add(root);
-        foreach (var connected in root.GetConnectedSubs())
-        {
-            if (connected != null &&
-                !connected.Info.IsOutpost &&
-                connected.Info.IsPlayer &&
-                connected.TeamID == bot.TeamID)
-            {
-                destination.Add(connected);
-            }
-        }
-    }
-
-    public static bool HasEnemiesAboard(HashSet<Submarine> allowedSubs, Character bot)
-    {
-        if (allowedSubs.Count == 0) { return false; }
-
-        var chars = Character.CharacterList;
-        for (int i = 0; i < chars.Count; i++)
-        {
-            var other = chars[i];
-            if (other == null || other.Removed || other.IsDead || other.IsUnconscious || other.IsHandcuffed) { continue; }
-            if (other.Submarine == null || !allowedSubs.Contains(other.Submarine)) { continue; }
-            if (!Character.IsOnFriendlyTeam(bot, other))
-            {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    public static void CollectEnemyHulls(Character bot, HashSet<Hull> destination)
-    {
-        destination.Clear();
-        if (bot == null) { return; }
-
-        var chars = Character.CharacterList;
-        for (int i = 0; i < chars.Count; i++)
-        {
-            var other = chars[i];
-            if (other == null || other.Removed || other.IsDead || other.IsUnconscious || other.IsHandcuffed) { continue; }
-            var hull = other.CurrentHull;
-            if (hull == null) { continue; }
-            if (!Character.IsOnFriendlyTeam(bot, other))
-            {
-                destination.Add(hull);
-            }
-        }
-    }
-
-    public static bool HullHasEnemy(Hull? hull, Character bot)
-    {
-        if (hull == null) { return false; }
-        var chars = Character.CharacterList;
-        for (int i = 0; i < chars.Count; i++)
-        {
-            var other = chars[i];
-            if (other == null || other.Removed || other.IsDead || other.IsUnconscious || other.IsHandcuffed) { continue; }
-            if (other.CurrentHull != hull) { continue; }
-            if (!Character.IsOnFriendlyTeam(bot, other))
-            {
-                return true;
-            }
-        }
-        return false;
-    }
-
     /// <summary>
     /// Allocation-free check used by <see cref="LoadoutObjective.GetPriority"/>.
     /// Sets <paramref name="shouldClearState"/> when the bot is no longer an eligible AI bot on an allowed submarine
@@ -569,48 +460,16 @@ public static class LoadoutHelpers
     {
         allowedSubsBuffer.Clear();
         if (bot == null || bot.Removed || !bot.IsBot || bot.IsDead || bot.IsPlayer) { return true; }
-        if (bot.IsUnconscious || bot.Stun > 0f || bot.IsRagdolled || bot.IsHandcuffed) { return true; }
+        if (CrewHelpers.IsIncapacitated(bot)) { return true; }
         if (bot.AIController is not HumanAIController) { return true; }
 
 #if CLIENT
         if (Character.Controlled == bot) { return true; }
 #endif
 
-        FillAllowedSubmarines(bot, allowedSubsBuffer);
+        SubmarineHelpers.FillAllowedSubmarines(bot, allowedSubsBuffer);
         if (bot.Submarine == null || !allowedSubsBuffer.Contains(bot.Submarine)) { return true; }
-        if (!isGearUp && HasEnemiesAboard(allowedSubsBuffer, bot)) { return true; }
-        return false;
-    }
-
-    public static bool IsHullHazardous(Hull? hull, Character bot)
-    {
-        if (hull == null) { return true; }
-        if (hull.FireCount > 0) { return true; }
-
-        if (hull.LethalPressure > 0f)
-        {
-            if (!HumanAIController.HasDivingSuit(bot, conditionPercentage: 1f, requireOxygenTank: true))
-            {
-                return true;
-            }
-        }
-
-        if (bot.AIController is HumanAIController hai && hai.NeedsDivingGear(hull, out bool needsSuit))
-        {
-            bool hasGear = needsSuit
-                ? HumanAIController.HasDivingSuit(bot, conditionPercentage: 1f, requireOxygenTank: true)
-                : HumanAIController.HasDivingGear(bot, conditionPercentage: 1f, requireOxygenTank: true);
-            if (!hasGear)
-            {
-                return true;
-            }
-        }
-        else if (hull.WaterPercentage > 50f &&
-                 !HumanAIController.HasDivingGear(bot, conditionPercentage: 1f, requireOxygenTank: true))
-        {
-            return true;
-        }
-
+        if (!isGearUp && HullSafetyHelpers.HasEnemiesAboard(allowedSubsBuffer, bot)) { return true; }
         return false;
     }
 

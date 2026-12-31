@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Xml.Linq;
+using ImprovedBots.Common;
 using ImprovedBots.Core.Loadout;
 using Barotrauma;
 
@@ -70,7 +71,7 @@ public static class LoadoutAssignments
     /// <summary>
     /// Returns a stable key for <paramref name="info"/> that survives crew member renames.
     /// </summary>
-    public static int GetCharacterKey(CharacterInfo info) => info.GetIdentifierUsingOriginalName();
+    public static int GetCharacterKey(CharacterInfo info) => CrewHelpers.GetCharacterKey(info);
 
     public static bool HasAny()
     {

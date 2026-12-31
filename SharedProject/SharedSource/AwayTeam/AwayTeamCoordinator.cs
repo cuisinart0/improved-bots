@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Xml.Linq;
 using ImprovedBots.AutoBuild;
+using ImprovedBots.Common;
 using ImprovedBots.Core.AwayTeam;
 using ImprovedBots.LootCorpses;
 using ImprovedBots.Scheduling;
@@ -91,16 +92,9 @@ public static class AwayTeamCoordinator
         RosterChanged = null;
     }
 
-    private static readonly ConditionalWeakTable<CharacterInfo, string> CrewKeyCache = new();
+    public static string? GetCrewKey(CharacterInfo? info) => CrewHelpers.GetCrewKey(info);
 
-    public static string? GetCrewKey(CharacterInfo? info) =>
-        info == null
-            ? null
-            : CrewKeyCache.GetValue(
-                info,
-                static ci => ci.GetIdentifierUsingOriginalName().ToString(CultureInfo.InvariantCulture));
-
-    public static string? GetCrewKey(Character? character) => GetCrewKey(character?.Info);
+    public static string? GetCrewKey(Character? character) => CrewHelpers.GetCrewKey(character);
 
     public static bool IsEligibleCrewMember(Character? character)
     {

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using ImprovedBots.Common;
 using ImprovedBots.Core.AutoBuild;
 using ImprovedBots.Loadout;
 using Barotrauma;
@@ -156,7 +157,7 @@ public sealed class AutoBuildObjective : AIObjective
             return;
         }
 
-        AutoBuildHelpers.FillAllowedSubmarines(_allowedSubsBuffer, character.TeamID);
+        SubmarineHelpers.FillAllowedSubmarines(_allowedSubsBuffer, character.TeamID);
         if (!AutoBuildHelpers.IsSubmarineBotEligible(character, _allowedSubsBuffer))
         {
             AutoBuildCoordinator.DetachBotFromJob(job.Id, abortIfUnstarted: true);
@@ -302,7 +303,7 @@ public sealed class AutoBuildObjective : AIObjective
         _needBothHands = RequiresTwoHands(firstIng);
         Entity rootOwner = firstIng.GetRootInventoryOwner() ?? firstIng;
         Hull? targetHull = (rootOwner as Item)?.CurrentHull ?? firstIng.CurrentHull;
-        if (LoadoutHelpers.IsHullHazardous(targetHull, character) || LoadoutHelpers.HullHasEnemy(targetHull, character))
+        if (HullSafetyHelpers.IsHullHazardous(targetHull, character) || HullSafetyHelpers.HullHasEnemy(targetHull, character))
         {
             AbortJob(job);
             return;
@@ -340,7 +341,7 @@ public sealed class AutoBuildObjective : AIObjective
 
             Entity root = ing.GetRootInventoryOwner() ?? ing;
             Hull? hull = (root as Item)?.CurrentHull ?? ing.CurrentHull;
-            if (LoadoutHelpers.IsHullHazardous(hull, character) || LoadoutHelpers.HullHasEnemy(hull, character))
+            if (HullSafetyHelpers.IsHullHazardous(hull, character) || HullSafetyHelpers.HullHasEnemy(hull, character))
             {
                 continue;
             }
@@ -726,7 +727,7 @@ public sealed class AutoBuildObjective : AIObjective
             _needBothHands = RequiresTwoHands(outItem);
             Entity root = outItem.GetRootInventoryOwner() ?? outItem;
             Hull? targetHull = (root as Item)?.CurrentHull ?? outItem.CurrentHull;
-            if (LoadoutHelpers.IsHullHazardous(targetHull, character) || LoadoutHelpers.HullHasEnemy(targetHull, character))
+            if (HullSafetyHelpers.IsHullHazardous(targetHull, character) || HullSafetyHelpers.HullHasEnemy(targetHull, character))
             {
                 AutoBuildCoordinator.MarkEntityUnreachableForBot(character.ID, root.ID, Timing.TotalTimeUnpaused);
                 if (ActiveJobId.HasValue)
@@ -786,8 +787,8 @@ public sealed class AutoBuildObjective : AIObjective
              suitableContainer.Submarine == null ||
              !allowedSubs.Contains(suitableContainer.Submarine) ||
              AutoBuildHelpers.IsDisallowedStorageContainer(suitableContainer) ||
-             LoadoutHelpers.IsHullHazardous(suitableContainer.CurrentHull, character) ||
-             LoadoutHelpers.HullHasEnemy(suitableContainer.CurrentHull, character)))
+             HullSafetyHelpers.IsHullHazardous(suitableContainer.CurrentHull, character) ||
+             HullSafetyHelpers.HullHasEnemy(suitableContainer.CurrentHull, character)))
         {
             return IgnoreStoreContainerAndRetry(suitableContainer, out waiting);
         }
@@ -874,7 +875,7 @@ public sealed class AutoBuildObjective : AIObjective
             _needBothHands = RequiresTwoHands(targetItem);
             Entity root = targetItem.GetRootInventoryOwner() ?? targetItem;
             Hull? targetHull = (root as Item)?.CurrentHull ?? targetItem.CurrentHull;
-            if (LoadoutHelpers.IsHullHazardous(targetHull, character) || LoadoutHelpers.HullHasEnemy(targetHull, character))
+            if (HullSafetyHelpers.IsHullHazardous(targetHull, character) || HullSafetyHelpers.HullHasEnemy(targetHull, character))
             {
                 AbortJob(job);
                 return;
@@ -1128,8 +1129,8 @@ public sealed class AutoBuildObjective : AIObjective
                 SpeakIfFails = false,
                 ExtraNodeFilter = node =>
                     node.Waypoint?.CurrentHull == null ||
-                    (!LoadoutHelpers.IsHullHazardous(node.Waypoint.CurrentHull, character) &&
-                     !LoadoutHelpers.HullHasEnemy(node.Waypoint.CurrentHull, character))
+                    (!HullSafetyHelpers.IsHullHazardous(node.Waypoint.CurrentHull, character) &&
+                     !HullSafetyHelpers.HullHasEnemy(node.Waypoint.CurrentHull, character))
             },
             onCompleted: () =>
             {

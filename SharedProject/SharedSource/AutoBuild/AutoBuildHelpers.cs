@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using ImprovedBots.Common;
 using ImprovedBots.Core.AutoBuild;
 using ImprovedBots.Core.Common;
 using ImprovedBots.Loadout;
@@ -696,53 +697,6 @@ public static class AutoBuildHelpers
         return hc.ToHashCode();
     }
 
-    public static HashSet<Submarine> GetAllowedSubmarines(CharacterTeamType team = CharacterTeamType.Team1)
-    {
-        var result = new HashSet<Submarine>();
-        FillAllowedSubmarines(result, team);
-        return result;
-    }
-
-    public static void FillAllowedSubmarines(HashSet<Submarine> destination, CharacterTeamType team = CharacterTeamType.Team1)
-    {
-        destination.Clear();
-        Submarine? root = null;
-
-        if (Submarine.MainSub != null &&
-            !Submarine.MainSub.Info.IsOutpost &&
-            Submarine.MainSub.TeamID == team)
-        {
-            root = Submarine.MainSub;
-        }
-        else if (Submarine.MainSubs != null)
-        {
-            var mainSubs = Submarine.MainSubs;
-            for (int i = 0; i < mainSubs.Length; i++)
-            {
-                var s = mainSubs[i];
-                if (s != null && !s.Info.IsOutpost && s.Info.IsPlayer && s.TeamID == team)
-                {
-                    root = s;
-                    break;
-                }
-            }
-        }
-
-        if (root == null) { return; }
-
-        destination.Add(root);
-        foreach (var connected in root.GetConnectedSubs())
-        {
-            if (connected != null &&
-                !connected.Info.IsOutpost &&
-                connected.Info.IsPlayer &&
-                connected.TeamID == team)
-            {
-                destination.Add(connected);
-            }
-        }
-    }
-
     /// <param name="allowZeroCondition">
     /// When true, includes spent/broken (0%) items so Max deconstruction can recycle them.
     /// Usable stock counts for Min / UI should pass false (default).
@@ -820,7 +774,7 @@ public static class AutoBuildHelpers
         {
             if (hull != null && enemyHulls.Contains(hull)) { return false; }
         }
-        else if (LoadoutHelpers.HullHasEnemy(hull, bot))
+        else if (HullSafetyHelpers.HullHasEnemy(hull, bot))
         {
             return false;
         }
@@ -867,7 +821,7 @@ public static class AutoBuildHelpers
             }
         }
 
-        if (LoadoutHelpers.IsHullHazardous(hull, bot))
+        if (HullSafetyHelpers.IsHullHazardous(hull, bot))
         {
             return false;
         }
@@ -1118,8 +1072,8 @@ public static class AutoBuildHelpers
     public static bool IsSubmarineBotEligible(Character? bot, HashSet<Submarine> allowedSubs, CharacterTeamType team = CharacterTeamType.Team1)
     {
         if (!IsCrewBotCandidate(bot)) { return false; }
-        if (bot!.IsUnconscious || bot.Stun > 0f || bot.IsRagdolled || bot.IsHandcuffed) { return false; }
-        return bot.Submarine != null && allowedSubs.Contains(bot.Submarine);
+        if (CrewHelpers.IsIncapacitated(bot!)) { return false; }
+        return bot!.Submarine != null && allowedSubs.Contains(bot.Submarine);
     }
 
     /// <summary>

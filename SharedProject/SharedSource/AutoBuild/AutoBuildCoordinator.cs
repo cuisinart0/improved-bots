@@ -657,7 +657,7 @@ public static class AutoBuildCoordinator
         bool changed = false;
         if (hasWork)
         {
-            AutoBuildHelpers.FillAllowedSubmarines(ThreatScanSubsBuffer);
+            SubmarineHelpers.FillAllowedSubmarines(ThreatScanSubsBuffer);
             changed = AutoBuildHelpers.RefreshTurretThreats(ThreatScanSubsBuffer);
         }
 
@@ -701,7 +701,7 @@ public static class AutoBuildCoordinator
 
         Reservations.PruneExpired(now);
 
-        var allowedSubs = AutoBuildHelpers.GetAllowedSubmarines();
+        var allowedSubs = SubmarineHelpers.GetAllowedSubmarines();
         var config = AutoBuildRegistry.GetConfig();
         bool enemiesAboard = AutoBuildHelpers.AnyEnemiesAboard;
         bool enabled = FeatureGateRules.IsAutoBuildDispatchEnabled(AutoBuildSettings.Enabled, config.Enabled);

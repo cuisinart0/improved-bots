@@ -28,7 +28,6 @@ public static class LootCoordinator
     private static readonly Dictionary<ushort, LootObjective> ObjectivesByBotId = new();
     private static readonly HashSet<ushort> TrackedLootItemIds = new();
     private static readonly HashSet<Submarine> TickAllowedSubsBuffer = new();
-    private static readonly Dictionary<int, string> CrewKeyCache = new();
 
     private static IDisposable? _tickHandle;
     private static bool _initialized;
@@ -111,22 +110,9 @@ public static class LootCoordinator
     }
 #endif
 
-    public static string? GetCrewKey(CharacterInfo? info)
-    {
-        if (info == null) { return null; }
-        int id = info.GetIdentifierUsingOriginalName();
-        lock (StateLock)
-        {
-            if (!CrewKeyCache.TryGetValue(id, out string? key))
-            {
-                key = id.ToString(CultureInfo.InvariantCulture);
-                CrewKeyCache[id] = key;
-            }
-            return key;
-        }
-    }
+    public static string? GetCrewKey(CharacterInfo? info) => CrewHelpers.GetCrewKey(info);
 
-    public static string? GetCrewKey(Character? character) => GetCrewKey(character?.Info);
+    public static string? GetCrewKey(Character? character) => CrewHelpers.GetCrewKey(character);
 
     public static bool IsEligibleLooter(Character? bot) =>
         bot != null &&
@@ -574,7 +560,6 @@ public static class LootCoordinator
             toCancel = ObjectivesByBotId.Values.ToList();
             ObjectivesByBotId.Clear();
             TrackedLootItemIds.Clear();
-            CrewKeyCache.Clear();
         }
 
         for (int i = 0; i < toCancel.Count; i++)

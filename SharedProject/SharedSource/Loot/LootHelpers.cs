@@ -83,22 +83,11 @@ public static class LootHelpers
     {
         if (actor != null && !actor.Removed)
         {
-            LoadoutHelpers.FillAllowedSubmarines(actor, destination);
+            SubmarineHelpers.FillAllowedSubmarines(actor, destination);
             return;
         }
 
-        destination.Clear();
-        if (Submarine.MainSub != null)
-        {
-            destination.Add(Submarine.MainSub);
-            foreach (var docked in Submarine.MainSub.GetConnectedSubs())
-            {
-                if (docked != null && docked.TeamID == Submarine.MainSub.TeamID && !docked.Info.IsOutpost)
-                {
-                    destination.Add(docked);
-                }
-            }
-        }
+        SubmarineHelpers.FillAllowedSubmarines(destination);
     }
 
     /// <summary>

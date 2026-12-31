@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using ImprovedBots.AutoBuild;
 using ImprovedBots.AutoDeconstruct;
+using ImprovedBots.Common;
 using ImprovedBots.Core.AutoBuild;
 using ImprovedBots.Loadout;
 using ImprovedBots.Loot;
@@ -535,7 +536,7 @@ internal static class AutoBuildScenarios
         ctx.Assert(batteryInFlashlight.Value!.Container == flashlight.Value, "Battery did not end up inside the flashlight.");
 
         ItemIndex.Rebuild();
-        var allowedSubs = AutoBuildHelpers.GetAllowedSubmarines();
+        var allowedSubs = SubmarineHelpers.GetAllowedSubmarines();
 
         ctx.Assert(AutoBuildHelpers.IsAllowedStorageItem(wrenchInCabinet.Value!, allowedSubs),
             "Wrench inside a lit Descendant cabinet should count as Auto-build storage.");
@@ -1094,7 +1095,7 @@ internal static class AutoBuildScenarios
 
         // Verify Auto-Deconstruct protection predicate skips the excluded spent piercing box
         // while continuing to protect the allowed spent coilgunammobox.
-        var allowedSubs = AutoBuildHelpers.GetAllowedSubmarines();
+        var allowedSubs = SubmarineHelpers.GetAllowedSubmarines();
         var protectedPredicate = AutoBuildCoordinator.CreateSpentRecycleProtector(allowedSubs);
         ctx.Assert(protectedPredicate != null, "CreateSpentRecycleProtector should return a predicate for active recycle shortfall.");
         ctx.Assert(
@@ -2192,7 +2193,7 @@ internal static class AutoBuildScenarios
             55f,
             "Q0 tool upgraded and sent to deconstructor");
 
-        var allowedSubs = AutoBuildHelpers.GetAllowedSubmarines();
+        var allowedSubs = SubmarineHelpers.GetAllowedSubmarines();
         ctx.Assert(
             Item.ItemList.Any(i => !i.Removed &&
                                    i.Prefab.Identifier == "weldingtool" &&
@@ -2252,7 +2253,7 @@ internal static class AutoBuildScenarios
         TrackCreatedItemsForCleanup(ctx, "weldingtool");
 
         var fab = FindFabricator(ctx, "weldingtool");
-        var decons = AutoBuildHelpers.FindOnboardNormalDeconstructors(AutoBuildHelpers.GetAllowedSubmarines());
+        var decons = AutoBuildHelpers.FindOnboardNormalDeconstructors(SubmarineHelpers.GetAllowedSubmarines());
         ctx.Assert(decons.Count > 0, "No onboard normal deconstructor found.");
         var decon = decons[0];
 
@@ -2786,7 +2787,7 @@ internal static class AutoBuildScenarios
 
     private static int CountStorage(Identifier prefabId)
     {
-        var allowedSubs = AutoBuildHelpers.GetAllowedSubmarines();
+        var allowedSubs = SubmarineHelpers.GetAllowedSubmarines();
         int count = 0;
         foreach (var item in Item.ItemList)
         {
@@ -3068,7 +3069,7 @@ internal static class AutoBuildScenarios
         PreserveConfig(ctx);
 
         // Find any onboard fabricator recipe with >= 3 distinct ingredient prefabs.
-        var allowedSubs = AutoBuildHelpers.GetAllowedSubmarines();
+        var allowedSubs = SubmarineHelpers.GetAllowedSubmarines();
         Fabricator? fab = null;
         FabricationRecipe? recipe = null;
         foreach (var item in Item.ItemList)
@@ -3193,7 +3194,7 @@ internal static class AutoBuildScenarios
         ctx.RequireRunningRound();
         PreserveConfig(ctx);
 
-        var allowedSubs = AutoBuildHelpers.GetAllowedSubmarines();
+        var allowedSubs = SubmarineHelpers.GetAllowedSubmarines();
         var initialFabs = AutoBuildHelpers.FindOnboardFabricators(allowedSubs);
         var fab1 = initialFabs.FirstOrDefault(f => f.Item.Prefab.Identifier == "fabricator".ToIdentifier());
         ctx.Assert(fab1 != null, "Sub must have a built-in regular 'fabricator'.");
@@ -3792,7 +3793,7 @@ internal static class AutoBuildScenarios
         var battery = batteryHandle.Value!;
         var c4 = c4Handle.Value!;
         var dcShell = dcShellHandle.Value!;
-        var allowedSubs = AutoBuildHelpers.GetAllowedSubmarines();
+        var allowedSubs = SubmarineHelpers.GetAllowedSubmarines();
 
         var failures = new List<string>();
         if (!AutoBuildHelpers.IsDisallowedStorageContainer(scooter)) { failures.Add("IsDisallowedStorageContainer(underwaterscooter)=false"); }
@@ -3915,7 +3916,7 @@ internal static class AutoBuildScenarios
         floodedHull.WaterVolume = floodedHull.Volume;
 
         yield return GameTestWait.Until(
-            () => LoadoutHelpers.IsHullHazardous(floodedHull, bot!),
+            () => HullSafetyHelpers.IsHullHazardous(floodedHull, bot!),
             5f,
             "preferred container hull flagged hazardous");
 
@@ -3977,7 +3978,7 @@ internal static class AutoBuildScenarios
 
         ctx.Assert(crafted.ParentInventory != null,
             $"Expected crafted {chosenPrefabId} to be stored in a safe dry container, NOT dropped on the floor. [{diag}]");
-        ctx.Assert(ownerItem != null && ownerItem != preferredContainer && ownerItem.CurrentHull != floodedHull && !LoadoutHelpers.IsHullHazardous(ownerItem.CurrentHull, bot!),
+        ctx.Assert(ownerItem != null && ownerItem != preferredContainer && ownerItem.CurrentHull != floodedHull && !HullSafetyHelpers.IsHullHazardous(ownerItem.CurrentHull, bot!),
             $"Expected crafted {chosenPrefabId} to be stored inside a safe dry container (not the flooded preferred container). [{diag}]");
     }
 
@@ -4254,12 +4255,12 @@ internal static class AutoBuildScenarios
         ctx.OnCleanup(() =>
         {
             if (crawler != null && !crawler.Removed) { Entity.Spawner?.AddEntityToRemoveQueue(crawler); }
-            AutoBuildHelpers.RefreshTurretThreats(AutoBuildHelpers.GetAllowedSubmarines());
+            AutoBuildHelpers.RefreshTurretThreats(SubmarineHelpers.GetAllowedSubmarines());
         });
         yield return GameTestWait.Until(() => crawler != null && crawler.Submarine == Submarine.MainSub, 5f, "crawler spawned aboard");
 
         // Refresh threat cache so AnyEnemiesAboard is true.
-        AutoBuildHelpers.RefreshTurretThreats(AutoBuildHelpers.GetAllowedSubmarines());
+        AutoBuildHelpers.RefreshTurretThreats(SubmarineHelpers.GetAllowedSubmarines());
         ctx.Assert(AutoBuildHelpers.AnyEnemiesAboard, "Expected AnyEnemiesAboard to be true with crawler inside sub.");
 
         // Spawn a finished output item inside the fabricator output container so the job stays in CollectingOutput.

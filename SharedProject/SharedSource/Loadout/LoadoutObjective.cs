@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using ImprovedBots.Common;
 using ImprovedBots.Core.Loadout;
 using ImprovedBots.Loot;
 using ImprovedBots.LootCorpses;
@@ -187,7 +188,7 @@ public sealed class LoadoutObjective : AIObjective
 
         Entity rootOwner = _targetItem.GetRootInventoryOwner() ?? _targetItem;
         Hull? targetHull = (rootOwner as Item)?.CurrentHull ?? _targetItem.CurrentHull;
-        if (LoadoutHelpers.IsHullHazardous(targetHull, character) || LoadoutHelpers.HullHasEnemy(targetHull, character))
+        if (HullSafetyHelpers.IsHullHazardous(targetHull, character) || HullSafetyHelpers.HullHasEnemy(targetHull, character))
         {
             HandleCandidateFailed(_activeTask.PrefabId, backoff: true);
             return;
@@ -225,8 +226,8 @@ public sealed class LoadoutObjective : AIObjective
                 AllowGoingOutside = false,
                 SpeakIfFails = false,
                 ExtraNodeFilter = node =>
-                    !LoadoutHelpers.IsHullHazardous(node.Waypoint?.CurrentHull, character) &&
-                    !LoadoutHelpers.HullHasEnemy(node.Waypoint?.CurrentHull, character)
+                    !HullSafetyHelpers.IsHullHazardous(node.Waypoint?.CurrentHull, character) &&
+                    !HullSafetyHelpers.HullHasEnemy(node.Waypoint?.CurrentHull, character)
             },
             onCompleted: () =>
             {
@@ -240,7 +241,7 @@ public sealed class LoadoutObjective : AIObjective
                 Hull? currentHull = (currentOwner as Item)?.CurrentHull ?? _targetItem.CurrentHull;
                 if (IsWithinReach(currentOwner, currentHull))
                 {
-                    LoadoutHelpers.FillAllowedSubmarines(character, _allowedSubsBuffer);
+                    SubmarineHelpers.FillAllowedSubmarines(character, _allowedSubsBuffer);
                     ExecuteTransfer(_activeTask, _targetItem, _allowedSubsBuffer);
                 }
                 else

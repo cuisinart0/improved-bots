@@ -1,6 +1,7 @@
 #if DEBUG
 using System.IO;
 using ImprovedBots.Commands;
+using ImprovedBots.Common;
 using ImprovedBots.Core.Loadout;
 using ImprovedBots.Loadout;
 using ImprovedBots.Loot;
@@ -867,8 +868,8 @@ internal static class LoadoutScenarios
             target = mask.Value;
         }
 
-        var secSubs = LoadoutHelpers.GetAllowedSubmarines(secBot);
-        var nonSecSubs = LoadoutHelpers.GetAllowedSubmarines(nonSecBot);
+        var secSubs = SubmarineHelpers.GetAllowedSubmarines(secBot);
+        var nonSecSubs = SubmarineHelpers.GetAllowedSubmarines(nonSecBot);
 
         ctx.Assert(!LoadoutHelpers.IsAllowedSource(target, nonSecBot, nonSecSubs),
             $"Unprivileged bot '{nonSecBot.Name}' ({nonSecBot.Info?.Job?.Prefab.Identifier}) was allowed to take from securesteelcabinet.");
@@ -1023,7 +1024,7 @@ internal static class LoadoutScenarios
         ctx.Assert(hull != null, "Bot has no CurrentHull.");
 
         // Outside-sub hull check
-        ctx.Assert(LoadoutHelpers.IsHullHazardous(null, bot), "Null hull (outside sub) should be hazardous.");
+        ctx.Assert(HullSafetyHelpers.IsHullHazardous(null, bot), "Null hull (outside sub) should be hazardous.");
 
         // Fire hazard check
         var fire = new FireSource(hull!.WorldPosition, hull);
@@ -1032,7 +1033,7 @@ internal static class LoadoutScenarios
             fire.Remove();
             hull.FireSources.Remove(fire);
         });
-        ctx.Assert(LoadoutHelpers.IsHullHazardous(hull, bot), "Burning hull was not flagged hazardous.");
+        ctx.Assert(HullSafetyHelpers.IsHullHazardous(hull, bot), "Burning hull was not flagged hazardous.");
         fire.Remove();
         hull.FireSources.Remove(fire);
 
@@ -1042,7 +1043,7 @@ internal static class LoadoutScenarios
             float prevWater = hull.WaterVolume;
             ctx.OnCleanup(() => hull.WaterVolume = prevWater);
             hull.WaterVolume = hull.Volume * 0.85f;
-            ctx.Assert(LoadoutHelpers.IsHullHazardous(hull, bot), "Flooded hull was not flagged hazardous.");
+            ctx.Assert(HullSafetyHelpers.IsHullHazardous(hull, bot), "Flooded hull was not flagged hazardous.");
             hull.WaterVolume = prevWater;
         }
 
@@ -1063,7 +1064,7 @@ internal static class LoadoutScenarios
             "Background scan did not skip while enemy crawler was aboard.");
         ctx.Assert(!LoadoutHelpers.ShouldSkipBot(bot, isGearUp: true, out _),
             "Gear up was unexpectedly blocked by enemies-aboard guard.");
-        ctx.Assert(LoadoutHelpers.HullHasEnemy(crawler!.CurrentHull, bot),
+        ctx.Assert(HullSafetyHelpers.HullHasEnemy(crawler!.CurrentHull, bot),
             "HullHasEnemy did not detect crawler in its hull.");
     }
 
@@ -1232,7 +1233,7 @@ internal static class LoadoutScenarios
         var battery = ctx.SpawnItem("batterycell", flashInv!);
         yield return GameTestWait.Until(() => battery.IsSpawned, 5f, "battery spawned in flashlight");
 
-        var allowedSubs = LoadoutHelpers.GetAllowedSubmarines(tempBot);
+        var allowedSubs = SubmarineHelpers.GetAllowedSubmarines(tempBot);
         ctx.Assert(LoadoutHelpers.IsAllowedSource(horn.Value!, tempBot, allowedSubs),
             "Bikehorn inside a lit Descendant cabinet should be an allowed loadout source.");
         ctx.Assert(!LoadoutHelpers.IsAllowedSource(battery.Value!, tempBot, allowedSubs),
@@ -2271,7 +2272,7 @@ internal static class LoadoutScenarios
     {
         ctx.RequireRunningRound();
         var bot = ctx.RequireBot();
-        var allowedSubs = LoadoutHelpers.GetAllowedSubmarines(bot);
+        var allowedSubs = SubmarineHelpers.GetAllowedSubmarines(bot);
 
         var toolbox = ctx.SpawnItem("toolbox", bot.WorldPosition);
         var scooter = ctx.SpawnItem("underwaterscooter", bot.WorldPosition);
@@ -2395,8 +2396,8 @@ internal static class LoadoutScenarios
             h != baseBot.CurrentHull &&
             h.Submarine == Submarine.MainSub &&
             !h.IsWetRoom &&
-            !LoadoutHelpers.IsHullHazardous(h, baseBot) &&
-            !LoadoutHelpers.HullHasEnemy(h, baseBot) &&
+            !HullSafetyHelpers.IsHullHazardous(h, baseBot) &&
+            !HullSafetyHelpers.HullHasEnemy(h, baseBot) &&
             h.WaterPercentage < 10f &&
             h.FireCount == 0;
 
@@ -3131,8 +3132,8 @@ internal static class LoadoutScenarios
             h != startHull &&
             h.Submarine == Submarine.MainSub &&
             !h.IsWetRoom &&
-            !LoadoutHelpers.IsHullHazardous(h, baseBot) &&
-            !LoadoutHelpers.HullHasEnemy(h, baseBot) &&
+            !HullSafetyHelpers.IsHullHazardous(h, baseBot) &&
+            !HullSafetyHelpers.HullHasEnemy(h, baseBot) &&
             h.WaterPercentage < 10f &&
             h.FireCount == 0;
 
@@ -3222,7 +3223,7 @@ internal static class LoadoutScenarios
                                      c.Item.Prefab.Identifier == id.ToIdentifier() &&
                                      c.Item.HasAccess(bot) &&
                                      c.Item.CurrentHull != null &&
-                                     !LoadoutHelpers.IsHullHazardous(c.Item.CurrentHull, bot) &&
+                                     !HullSafetyHelpers.IsHullHazardous(c.Item.CurrentHull, bot) &&
                                      CountFreeSlots(c.Inventory) >= minEmptySlots &&
                                      (itemToFit == null || c.Inventory.CanProbablyBePut(itemToFit)));
             if (match != null) { return match; }

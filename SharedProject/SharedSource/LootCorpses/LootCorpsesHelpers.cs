@@ -452,7 +452,7 @@ public static class LootCorpsesHelpers
             var item = entry.Item;
             if (blockBulkyScooter && IsUnstorableOrBulky(item)) { continue; }
             if (!LoadoutHelpers.IsAllowedSource(item, bot, allowedSubs)) { continue; }
-            if (LoadoutHelpers.IsHullHazardous(entry.Hull, bot) || LoadoutHelpers.HullHasEnemy(entry.Hull, bot)) { continue; }
+            if (HullSafetyHelpers.IsHullHazardous(entry.Hull, bot) || HullSafetyHelpers.HullHasEnemy(entry.Hull, bot)) { continue; }
 
             float batteryPercent = GetScooterBestBatteryPercent(item);
             bool reservedByOther = LoadoutCoordinator.Reservations.IsReservedByOther(item.ID, bot.ID, now);
@@ -492,7 +492,7 @@ public static class LootCorpsesHelpers
             if (preferredHull != null && item.CurrentHull != preferredHull) { continue; }
             if (!item.IsInteractable(bot) || !item.HasAccess(bot) || item.HasTag(Tags.DontTakeItems)) { continue; }
             if (item.HasTag(Tags.DivingGear) || item.HasTag(Tags.HeavyDivingGear)) { continue; }
-            if (LoadoutHelpers.HullHasEnemy(item.CurrentHull, bot)) { continue; }
+            if (HullSafetyHelpers.HullHasEnemy(item.CurrentHull, bot)) { continue; }
 
             var container = item.GetComponent<ItemContainer>();
             if (container?.Inventory == null ||

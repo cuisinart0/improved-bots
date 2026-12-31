@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using ImprovedBots.Common;
 using ImprovedBots.Core.LootCorpses;
 using ImprovedBots.Loadout;
 using ImprovedBots.LootCorpses;
@@ -655,7 +656,7 @@ internal static class LootCorpsesScenarios
         // Ensure cargoscooter is indexed and discoverable.
         ItemIndex.Rebuild();
         var allowedSubs = new HashSet<Submarine>();
-        LoadoutHelpers.FillAllowedSubmarines(tempBot, allowedSubs);
+        SubmarineHelpers.FillAllowedSubmarines(tempBot, allowedSubs);
 
         var chosen = LootCorpsesHelpers.FindBestAvailableScooter(tempBot, allowedSubs, Timing.TotalTimeUnpaused);
         ctx.Assert(

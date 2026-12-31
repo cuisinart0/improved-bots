@@ -193,7 +193,7 @@ public static class AutoRefillReactorCoordinator
         // 2. If bot doesn't already carry a usable rod, search indexed reactor fuel aboard allowed subs.
         if (RodCandidatesBuffer.Count == 0)
         {
-            FillAllowedSubs(AllowedSubsBuffer);
+            SubmarineHelpers.FillAllowedSubmarines(AllowedSubsBuffer);
             var indexedRods = ItemIndex.FindByTag(Tags.ReactorFuel);
             for (int i = 0; i < indexedRods.Count; i++)
             {
@@ -276,7 +276,7 @@ public static class AutoRefillReactorCoordinator
             return;
         }
 
-        FillAllowedSubs(AllowedSubsBuffer);
+        SubmarineHelpers.FillAllowedSubmarines(AllowedSubsBuffer);
         if (AllowedSubsBuffer.Count == 0) { return; }
 
         PruneObjectives(AllowedSubsBuffer);
@@ -377,9 +377,8 @@ public static class AutoRefillReactorCoordinator
 
     private static bool IsEligibleBot(Character? c, HashSet<Submarine> allowedSubs)
     {
-        if (c == null || c.Removed || c.IsDead || !c.IsBot) { return false; }
-        if (c.TeamID != CharacterTeamType.Team1 || c.IsEscorted) { return false; }
-        if (c.IsUnconscious || c.BothHandsDisabled) { return false; }
+        if (!CrewHelpers.IsLivingFriendlyBot(c)) { return false; }
+        if (c!.IsUnconscious || c.BothHandsDisabled) { return false; }
         if (c.Submarine == null || !allowedSubs.Contains(c.Submarine)) { return false; }
         if (AwayTeamCoordinator.IsMember(c)) { return false; }
         if (HasActiveObjective(c.ID)) { return false; }
@@ -472,22 +471,6 @@ public static class AutoRefillReactorCoordinator
         ReactorReservations.ReleaseAllForBot(botId);
     }
 
-    private static void FillAllowedSubs(HashSet<Submarine> destination)
-    {
-        destination.Clear();
-        var mainSub = Submarine.MainSub;
-        if (mainSub == null) { return; }
-
-        destination.Add(mainSub);
-        foreach (var connected in mainSub.GetConnectedSubs())
-        {
-            if (connected != null && connected.TeamID == mainSub.TeamID && !connected.Info.IsOutpost)
-            {
-                destination.Add(connected);
-            }
-        }
-    }
-
     private static void CollectExistingReactorRodPrefabs(ReactorBase reactor, HashSet<Identifier> destination)
     {
         destination.Clear();
@@ -532,21 +515,5 @@ public static class AutoRefillReactorCoordinator
         return false;
     }
 
-    private static bool IsHullUnsafe(Hull? hull)
-    {
-        if (hull == null) { return false; }
-        if (hull.FireSources.Count > 0) { return true; }
-
-        var characters = Character.CharacterList;
-        for (int i = 0; i < characters.Count; i++)
-        {
-            var c = characters[i];
-            if (c != null && !c.Removed && !c.IsDead && !c.IsUnconscious && c.CurrentHull == hull &&
-                c.TeamID != CharacterTeamType.Team1 && !Character.IsOnFriendlyTeam(CharacterTeamType.Team1, c.TeamID))
-            {
-                return true;
-            }
-        }
-        return false;
-    }
+    private static bool IsHullUnsafe(Hull? hull) => HullSafetyHelpers.IsHullUnsafeForTeam(hull);
 }

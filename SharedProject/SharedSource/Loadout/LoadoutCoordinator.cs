@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using ImprovedBots.AutoBuild;
 using ImprovedBots.AutoDeconstruct;
+using ImprovedBots.Common;
 using ImprovedBots.Core.Loadout;
 using ImprovedBots.Core.Settings;
 using ImprovedBots.Loot;
@@ -227,7 +228,7 @@ public static class LoadoutCoordinator
 
         double now = Timing.TotalTimeUnpaused;
         Reservations.PruneExpired(now);
-        LoadoutHelpers.CollectEnemyHulls(bot, EnemyHullsBuffer);
+        HullSafetyHelpers.CollectEnemyHulls(bot, EnemyHullsBuffer);
 
         var ownedSnapshots = LoadoutHelpers.BuildInventorySnapshots(bot);
 
@@ -662,7 +663,7 @@ public static class LoadoutCoordinator
             Vector2 livePos = liveRoot.WorldPosition;
             if (liveHull != null && enemyHulls.Contains(liveHull)) { continue; }
             if (!LoadoutHelpers.IsAllowedSource(item, bot, allowedSubs)) { continue; }
-            if (LoadoutHelpers.IsHullHazardous(liveHull, bot)) { continue; }
+            if (HullSafetyHelpers.IsHullHazardous(liveHull, bot)) { continue; }
 
             bool available = !Reservations.IsReservedByOther(item.ID, bot.ID, now) &&
                              !AutoBuildCoordinator.IsItemReservedByOther(item.ID, bot.ID, now);

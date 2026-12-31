@@ -4,6 +4,7 @@ using System.Linq;
 using Barotrauma;
 using Barotrauma.Items.Components;
 using ImprovedBots.AutoBuild;
+using ImprovedBots.Common;
 using ImprovedBots.Core.AutoDeconstruct;
 using ImprovedBots.Scheduling;
 
@@ -105,7 +106,7 @@ public static class AutoDeconstructCoordinator
                 return;
             }
 
-            FillAllowedSubs(AllowedSubsBuffer);
+            SubmarineHelpers.FillAllowedSubmarines(AllowedSubsBuffer);
             if (AllowedSubsBuffer.Count == 0) { return; }
 
             ItemIndex.EnsureFresh(AutoDeconstructConfig.ScanIntervalSeconds * 0.75);
@@ -203,22 +204,6 @@ public static class AutoDeconstructCoordinator
             }
         }
         AutoMarkedItemIds.Clear();
-    }
-
-    private static void FillAllowedSubs(HashSet<Submarine> destination)
-    {
-        destination.Clear();
-        var mainSub = Submarine.MainSub;
-        if (mainSub == null) { return; }
-
-        destination.Add(mainSub);
-        foreach (var connected in mainSub.GetConnectedSubs())
-        {
-            if (connected != null && connected.TeamID == mainSub.TeamID)
-            {
-                destination.Add(connected);
-            }
-        }
     }
 
     private static void CollectEligibleItems(
