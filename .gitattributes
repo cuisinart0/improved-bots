@@ -3,8 +3,7 @@
 # line endings automatically without fighting over CRLF/LF diffs.
 * text=auto
 
-# Visual Studio solution files and Windows batch scripts expect CRLF
-*.sln text eol=crlf
+# Windows batch scripts expect CRLF
 *.bat text eol=crlf
 *.cmd text eol=crlf
 

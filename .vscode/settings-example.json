@@ -1,6 +1,6 @@
 {
     "dotrush.roslyn.projectOrSolutionFiles": [
-        "c:\\src\\improved-bots\\WindowsSolution.sln"
+        "c:\\src\\improved-bots\\WindowsSolution.slnx"
     ],
     "dotrush.trace.server": "messages",
     "files.watcherExclude": {

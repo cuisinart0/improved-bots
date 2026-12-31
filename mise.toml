@@ -149,7 +149,7 @@ flag "-c --config <config>" help="Build configuration" default="Debug" env="CONF
 }
 '''
 run = '''
-dotnet clean WindowsSolution.sln -c $env:usage_config --nologo -v quiet -clp:NoSummary
+dotnet clean WindowsSolution.slnx -c $env:usage_config --nologo -v quiet -clp:NoSummary
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 if (Test-Path bin/TempDeploy) { Remove-Item -Recurse -Force bin/TempDeploy }
 '''

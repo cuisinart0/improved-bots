@@ -3,7 +3,7 @@
 `ImprovedBots` is a pure C# Barotrauma plugin built on the `BaseBaroPlugin` architecture for extending Barotrauma's AI.
 
 ## Repository & Reference Paths
-- **Solution:** `WindowsSolution.sln` (`SharedProject`, `ClientProject`, `ServerProject`, `ContentPackageBuilder`, `PluginToolbox`)
+- **Solution:** `WindowsSolution.slnx` (`SharedProject`, `ClientProject`, `ServerProject`, `ContentPackageBuilder`, `PluginToolbox`)
 - **Build Config:** `BuildData.props` (`ModName`, `UsePublicizedAssemblies`) and `UserBuildData.props` (`ModDeployDir`)
 - **Reference Codebases:** `..\Barotrauma` (Barotrauma source)
 

@@ -45,10 +45,10 @@ jobs:
             nuget-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Restore dependencies
-        run: dotnet restore LinuxSolution.sln -p:RestoreUseStaticGraphEvaluation=true --nologo -v quiet
+        run: dotnet restore LinuxSolution.slnx -p:RestoreUseStaticGraphEvaluation=true --nologo -v quiet
 
       - name: Build solution
-        run: dotnet build LinuxSolution.sln -c Release --no-restore --nologo -v quiet -clp:NoSummary -p:ModDeployDir=bin/TempDeploy -p:ContinuousIntegrationBuild=true
+        run: dotnet build LinuxSolution.slnx -c Release --no-restore --nologo -v quiet -clp:NoSummary -p:ModDeployDir=bin/TempDeploy -p:ContinuousIntegrationBuild=true
 
       - name: Run unit tests
         run: dotnet test Tests/ImprovedBots.Tests.csproj -c Release --no-build --nologo -v quiet --logger "console;verbosity=minimal"

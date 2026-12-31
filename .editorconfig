@@ -38,7 +38,7 @@ dotnet_diagnostic.CA1822.severity = none # xUnit test methods are instance metho
 indent_size = 2
 tab_width = 2
 
-[*.{sln,bat,cmd}]
+[*.{bat,cmd}]
 end_of_line = crlf
 
 [*.sh]

@@ -1,0 +1,14 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/Tests/">
+    <Project Path="Tests/ImprovedBots.Tests.csproj" />
+  </Folder>
+  <Project Path="ClientProject/LinuxClient.csproj" />
+  <Project Path="ContentPackageBuilder/ContentPackageBuilder.csproj" />
+  <Project Path="PluginToolbox/PluginToolbox.csproj" />
+  <Project Path="ServerProject/LinuxServer.csproj" />
+</Solution>
