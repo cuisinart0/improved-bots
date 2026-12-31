@@ -214,18 +214,7 @@ public sealed class LoadoutObjective : AIObjective
 
         TryAddSubObjective(
             ref _goToObjective,
-            constructor: () => new AIObjectiveGoTo(
-                rootOwner,
-                character,
-                objectiveManager,
-                getDivingGearIfNeeded: false,
-                minimumCloseEnoughDistance: AIObjectiveGetItem.DefaultReach)
-            {
-                AllowGoingOutside = false,
-                SpeakIfFails = false,
-                ExtraNodeFilter = node =>
-                    !HullSafetyHelpers.IsHullUnsafeForBot(node.Waypoint?.CurrentHull, character)
-            },
+            constructor: () => InteriorNavigationHelpers.CreateSafeInteriorGoTo(rootOwner, character, objectiveManager),
             onCompleted: () =>
             {
                 if (_activeTask == null || _targetItem == null || _targetItem.Removed)
@@ -301,16 +290,8 @@ public sealed class LoadoutObjective : AIObjective
         LoadoutCoordinator.EvaluateBot(character, IsGearUp);
     }
 
-    private bool IsWithinReach(Entity target, Hull? targetHull)
-    {
-        if (target is Item targetItem && character.CanInteractWith(targetItem, checkLinked: false))
-        {
-            return true;
-        }
-
-        return Vector2.Distance(character.WorldPosition, target.WorldPosition) <= AIObjectiveGetItem.MaxReach &&
-               (targetHull == null || character.CurrentHull == targetHull);
-    }
+    private bool IsWithinReach(Entity target, Hull? targetHull) =>
+        InteriorNavigationHelpers.IsWithinDirectReach(character, target, targetHull);
 
     private void ExecuteTransfer(LoadoutTaskPlan task, Item targetItem, HashSet<Submarine> allowedSubs)
     {

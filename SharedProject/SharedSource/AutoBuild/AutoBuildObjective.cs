@@ -1117,19 +1117,11 @@ public sealed class AutoBuildObjective : AIObjective
     {
         TryAddSubObjective(
             ref _goToObjective,
-            constructor: () => new AIObjectiveGoTo(
+            constructor: () => InteriorNavigationHelpers.CreateSafeInteriorGoTo(
                 target,
                 character,
                 objectiveManager,
-                getDivingGearIfNeeded: false,
-                minimumCloseEnoughDistance: AIObjectiveGetItem.DefaultReach)
-            {
-                AllowGoingOutside = false,
-                SpeakIfFails = false,
-                ExtraNodeFilter = node =>
-                    node.Waypoint?.CurrentHull == null ||
-                    !HullSafetyHelpers.IsHullUnsafeForBot(node.Waypoint.CurrentHull, character)
-            },
+                allowNullWaypointHull: true),
             onCompleted: () =>
             {
                 _goToObjective = null;
@@ -1148,15 +1140,8 @@ public sealed class AutoBuildObjective : AIObjective
         ClearJob();
     }
 
-    private bool IsInDirectReach(Entity root, Hull? targetHull)
-    {
-        if (root == null || root.Removed) { return false; }
-        if (root is Item rootItem && character.CanInteractWith(rootItem, checkLinked: false))
-        {
-            return true;
-        }
-        return IsWithinReach(root) && character.CurrentHull == targetHull;
-    }
+    private bool IsInDirectReach(Entity root, Hull? targetHull) =>
+        InteriorNavigationHelpers.IsWithinDirectReach(character, root, targetHull, allowNullTargetHull: false);
 
     private bool IsWithinReach(Entity target)
     {

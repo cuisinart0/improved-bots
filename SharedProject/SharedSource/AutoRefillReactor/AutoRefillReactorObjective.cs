@@ -175,14 +175,11 @@ public sealed class AutoRefillReactorObjective : AIObjective
         // Step 2: Walk to the reactor if not yet in interaction range.
         if (!character.CanInteractWith(reactorItem))
         {
-            TryAddSubObjective(ref _goToObjective, () => new AIObjectiveGoTo(
+            TryAddSubObjective(ref _goToObjective, () => InteriorNavigationHelpers.CreateSafeInteriorGoTo(
                 reactorItem,
                 character,
-                objectiveManager)
-            {
-                CloseEnough = 80f,
-                AllowGoingOutside = false
-            },
+                objectiveManager,
+                closeEnough: 80f),
             onCompleted: () =>
             {
                 RemoveSubObjective(ref _goToObjective);
