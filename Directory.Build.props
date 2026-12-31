@@ -1,5 +1,14 @@
 <Project>
   <PropertyGroup>
+    <!--
+      Keep intermediates beside the repo, not inside each project folder.
+      Client and server keep Windows/Linux/Mac projects in one directory; DotRush
+      only skips files under a project's own intermediate path, so sibling
+      generated AssemblyInfo.cs files were being compiled into the open project.
+    -->
+    <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)obj\$(MSBuildProjectName)\</BaseIntermediateOutputPath>
+    <!-- Leftover in-project obj folders must stay excluded after the intermediate path move. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);obj\**;obj/**;bin\**;bin/**</DefaultItemExcludes>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <AnalysisLevel>latest-recommended</AnalysisLevel>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
