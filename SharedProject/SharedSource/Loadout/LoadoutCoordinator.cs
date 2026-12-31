@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Barotrauma;
 using ImprovedBots.AutoBuild;
 using ImprovedBots.AutoDeconstruct;
 using ImprovedBots.Common;
@@ -10,7 +11,6 @@ using ImprovedBots.Core.Settings;
 using ImprovedBots.Loot;
 using ImprovedBots.LootCorpses;
 using ImprovedBots.Scheduling;
-using Barotrauma;
 using Microsoft.Xna.Framework;
 
 namespace ImprovedBots.Loadout;

@@ -1,10 +1,10 @@
 using System.Collections.Generic;
 using System.Reflection;
+using Barotrauma;
+using HarmonyLib;
 using ImprovedBots.Common;
 using ImprovedBots.Core.Settings;
 using ImprovedBots.Scheduling;
-using Barotrauma;
-using HarmonyLib;
 
 namespace ImprovedBots.Loadout;
 
