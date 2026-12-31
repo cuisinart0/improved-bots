@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using ImprovedBots.Core.Scheduling;
 using Barotrauma;
 using Microsoft.Xna.Framework;
@@ -15,13 +13,13 @@ public static class UpdateScheduler
     private const double ErrorLogThrottleSeconds = 10.0;
 
     private static readonly object SyncRoot = new();
-    private static readonly List<GlobalEntry> GlobalTasks = new();
-    private static readonly List<CharacterEntry> CharacterTasks = new();
+    private static readonly List<GlobalEntry> GlobalTasks = [];
+    private static readonly List<CharacterEntry> CharacterTasks = [];
     private static readonly Dictionary<string, double> LastErrorLogTime = new(StringComparer.Ordinal);
-    private static readonly List<ushort> PruneBuffer = new();
+    private static readonly List<ushort> PruneBuffer = [];
 
-    private static GlobalEntry[] _globalsSnapshot = Array.Empty<GlobalEntry>();
-    private static CharacterEntry[] _charactersSnapshot = Array.Empty<CharacterEntry>();
+    private static GlobalEntry[] _globalsSnapshot = [];
+    private static CharacterEntry[] _charactersSnapshot = [];
     private static bool _initialized;
     private static double _totalElapsedSeconds;
 
@@ -68,37 +66,25 @@ public static class UpdateScheduler
             lock (SyncRoot)
             {
                 GlobalTasks.Remove(this);
-                _globalsSnapshot = GlobalTasks.Count > 0 ? GlobalTasks.ToArray() : Array.Empty<GlobalEntry>();
+                _globalsSnapshot = GlobalTasks.Count > 0 ? [.. GlobalTasks] : [];
             }
         }
     }
 
-    private sealed class PerCharacterState
+    private sealed class PerCharacterState(float interval, float initialDelay, int sweep)
     {
-        public readonly IntervalTimer Timer;
+        public readonly IntervalTimer Timer = new(interval, initialDelay);
         public float ElapsedSinceRun;
-        public int LastSeenSweep;
-
-        public PerCharacterState(float interval, float initialDelay, int sweep)
-        {
-            Timer = new IntervalTimer(interval, initialDelay);
-            LastSeenSweep = sweep;
-        }
+        public int LastSeenSweep = sweep;
     }
 
-    private sealed class CharacterEntry : IDisposable
+    private sealed class CharacterEntry(CharacterTask task) : IDisposable
     {
-        public readonly CharacterTask Task;
-        public readonly Dictionary<ushort, PerCharacterState> States = new();
+        public readonly CharacterTask Task = task;
+        public readonly Dictionary<ushort, PerCharacterState> States = [];
         public int SweepCounter;
-        public float CachedInterval;
+        public float CachedInterval = NormalizeInterval(task.Interval);
         private bool _disposed;
-
-        public CharacterEntry(CharacterTask task)
-        {
-            Task = task;
-            CachedInterval = NormalizeInterval(task.Interval);
-        }
 
         public static float NormalizeInterval(float interval) =>
             interval > 0f && float.IsFinite(interval) ? interval : 0.016f;
@@ -111,7 +97,7 @@ public static class UpdateScheduler
             {
                 CharacterTasks.Remove(this);
                 States.Clear();
-                _charactersSnapshot = CharacterTasks.Count > 0 ? CharacterTasks.ToArray() : Array.Empty<CharacterEntry>();
+                _charactersSnapshot = CharacterTasks.Count > 0 ? [.. CharacterTasks] : [];
             }
         }
     }
@@ -138,13 +124,13 @@ public static class UpdateScheduler
             wasInitialized = _initialized;
             _initialized = false;
             GlobalTasks.Clear();
-            _globalsSnapshot = Array.Empty<GlobalEntry>();
+            _globalsSnapshot = [];
             foreach (var entry in CharacterTasks)
             {
                 entry.States.Clear();
             }
             CharacterTasks.Clear();
-            _charactersSnapshot = Array.Empty<CharacterEntry>();
+            _charactersSnapshot = [];
             LastErrorLogTime.Clear();
         }
 
@@ -175,7 +161,7 @@ public static class UpdateScheduler
         {
             GlobalTasks.RemoveAll(e => string.Equals(e.Task.Id, task.Id, StringComparison.Ordinal));
             GlobalTasks.Add(entry);
-            _globalsSnapshot = GlobalTasks.ToArray();
+            _globalsSnapshot = [.. GlobalTasks];
         }
         return entry;
     }
@@ -194,7 +180,7 @@ public static class UpdateScheduler
         {
             CharacterTasks.RemoveAll(e => string.Equals(e.Task.Id, task.Id, StringComparison.Ordinal));
             CharacterTasks.Add(entry);
-            _charactersSnapshot = CharacterTasks.ToArray();
+            _charactersSnapshot = [.. CharacterTasks];
         }
         return entry;
     }
@@ -293,19 +279,13 @@ public static class UpdateScheduler
         return new IntervalOverrideHandle(prevGlobal, prevCharacter);
     }
 
-    private sealed class IntervalOverrideHandle : IDisposable
+    private sealed class IntervalOverrideHandle(
+        List<(UpdateScheduler.GlobalEntry Entry, float Interval)> global,
+        List<(UpdateScheduler.CharacterEntry Entry, float Interval)> character) : IDisposable
     {
-        private readonly List<(GlobalEntry Entry, float Interval)> _global;
-        private readonly List<(CharacterEntry Entry, float Interval)> _character;
+        private readonly List<(GlobalEntry Entry, float Interval)> _global = global;
+        private readonly List<(CharacterEntry Entry, float Interval)> _character = character;
         private bool _disposed;
-
-        public IntervalOverrideHandle(
-            List<(GlobalEntry Entry, float Interval)> global,
-            List<(CharacterEntry Entry, float Interval)> character)
-        {
-            _global = global;
-            _character = character;
-        }
 
         public void Dispose()
         {
@@ -470,21 +450,21 @@ public static class UpdateScheduler
     {
         if (scope == TaskScope.Always) { return true; }
 
-        if ((scope & TaskScope.ClientOnly) != TaskScope.Always)
+        if (scope.HasFlag(TaskScope.ClientOnly))
         {
 #if SERVER
             return false;
 #endif
         }
 
-        if ((scope & TaskScope.Authority) != TaskScope.Always)
+        if (scope.HasFlag(TaskScope.Authority))
         {
 #if CLIENT
             if (!GameMain.IsSingleplayer) { return false; }
 #endif
         }
 
-        if ((scope & TaskScope.InRound) != TaskScope.Always)
+        if (scope.HasFlag(TaskScope.InRound))
         {
             if (GameMain.GameSession?.IsRunning != true) { return false; }
             if (IsGamePaused()) { return false; }

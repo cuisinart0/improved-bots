@@ -1,9 +1,11 @@
-using System;
-using System.Collections.Generic;
 using ImprovedBots.Core.Common;
+#if SERVER
 using ImprovedBots.Core.Settings;
+#endif
 using Barotrauma;
+#if SERVER
 using Barotrauma.Networking;
+#endif
 using Microsoft.Xna.Framework;
 
 namespace ImprovedBots.Common;
@@ -15,8 +17,8 @@ namespace ImprovedBots.Common;
 public sealed class BotToggleMissionSync
 {
     private readonly object _clientLock = new();
-    private readonly HashSet<ushort> _clientActiveBots = new();
-    private readonly HashSet<ushort> _clientReturningBots = new();
+    private readonly HashSet<ushort> _clientActiveBots = [];
+    private readonly HashSet<ushort> _clientReturningBots = [];
 #if SERVER
     private Action<Client>? _sendSnapshotToClient;
     private bool _joinHookRegistered;

@@ -1,9 +1,8 @@
-using System;
 using ImprovedBots.Core.RepairSafety;
 using ImprovedBots.Settings;
 using Barotrauma;
 using Barotrauma.Plugins;
-using Microsoft.Xna.Framework;
+using System.Globalization;
 
 namespace ImprovedBots.RepairSafety;
 
@@ -66,7 +65,7 @@ public static class RepairSafetySettings
             RepairSafetyConfig.MinPostFailureHealthPercentSlider,
             RepairSafetyConfig.MaxPostFailureHealthPercentSlider,
             RepairSafetyConfig.PostFailureHealthPercentStep,
-            static x => $"{MathF.Round(x)}%",
+            static x => string.Create(CultureInfo.InvariantCulture, $"{MathF.Round(x, MidpointRounding.ToEven)}%"),
             uiEnabledGate: static () => IsMasterUiEnabled);
     }
 

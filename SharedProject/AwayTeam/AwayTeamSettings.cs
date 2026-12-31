@@ -1,10 +1,8 @@
-using System;
 using ImprovedBots.Core.AwayTeam;
-using ImprovedBots.Core.Settings;
 using ImprovedBots.Settings;
 using Barotrauma;
 using Barotrauma.Plugins;
-using Microsoft.Xna.Framework;
+using System.Globalization;
 
 namespace ImprovedBots.AwayTeam;
 
@@ -77,7 +75,7 @@ public static class AwayTeamSettings
             AwayTeamConfig.MinFollowDistanceMeters,
             AwayTeamConfig.MaxFollowDistanceMeters,
             AwayTeamConfig.FollowDistanceStepMeters,
-            static x => $"{x:0.#} m",
+            static x => string.Create(CultureInfo.InvariantCulture, $"{x:0.#} m"),
             showInUi: showInUi,
             uiEnabledGate: static () => IsMasterUiEnabled);
     }

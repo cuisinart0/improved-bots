@@ -1,12 +1,7 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using ImprovedBots.Common;
 using ImprovedBots.Core.Loadout;
 using ImprovedBots.Common.Items;
 using Barotrauma;
-using Barotrauma.Items.Components;
-using Microsoft.Xna.Framework;
 
 namespace ImprovedBots.Loadout;
 
@@ -17,8 +12,8 @@ namespace ImprovedBots.Loadout;
 public static class LoadoutHelpers
 {
     private static readonly object CacheLock = new();
-    private static readonly Dictionary<Identifier, bool> TwoHandedWeaponCache = new();
-    private static readonly Dictionary<Identifier, bool> NonPocketableTwoHandedCache = new();
+    private static readonly Dictionary<Identifier, bool> TwoHandedWeaponCache = [];
+    private static readonly Dictionary<Identifier, bool> NonPocketableTwoHandedCache = [];
     private static readonly Identifier MobileBatteryTag = "mobilebattery".ToIdentifier();
     private static readonly Identifier OxygenSourceTag = "oxygensource".ToIdentifier();
     private static readonly HashSet<string> BatteryOrOxygenIds = new(StringComparer.OrdinalIgnoreCase)
@@ -71,7 +66,7 @@ public static class LoadoutHelpers
         if (prefab == null) { return false; }
         if (Core.Loadout.Loadout.IsForbiddenPrefabId(prefab.Identifier.Value)) { return true; }
         if (prefab.Tags.Contains("identitycard".ToIdentifier()) || prefab.Tags.Contains("idcard".ToIdentifier())) { return true; }
-        return (GetPrefabAllowedSlots(prefab) & InvSlotType.Card) != InvSlotType.None;
+        return GetPrefabAllowedSlots(prefab).HasFlag(InvSlotType.Card);
     }
 
     public static bool IsPickableNonIdCardPrefab(ItemPrefab? prefab)
@@ -99,7 +94,7 @@ public static class LoadoutHelpers
         }
 
         bool isTwoHanded =
-            (GetPrefabAllowedSlots(prefab) & InvSlotType.Any) == InvSlotType.None &&
+            !GetPrefabAllowedSlots(prefab).HasFlag(InvSlotType.Any) &&
             HasTwoHandedSlotCombo(prefab, depth: 0) &&
             IsWeaponPrefab(prefab, depth: 0);
 
@@ -129,7 +124,7 @@ public static class LoadoutHelpers
         }
 
         bool isNonPocketableTwoHanded =
-            (GetPrefabAllowedSlots(prefab) & InvSlotType.Any) == InvSlotType.None &&
+            !GetPrefabAllowedSlots(prefab).HasFlag(InvSlotType.Any) &&
             HasTwoHandedSlotCombo(prefab, depth: 0);
 
         lock (CacheLock)
@@ -154,14 +149,14 @@ public static class LoadoutHelpers
             {
                 string elemName = child.Name.LocalName.ToLowerInvariant();
                 bool isHoldOrWear = elemName is "pickable" or "holdable" or "wearable" or "meleeweapon" or "idcard";
-                string? slotsAttr = child.GetAttributeString("slots", null);
+                string? slotsAttr = child.GetAttributeString("slots", def: null);
 
                 if (!isHoldOrWear && string.IsNullOrEmpty(slotsAttr))
                 {
                     continue;
                 }
 
-                if (child.GetAttributeBool("canbepicked", true) == false || child.GetAttributeBool("pickable", true) == false)
+                if (!child.GetAttributeBool("canbepicked", def: true) || !child.GetAttributeBool("pickable", def: true))
                 {
                     continue;
                 }
@@ -356,7 +351,7 @@ public static class LoadoutHelpers
 
     public static bool ShouldSkipBot(Character? bot, bool isGearUp, out HashSet<Submarine> allowedSubs)
     {
-        allowedSubs = new HashSet<Submarine>();
+        allowedSubs = [];
         return ShouldSkipBot(bot, isGearUp, allowedSubs);
     }
 

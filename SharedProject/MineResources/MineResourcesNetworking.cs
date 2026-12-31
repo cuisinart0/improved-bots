@@ -1,9 +1,11 @@
-using System;
-using System.Collections.Generic;
 using ImprovedBots.Common;
+#if SERVER
 using ImprovedBots.Core.Common;
+#endif
 using Barotrauma;
+#if SERVER
 using Barotrauma.Networking;
+#endif
 
 namespace ImprovedBots.MineResources;
 

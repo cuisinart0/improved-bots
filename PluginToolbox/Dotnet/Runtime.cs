@@ -1,4 +1,4 @@
-﻿namespace PluginToolbox;
+namespace PluginToolbox;
 
 internal sealed class Runtime
 {

@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using System.Reflection;
 using Barotrauma;
 using HarmonyLib;
@@ -48,14 +47,14 @@ internal static class LoadoutVanillaPatches
                 if (!aiObjectiveBase.IsAssignableFrom(type) || type == typeof(LoadoutObjective)) { continue; }
 
                 var keepGetter = type.GetProperty(nameof(AIObjective.KeepDivingGearOn),
-                    BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly)?.GetGetMethod(true);
+                    BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly)?.GetGetMethod(nonPublic: true);
                 if (keepGetter != null && !keepGetter.IsAbstract)
                 {
                     _harmony.Patch(keepGetter, postfix: keepDivingMethod);
                 }
 
                 var unequipGetter = type.GetProperty(nameof(AIObjective.AllowAutomaticItemUnequipping),
-                    BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly)?.GetGetMethod(true);
+                    BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly)?.GetGetMethod(nonPublic: true);
                 if (unequipGetter != null && !unequipGetter.IsAbstract)
                 {
                     _harmony.Patch(unequipGetter, postfix: allowUnequipMethod);
@@ -66,18 +65,14 @@ internal static class LoadoutVanillaPatches
         // Patch only CharacterInventory (not base Inventory) so container/machine/turret item moves
         // never invoke this postfix and CharacterInventory overrides never fire twice.
         var charPutItem = AccessTools.Method(
-            typeof(CharacterInventory),
-            "PutItem",
-            new[] { typeof(Item), typeof(int), typeof(Character), typeof(bool), typeof(bool), typeof(bool) });
+        "Barotrauma.CharacterInventory:PutItem", [typeof(Item), typeof(int), typeof(Character), typeof(bool), typeof(bool), typeof(bool)]);
         if (charPutItem != null)
         {
             _harmony.Patch(charPutItem, postfix: new HarmonyMethod(typeof(LoadoutVanillaPatches), nameof(InventoryChangedPostfix)));
         }
 
         var charRemoveItem = AccessTools.Method(
-            typeof(CharacterInventory),
-            nameof(CharacterInventory.RemoveItem),
-            new[] { typeof(Item), typeof(bool) });
+        "Barotrauma.CharacterInventory:RemoveItem", [typeof(Item), typeof(bool)]);
         if (charRemoveItem != null)
         {
             _harmony.Patch(charRemoveItem, postfix: new HarmonyMethod(typeof(LoadoutVanillaPatches), nameof(InventoryChangedPostfix)));
@@ -86,28 +81,22 @@ internal static class LoadoutVanillaPatches
         // Also watch nested container inventories (e.g. toolbelt/backpack) so direct put/remove
         // operations that do not touch CharacterInventory still invalidate the bot's desired-item cache.
         var basePutItem = AccessTools.Method(
-            typeof(Inventory),
-            "PutItem",
-            new[] { typeof(Item), typeof(int), typeof(Character), typeof(bool), typeof(bool), typeof(bool) });
+        "Barotrauma.Inventory:PutItem", [typeof(Item), typeof(int), typeof(Character), typeof(bool), typeof(bool), typeof(bool)]);
         if (basePutItem != null)
         {
             _harmony.Patch(basePutItem, postfix: new HarmonyMethod(typeof(LoadoutVanillaPatches), nameof(NestedItemInventoryChangedPostfix)));
         }
 
         var itemInvRemoveItem = AccessTools.Method(
-            typeof(ItemInventory),
-            nameof(ItemInventory.RemoveItem),
-            new[] { typeof(Item) });
+        "Barotrauma.ItemInventory:RemoveItem", [typeof(Item)]);
         if (itemInvRemoveItem != null)
         {
             _harmony.Patch(itemInvRemoveItem, postfix: new HarmonyMethod(typeof(LoadoutVanillaPatches), nameof(NestedItemInventoryChangedPostfix)));
         }
 
         var takeItem = AccessTools.Method(
-            typeof(AIController),
-            nameof(AIController.TakeItem),
-            new[]
-            {
+        "Barotrauma.AIController:TakeItem",
+            [
                 typeof(Item),
                 typeof(CharacterInventory),
                 typeof(bool),
@@ -116,7 +105,7 @@ internal static class LoadoutVanillaPatches
                 typeof(bool),
                 typeof(bool),
                 typeof(IEnumerable<Identifier>)
-            });
+            ]);
         if (takeItem != null)
         {
             _harmony.Patch(takeItem, prefix: new HarmonyMethod(typeof(LoadoutVanillaPatches), nameof(TakeItemPrefix)));
@@ -248,7 +237,7 @@ internal static class LoadoutVanillaPatches
             return;
         }
 
-        if (wear && (BotInventoryHelpers.GetPrefabAllowedSlots(item.Prefab) & InvSlotType.Bag) != InvSlotType.None)
+        if (wear && BotInventoryHelpers.GetPrefabAllowedSlots(item.Prefab).HasFlag(InvSlotType.Bag))
         {
             return;
         }
@@ -286,7 +275,7 @@ internal static class LoadoutVanillaPatches
         if (!held.HasTag(Tags.Weapon) && !isProtectedLoadoutItem) { return; }
 
         var allowed = BotInventoryHelpers.GetPrefabAllowedSlots(held.Prefab);
-        if ((allowed & InvSlotType.Any) == InvSlotType.None)
+        if (!allowed.HasFlag(InvSlotType.Any))
         {
             BotInventoryHelpers.TrySlingToEmptyBagSlot(bot, held);
         }

@@ -1,23 +1,16 @@
 #nullable enable
 
-using System;
-
 namespace ImprovedBots.Core.Settings;
 
 /// <summary>
 /// Feature enable flag locked for the duration of a round. Mod Settings may change at any time, but
 /// <see cref="Enabled"/> only updates at round start (and follows the setting immediately between rounds).
 /// </summary>
-public sealed class FeatureEnableLatch
+public sealed class FeatureEnableLatch(Func<bool> readPending)
 {
-    private readonly Func<bool> _readPending;
+    private readonly Func<bool> _readPending = readPending ?? throw new ArgumentNullException(nameof(readPending));
     private bool? _latched;
     private bool? _testOverride;
-
-    public FeatureEnableLatch(Func<bool> readPending)
-    {
-        _readPending = readPending ?? throw new ArgumentNullException(nameof(readPending));
-    }
 
     /// <summary>Current Mod Settings value (or test override), ignoring the active round lock.</summary>
     public bool Pending => _testOverride ?? _readPending();

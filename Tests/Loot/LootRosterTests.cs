@@ -1,6 +1,4 @@
-using FluentAssertions;
 using ImprovedBots.Core.Loot;
-using Xunit;
 
 namespace ImprovedBots.Tests.Loot;
 

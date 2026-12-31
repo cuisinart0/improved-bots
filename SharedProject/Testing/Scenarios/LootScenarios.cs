@@ -1,8 +1,7 @@
 #if DEBUG
-using System;
-using System.Collections.Generic;
-using System.Linq;
+#if CLIENT
 using HarmonyLib;
+#endif
 using ImprovedBots.Common;
 using ImprovedBots.Common.Items;
 using ImprovedBots.Core.Loot;
@@ -11,6 +10,7 @@ using ImprovedBots.Loot;
 using Barotrauma;
 using Barotrauma.Items.Components;
 using Microsoft.Xna.Framework;
+using System.Globalization;
 
 namespace ImprovedBots.Testing.Scenarios;
 
@@ -138,11 +138,11 @@ internal static class LootScenarios
         var bot = getBot()!;
 
         // 1. An item inside the player's own sub must NOT be eligible for tagging.
-        Item? onboardItem = Item.ItemList.FirstOrDefault(it =>
+        Item? onboardItem = Item.ItemList.Find(it =>
             it != null && !it.Removed && it.Submarine == sub && it.GetComponent<Pickable>() != null);
         ctx.Assert(onboardItem != null, "Expected at least one pickable item aboard Dugong.");
-        ctx.Assert(!LootHelpers.CanTagForLooting(onboardItem, null), "On-sub item should not be eligible for tagging.");
-        ctx.Assert(!LootCoordinator.SetItemTagged(onboardItem!, null, tag: true), "SetItemTagged should reject on-sub items.");
+        ctx.Assert(!LootHelpers.CanTagForLooting(onboardItem, actor: null), "On-sub item should not be eligible for tagging.");
+        ctx.Assert(!LootCoordinator.SetItemTagged(onboardItem!, issuer: null, tag: true), "SetItemTagged should reject on-sub items.");
 
         // 2. Spawn an outside metal crate containing good loot + 0% oxygen tank + ID card.
         Vector2 outsidePos = GetOutsideRoofPosition(sub, xOffset: 0f);
@@ -155,23 +155,23 @@ internal static class LootScenarios
         yield return GameTestWait.Frames(2);
 
         ctx.Assert(BotLootAndReturnHelpers.IsStorageContainerItem(crate, out _), "metalcrate should be recognized as a storage container.");
-        ctx.Assert(!LootHelpers.CanTagForLooting(crate, null), "Outside metalcrate itself should NOT be eligible for tagging.");
-        ctx.Assert(!LootCoordinator.SetItemTagged(crate, null, tag: true), "SetItemTagged should reject whole storage containers.");
-        ctx.Assert(LootHelpers.CanTagForLooting(fuel, null), "Items inside an outside crate should be eligible for tagging.");
-        ctx.Assert(LootHelpers.CanTagForLooting(emptyTank, null), "Explicitly tagging a 0% item inside an outside crate should be eligible.");
+        ctx.Assert(!LootHelpers.CanTagForLooting(crate, actor: null), "Outside metalcrate itself should NOT be eligible for tagging.");
+        ctx.Assert(!LootCoordinator.SetItemTagged(crate, issuer: null, tag: true), "SetItemTagged should reject whole storage containers.");
+        ctx.Assert(LootHelpers.CanTagForLooting(fuel, actor: null), "Items inside an outside crate should be eligible for tagging.");
+        ctx.Assert(LootHelpers.CanTagForLooting(emptyTank, actor: null), "Explicitly tagging a 0% item inside an outside crate should be eligible.");
 
         var collected = new List<Item>();
-        LootHelpers.CollectLootableFromStorageContainer(crate, bot, new HashSet<ushort>(), collected);
+        LootHelpers.CollectLootableFromStorageContainer(crate, bot, [], collected);
         ctx.Assert(collected.Contains(fuel), "Container-level extraction helper should include non-empty fuel tank.");
         ctx.Assert(!collected.Contains(emptyTank), "Container-level extraction helper should skip untagged 0% empty items.");
         ctx.Assert(!collected.Contains(idCard), "Container-level extraction helper should skip untagged ID cards.");
 
         // 3. Tag & untag round-trip through LootCoordinator on a nested item (not the crate).
-        bool tagged = LootCoordinator.SetItemTagged(fuel, null, tag: true);
+        bool tagged = LootCoordinator.SetItemTagged(fuel, issuer: null, tag: true);
         ctx.Assert(tagged, "Tagging fuel inside outside crate should succeed.");
         ctx.Assert(TaggedLootRegistry.IsTagged(fuel.ID), "Fuel should be present in TaggedLootRegistry.");
 
-        bool untagged = LootCoordinator.SetItemTagged(fuel, null, tag: false);
+        bool untagged = LootCoordinator.SetItemTagged(fuel, issuer: null, tag: false);
         ctx.Assert(untagged, "Untagging fuel should succeed.");
         ctx.Assert(!TaggedLootRegistry.IsTagged(fuel.ID), "Fuel should be removed from TaggedLootRegistry.");
     }
@@ -203,10 +203,10 @@ internal static class LootScenarios
         Item looseBlood = SpawnWorldItem(ctx, "alienblood", posB);
         yield return GameTestWait.Frames(3);
 
-        ctx.Assert(LootCoordinator.SetItemTagged(fuel, null, tag: true), "Tag fuel inside crate.");
-        ctx.Assert(LootCoordinator.SetItemTagged(titanium, null, tag: true), "Tag titanium inside crate.");
-        ctx.Assert(LootCoordinator.SetItemTagged(looseBlood, null, tag: true), "Tag loose alienblood.");
-        LootCoordinator.SetLooter(bot, null, assign: true, speak: false);
+        ctx.Assert(LootCoordinator.SetItemTagged(fuel, issuer: null, tag: true), "Tag fuel inside crate.");
+        ctx.Assert(LootCoordinator.SetItemTagged(titanium, issuer: null, tag: true), "Tag titanium inside crate.");
+        ctx.Assert(LootCoordinator.SetItemTagged(looseBlood, issuer: null, tag: true), "Tag loose alienblood.");
+        LootCoordinator.SetLooter(bot, issuer: null, assign: true, speak: false);
 
         yield return WaitForLooterIdleWithNoTargets(ctx, bot, 130f, "single trip loot completion");
 
@@ -262,7 +262,7 @@ internal static class LootScenarios
         {
             if (c == null || c.Removed) { return; }
             c.TeamID = CharacterTeamType.Team2;
-            c.Kill(CauseOfDeathType.Unknown, null, log: false);
+            c.Kill(CauseOfDeathType.Unknown, causeOfDeathAffliction: null, log: false);
             corpse = c;
 
             // Spawn loot directly into the corpse inventory via the entity spawner (never `new Item` in open water).
@@ -284,13 +284,13 @@ internal static class LootScenarios
             "spawn dead human with inventory loot");
 
         ctx.Assert(fuel.Value!.ParentInventory == corpse!.Inventory, "Fuel should be in the corpse inventory.");
-        ctx.Assert(!LootHelpers.CanTagCorpseForLooting(corpse, null), "Whole corpses should not be eligible for tagging.");
-        ctx.Assert(!LootCoordinator.SetCorpseTagged(corpse, null, tag: true), "SetCorpseTagged should reject whole corpses.");
-        ctx.Assert(LootHelpers.CanTagForLooting(fuel.Value, null), "Items inside an outside corpse inventory should be eligible for tagging.");
-        ctx.Assert(LootCoordinator.SetItemTagged(fuel.Value, null, tag: true), "Tagging fuel on corpse should succeed.");
+        ctx.Assert(!LootHelpers.CanTagCorpseForLooting(), "Whole corpses should not be eligible for tagging.");
+        ctx.Assert(!LootCoordinator.SetCorpseTagged(corpse, tag: true), "SetCorpseTagged should reject whole corpses.");
+        ctx.Assert(LootHelpers.CanTagForLooting(fuel.Value, actor: null), "Items inside an outside corpse inventory should be eligible for tagging.");
+        ctx.Assert(LootCoordinator.SetItemTagged(fuel.Value, issuer: null, tag: true), "Tagging fuel on corpse should succeed.");
         ctx.Assert(TaggedLootRegistry.IsTagged(fuel.Value.ID), "Fuel ID should be present in TaggedLootRegistry.");
 
-        LootCoordinator.SetLooter(bot, null, assign: true, speak: false);
+        LootCoordinator.SetLooter(bot, issuer: null, assign: true, speak: false);
         yield return WaitForLooterIdleWithNoTargets(ctx, bot, 130f, "corpse inventory loot completion");
 
         ctx.Assert(LootCoordinator.IsLooter(bot), "Bot should remain assigned as Looter.");
@@ -326,10 +326,10 @@ internal static class LootScenarios
         ctx.Assert(BotLootAndReturnHelpers.FitsInSingleHand(ammo1), "coilgunammobox should fit in a single hand.");
         ctx.Assert(BotLootAndReturnHelpers.RequiresBothHands(depthCharge), "depthchargeshell should require both hands.");
 
-        ctx.Assert(LootCoordinator.SetItemTagged(ammo1, null, tag: true), "Tag ammo1.");
-        ctx.Assert(LootCoordinator.SetItemTagged(ammo2, null, tag: true), "Tag ammo2.");
-        ctx.Assert(LootCoordinator.SetItemTagged(depthCharge, null, tag: true), "Tag depthchargeshell.");
-        LootCoordinator.SetLooter(bot, null, assign: true, speak: false);
+        ctx.Assert(LootCoordinator.SetItemTagged(ammo1, issuer: null, tag: true), "Tag ammo1.");
+        ctx.Assert(LootCoordinator.SetItemTagged(ammo2, issuer: null, tag: true), "Tag ammo2.");
+        ctx.Assert(LootCoordinator.SetItemTagged(depthCharge, issuer: null, tag: true), "Tag depthchargeshell.");
+        LootCoordinator.SetLooter(bot, issuer: null, assign: true, speak: false);
 
         yield return WaitForLooterIdleWithNoTargets(ctx, bot, 165f, "multi-trip hand-carry loot completion");
 
@@ -358,7 +358,7 @@ internal static class LootScenarios
         var bot = getBot()!;
 
         // Assign looter with ZERO tagged items.
-        LootCoordinator.SetLooter(bot, null, assign: true, speak: false);
+        LootCoordinator.SetLooter(bot, issuer: null, assign: true, speak: false);
         yield return GameTestWait.Seconds(1.5f);
 
         ctx.Assert(LootCoordinator.IsLooter(bot), "Bot should be in Looter roster.");
@@ -370,7 +370,7 @@ internal static class LootScenarios
         // Now tag a new outside item — bot should wake up automatically without re-issuing the order!
         Item item = SpawnWorldItem(ctx, "alienblood", GetOutsideRoofPosition(sub, xOffset: 0f));
         yield return GameTestWait.Frames(2);
-        ctx.Assert(LootCoordinator.SetItemTagged(item, null, tag: true), "Tag new outside item.");
+        ctx.Assert(LootCoordinator.SetItemTagged(item, issuer: null, tag: true), "Tag new outside item.");
 
         yield return WaitForLooterIdleWithNoTargets(ctx, bot, 130f, "auto-resume retrieval");
 
@@ -396,9 +396,9 @@ internal static class LootScenarios
         Item item2 = SpawnWorldItem(ctx, "titanium", GetOutsideRoofPosition(sub, xOffset: 120f));
         yield return GameTestWait.Frames(3);
 
-        LootCoordinator.SetItemTagged(item1, null, tag: true);
-        LootCoordinator.SetItemTagged(item2, null, tag: true);
-        LootCoordinator.SetLooter(bot, null, assign: true, speak: false);
+        LootCoordinator.SetItemTagged(item1, issuer: null, tag: true);
+        LootCoordinator.SetItemTagged(item2, issuer: null, tag: true);
+        LootCoordinator.SetLooter(bot, issuer: null, assign: true, speak: false);
 
         // Wait until the bot has picked up at least one tracked loot item.
         Item? pickedItem = null;
@@ -415,7 +415,7 @@ internal static class LootScenarios
         }, 90f, "bot picks up first loot item");
 
         // Unassign mid-mission!
-        LootCoordinator.SetLooter(bot, null, assign: false, speak: false);
+        LootCoordinator.SetLooter(bot, issuer: null, assign: false, speak: false);
         ctx.Assert(!LootCoordinator.IsLooter(bot), "Unassigning must immediately remove bot from Looter roster.");
 
         // Wait for draining objective to return, stow suit, drop carried loot, and complete.
@@ -431,7 +431,7 @@ internal static class LootScenarios
     {
         ctx.RequireRunningRound();
         var sub = Submarine.MainSub!;
-        RegisterLootCleanup(ctx, () => LootSettings.SetRangeMetersForTesting(null));
+        RegisterLootCleanup(ctx, () => LootSettings.SetRangeMetersForTesting(meters: null));
 
         var spawnHull = FindDryInteriorHull(sub);
         ctx.Assert(spawnHull != null, "No dry interior hull found.");
@@ -442,7 +442,7 @@ internal static class LootScenarios
 
         // Spawn an item ~13 m above the sub hull (1300 px > 10 m min slider).
         var bounds = BotLootAndReturnHelpers.GetSubWorldBounds(sub);
-        Vector2 farPos = new Vector2(GetAirlockX(sub, bounds), bounds.MaxY + 1300f);
+        var farPos = new Vector2(GetAirlockX(sub, bounds), bounds.MaxY + 1300f);
         Item farItem = SpawnWorldItem(ctx, "alienblood", farPos);
         if (farItem.body != null)
         {
@@ -452,8 +452,8 @@ internal static class LootScenarios
         yield return GameTestWait.Frames(2);
 
         LootSettings.SetRangeMetersForTesting(10f); // 10 m = 1000 px < 1300 px
-        LootCoordinator.SetItemTagged(farItem, null, tag: true);
-        LootCoordinator.SetLooter(bot, null, assign: true, speak: false);
+        LootCoordinator.SetItemTagged(farItem, issuer: null, tag: true);
+        LootCoordinator.SetLooter(bot, issuer: null, assign: true, speak: false);
 
         yield return GameTestWait.Seconds(2.5f);
         ctx.Assert(!LootCoordinator.IsBotActivelyLooting(bot), "Bot should ignore tagged item beyond the configured Loot Range.");
@@ -488,10 +488,10 @@ internal static class LootScenarios
         Item item2 = SpawnWorldItem(ctx, "titanium", GetOutsideRoofPosition(sub, xOffset: 120f));
         yield return GameTestWait.Frames(3);
 
-        LootCoordinator.SetItemTagged(item1, null, tag: true);
-        LootCoordinator.SetItemTagged(item2, null, tag: true);
-        LootCoordinator.SetLooter(botA, null, assign: true, speak: false);
-        LootCoordinator.SetLooter(botB, null, assign: true, speak: false);
+        LootCoordinator.SetItemTagged(item1, issuer: null, tag: true);
+        LootCoordinator.SetItemTagged(item2, issuer: null, tag: true);
+        LootCoordinator.SetLooter(botA, issuer: null, assign: true, speak: false);
+        LootCoordinator.SetLooter(botB, issuer: null, assign: true, speak: false);
 
         yield return GameTestWait.Until(() =>
             !TaggedLootRegistry.IsTagged(item1.ID) &&
@@ -528,8 +528,8 @@ internal static class LootScenarios
         }
         yield return GameTestWait.Frames(2);
 
-        ctx.Assert(LootCoordinator.SetItemTagged(keelItem, null, tag: true), "Tag keel-side loot.");
-        LootCoordinator.SetLooter(bot, null, assign: true, speak: false);
+        ctx.Assert(LootCoordinator.SetItemTagged(keelItem, issuer: null, tag: true), "Tag keel-side loot.");
+        LootCoordinator.SetLooter(bot, issuer: null, assign: true, speak: false);
 
         yield return WaitForLooterIdleWithNoTargets(ctx, bot, 145f, "retrieve keel-side loot via open-water detour");
 
@@ -556,17 +556,17 @@ internal static class LootScenarios
         var crewManager = GameMain.GameSession?.CrewManager;
         ctx.Assert(crewManager != null, "CrewManager should exist.");
 
-        LootCoordinator.SetLooter(bot, null, assign: true, speak: false);
+        LootCoordinator.SetLooter(bot, issuer: null, assign: true, speak: false);
         yield return GameTestWait.Frames(5);
 
-        var crewList = AccessTools.Field(typeof(CrewManager), "crewList")?.GetValue(crewManager) as GUIListBox;
+        var crewList = AccessTools.Field("Barotrauma.CrewManager:crewList")?.GetValue(crewManager) as GUIListBox;
         ctx.Assert(crewList != null, "CrewManager.crewList should exist.");
         var row = crewList!.Content.Children.FirstOrDefault(c => c?.UserData == bot);
         ctx.Assert(row != null, "Bot should have a crew-list row.");
         var badge = row!.FindChild(c => c?.UserData as string == ImprovedBots.Client.Loot.LootCrewListBadge.BadgeUserData, recursive: true);
         ctx.Assert(badge != null && badge.Visible, "Loot crew-list badge should be created and visible when assigned.");
 
-        LootCoordinator.SetLooter(bot, null, assign: false, speak: false);
+        LootCoordinator.SetLooter(bot, issuer: null, assign: false, speak: false);
         yield return GameTestWait.Frames(5);
 
         var badgeAfter = row.FindChild(c => c?.UserData as string == ImprovedBots.Client.Loot.LootCrewListBadge.BadgeUserData, recursive: true);
@@ -604,7 +604,7 @@ internal static class LootScenarios
             {
                 lastPhase = obj.Phase;
                 string curObj = (bot.AIController as HumanAIController)?.ObjectiveManager.CurrentObjective?.DebugTag ?? "null";
-                ctx.Info($"[{bot.Name}] LootPhase -> {obj.Phase} (reason={obj.LastTransitionReason}, carried={obj.TrackedLootCount}, tagged={TaggedLootRegistry.Count}, hull={bot.CurrentHull?.RoomName ?? "outside"}, activeObj={curObj})");
+                ctx.Info(string.Create(CultureInfo.InvariantCulture, $"[{bot.Name}] LootPhase -> {obj.Phase} (reason={obj.LastTransitionReason}, carried={obj.TrackedLootCount}, tagged={TaggedLootRegistry.Count}, hull={bot.CurrentHull?.RoomName ?? "outside"}, activeObj={curObj})"));
             }
             return TaggedLootRegistry.Count == 0 &&
                 !LootCoordinator.IsBotActivelyLooting(bot) &&
@@ -614,7 +614,7 @@ internal static class LootScenarios
 
     private static Item SpawnWorldItem(GameTestContext ctx, string prefabId, Vector2 worldPos)
     {
-        var prefab = ItemPrefab.Find(null, prefabId.ToIdentifier());
+        var prefab = ItemPrefab.Find(name: null, prefabId.ToIdentifier());
         ctx.Assert(prefab != null, $"ItemPrefab '{prefabId}' not found.");
         // Spawn via Entity.Spawner so physics/init run correctly; pin against buoyancy until looted.
         Item? spawned = null;
@@ -639,7 +639,7 @@ internal static class LootScenarios
 
     private static Item SpawnInInventory(GameTestContext ctx, string prefabId, Inventory inventory, float? condition = null)
     {
-        var prefab = ItemPrefab.Find(null, prefabId.ToIdentifier());
+        var prefab = ItemPrefab.Find(name: null, prefabId.ToIdentifier());
         ctx.Assert(prefab != null, $"ItemPrefab '{prefabId}' not found.");
         Item? spawned = null;
         Entity.Spawner!.AddItemToSpawnQueue(prefab!, inventory, condition, quality: null, onSpawned: item =>
@@ -658,7 +658,7 @@ internal static class LootScenarios
 
     private static Hull? FindDryInteriorHull(Submarine sub)
     {
-        Hull? airlock = Hull.HullList.FirstOrDefault(h => h.Submarine == sub && h.IsAirlock);
+        Hull? airlock = Hull.HullList.Find(h => h.Submarine == sub && h.IsAirlock);
         Hull? bestWithSuitLocker = null;
         float bestWithSuitLockerDistSq = float.MaxValue;
         Hull? bestDry = null;
@@ -672,7 +672,7 @@ internal static class LootScenarios
                 ? Vector2.DistanceSquared(hull.WorldPosition, airlock.WorldPosition)
                 : 0f;
 
-            bool hasSuitLocker = Item.ItemList.Any(it =>
+            bool hasSuitLocker = Item.ItemList.Exists(it =>
                 it.CurrentHull == hull &&
                 it.HasTag("diving".ToIdentifier()) &&
                 it.GetComponent<ItemContainer>() != null);
@@ -751,9 +751,9 @@ internal static class LootScenarios
         var crate = ctx.SpawnItem("metalcrate", tempBot.WorldPosition);
         yield return GameTestWait.Until(() => toolbelt.IsSpawned && rifle.IsSpawned && wrench.IsSpawned && crate.IsSpawned, 10f, "spawn test items");
 
-        bool equippedBelt = tempBot.Inventory.TryPutItem(toolbelt.Value!, tempBot, new[] { InvSlotType.Bag }, createNetworkEvent: true);
+        bool equippedBelt = tempBot.Inventory.TryPutItem(toolbelt.Value!, tempBot, [InvSlotType.Bag], createNetworkEvent: true);
         ctx.Assert(equippedBelt, "Failed to equip toolbelt in Bag slot.");
-        bool equippedRifle = tempBot.Inventory.TryPutItem(rifle.Value!, tempBot, new[] { InvSlotType.LeftHand, InvSlotType.RightHand }, createNetworkEvent: true);
+        bool equippedRifle = tempBot.Inventory.TryPutItem(rifle.Value!, tempBot, [InvSlotType.LeftHand, InvSlotType.RightHand], createNetworkEvent: true);
         ctx.Assert(equippedRifle, "Failed to equip assaultrifle in both hands.");
 
         // Ensure at least 1 empty Any pocket slot so the wrench has somewhere to go.

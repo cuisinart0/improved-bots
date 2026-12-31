@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Xml.Linq;
 using ImprovedBots.Common;
 using ImprovedBots.Core.Loadout;
@@ -17,8 +14,8 @@ public static class LoadoutAssignments
     private const string SaveElementName = "ImprovedBotsLoadoutAssignments";
 
     private static readonly object SyncRoot = new();
-    private static readonly Dictionary<int, List<string>> Map = new();
-    private static readonly Dictionary<int, EffectiveLoadout> ResolvedCache = new();
+    private static readonly Dictionary<int, List<string>> Map = [];
+    private static readonly Dictionary<int, EffectiveLoadout> ResolvedCache = [];
     private static bool _hooksRegistered;
 
     public static event Action<int?>? Changed;
@@ -96,13 +93,13 @@ public static class LoadoutAssignments
 
     public static IReadOnlyList<string> GetAssignedIds(CharacterInfo? info)
     {
-        if (info == null) { return Array.Empty<string>(); }
+        if (info == null) { return []; }
         int charId = GetCharacterKey(info);
         lock (SyncRoot)
         {
             return Map.TryGetValue(charId, out var list)
                 ? list.ToArray()
-                : Array.Empty<string>();
+                : [];
         }
     }
 
@@ -113,7 +110,7 @@ public static class LoadoutAssignments
         lock (SyncRoot)
         {
             return Map.TryGetValue(charId, out var list) &&
-                   list.Any(id => string.Equals(id, loadoutId, StringComparison.OrdinalIgnoreCase));
+                   list.Exists(id => string.Equals(id, loadoutId, StringComparison.OrdinalIgnoreCase));
         }
     }
 
@@ -136,7 +133,7 @@ public static class LoadoutAssignments
             {
                 return EffectiveLoadout.Empty;
             }
-            ids = list.ToArray();
+            ids = [.. list];
         }
 
         var presets = new List<Core.Loadout.Loadout>(ids.Length);
@@ -175,7 +172,7 @@ public static class LoadoutAssignments
         {
             if (!Map.TryGetValue(charId, out var list))
             {
-                list = new List<string>();
+                list = [];
                 Map[charId] = list;
             }
 
@@ -219,10 +216,10 @@ public static class LoadoutAssignments
             {
                 if (!Map.TryGetValue(charInfoId, out var list))
                 {
-                    list = new List<string>();
+                    list = [];
                     Map[charInfoId] = list;
                 }
-                if (!list.Any(id => string.Equals(id, loadoutId, StringComparison.OrdinalIgnoreCase)))
+                if (!list.Exists(id => string.Equals(id, loadoutId, StringComparison.OrdinalIgnoreCase)))
                 {
                     list.Add(loadoutId);
                     changed = true;
@@ -316,7 +313,7 @@ public static class LoadoutAssignments
                 {
                     if (kvp.Value != null && kvp.Value.Count > 0)
                     {
-                        Map[kvp.Key] = new List<string>(kvp.Value);
+                        Map[kvp.Key] = [.. kvp.Value];
                     }
                 }
             }

@@ -1,7 +1,4 @@
 #if DEBUG
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using ImprovedBots.Common;
 using ImprovedBots.Common.Items;
 using ImprovedBots.Core.Loot;
@@ -17,6 +14,7 @@ using Barotrauma.Items.Components;
 using FarseerPhysics;
 using FarseerPhysics.Dynamics;
 using Microsoft.Xna.Framework;
+using System.Globalization;
 
 namespace ImprovedBots.Testing.Scenarios;
 
@@ -29,9 +27,9 @@ internal static class OutsideNavScenarios
     private const string SandboxSub = "Dugong";
 
     private static readonly string[] OrePrefabCandidates =
-    {
+    [
         "iron", "copper", "tin", "lead", "titanium", "physicorium", "uranium", "thorium"
-    };
+    ];
 
     public static void Register()
     {
@@ -101,8 +99,8 @@ internal static class OutsideNavScenarios
         Item loot = SpawnWorldItem(ctx, "alienblood", lootPos);
         yield return GameTestWait.Frames(2);
 
-        ctx.Assert(LootCoordinator.SetItemTagged(loot, null, tag: true), "Tag loot past the rock slab.");
-        LootCoordinator.SetLooter(bot, null, assign: true, speak: false);
+        ctx.Assert(LootCoordinator.SetItemTagged(loot, issuer: null, tag: true), "Tag loot past the rock slab.");
+        LootCoordinator.SetLooter(bot, issuer: null, assign: true, speak: false);
 
         yield return WaitForLooterIdleWithNoActiveWork(ctx, bot, 155f, "retrieve loot via cave-wall detour");
 
@@ -183,10 +181,10 @@ internal static class OutsideNavScenarios
         float distDisplay = MathF.Sqrt(BoundsMath.DistanceSquaredToBounds(chamberCenter.X, chamberCenter.Y, subBounds));
         float neededRange = distDisplay / BoundsMath.DisplayUnitsPerMeter + 25f;
         MineResourcesSettings.SetRangeMetersForTesting(MathF.Max(neededRange, 40f));
-        ctx.OnCleanup(() => MineResourcesSettings.SetRangeMetersForTesting(null));
-        ctx.Info($"Mining range set to {MineResourcesSettings.RangeMeters:F0} m for chamber ore.");
+        ctx.OnCleanup(() => MineResourcesSettings.SetRangeMetersForTesting(meters: null));
+        ctx.Info(string.Create(CultureInfo.InvariantCulture, $"Mining range set to {MineResourcesSettings.RangeMeters:F0} m for chamber ore."));
 
-        MineResourcesCoordinator.StartOrToggle(bot, null);
+        MineResourcesCoordinator.StartOrToggle(bot, issuer: null);
         ctx.Assert(MineResourcesCoordinator.IsBotMining(bot), "Bot should begin mining with a fueled cutter and sealed chamber ore.");
 
         MineResourcesPhase? lastPhase = null;
@@ -197,7 +195,7 @@ internal static class OutsideNavScenarios
             if (obj != null && obj.Phase != lastPhase)
             {
                 lastPhase = obj.Phase;
-                ctx.Info($"[{bot.Name}] Phase -> {obj.Phase} (reason={obj.LastTransitionReason}, iceDestroyed={ice.Destroyed}, iceHp={ice.Health:F0}, oreSub={ore.Submarine?.Info?.Name ?? "outside"}, hull={bot.CurrentHull?.RoomName ?? "outside"})");
+                ctx.Info(string.Create(CultureInfo.InvariantCulture, $"[{bot.Name}] Phase -> {obj.Phase} (reason={obj.LastTransitionReason}, iceDestroyed={ice.Destroyed}, iceHp={ice.Health:F0}, oreSub={ore.Submarine?.Info?.Name ?? "outside"}, hull={bot.CurrentHull?.RoomName ?? "outside"})"));
             }
 
             string nav = obj?.DescribeOpenWaterNavForTesting() ?? string.Empty;
@@ -210,7 +208,7 @@ internal static class OutsideNavScenarios
             return !MineResourcesCoordinator.IsBotMining(bot);
         }, 185f, "bot finishes ice breakthrough mining and returns");
 
-        ctx.Info($"After breakthrough: iceDestroyed={ice.Destroyed}, iceHp={ice.Health:F0}, oreSub={ore.Submarine?.Info?.Name}, oreParent={ore.ParentInventory?.Owner}, cutterParent={cutter.Value!.ParentInventory?.Owner}");
+        ctx.Info(string.Create(CultureInfo.InvariantCulture, $"After breakthrough: iceDestroyed={ice.Destroyed}, iceHp={ice.Health:F0}, oreSub={ore.Submarine?.Info?.Name}, oreParent={ore.ParentInventory?.Owner}, cutterParent={cutter.Value!.ParentInventory?.Owner}"));
         ctx.Assert(ore.ParentInventory == null && ore.Submarine == sub, "Chamber ore should be dropped on the sub floor.");
         ctx.Assert(ice.Destroyed, "Ice door should be destroyed after plasma breakthrough.");
         ctx.Assert(bot.CurrentHull != null && bot.Submarine == sub, "Bot should be back inside the submarine.");
@@ -248,8 +246,8 @@ internal static class OutsideNavScenarios
         Item loot = SpawnWorldItem(ctx, "alienblood", boxCenter);
         yield return GameTestWait.Frames(2);
 
-        ctx.Assert(LootCoordinator.SetItemTagged(loot, null, tag: true), "Tag loot sealed inside the rock box.");
-        LootCoordinator.SetLooter(bot, null, assign: true, speak: false);
+        ctx.Assert(LootCoordinator.SetItemTagged(loot, issuer: null, tag: true), "Tag loot sealed inside the rock box.");
+        LootCoordinator.SetLooter(bot, issuer: null, assign: true, speak: false);
 
         // Bot should leave, conclude the sealed item is unreachable, skip it, and settle idle aboard
         // without bringing the item back.
@@ -280,13 +278,13 @@ internal static class OutsideNavScenarios
         float hx = width * 0.5f;
         float hy = height * 0.5f;
         // GiftWrap is unnecessary for an axis-aligned rect; keep winding CCW.
-        return new List<Vector2>
-        {
+        return
+        [
             new(-hx, -hy),
             new(hx, -hy),
             new(hx, hy),
             new(-hx, hy)
-        };
+        ];
     }
 
     /// <summary>
@@ -313,7 +311,7 @@ internal static class OutsideNavScenarios
         Level.Loaded!.ExtraWalls.Add(wall);
 
         int fixtures = CountFixtures(wall.Body);
-        ctx.Info($"Spawned permanent wall '{label}' center={center} size={width}x{height} fixtures={fixtures}.");
+        ctx.Info(string.Create(CultureInfo.InvariantCulture, $"Spawned permanent wall '{label}' center={center} size={width}x{height} fixtures={fixtures}."));
         ctx.Assert(fixtures > 0, $"Permanent wall '{label}' was created with 0 Farseer fixtures (not collidable).");
         ctx.OnCleanup(() => RemoveWall(wall));
         return wall;
@@ -349,9 +347,9 @@ internal static class OutsideNavScenarios
         Level.Loaded!.ExtraWalls.Add(ice);
 
         int fixtures = CountFixtures(ice.Body);
-        ctx.Info($"Spawned ice wall '{label}' hp={ice.Health:F0} center={center} size={width}x{height} fixtures={fixtures}.");
+        ctx.Info(string.Create(CultureInfo.InvariantCulture, $"Spawned ice wall '{label}' hp={ice.Health:F0} center={center} size={width}x{height} fixtures={fixtures}."));
         ctx.Assert(fixtures > 0, $"Ice wall '{label}' was created with 0 Farseer fixtures (not collidable).");
-        ctx.Assert(ice.Cells.All(c => c.IsDestructible), $"Ice wall '{label}' cells must be marked IsDestructible.");
+        ctx.Assert(ice.Cells.TrueForAll(c => c.IsDestructible), $"Ice wall '{label}' cells must be marked IsDestructible.");
         ctx.OnCleanup(() => RemoveWall(ice));
         return ice;
     }
@@ -414,14 +412,14 @@ internal static class OutsideNavScenarios
 
     private static void DisableMiningScooter(GameTestContext ctx)
     {
-        MineResourcesSettings.SetUseScooterForTesting(false);
-        ctx.OnCleanup(() => MineResourcesSettings.SetUseScooterForTesting(null));
+        MineResourcesSettings.SetUseScooterForTesting(enabled: false);
+        ctx.OnCleanup(() => MineResourcesSettings.SetUseScooterForTesting(enabled: null));
     }
 
     private static void DisableMiningPlants(GameTestContext ctx)
     {
-        MineResourcesSettings.SetIncludePlantsForTesting(false);
-        ctx.OnCleanup(() => MineResourcesSettings.SetIncludePlantsForTesting(null));
+        MineResourcesSettings.SetIncludePlantsForTesting(enabled: false);
+        ctx.OnCleanup(() => MineResourcesSettings.SetIncludePlantsForTesting(enabled: null));
     }
 
     /// <summary>
@@ -442,7 +440,7 @@ internal static class OutsideNavScenarios
         }
 
         Entity.Spawner?.Update();
-        ctx.Info($"Removed {removed} competing outside resource(s).");
+        ctx.Info(string.Create(CultureInfo.InvariantCulture, $"Removed {removed} competing outside resource(s)."));
     }
 
     private static void ReserveExistingCutters(GameTestContext ctx, Character bot)
@@ -475,7 +473,7 @@ internal static class OutsideNavScenarios
 
     private static Item FindCutterCabinet(GameTestContext ctx, Character bot, Submarine sub)
     {
-        Item? cabinet = Item.ItemList.FirstOrDefault(it =>
+        Item? cabinet = Item.ItemList.Find(it =>
             it.Submarine == sub &&
             it.CurrentHull != null &&
             !it.HasTag(Tags.DontTakeItems) &&
@@ -504,7 +502,7 @@ internal static class OutsideNavScenarios
 
     private static Item SpawnOutsideResource(GameTestContext ctx, string prefabId, Vector2 worldPos, Character bot)
     {
-        var prefab = ItemPrefab.Find(null, prefabId.ToIdentifier());
+        var prefab = ItemPrefab.Find(name: null, prefabId.ToIdentifier());
         ctx.Assert(prefab != null, $"ItemPrefab '{prefabId}' not found.");
 
         Item? spawned = null;
@@ -582,7 +580,7 @@ internal static class OutsideNavScenarios
 
     private static Item SpawnWorldItem(GameTestContext ctx, string prefabId, Vector2 worldPos)
     {
-        var prefab = ItemPrefab.Find(null, prefabId.ToIdentifier());
+        var prefab = ItemPrefab.Find(name: null, prefabId.ToIdentifier());
         ctx.Assert(prefab != null, $"ItemPrefab '{prefabId}' not found.");
         Item? spawned = null;
         Entity.Spawner!.AddItemToSpawnQueue(prefab!, worldPos, onSpawned: item =>
@@ -605,7 +603,7 @@ internal static class OutsideNavScenarios
 
     private static Hull? FindDryInteriorHull(Submarine sub)
     {
-        Hull? airlock = Hull.HullList.FirstOrDefault(h => h.Submarine == sub && h.IsAirlock);
+        Hull? airlock = Hull.HullList.Find(h => h.Submarine == sub && h.IsAirlock);
         Hull? bestWithSuitLocker = null;
         float bestWithSuitLockerDistSq = float.MaxValue;
         Hull? bestDry = null;
@@ -619,7 +617,7 @@ internal static class OutsideNavScenarios
                 ? Vector2.DistanceSquared(hull.WorldPosition, airlock.WorldPosition)
                 : 0f;
 
-            bool hasSuitLocker = Item.ItemList.Any(it =>
+            bool hasSuitLocker = Item.ItemList.Exists(it =>
                 it.CurrentHull == hull &&
                 it.HasTag("diving".ToIdentifier()) &&
                 it.GetComponent<ItemContainer>() != null);

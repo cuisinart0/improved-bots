@@ -1,6 +1,4 @@
 #if DEBUG
-using System.Collections.Generic;
-using System.Linq;
 using Barotrauma;
 using Barotrauma.Items.Components;
 using ImprovedBots.AutoDeconstruct;
@@ -69,7 +67,7 @@ internal static class AutoDeconstructScenarios
         ctx.RequireRunningRound();
         var sub = Submarine.MainSub!;
         var decon = FindDeconstructor(ctx, sub);
-        var spawnHull = decon.Item.CurrentHull ?? Hull.HullList.FirstOrDefault(h => h.Submarine == sub);
+        var spawnHull = decon.Item.CurrentHull ?? Hull.HullList.Find(h => h.Submarine == sub);
         ctx.Assert(spawnHull != null, "No hull found near deconstructor.");
 
         var getBot = ctx.SpawnCrewBot("AutoDeconAmmoBot", spawnHull!.WorldPosition);
@@ -84,12 +82,12 @@ internal static class AutoDeconstructScenarios
         emptyBox.Condition = 0f;
         fullBox.Condition = fullBox.MaxCondition;
 
-        AutoDeconstructSettings.SetDeconstructEmptyAmmoBoxesForTesting(true);
-        AutoDeconstructSettings.SetDeconstructDeliveryCratesForTesting(false);
+        AutoDeconstructSettings.SetDeconstructEmptyAmmoBoxesForTesting(enabled: true);
+        AutoDeconstructSettings.SetDeconstructDeliveryCratesForTesting(enabled: false);
         ctx.OnCleanup(() =>
         {
-            AutoDeconstructSettings.SetDeconstructEmptyAmmoBoxesForTesting(null);
-            AutoDeconstructSettings.SetDeconstructDeliveryCratesForTesting(null);
+            AutoDeconstructSettings.SetDeconstructEmptyAmmoBoxesForTesting(enabled: null);
+            AutoDeconstructSettings.SetDeconstructDeliveryCratesForTesting(enabled: null);
         });
 
         ItemIndex.Rebuild();
@@ -104,7 +102,7 @@ internal static class AutoDeconstructScenarios
         var bot = getBot()!;
         var deconOrderPrefab = OrderPrefab.Prefabs["deconstructitems".ToIdentifier()];
         ctx.Assert(deconOrderPrefab != null, "deconstructitems order prefab not found.");
-        bot.SetOrder(new Order(deconOrderPrefab!, Identifier.Empty, null, orderGiver: null).WithManualPriority(CharacterInfo.HighestManualOrderPriority), isNewOrder: true, speak: false);
+        bot.SetOrder(new Order(deconOrderPrefab!, Identifier.Empty, target: null, orderGiver: null).WithManualPriority(CharacterInfo.HighestManualOrderPriority), isNewOrder: true, speak: false);
 
         yield return GameTestWait.Until(
             () => emptyBox.Removed,
@@ -120,7 +118,7 @@ internal static class AutoDeconstructScenarios
         ctx.RequireRunningRound();
         var sub = Submarine.MainSub!;
         var decon = FindDeconstructor(ctx, sub);
-        var spawnHull = decon.Item.CurrentHull ?? Hull.HullList.FirstOrDefault(h => h.Submarine == sub);
+        var spawnHull = decon.Item.CurrentHull ?? Hull.HullList.Find(h => h.Submarine == sub);
         ctx.Assert(spawnHull != null, "No hull found near deconstructor.");
 
         var getBot = ctx.SpawnCrewBot("AutoDeconCrateBot", spawnHull!.WorldPosition);
@@ -143,12 +141,12 @@ internal static class AutoDeconstructScenarios
         var insideItemRef = ctx.SpawnItem("wrench", filledCrate.OwnInventory!);
         yield return GameTestWait.Until(() => insideItemRef.IsSpawned, 10f, "spawn item inside crate");
 
-        AutoDeconstructSettings.SetDeconstructEmptyAmmoBoxesForTesting(false);
-        AutoDeconstructSettings.SetDeconstructDeliveryCratesForTesting(true);
+        AutoDeconstructSettings.SetDeconstructEmptyAmmoBoxesForTesting(enabled: false);
+        AutoDeconstructSettings.SetDeconstructDeliveryCratesForTesting(enabled: true);
         ctx.OnCleanup(() =>
         {
-            AutoDeconstructSettings.SetDeconstructEmptyAmmoBoxesForTesting(null);
-            AutoDeconstructSettings.SetDeconstructDeliveryCratesForTesting(null);
+            AutoDeconstructSettings.SetDeconstructEmptyAmmoBoxesForTesting(enabled: null);
+            AutoDeconstructSettings.SetDeconstructDeliveryCratesForTesting(enabled: null);
         });
 
         ItemIndex.Rebuild();
@@ -164,7 +162,7 @@ internal static class AutoDeconstructScenarios
         var bot = getBot()!;
         var deconOrderPrefab = OrderPrefab.Prefabs["deconstructitems".ToIdentifier()];
         ctx.Assert(deconOrderPrefab != null, "deconstructitems order prefab not found.");
-        bot.SetOrder(new Order(deconOrderPrefab!, Identifier.Empty, null, orderGiver: null).WithManualPriority(CharacterInfo.HighestManualOrderPriority), isNewOrder: true, speak: false);
+        bot.SetOrder(new Order(deconOrderPrefab!, Identifier.Empty, target: null, orderGiver: null).WithManualPriority(CharacterInfo.HighestManualOrderPriority), isNewOrder: true, speak: false);
 
         yield return GameTestWait.Until(
             () => emptyCrate.Removed,
@@ -180,7 +178,7 @@ internal static class AutoDeconstructScenarios
         ctx.RequireRunningRound();
         var sub = Submarine.MainSub!;
         var decon = FindDeconstructor(ctx, sub);
-        var spawnHull = decon.Item.CurrentHull ?? Hull.HullList.FirstOrDefault(h => h.Submarine == sub);
+        var spawnHull = decon.Item.CurrentHull ?? Hull.HullList.Find(h => h.Submarine == sub);
         ctx.Assert(spawnHull != null, "No hull found near deconstructor.");
 
         var getBot = ctx.SpawnCrewBot("AutoDeconStoreCrateBot", spawnHull!.WorldPosition);
@@ -208,12 +206,12 @@ internal static class AutoDeconstructScenarios
 
         storeCrate.AssignCampaignInteractionType(CampaignMode.InteractionType.Cargo);
 
-        AutoDeconstructSettings.SetDeconstructEmptyAmmoBoxesForTesting(false);
-        AutoDeconstructSettings.SetDeconstructDeliveryCratesForTesting(true);
+        AutoDeconstructSettings.SetDeconstructEmptyAmmoBoxesForTesting(enabled: false);
+        AutoDeconstructSettings.SetDeconstructDeliveryCratesForTesting(enabled: true);
         ctx.OnCleanup(() =>
         {
-            AutoDeconstructSettings.SetDeconstructEmptyAmmoBoxesForTesting(null);
-            AutoDeconstructSettings.SetDeconstructDeliveryCratesForTesting(null);
+            AutoDeconstructSettings.SetDeconstructEmptyAmmoBoxesForTesting(enabled: null);
+            AutoDeconstructSettings.SetDeconstructDeliveryCratesForTesting(enabled: null);
         });
 
         ItemIndex.Rebuild();
@@ -228,7 +226,7 @@ internal static class AutoDeconstructScenarios
         var bot = getBot()!;
         var deconOrderPrefab = OrderPrefab.Prefabs["deconstructitems".ToIdentifier()];
         ctx.Assert(deconOrderPrefab != null, "deconstructitems order prefab not found.");
-        bot.SetOrder(new Order(deconOrderPrefab!, Identifier.Empty, null, orderGiver: null).WithManualPriority(CharacterInfo.HighestManualOrderPriority), isNewOrder: true, speak: false);
+        bot.SetOrder(new Order(deconOrderPrefab!, Identifier.Empty, target: null, orderGiver: null).WithManualPriority(CharacterInfo.HighestManualOrderPriority), isNewOrder: true, speak: false);
 
         yield return GameTestWait.Until(
             () => storeCrate.Removed,
@@ -245,14 +243,14 @@ internal static class AutoDeconstructScenarios
         ctx.RequireRunningRound();
         var sub = Submarine.MainSub!;
         var decon = FindDeconstructor(ctx, sub);
-        var spawnHull = decon.Item.CurrentHull ?? Hull.HullList.FirstOrDefault(h => h.Submarine == sub);
+        var spawnHull = decon.Item.CurrentHull ?? Hull.HullList.Find(h => h.Submarine == sub);
         ctx.Assert(spawnHull != null, "No hull found near deconstructor.");
 
         var eligibleCrates = AutoDeconstructSettings.GetEligibleCratePrefabs();
         ctx.Assert(eligibleCrates.Count >= 2, $"Expected at least 2 eligible crate prefabs, found {eligibleCrates.Count}.");
 
-        var excludedPrefab = eligibleCrates.FirstOrDefault(p => p.Identifier == "metalcrate".ToIdentifier()) ?? eligibleCrates[0];
-        var allowedPrefab = eligibleCrates.FirstOrDefault(p => p.Identifier != excludedPrefab.Identifier)!;
+        var excludedPrefab = eligibleCrates.Find(p => p.Identifier == "metalcrate".ToIdentifier()) ?? eligibleCrates[0];
+        var allowedPrefab = eligibleCrates.Find(p => p.Identifier != excludedPrefab.Identifier)!;
 
         // Verify default exclusion rule excludes Sarissa items and allows normal crates.
         ctx.Assert(
@@ -275,13 +273,13 @@ internal static class AutoDeconstructScenarios
         var excludedCrate = excludedCrateRef.Value!;
         var allowedCrate = allowedCrateRef.Value!;
 
-        AutoDeconstructSettings.SetDeconstructEmptyAmmoBoxesForTesting(false);
-        AutoDeconstructSettings.SetDeconstructDeliveryCratesForTesting(true);
+        AutoDeconstructSettings.SetDeconstructEmptyAmmoBoxesForTesting(enabled: false);
+        AutoDeconstructSettings.SetDeconstructDeliveryCratesForTesting(enabled: true);
         AutoDeconstructSettings.SetExcludedCratesForTesting([excludedPrefab.Identifier.Value]);
         ctx.OnCleanup(() =>
         {
-            AutoDeconstructSettings.SetDeconstructEmptyAmmoBoxesForTesting(null);
-            AutoDeconstructSettings.SetDeconstructDeliveryCratesForTesting(null);
+            AutoDeconstructSettings.SetDeconstructEmptyAmmoBoxesForTesting(enabled: null);
+            AutoDeconstructSettings.SetDeconstructDeliveryCratesForTesting(enabled: null);
             AutoDeconstructSettings.ClearExcludedCratesOverrideForTesting();
         });
 
@@ -299,7 +297,7 @@ internal static class AutoDeconstructScenarios
         var bot = getBot()!;
         var deconOrderPrefab = OrderPrefab.Prefabs["deconstructitems".ToIdentifier()];
         ctx.Assert(deconOrderPrefab != null, "deconstructitems order prefab not found.");
-        bot.SetOrder(new Order(deconOrderPrefab!, Identifier.Empty, null, orderGiver: null).WithManualPriority(CharacterInfo.HighestManualOrderPriority), isNewOrder: true, speak: false);
+        bot.SetOrder(new Order(deconOrderPrefab!, Identifier.Empty, target: null, orderGiver: null).WithManualPriority(CharacterInfo.HighestManualOrderPriority), isNewOrder: true, speak: false);
 
         yield return GameTestWait.Until(
             () => allowedCrate.Removed,
@@ -315,16 +313,16 @@ internal static class AutoDeconstructScenarios
         ctx.RequireRunningRound();
         var sub = Submarine.MainSub!;
         var decon = FindDeconstructor(ctx, sub);
-        var spawnHull = decon.Item.CurrentHull ?? Hull.HullList.FirstOrDefault(h => h.Submarine == sub);
+        var spawnHull = decon.Item.CurrentHull ?? Hull.HullList.Find(h => h.Submarine == sub);
         ctx.Assert(spawnHull != null, "No hull found near deconstructor.");
 
         var eligibleAmmo = AutoDeconstructSettings.GetEligibleAmmoBoxPrefabs();
         ctx.Assert(eligibleAmmo.Count >= 2, $"Expected at least 2 eligible ammo box prefabs, found {eligibleAmmo.Count}.");
 
-        var excludedPrefab = eligibleAmmo.FirstOrDefault(p => p.Identifier == "coilgunammobox".ToIdentifier()) ?? eligibleAmmo[0];
+        var excludedPrefab = eligibleAmmo.Find(p => p.Identifier == "coilgunammobox".ToIdentifier()) ?? eligibleAmmo[0];
         var allowedPrefab =
-            eligibleAmmo.FirstOrDefault(p => p.Identifier == "coilgunammoboxpiercing".ToIdentifier() && p.Identifier != excludedPrefab.Identifier) ??
-            eligibleAmmo.FirstOrDefault(p => p.Identifier != excludedPrefab.Identifier)!;
+            eligibleAmmo.Find(p => p.Identifier == "coilgunammoboxpiercing".ToIdentifier() && p.Identifier != excludedPrefab.Identifier) ??
+            eligibleAmmo.Find(p => p.Identifier != excludedPrefab.Identifier)!;
 
         var getBot = ctx.SpawnCrewBot("AutoDeconAmmoFilterBot", spawnHull!.WorldPosition);
         yield return GameTestWait.Until(() => getBot() != null, 10f, "spawn crew bot");
@@ -341,13 +339,13 @@ internal static class AutoDeconstructScenarios
         excludedBox.Condition = 0f;
         allowedBox.Condition = 0f;
 
-        AutoDeconstructSettings.SetDeconstructEmptyAmmoBoxesForTesting(true);
-        AutoDeconstructSettings.SetDeconstructDeliveryCratesForTesting(false);
+        AutoDeconstructSettings.SetDeconstructEmptyAmmoBoxesForTesting(enabled: true);
+        AutoDeconstructSettings.SetDeconstructDeliveryCratesForTesting(enabled: false);
         AutoDeconstructSettings.SetExcludedAmmoBoxesForTesting([excludedPrefab.Identifier.Value]);
         ctx.OnCleanup(() =>
         {
-            AutoDeconstructSettings.SetDeconstructEmptyAmmoBoxesForTesting(null);
-            AutoDeconstructSettings.SetDeconstructDeliveryCratesForTesting(null);
+            AutoDeconstructSettings.SetDeconstructEmptyAmmoBoxesForTesting(enabled: null);
+            AutoDeconstructSettings.SetDeconstructDeliveryCratesForTesting(enabled: null);
             AutoDeconstructSettings.ClearExcludedAmmoBoxesOverrideForTesting();
         });
 
@@ -365,7 +363,7 @@ internal static class AutoDeconstructScenarios
         var bot = getBot()!;
         var deconOrderPrefab = OrderPrefab.Prefabs["deconstructitems".ToIdentifier()];
         ctx.Assert(deconOrderPrefab != null, "deconstructitems order prefab not found.");
-        bot.SetOrder(new Order(deconOrderPrefab!, Identifier.Empty, null, orderGiver: null).WithManualPriority(CharacterInfo.HighestManualOrderPriority), isNewOrder: true, speak: false);
+        bot.SetOrder(new Order(deconOrderPrefab!, Identifier.Empty, target: null, orderGiver: null).WithManualPriority(CharacterInfo.HighestManualOrderPriority), isNewOrder: true, speak: false);
 
         yield return GameTestWait.Until(
             () => allowedBox.Removed,

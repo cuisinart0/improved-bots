@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-
 namespace ImprovedBots.Core.Navigation;
 
 public readonly record struct NavPoint(float X, float Y);
@@ -34,27 +31,18 @@ public sealed class OpenWaterPlannerScratch
     }
 }
 
-public sealed class OpenWaterPathPlan
+public sealed class OpenWaterPathPlan(
+    IReadOnlyList<NavPoint> waypoints,
+    bool reachedGoal,
+    bool isDirect,
+    int expandedNodes,
+    OpenWaterPlanOutcome? outcome = null)
 {
-    public IReadOnlyList<NavPoint> Waypoints { get; }
-    public bool ReachedGoal { get; }
-    public bool IsDirect { get; }
-    public int ExpandedNodes { get; }
-    public OpenWaterPlanOutcome Outcome { get; }
-
-    public OpenWaterPathPlan(
-        IReadOnlyList<NavPoint> waypoints,
-        bool reachedGoal,
-        bool isDirect,
-        int expandedNodes,
-        OpenWaterPlanOutcome? outcome = null)
-    {
-        Waypoints = waypoints;
-        ReachedGoal = reachedGoal;
-        IsDirect = isDirect;
-        ExpandedNodes = expandedNodes;
-        Outcome = outcome ?? (reachedGoal ? OpenWaterPlanOutcome.ReachedGoal : OpenWaterPlanOutcome.BudgetExhausted);
-    }
+    public IReadOnlyList<NavPoint> Waypoints { get; } = waypoints;
+    public bool ReachedGoal { get; } = reachedGoal;
+    public bool IsDirect { get; } = isDirect;
+    public int ExpandedNodes { get; } = expandedNodes;
+    public OpenWaterPlanOutcome Outcome { get; } = outcome ?? (reachedGoal ? OpenWaterPlanOutcome.ReachedGoal : OpenWaterPlanOutcome.BudgetExhausted);
 }
 
 /// <summary>
@@ -67,7 +55,7 @@ public static class OpenWaterPathPlanner
     public const int DefaultMaxExpandedNodes = 1600;
 
     private static readonly (int Dx, int Dy, float Cost)[] Directions =
-    {
+    [
         (1, 0, 1f),
         (-1, 0, 1f),
         (0, 1, 1f),
@@ -76,7 +64,7 @@ public static class OpenWaterPathPlanner
         (1, -1, 1.41421356f),
         (-1, 1, 1.41421356f),
         (-1, -1, 1.41421356f),
-    };
+    ];
 
     public static OpenWaterPathPlan? Plan(
         NavPoint start,
@@ -96,13 +84,13 @@ public static class OpenWaterPathPlanner
         float startToGoalDistSq = DistSq(start.X, start.Y, goal.X, goal.Y);
         if (startToGoalDistSq <= 1f || isSegmentClear(start.X, start.Y, goal.X, goal.Y))
         {
-            return new OpenWaterPathPlan(new[] { goal }, reachedGoal: true, isDirect: true, expandedNodes: 0, OpenWaterPlanOutcome.ReachedGoal);
+            return new OpenWaterPathPlan([goal], reachedGoal: true, isDirect: true, expandedNodes: 0, OpenWaterPlanOutcome.ReachedGoal);
         }
 
         // Grid anchored at start so (0, 0) is always the exact bot position.
         var startCell = (X: 0, Y: 0);
-        int goalGx = (int)MathF.Round((goal.X - start.X) / cellSize);
-        int goalGy = (int)MathF.Round((goal.Y - start.Y) / cellSize);
+        int goalGx = (int)MathF.Round((goal.X - start.X) / cellSize, MidpointRounding.ToEven);
+        int goalGy = (int)MathF.Round((goal.Y - start.Y) / cellSize, MidpointRounding.ToEven);
         float acceptSq = goalAcceptanceRadius * goalAcceptanceRadius;
         float adjacentToSurfaceLimit = MathF.Max(goalAcceptanceRadius, cellSize) * 1.65f;
         float closeEnoughToSurfaceSq = adjacentToSurfaceLimit * adjacentToSurfaceLimit;
@@ -291,7 +279,7 @@ public static class OpenWaterPathPlanner
 
         if (rawPoints.Count == 0)
         {
-            return new OpenWaterPathPlan(new[] { goal }, reachedGoal: reached, isDirect: true, expandedNodes: expanded, outcome: outcome);
+            return new OpenWaterPathPlan([goal], reachedGoal: reached, isDirect: true, expandedNodes: expanded, outcome: outcome);
         }
 
         var smoothed = SmoothPath(start, rawPoints, isSegmentClear, scratch.SmoothedPoints);
@@ -329,7 +317,7 @@ public static class OpenWaterPathPlanner
             idx = furthest + 1;
         }
 
-        return new List<NavPoint>(buffer);
+        return [.. buffer];
     }
 
     private static float OctileHeuristic(int ax, int ay, int bx, int by)

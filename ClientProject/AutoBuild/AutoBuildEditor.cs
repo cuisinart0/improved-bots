@@ -1,7 +1,4 @@
-using System;
-using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using ImprovedBots.AutoBuild;
 using ImprovedBots.Common;
 using ImprovedBots.Core.AutoBuild;
@@ -58,7 +55,7 @@ internal static class AutoBuildEditor
     private static bool _updatingWidgets;
     private static List<PickerCandidate>? _cachedPickerCatalog;
     private static int _cachedPickerPrefabCount = -1;
-    private static readonly List<RowWidgets> _rowWidgets = new();
+    private static readonly List<RowWidgets> _rowWidgets = [];
     private static ColumnLayout? _lastHeaderLayout;
 
     public static bool IsOpen => _window != null;
@@ -76,7 +73,7 @@ internal static class AutoBuildEditor
         _window = new GUIMessageBox(
             Localization.Get("improvedbots.autobuild.editor.title", "Auto-Build"),
             string.Empty,
-            Array.Empty<LocalizedString>(),
+            [],
             relativeSize: new Vector2(0.72f, 0.78f),
             minSize: new Point(980, 560));
 
@@ -116,12 +113,8 @@ internal static class AutoBuildEditor
         ClosePicker();
         CloseSavePresetModal();
         ItemFilterModal.Close();
-
-        if (_window != null)
-        {
-            _window.Close();
-            _window = null;
-        }
+        _window?.Close();
+        _window = null;
 
         AutoBuildRegistry.ConfigChanged -= OnConfigChanged;
         AutoBuildRegistry.PresetsChanged -= OnPresetsChanged;
@@ -277,12 +270,14 @@ internal static class AutoBuildEditor
             textAlignment: Alignment.CenterLeft);
 
         _presetDropdown = new GUIDropDown(
-            new RectTransform(new Vector2(0.36f, 1.0f), bar.RectTransform));
-        _presetDropdown.OnSelected = (_, data) =>
+            new RectTransform(new Vector2(0.36f, 1.0f), bar.RectTransform))
         {
-            _selectedPresetId = data as string;
-            UpdatePresetButtons();
-            return true;
+            OnSelected = (_, data) =>
+            {
+                _selectedPresetId = data as string;
+                UpdatePresetButtons();
+                return true;
+            }
         };
 
         _loadPresetButton = new GUIButton(
@@ -427,7 +422,7 @@ internal static class AutoBuildEditor
                         : prefab.Name.Value;
                     if (recipe.Amount > 1)
                     {
-                        displayName = $"{displayName} (Ã—{recipe.Amount})";
+                        displayName = string.Create(CultureInfo.InvariantCulture, $"{displayName} (Ã—{recipe.Amount})");
                     }
 
                     catalog.Add(new PickerCandidate(
@@ -518,7 +513,7 @@ internal static class AutoBuildEditor
 
     private static ColumnLayout ComputeColumnLayout(IReadOnlyList<RowDisplayData> rows)
     {
-        _window?.RectTransform.RecalculateChildren(true);
+        _window?.RectTransform.RecalculateChildren(resize: true);
         int measuredContainerWidth = _entriesList?.Content.Rect.Width ?? 0;
         if (measuredContainerWidth < 100)
         {
@@ -571,18 +566,17 @@ internal static class AutoBuildEditor
         const int minStatus = 115;
         int minSum = minItem + minBot + minStatus;
 
-        int itemW, botW, statusW;
+        int itemW, botW;
         if (flexAvailable <= minSum)
         {
             float scale = (float)flexAvailable / minSum;
             itemW = (int)Math.Floor(minItem * scale);
             botW = (int)Math.Floor(minBot * scale);
-            statusW = Math.Max(60, flexAvailable - itemW - botW);
         }
         else
         {
             // Keep Bot dropdown compact and comfortable; split the rest cleanly between Item and Status.
-            int botTarget = Math.Clamp(Math.Max(botDesired, (int)Math.Round(flexAvailable * 0.22f)), minBot, Math.Max(botDesired, 220));
+            int botTarget = Math.Clamp(Math.Max(botDesired, (int)Math.Round(flexAvailable * 0.22f, MidpointRounding.ToEven)), minBot, Math.Max(botDesired, 220));
             botW = Math.Min(botTarget, flexAvailable - minItem - minStatus);
 
             int remaining = flexAvailable - botW;
@@ -591,14 +585,12 @@ internal static class AutoBuildEditor
                 ? Math.Clamp(0.54f * 0.65f + ((float)itemDesired / itemAndStatusDesired) * 0.35f, 0.42f, 0.62f)
                 : 0.54f;
 
-            itemW = Math.Clamp((int)Math.Round(remaining * itemShare), minItem, remaining - minStatus);
-            statusW = remaining - itemW;
+            itemW = Math.Clamp((int)Math.Round(remaining * itemShare, MidpointRounding.ToEven), minItem, remaining - minStatus);
         }
 
         int itemPx = (int)MathF.Floor(itemW);
         int botPx = (int)MathF.Floor(botW);
         int statusPx = Math.Max(80, (int)MathF.Floor(flexAvailable) - itemPx - botPx);
-        int exactTotalPx = fixedAndCounts + itemPx + botPx + statusPx;
 
         return new ColumnLayout(
             TotalRowPx: totalRowPx,
@@ -674,7 +666,7 @@ internal static class AutoBuildEditor
 
         if (_thresholdText != null)
         {
-            _thresholdText.Text = $"{_config.QualityThresholdPercent}%";
+            _thresholdText.Text = string.Create(CultureInfo.InvariantCulture, $"{_config.QualityThresholdPercent}%");
         }
 
         if (refreshPresets)
@@ -825,7 +817,7 @@ internal static class AutoBuildEditor
 
         if (presets.Count == 0)
         {
-            _presetDropdown.AddItem(Localization.Get("improvedbots.autobuild.editor.nopresets", "(No saved presets)"), null);
+            _presetDropdown.AddItem(Localization.Get("improvedbots.autobuild.editor.nopresets", "(No saved presets)"), userData: null);
             _presetDropdown.Select(0);
             _selectedPresetId = null;
         }
@@ -877,13 +869,14 @@ internal static class AutoBuildEditor
             var rw = _rowWidgets[i];
             statusByKey.TryGetValue(rw.EntryKey, out var status);
 
-            string countsText = status != null ? $"{status.StorageCount} / {status.EquippedCount}" : "- / -";
+            string countsText = status != null ? string.Create(CultureInfo.InvariantCulture, $"{status.StorageCount} / {status.EquippedCount}") : "- / -";
             if (!string.Equals(rw.CountsText.Text.SanitizedValue, countsText, StringComparison.Ordinal))
             {
                 rw.CountsText.Text = countsText;
             }
             rw.CountsText.ToolTip = status != null
-                ? $"Stored on sub: {status.StorageCount}\nCarried by crew: {status.EquippedCount}"
+                ? string.Create(CultureInfo.InvariantCulture, $"Stored on sub: {status.StorageCount}\nCarried by crew: {status.EquippedCount}"
+)
                 : defaultCountsTooltip;
 
             if (rw.IsCraftable)
@@ -912,7 +905,7 @@ internal static class AutoBuildEditor
 
         if (_config.Entries.Count == 0)
         {
-            RebuildColumnHeaders(ComputeColumnLayout(Array.Empty<RowDisplayData>()));
+            RebuildColumnHeaders(ComputeColumnLayout([]));
             AddInlineAddItemRow(isEmpty: true);
             return;
         }
@@ -940,10 +933,10 @@ internal static class AutoBuildEditor
             string baseDisplayName = !string.IsNullOrWhiteSpace(recipe?.DisplayName.Value)
                 ? recipe!.DisplayName.Value
                 : (prefab?.Name.Value ?? entry.PrefabId);
-            string itemName = batch > 1 ? $"{baseDisplayName} (Ã—{batch})" : baseDisplayName;
+            string itemName = batch > 1 ? string.Create(CultureInfo.InvariantCulture, $"{baseDisplayName} (Ã—{batch})") : baseDisplayName;
             string ingredientsSummary = AutoBuildHelpers.FormatRecipeIngredientsSummary(recipe);
             bool hasBatchWarning = batch > 1 && entry.MaxCount.HasValue && entry.MaxCount.Value < entry.MinCount + batch - 1;
-            string countsText = status != null ? $"{status.StorageCount} / {status.EquippedCount}" : "- / -";
+            string countsText = status != null ? string.Create(CultureInfo.InvariantCulture, $"{status.StorageCount} / {status.EquippedCount}") : "- / -";
             string botText = FormatPreferredBotLabel(entry, crewOptions);
             var (statusText, statusColor) = FormatStatus(status, _config.Enabled, entry.Suspended);
 
@@ -967,8 +960,8 @@ internal static class AutoBuildEditor
         var layout = ComputeColumnLayout(rows);
         RebuildColumnHeaders(layout);
 
-        int rowHeightPx = Math.Max(38, (int)Math.Round(_entriesList.Content.Rect.Height * 0.11f));
-        int rowInnerHeightPx = Math.Max(28, (int)Math.Round(rowHeightPx * 0.86f));
+        int rowHeightPx = Math.Max(38, (int)Math.Round(_entriesList.Content.Rect.Height * 0.11f, MidpointRounding.ToEven));
+        int rowInnerHeightPx = Math.Max(28, (int)Math.Round(rowHeightPx * 0.86f, MidpointRounding.ToEven));
         int itemIconSizePx = Math.Clamp(rowInnerHeightPx - 4, 22, 34);
         const int itemIconGapPx = 8;
 
@@ -1064,7 +1057,7 @@ internal static class AutoBuildEditor
             int itemNameWidthPx = Math.Max(40, layout.Item - itemIconSizePx - itemIconGapPx);
             var configurableSlots = caps.IsCraftable
                 ? AutoBuildHelpers.GetConfigurableIngredientSlots(prefab, entry.RecipeHash)
-                : new List<AutoBuildHelpers.ConfigurableIngredientSlot>(0);
+                : [];
             bool hasConfigurableIngredients = configurableSlots.Count > 0;
 
             GUITextBlock nameBlock;
@@ -1110,7 +1103,8 @@ internal static class AutoBuildEditor
                 textAlignment: Alignment.Center)
             {
                 ToolTip = status != null
-                    ? $"Stored on sub: {status.StorageCount}\nCarried by crew: {status.EquippedCount}"
+                    ? string.Create(CultureInfo.InvariantCulture, $"Stored on sub: {status.StorageCount}\nCarried by crew: {status.EquippedCount}"
+)
                     : Localization.Get("improvedbots.autobuild.col.counts.tooltip", "Sub / Equipped: count currently stored on your submarine / count carried by living crew.")
             };
 
@@ -1441,7 +1435,7 @@ internal static class AutoBuildEditor
         };
 
         string autoLabel = Localization.Get("improvedbots.autobuild.editor.autobot", "Auto");
-        var autoData = new BotDropdownData(null, autoLabel, null, Color.White);
+        var autoData = new BotDropdownData(CharacterKey: null, autoLabel, JobIcon: null, Color.White);
         AddBotDropdownOption(dropdown, autoData);
 
         int selectedIndex = 0;
@@ -1600,7 +1594,7 @@ internal static class AutoBuildEditor
             if (!seen.Add(key)) { continue; }
 
             string name = bot.Info.DisplayName ?? bot.Name;
-            if (string.IsNullOrWhiteSpace(name)) { name = $"Bot {key}"; }
+            if (string.IsNullOrWhiteSpace(name)) { name = string.Create(CultureInfo.InvariantCulture, $"Bot {key}"); }
 
             var jobPrefab = bot.Info.Job?.Prefab;
             options.Add(new CrewBotOption(
@@ -1657,7 +1651,7 @@ internal static class AutoBuildEditor
         {
             if (status.BestBuilderQuality is { SupportsQuality: true } q)
             {
-                lines.Add($"{status.BestBuilderName}: {GetQualityName(0)} {q.ProbQ0 * 100f:0}% / {GetQualityName(1)} {q.ProbQ1 * 100f:0}% / {GetQualityName(2)} {q.ProbQ2 * 100f:0}% / {GetQualityName(3)} {q.ProbQ3 * 100f:0}%");
+                lines.Add(string.Create(CultureInfo.InvariantCulture, $"{status.BestBuilderName}: {GetQualityName(0)} {q.ProbQ0 * 100f:0}% / {GetQualityName(1)} {q.ProbQ1 * 100f:0}% / {GetQualityName(2)} {q.ProbQ2 * 100f:0}% / {GetQualityName(3)} {q.ProbQ3 * 100f:0}%"));
             }
             else
             {
@@ -1668,7 +1662,7 @@ internal static class AutoBuildEditor
         {
             lines.Add(Localization.GetFormatted("improvedbots.autobuild.tooltip.bestdecon", ("[bot]", status.BestDeconstructorName)).Value);
         }
-        return string.Join("\n", lines);
+        return string.Join('\n', lines);
     }
 
     private static (string Text, Color Color) FormatStatus(AutoBuildEntryStatusSnapshot? status, bool enabled, bool suspended)
@@ -1750,7 +1744,7 @@ internal static class AutoBuildEditor
         var modal = new GUIMessageBox(
             Localization.Get("improvedbots.autobuild.editor.additem", "Add item..."),
             string.Empty,
-            new LocalizedString[] { Localization.Get("improvedbots.autobuild.editor.close", "Close") },
+            [Localization.Get("improvedbots.autobuild.editor.close", "Close")],
             relativeSize: new Vector2(0.62f, 0.70f),
             minSize: new Point(620, 460))
         {
@@ -1872,11 +1866,10 @@ internal static class AutoBuildEditor
         var modal = new GUIMessageBox(
             Localization.Get("improvedbots.autobuild.editor.savepreset.title", "Save Auto-Build Preset"),
             string.Empty,
-            new LocalizedString[]
-            {
+            [
                 TextManager.Get("ok").Fallback("Save"),
                 TextManager.Get("cancel").Fallback("Cancel")
-            },
+            ],
             relativeSize: new Vector2(0.35f, 0.24f),
             minSize: new Point(380, 180))
         {
@@ -1912,20 +1905,14 @@ internal static class AutoBuildEditor
 
     private static void ClosePicker()
     {
-        if (_pickerModal != null)
-        {
-            _pickerModal.Close();
-            _pickerModal = null;
-        }
+        _pickerModal?.Close();
+        _pickerModal = null;
     }
 
     private static void CloseSavePresetModal()
     {
-        if (_savePresetModal != null)
-        {
-            _savePresetModal.Close();
-            _savePresetModal = null;
-        }
+        _savePresetModal?.Close();
+        _savePresetModal = null;
     }
 
     private static void ApplyNameBlockAppearance(
@@ -1952,7 +1939,7 @@ internal static class AutoBuildEditor
         if (isFiltered)
         {
             var excludedNames = new List<string>(entry.ExcludedIngredientIds.Count);
-            foreach (string id in entry.ExcludedIngredientIds.OrderBy(s => s, StringComparer.OrdinalIgnoreCase))
+            foreach (string id in entry.ExcludedIngredientIds.Order(StringComparer.OrdinalIgnoreCase))
             {
                 if (ItemPrefab.Prefabs.TryGet(id.ToIdentifier(), out var exPrefab) && !string.IsNullOrWhiteSpace(exPrefab.Name.Value))
                 {
@@ -1980,7 +1967,7 @@ internal static class AutoBuildEditor
         {
             tooltipLines.Add(Localization.GetFormatted(
                 "improvedbots.autobuild.tooltip.batchwarning",
-                ("[batch]", Math.Max(1, _rowWidgets.FirstOrDefault(w => w.NameBlock == nameBlock)?.BatchAmount ?? 1).ToString(CultureInfo.InvariantCulture))).Value);
+                ("[batch]", Math.Max(1, _rowWidgets.Find(w => w.NameBlock == nameBlock)?.BatchAmount ?? 1).ToString(CultureInfo.InvariantCulture))).Value);
             nameBlock.TextColor = Color.Orange;
         }
         else if (isFiltered)
@@ -1996,7 +1983,7 @@ internal static class AutoBuildEditor
             nameBlock.TextColor = GUIStyle.TextColorNormal;
         }
 
-        string tooltip = tooltipLines.Count > 0 ? string.Join("\n", tooltipLines) : itemName;
+        string tooltip = tooltipLines.Count > 0 ? string.Join('\n', tooltipLines) : itemName;
         nameBlock.ToolTip = tooltip;
         if (nameBlock.Parent is GUIButton btn)
         {

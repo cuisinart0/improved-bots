@@ -38,7 +38,7 @@ internal static class DebugConsolePausePatch
         _consolePaused = consoleType.GetField("Paused", BindingFlags.Public | BindingFlags.Static);
         _pausedRef = AccessTools.FieldRefAccess<GameMain, bool>("<Paused>k__BackingField");
 
-        var consoleUpdate = AccessTools.Method(consoleType, "Update", new[] { typeof(float) });
+        var consoleUpdate = AccessTools.Method(consoleType, "Update", [typeof(float)]);
         if (consoleUpdate == null)
         {
             Plugin.DebugConsole.NewMessage(

@@ -1,4 +1,3 @@
-using System;
 using System.Reflection;
 using Barotrauma;
 using HarmonyLib;
@@ -64,7 +63,7 @@ internal static class HudEditorButtons
         if (_harmony != null) { return; }
 
         _harmony = new Harmony("improvedbots.ui.hudeditorbuttons");
-        MethodInfo? addToGuiMethod = AccessTools.Method(typeof(GameSession), nameof(GameSession.AddToGUIUpdateList));
+        MethodInfo? addToGuiMethod = AccessTools.Method("Barotrauma.GameSession:AddToGUIUpdateList");
         if (addToGuiMethod != null)
         {
             _harmony.Patch(
@@ -147,7 +146,7 @@ internal static class HudEditorButtons
         HandleHotkeys(showLoadouts, showAutoBuild, canManage, loadoutHotkey, autoBuildHotkey);
 
         bool permissionChanged = _lastCanManage != canManage;
-            bool hotkeyChanged = _lastLoadoutHotkey != loadoutHotkey || _lastAutoBuildHotkey != autoBuildHotkey;
+        bool hotkeyChanged = _lastLoadoutHotkey != loadoutHotkey || _lastAutoBuildHotkey != autoBuildHotkey;
         if (permissionChanged || hotkeyChanged)
         {
             EnsureCachedTooltips(loadoutHotkey, autoBuildHotkey, rebuildForHotkeys: hotkeyChanged);
@@ -176,17 +175,17 @@ internal static class HudEditorButtons
                     LoadoutsPressedIcon,
                     LoadoutsSelectedIcon);
             }
-                if (permissionChanged || hotkeyChanged)
+            if (permissionChanged || hotkeyChanged)
+            {
+                _loadoutsButton.ToolTip = (canManage ? _cachedLoadoutsTooltip : _cachedDisabledTooltip) ?? RichString.Rich(string.Empty);
+                if (permissionChanged)
                 {
-                    _loadoutsButton.ToolTip = (canManage ? _cachedLoadoutsTooltip : _cachedDisabledTooltip) ?? RichString.Rich(string.Empty);
-                    if (permissionChanged)
-                    {
-                        Color tint = canManage ? EnabledTint : DisabledTint;
-                        _loadoutsIcon.Color = tint;
-                        _loadoutsIcon.HoverColor = tint;
-                        _loadoutsIcon.SelectedColor = tint;
-                    }
+                    Color tint = canManage ? EnabledTint : DisabledTint;
+                    _loadoutsIcon.Color = tint;
+                    _loadoutsIcon.HoverColor = tint;
+                    _loadoutsIcon.SelectedColor = tint;
                 }
+            }
         }
 
         if (_autoBuildButton != null && _autoBuildIcon != null)
@@ -205,17 +204,17 @@ internal static class HudEditorButtons
                     AutoBuildPressedIcon,
                     AutoBuildSelectedIcon);
             }
-                if (permissionChanged || hotkeyChanged)
+            if (permissionChanged || hotkeyChanged)
+            {
+                _autoBuildButton.ToolTip = (canManage ? _cachedAutoBuildTooltip : _cachedDisabledTooltip) ?? RichString.Rich(string.Empty);
+                if (permissionChanged)
                 {
-                    _autoBuildButton.ToolTip = (canManage ? _cachedAutoBuildTooltip : _cachedDisabledTooltip) ?? RichString.Rich(string.Empty);
-                    if (permissionChanged)
-                    {
-                        Color tint = canManage ? EnabledTint : DisabledTint;
-                        _autoBuildIcon.Color = tint;
-                        _autoBuildIcon.HoverColor = tint;
-                        _autoBuildIcon.SelectedColor = tint;
-                    }
+                    Color tint = canManage ? EnabledTint : DisabledTint;
+                    _autoBuildIcon.Color = tint;
+                    _autoBuildIcon.HoverColor = tint;
+                    _autoBuildIcon.SelectedColor = tint;
                 }
+            }
         }
 
         UpdateGroupBounds(__instance, visibilityChanged);

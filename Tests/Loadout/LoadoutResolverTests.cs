@@ -1,6 +1,4 @@
 using ImprovedBots.Core.Loadout;
-using FluentAssertions;
-using Xunit;
 
 namespace ImprovedBots.Tests.LoadoutTests;
 
@@ -59,8 +57,8 @@ public sealed class LoadoutResolverTests
         attributed.Should().HaveCount(4);
         attributed[0].Should().BeEquivalentTo(new AttributedLoadoutItem(LoadoutSlot.Backpack, "toolbelt", 1, ["Security"]));
         attributed[1].Should().BeEquivalentTo(new AttributedLoadoutItem(LoadoutSlot.Headgear, "baseballcap", 1, ["Captain"]));
-        attributed[2].Should().BeEquivalentTo(new AttributedLoadoutItem(null, "revolverround", 12, ["Captain", "Security"]));
-        attributed[3].Should().BeEquivalentTo(new AttributedLoadoutItem(null, "stunbaton", 1, ["Security"]));
+        attributed[2].Should().BeEquivalentTo(new AttributedLoadoutItem(Slot: null, "revolverround", 12, ["Captain", "Security"]));
+        attributed[3].Should().BeEquivalentTo(new AttributedLoadoutItem(Slot: null, "stunbaton", 1, ["Security"]));
     }
 
     private static bool IsTestTwoHandedWeapon(string id) =>

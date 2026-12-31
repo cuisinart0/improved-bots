@@ -1,8 +1,4 @@
-using System.Threading;
-using System.Threading.Tasks;
-using FluentAssertions;
 using ImprovedBots.Core.Common;
-using Xunit;
 
 namespace ImprovedBots.Tests.Common;
 
@@ -41,14 +37,14 @@ public sealed class ReservationTableTests
         table.TryReserve(20, owner: 1, nowSeconds: 0.0).Should().BeTrue();
 
         // Conflicts on 20 -> must NOT claim 10 or 30
-        table.TryReserveAll(new ushort[] { 10, 20, 30 }, owner: 2, nowSeconds: 5.0).Should().BeFalse();
+        table.TryReserveAll([10, 20, 30], owner: 2, nowSeconds: 5.0).Should().BeFalse();
         table.IsReserved(10, 5.0).Should().BeFalse();
         table.IsReserved(30, 5.0).Should().BeFalse();
         table.TryGetOwner(20, 5.0, out ushort owner20).Should().BeTrue();
         owner20.Should().Be(1);
 
         // Owner 1 can claim batch including its own existing key
-        table.TryReserveAll(new ushort[] { 10, 20, 30 }, owner: 1, nowSeconds: 5.0).Should().BeTrue();
+        table.TryReserveAll([10, 20, 30], owner: 1, nowSeconds: 5.0).Should().BeTrue();
         table.Count.Should().Be(3);
     }
 

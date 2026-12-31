@@ -1,8 +1,5 @@
-using System.Collections.Generic;
-using FluentAssertions;
 using ImprovedBots.Core.LootCorpses;
 using ImprovedBots.Core.Spatial;
-using Xunit;
 
 namespace ImprovedBots.Tests.LootCorpses;
 
@@ -40,9 +37,9 @@ public sealed class CorpseTargetSelectorTests
         var reservations = new CorpseReservationManager();
         var candidates = new[]
         {
-            new CorpseCandidateSnapshot(1, 5000f, 0f, true, false, false),
-            new CorpseCandidateSnapshot(2, 2000f, 0f, true, false, false),
-            new CorpseCandidateSnapshot(3, 1500f, 0f, false, false, false) // empty
+            new CorpseCandidateSnapshot(1, 5000f, 0f, HasLootableItems: true, IsFriendlyCrewOrOutpostNpc: false, IsInAllowedSubOrOutpost: false),
+            new CorpseCandidateSnapshot(2, 2000f, 0f, HasLootableItems: true, IsFriendlyCrewOrOutpostNpc: false, IsInAllowedSubOrOutpost: false),
+            new CorpseCandidateSnapshot(3, 1500f, 0f, HasLootableItems: false, IsFriendlyCrewOrOutpostNpc: false, IsInAllowedSubOrOutpost: false) // empty
         };
 
         var selected = CorpseTargetSelector.SelectNearest(
@@ -57,9 +54,9 @@ public sealed class CorpseTargetSelectorTests
     {
         var reservations = new CorpseReservationManager();
         // MaxX = 1000, range = 10000 => boundary at X = 11000; hysteresis = 1500 => valid up to 12500.
-        var drifting = new CorpseCandidateSnapshot(5, 11800f, 0f, true, false, false);
+        var drifting = new CorpseCandidateSnapshot(5, 11800f, 0f, HasLootableItems: true, IsFriendlyCrewOrOutpostNpc: false, IsInAllowedSubOrOutpost: false);
 
-        CorpseTargetSelector.IsEligible(in drifting, SubBounds, 10000f, 1, reservations, null, 0.0).Should().BeFalse();
+        CorpseTargetSelector.IsEligible(in drifting, SubBounds, 10000f, 1, reservations, skippedIds: null, 0.0).Should().BeFalse();
         CorpseTargetSelector.IsStillValidActiveTarget(in drifting, SubBounds, 10000f, 1500f, 1, reservations, 0.0).Should().BeTrue();
     }
 }

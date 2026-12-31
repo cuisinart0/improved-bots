@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-
 namespace ImprovedBots.Core.AutoBuild;
 
 /// <summary>
@@ -20,7 +17,7 @@ public sealed class QualityRetryTracker
     }
 
     private readonly object _sync = new();
-    private readonly Dictionary<ushort, Entry> _byItem = new();
+    private readonly Dictionary<ushort, Entry> _byItem = [];
 
     public void RecordFailure(ushort targetItemId, int botCapabilitySignature, double nowSeconds)
     {

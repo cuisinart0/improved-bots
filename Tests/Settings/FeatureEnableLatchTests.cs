@@ -1,7 +1,5 @@
-using FluentAssertions;
 using ImprovedBots.Core.Loadout;
 using ImprovedBots.Core.Settings;
-using Xunit;
 
 namespace ImprovedBots.Tests.SettingsTests;
 
@@ -58,14 +56,14 @@ public sealed class FeatureEnableLatchTests
         var latch = new FeatureEnableLatch(() => pending);
         latch.LatchForRound();
 
-        latch.SetOverrideForTesting(false);
+        latch.SetOverrideForTesting(enabled: false);
         latch.Enabled.Should().BeFalse();
         latch.Pending.Should().BeFalse();
 
         pending = true;
         latch.Enabled.Should().BeFalse();
 
-        latch.SetOverrideForTesting(null);
+        latch.SetOverrideForTesting(enabled: null);
         latch.Enabled.Should().BeTrue();
     }
 
@@ -75,7 +73,7 @@ public sealed class FeatureEnableLatchTests
         bool pending = false;
         var latch = new FeatureEnableLatch(() => pending);
         latch.LatchForRound();
-        latch.SetOverrideForTesting(true);
+        latch.SetOverrideForTesting(enabled: true);
 
         latch.Reset();
         latch.Enabled.Should().BeFalse();

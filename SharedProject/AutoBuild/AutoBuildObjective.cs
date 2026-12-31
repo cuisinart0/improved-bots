@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using ImprovedBots.Common;
 using ImprovedBots.Core.AutoBuild;
 using ImprovedBots.Loadout;
@@ -13,7 +10,7 @@ namespace ImprovedBots.AutoBuild;
 /// <summary>
 /// AI objective executing an assigned <see cref="AutoBuildJob"/>: hauling ingredients,
 /// clearing machine space, starting/waiting on fabricators, storing outputs via
-/// <see cref="HumanAIController.FindSuitableContainer"/>, and loading deconstructors.
+/// <see cref="HumanAIController.FindSuitableContainer(Character, Item, List{Item}, ref int, out Item)"/>, and loading deconstructors.
 /// </summary>
 public sealed class AutoBuildObjective : AIObjective
 {
@@ -34,10 +31,10 @@ public sealed class AutoBuildObjective : AIObjective
     private bool _needBothHands;
     private int _findContainerIndex;
     private Item? _targetStoreContainer;
-    private readonly List<Item> _ignoredContainers = new();
-    private readonly HashSet<Submarine> _allowedSubsBuffer = new();
-    private readonly List<Item> _carriedBuffer = new();
-    private readonly List<Item> _uncarriedBuffer = new();
+    private readonly List<Item> _ignoredContainers = [];
+    private readonly HashSet<Submarine> _allowedSubsBuffer = [];
+    private readonly List<Item> _carriedBuffer = [];
+    private readonly List<Item> _uncarriedBuffer = [];
 
     public AutoBuildObjective(Character character, AIObjectiveManager objectiveManager, float priorityModifier = 1f)
         : base(character, objectiveManager, priorityModifier)
@@ -168,7 +165,7 @@ public sealed class AutoBuildObjective : AIObjective
         switch (job.Phase)
         {
             case AutoBuildJobPhase.GatheringIngredients:
-                ActGatherIngredients(job, _allowedSubsBuffer);
+                ActGatherIngredients(job);
                 break;
             case AutoBuildJobPhase.ClearingMachine:
                 ActClearMachineOutput(job);
@@ -184,7 +181,7 @@ public sealed class AutoBuildObjective : AIObjective
                 ActCollectAndStoreOutput(job, _allowedSubsBuffer);
                 break;
             case AutoBuildJobPhase.DeconstructingItem:
-                ActDeconstructItem(job, _allowedSubsBuffer);
+                ActDeconstructItem(job);
                 break;
             default:
                 ClearJob();
@@ -192,7 +189,7 @@ public sealed class AutoBuildObjective : AIObjective
         }
     }
 
-    private void ActGatherIngredients(AutoBuildJob job, HashSet<Submarine> allowedSubs)
+    private void ActGatherIngredients(AutoBuildJob job)
     {
         var fab = GetFabricator(job.MachineItemId);
         if (fab == null || AutoBuildHelpers.IsSelectedByPlayer(fab.Item))
@@ -208,8 +205,7 @@ public sealed class AutoBuildObjective : AIObjective
         uncarried.Clear();
         for (int i = 0; i < job.ReservedIngredientIds.Count; i++)
         {
-            var candidate = Entity.FindEntityByID(job.ReservedIngredientIds[i]) as Item;
-            if (candidate == null || candidate.Removed)
+            if (Entity.FindEntityByID(job.ReservedIngredientIds[i]) is not Item candidate || candidate.Removed)
             {
                 AbortJob(job);
                 return;
@@ -271,7 +267,7 @@ public sealed class AutoBuildObjective : AIObjective
         {
             if (!HasActiveGoTo())
             {
-                NavigateTo(fab.Item, null, () =>
+                NavigateTo(fab.Item, onCompleted: null, () =>
                 {
                     AutoBuildCoordinator.MarkEntityUnreachableForBot(character.ID, fab.Item.ID, Timing.TotalTimeUnpaused);
                     AbortJob(job);
@@ -289,7 +285,7 @@ public sealed class AutoBuildObjective : AIObjective
 
             if (!HasActiveGoTo())
             {
-                NavigateTo(fab.Item, null, () =>
+                NavigateTo(fab.Item, onCompleted: null, () =>
                 {
                     AutoBuildCoordinator.MarkEntityUnreachableForBot(character.ID, fab.Item.ID, Timing.TotalTimeUnpaused);
                     AbortJob(job);
@@ -398,7 +394,7 @@ public sealed class AutoBuildObjective : AIObjective
                 if (job.ReservedIngredientIds.Contains(item.ID)) { continue; }
                 if (job.ExcludedIngredientIds.Contains(item.Prefab.Identifier.Value))
                 {
-                    excludedInInput ??= new List<Item>();
+                    excludedInInput ??= [];
                     excludedInInput.Add(item);
                 }
             }
@@ -409,7 +405,7 @@ public sealed class AutoBuildObjective : AIObjective
                 {
                     if (!HasActiveGoTo())
                     {
-                        NavigateTo(fab.Item, null, () =>
+                        NavigateTo(fab.Item, onCompleted: null, () =>
                         {
                             AutoBuildCoordinator.MarkEntityUnreachableForBot(character.ID, fab.Item.ID, Timing.TotalTimeUnpaused);
                             AbortJob(job);
@@ -435,7 +431,7 @@ public sealed class AutoBuildObjective : AIObjective
             {
                 if (!HasActiveGoTo())
                 {
-                    NavigateTo(fab.Item, null, () =>
+                    NavigateTo(fab.Item, onCompleted: null, () =>
                 {
                     AutoBuildCoordinator.MarkEntityUnreachableForBot(character.ID, fab.Item.ID, Timing.TotalTimeUnpaused);
                     AbortJob(job);
@@ -483,7 +479,7 @@ public sealed class AutoBuildObjective : AIObjective
         {
             if (!HasActiveGoTo())
             {
-                NavigateTo(fab.Item, null, () =>
+                NavigateTo(fab.Item, onCompleted: null, () =>
                 {
                     AutoBuildCoordinator.MarkEntityUnreachableForBot(character.ID, fab.Item.ID, Timing.TotalTimeUnpaused);
                     AbortJob(job);
@@ -577,7 +573,7 @@ public sealed class AutoBuildObjective : AIObjective
         {
             if (!HasActiveGoTo())
             {
-                NavigateTo(fab.Item, null, () =>
+                NavigateTo(fab.Item, onCompleted: null, () =>
                 {
                     AutoBuildCoordinator.MarkEntityUnreachableForBot(character.ID, fab.Item.ID, Timing.TotalTimeUnpaused);
                     AutoBuildCoordinator.DetachBotFromJob(job.Id, abortIfUnstarted: false);
@@ -648,7 +644,7 @@ public sealed class AutoBuildObjective : AIObjective
                 }
                 return;
             }
-            else
+
             {
                 if (!job.QualityReplaceFailed)
                 {
@@ -820,7 +816,7 @@ public sealed class AutoBuildObjective : AIObjective
             waiting = true;
             if (!HasActiveGoTo())
             {
-                NavigateTo(suitableContainer, null, () =>
+                NavigateTo(suitableContainer, onCompleted: null, () =>
                 {
                     _ignoredContainers.Add(suitableContainer);
                     _targetStoreContainer = null;
@@ -850,7 +846,7 @@ public sealed class AutoBuildObjective : AIObjective
         return false;
     }
 
-    private void ActDeconstructItem(AutoBuildJob job, HashSet<Submarine> allowedSubs)
+    private void ActDeconstructItem(AutoBuildJob job)
     {
         if (!job.TargetDeconstructItemId.HasValue ||
             Entity.FindEntityByID(job.TargetDeconstructItemId.Value) is not Item targetItem ||
@@ -904,7 +900,7 @@ public sealed class AutoBuildObjective : AIObjective
         {
             if (!HasActiveGoTo())
             {
-                NavigateTo(machineItem, null, () =>
+                NavigateTo(machineItem, onCompleted: null, () =>
                 {
                     AutoBuildCoordinator.MarkEntityUnreachableForBot(character.ID, machineItem.ID, Timing.TotalTimeUnpaused);
                     AbortJob(job);
@@ -925,7 +921,7 @@ public sealed class AutoBuildObjective : AIObjective
             return;
         }
 
-        decon.SetActive(true, character, createNetworkEvent: true);
+        decon.SetActive(active: true, character, createNetworkEvent: true);
         _needBothHands = false;
         FinishCurrentDeconstructOrContinue(job);
     }
@@ -985,13 +981,13 @@ public sealed class AutoBuildObjective : AIObjective
         if (RequiresTwoHands(item))
         {
             StowOrDropNonProtectedHeldItems();
-            if (character.Inventory.TryPutItem(item, character, new[] { InvSlotType.LeftHand | InvSlotType.RightHand }, createNetworkEvent: true))
+            if (character.Inventory.TryPutItem(item, character, [InvSlotType.LeftHand | InvSlotType.RightHand], createNetworkEvent: true))
             {
                 return true;
             }
         }
 
-        if (character.Inventory.TryPutItem(item, character, new[] { InvSlotType.Any, InvSlotType.LeftHand, InvSlotType.RightHand }, createNetworkEvent: true))
+        if (character.Inventory.TryPutItem(item, character, [InvSlotType.Any, InvSlotType.LeftHand, InvSlotType.RightHand], createNetworkEvent: true))
         {
             return true;
         }
@@ -1006,7 +1002,7 @@ public sealed class AutoBuildObjective : AIObjective
         // Hand-only items (e.g. railguncanistershell with slots="LeftHand,RightHand") cannot go into
         // InvSlotType.Any or a bag; free a held hand if both hands are currently occupied.
         StowOrDropNonProtectedHeldItems();
-        if (character.Inventory.TryPutItem(item, character, new[] { InvSlotType.LeftHand, InvSlotType.RightHand }, createNetworkEvent: true))
+        if (character.Inventory.TryPutItem(item, character, [InvSlotType.LeftHand, InvSlotType.RightHand], createNetworkEvent: true))
         {
             return true;
         }
@@ -1027,7 +1023,7 @@ public sealed class AutoBuildObjective : AIObjective
     private void StowOrDropHeldItem(Item held)
     {
         if (held.Removed) { return; }
-        if (character.Inventory.TryPutItem(held, character, new[] { InvSlotType.Any }, createNetworkEvent: true))
+        if (character.Inventory.TryPutItem(held, character, [InvSlotType.Any], createNetworkEvent: true))
         {
             return;
         }

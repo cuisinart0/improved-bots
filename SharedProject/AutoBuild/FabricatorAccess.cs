@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Globalization;
 using System.Reflection;
@@ -14,27 +12,21 @@ namespace ImprovedBots.AutoBuild;
 /// </summary>
 internal static class FabricatorAccess
 {
-    private static readonly FieldInfo? FabricationRecipesField = AccessTools.Field(typeof(Fabricator), "fabricationRecipes");
-    private static readonly FieldInfo? FabricatedItemField = AccessTools.Field(typeof(Fabricator), "fabricatedItem");
-    private static readonly FieldInfo? UserField = AccessTools.Field(typeof(Fabricator), "user");
-    private static readonly FieldInfo? StateField = AccessTools.Field(typeof(Fabricator), "state");
-    private static readonly FieldInfo? AmountRemainingField = AccessTools.Field(typeof(Fabricator), "amountRemaining");
-    private static readonly FieldInfo? FabricationLimitsField = AccessTools.Field(typeof(Fabricator), "fabricationLimits");
+    private static readonly FieldInfo? FabricationRecipesField = AccessTools.Field("Barotrauma.Items.Components.Fabricator:fabricationRecipes");
+    private static readonly FieldInfo? FabricatedItemField = AccessTools.Field("Barotrauma.Items.Components.Fabricator:fabricatedItem");
+    private static readonly FieldInfo? UserField = AccessTools.Field("Barotrauma.Items.Components.Fabricator:user");
+    private static readonly FieldInfo? StateField = AccessTools.Field("Barotrauma.Items.Components.Fabricator:state");
+    private static readonly FieldInfo? AmountRemainingField = AccessTools.Field("Barotrauma.Items.Components.Fabricator:amountRemaining");
+    private static readonly FieldInfo? FabricationLimitsField = AccessTools.Field("Barotrauma.Items.Components.Fabricator:fabricationLimits");
 
     private static readonly MethodInfo? StartFabricatingMethod = AccessTools.Method(
-        typeof(Fabricator),
-        "StartFabricating",
-        new[] { typeof(FabricationRecipe), typeof(Character), typeof(bool) });
+        "Barotrauma.Items.Components.Fabricator:StartFabricating", [typeof(FabricationRecipe), typeof(Character), typeof(bool)]);
 
     private static readonly MethodInfo? CancelFabricatingMethod = AccessTools.Method(
-        typeof(Fabricator),
-        "CancelFabricating",
-        new[] { typeof(Character) });
+        "Barotrauma.Items.Components.Fabricator:CancelFabricating", [typeof(Character)]);
 
     private static readonly MethodInfo? GetRequiredTimeMethod = AccessTools.Method(
-        typeof(Fabricator),
-        "GetRequiredTime",
-        new[] { typeof(FabricationRecipe), typeof(Character) });
+        "Barotrauma.Items.Components.Fabricator:GetRequiredTime", [typeof(FabricationRecipe), typeof(Character)]);
 
     private static readonly Func<Fabricator, FabricationRecipe, Character, float>? GetRequiredTimeDelegate =
         CreateGetRequiredTimeDelegate();
@@ -54,8 +46,8 @@ internal static class FabricatorAccess
         }
     }
 
-    private static readonly FieldInfo? TurretCurrentTargetField = AccessTools.Field(typeof(Turret), "currentTarget");
-    private static readonly FieldInfo? TurretCurrentChargeTimeField = AccessTools.Field(typeof(Turret), "currentChargeTime");
+    private static readonly FieldInfo? TurretCurrentTargetField = AccessTools.Field("Barotrauma.Items.Components.Turret:currentTarget");
+    private static readonly FieldInfo? TurretCurrentChargeTimeField = AccessTools.Field("Barotrauma.Items.Components.Turret:currentChargeTime");
 
     public static IReadOnlyDictionary<uint, FabricationRecipe> GetRecipes(Fabricator fabricator)
     {
@@ -122,7 +114,7 @@ internal static class FabricatorAccess
 
         try
         {
-            object? res = GetRequiredTimeMethod.Invoke(fabricator, new object[] { recipe, user });
+            object? res = GetRequiredTimeMethod.Invoke(fabricator, [recipe, user]);
             return res is float f && float.IsFinite(f) ? f : recipe.RequiredTime;
         }
         catch
@@ -136,13 +128,13 @@ internal static class FabricatorAccess
         if (fabricator == null || recipe == null || user == null || StartFabricatingMethod == null) { return; }
         fabricator.AmountToFabricate = 1;
         AmountRemainingField?.SetValue(fabricator, 1);
-        StartFabricatingMethod.Invoke(fabricator, new object[] { recipe, user, true });
+        StartFabricatingMethod.Invoke(fabricator, [recipe, user, true]);
     }
 
     public static void CancelFabricating(Fabricator fabricator, Character? user = null)
     {
         if (fabricator == null || CancelFabricatingMethod == null) { return; }
-        CancelFabricatingMethod.Invoke(fabricator, new object?[] { user });
+        CancelFabricatingMethod.Invoke(fabricator, [user]);
     }
 
     public static bool HasCurrentTarget(Turret turret)

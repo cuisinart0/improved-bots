@@ -1,16 +1,15 @@
 #nullable enable
 
-using System;
-using System.Collections.Generic;
+#if CLIENT
 using System.Globalization;
+#endif
 using System.Xml.Linq;
 using Barotrauma;
 using Barotrauma.Networking;
 using Barotrauma.Plugins;
 using ImprovedBots.Core.Common;
-using Microsoft.Xna.Framework;
-
 #if CLIENT
+using Microsoft.Xna.Framework;
 using ImprovedBots.UI;
 #endif
 
@@ -18,7 +17,7 @@ namespace ImprovedBots.Settings;
 
 /// <summary>
 /// Server-authoritative Mod Settings entry storing excluded item prefab identifiers
-/// via the reusable <see cref="ItemFilterModal"/>. Uses <see cref="ItemExclusionList.DefaultSentinel"/>
+/// via the reusable <c>ItemFilterModal</c>. Uses <see cref="ItemExclusionList.DefaultSentinel"/>
 /// until customized so default exclusions (Sarissa items) apply automatically, while an empty string
 /// persists an explicit "Allow all" choice.
 /// </summary>
@@ -110,7 +109,7 @@ public sealed class ExcludedItemsSetting : BaseSetting<string>
         string value = Value ?? DefaultValue;
         if (value.Length > MaxSerializedLength)
         {
-            value = value.Substring(0, MaxSerializedLength);
+            value = value[..MaxSerializedLength];
         }
         writeMessage.WriteString(value);
     }
@@ -120,7 +119,7 @@ public sealed class ExcludedItemsSetting : BaseSetting<string>
         string value = readMessage.ReadString() ?? DefaultValue;
         if (value.Length > MaxSerializedLength)
         {
-            value = value.Substring(0, MaxSerializedLength);
+            value = value[..MaxSerializedLength];
         }
         Value = value;
     }
@@ -154,7 +153,7 @@ public sealed class ExcludedItemsSetting : BaseSetting<string>
 
     public override void CreateUI()
     {
-        MainUI = new GUIFrame(new RectTransform((1.0f, 0.07f), null), style: null);
+        MainUI = new GUIFrame(new RectTransform((1.0f, 0.07f), parent: null), style: null);
 
         var row = new GUILayoutGroup(
             new RectTransform(Vector2.One, MainUI.RectTransform),

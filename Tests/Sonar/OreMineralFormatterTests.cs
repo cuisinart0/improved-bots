@@ -1,6 +1,4 @@
-using FluentAssertions;
 using ImprovedBots.Core.Sonar;
-using Xunit;
 
 namespace ImprovedBots.Tests.Sonar;
 
@@ -75,7 +73,7 @@ public sealed class OreMineralFormatterTests
     [Fact]
     public void FormatOreLabel_EmptyNullOrNonPositiveOutputs_LeavesOreNameUnchanged()
     {
-        OreMineralFormatter.FormatOreLabel("Unknown Ore", null).Should().Be("Unknown Ore");
+        OreMineralFormatter.FormatOreLabel("Unknown Ore", outputs: null).Should().Be("Unknown Ore");
         OreMineralFormatter.FormatOreLabel("Unknown Ore", []).Should().Be("Unknown Ore");
         OreMineralFormatter.FormatOreLabel("Unknown Ore",
             [

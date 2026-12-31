@@ -1,14 +1,10 @@
-using System;
-using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using ImprovedBots.Common;
 using ImprovedBots.Core.AutoBuild;
 using ImprovedBots.Core.Common;
 using ImprovedBots.Loadout;
 using ImprovedBots.Scheduling;
 using Barotrauma;
-using Barotrauma.Abilities;
 using Barotrauma.Items.Components;
 using Microsoft.Xna.Framework;
 
@@ -33,15 +29,15 @@ public static class AutoBuildHelpers
         float DeconstructBonus);
 
     private static readonly object CacheLock = new();
-    private static readonly Dictionary<Identifier, PrefabCapabilities> PrefabCache = new();
-    private static readonly Dictionary<Identifier, TalentBonusInfo> TalentBonusCache = new();
-    private static readonly Dictionary<uint, List<RecipeRequirementSnapshot>> RequirementSnapshotsCache = new();
+    private static readonly Dictionary<Identifier, PrefabCapabilities> PrefabCache = [];
+    private static readonly Dictionary<Identifier, TalentBonusInfo> TalentBonusCache = [];
+    private static readonly Dictionary<uint, List<RecipeRequirementSnapshot>> RequirementSnapshotsCache = [];
 
     private static readonly object ThreatLock = new();
-    private static readonly Dictionary<ushort, bool> TurretThreatenedByItemId = new();
-    private static readonly Dictionary<ushort, bool> ScratchThreatMap = new();
-    private static readonly List<(Item Item, Turret Turret)> CachedOnboardTurrets = new();
-    private static readonly HashSet<Submarine> CachedTurretSubs = new();
+    private static readonly Dictionary<ushort, bool> TurretThreatenedByItemId = [];
+    private static readonly Dictionary<ushort, bool> ScratchThreatMap = [];
+    private static readonly List<(Item Item, Turret Turret)> CachedOnboardTurrets = [];
+    private static readonly HashSet<Submarine> CachedTurretSubs = [];
     private static bool _turretCacheValid;
     private static bool _anyEnemiesAboard;
 
@@ -176,13 +172,13 @@ public static class AutoBuildHelpers
 
             if (req.MaxCondition < 1f)
             {
-                int maxPct = (int)Math.Round(req.MaxCondition * 100f);
-                name = maxPct <= 10 ? $"{name} (≤{maxPct}%)" : $"{name} (<={maxPct}%)";
+                int maxPct = (int)Math.Round(req.MaxCondition * 100f, MidpointRounding.ToEven);
+                name = maxPct <= 10 ? string.Create(CultureInfo.InvariantCulture, $"{name} (≤{maxPct}%)") : string.Create(CultureInfo.InvariantCulture, $"{name} (<={maxPct}%)");
             }
 
             if (req.Amount > 1)
             {
-                name = $"{name} ×{req.Amount}";
+                name = string.Create(CultureInfo.InvariantCulture, $"{name} ×{req.Amount}");
             }
 
             parts.Add(name);
@@ -217,7 +213,7 @@ public static class AutoBuildHelpers
         out bool recipeLocked,
         uint preferredRecipeHash = 0)
     {
-        unlocked = new List<FabricationRecipe>();
+        unlocked = [];
         recipeLocked = false;
         if (prefab == null || fabricator == null) { return; }
 
@@ -366,7 +362,7 @@ public static class AutoBuildHelpers
         if (recipeHash != 0)
         {
             var exact = FindRecipeByHash(prefab, recipeHash);
-            recipes = exact != null ? new List<FabricationRecipe>(1) { exact } : new List<FabricationRecipe>(0);
+            recipes = exact != null ? [exact] : [];
         }
         else
         {
@@ -385,7 +381,7 @@ public static class AutoBuildHelpers
             for (int i = 0; i < recipe.RequiredItems.Length; i++)
             {
                 var req = recipe.RequiredItems[i];
-                if (req.ItemPrefabs.Count() <= 1) { continue; }
+                if (!req.ItemPrefabs.Skip(1).Any()) { continue; }
 
                 var prefabs = new List<ItemPrefab>();
                 var seenPrefabIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -401,9 +397,9 @@ public static class AutoBuildHelpers
 
                 var sortedIds = new List<string>(seenPrefabIds);
                 sortedIds.Sort(StringComparer.OrdinalIgnoreCase);
-                int minBucket = (int)Math.Round(req.MinCondition * 10000f);
-                int maxBucket = (int)Math.Round(req.MaxCondition * 10000f);
-                string sig = $"{minBucket}:{maxBucket}:{string.Join("|", sortedIds)}";
+                int minBucket = (int)Math.Round(req.MinCondition * 10000f, MidpointRounding.ToEven);
+                int maxBucket = (int)Math.Round(req.MaxCondition * 10000f, MidpointRounding.ToEven);
+                string sig = string.Create(CultureInfo.InvariantCulture, $"{minBucket}:{maxBucket}:{string.Join('|', sortedIds)}");
                 if (!seenSignatures.Add(sig)) { continue; }
 
                 // Put the target item first if present, then sort alphabetically by display name.
@@ -418,14 +414,14 @@ public static class AutoBuildHelpers
                 string label;
                 if (req.MaxCondition < 1f - 1e-4f)
                 {
-                    int maxPct = (int)Math.Round(req.MaxCondition * 100f);
+                    int maxPct = (int)Math.Round(req.MaxCondition * 100f, MidpointRounding.ToEven);
                     label = Localization.GetFormatted(
                         "improvedbots.autobuild.ingredients.recycleslotlabel",
                         ("[pct]", maxPct.ToString(CultureInfo.InvariantCulture))).Value;
                 }
                 else if (req.MinCondition > 1e-4f && req.MinCondition < 1f - 1e-4f)
                 {
-                    int minPct = (int)Math.Round(req.MinCondition * 100f);
+                    int minPct = (int)Math.Round(req.MinCondition * 100f, MidpointRounding.ToEven);
                     label = Localization.GetFormatted(
                         "improvedbots.autobuild.ingredients.slotlabel_min",
                         ("[index]", normalSlotIndex.ToString(CultureInfo.InvariantCulture)),
@@ -451,7 +447,7 @@ public static class AutoBuildHelpers
         FabricationRecipe? recipe,
         IReadOnlySet<string>? excludedIngredientIds = null)
     {
-        if (recipe == null) { return new List<RecipeRequirementSnapshot>(0); }
+        if (recipe == null) { return []; }
 
         bool hasExclusions = excludedIngredientIds != null && excludedIngredientIds.Count > 0;
         if (!hasExclusions)
@@ -468,7 +464,7 @@ public static class AutoBuildHelpers
         var requirements = new List<RecipeRequirementSnapshot>(recipe.RequiredItems.Length);
         foreach (var req in recipe.RequiredItems)
         {
-            bool isMultiChoice = req.ItemPrefabs.Count() > 1;
+            bool isMultiChoice = req.ItemPrefabs.Skip(1).Any();
             var acceptable = new List<string>();
             string? firstAllowedName = null;
             string? firstAnyName = null;
@@ -653,7 +649,7 @@ public static class AutoBuildHelpers
         return amount + bonus;
     }
 
-    public static float ComputeDeconstructorBonusScore(ItemPrefab? prefab, Character bot)
+    public static float ComputeDeconstructorBonusScore(Character bot)
     {
         if (bot == null || bot.Removed) { return 0f; }
 
@@ -689,12 +685,12 @@ public static class AutoBuildHelpers
         foreach (var skill in recipe.RequiredSkills)
         {
             hc.Add(skill.Identifier);
-            hc.Add((int)Math.Round(bot.GetSkillLevel(skill.Identifier)));
+            hc.Add((int)Math.Round(bot.GetSkillLevel(skill.Identifier), MidpointRounding.ToEven));
         }
         float qualityStat = recipe.TargetItem != null
             ? ComputeFabricationQualityStatBonus(recipe, bot)
             : bot.GetStatValue(StatTypes.IncreaseFabricationQuality, includeSaved: false);
-        hc.Add((int)Math.Round(qualityStat * 100f));
+        hc.Add((int)Math.Round(qualityStat * 100f, MidpointRounding.ToEven));
         return hc.ToHashCode();
     }
 
@@ -1049,7 +1045,7 @@ public static class AutoBuildHelpers
         return list;
     }
 
-    public static bool IsSubmarineBotEligible(Character? bot, HashSet<Submarine> allowedSubs, CharacterTeamType team = CharacterTeamType.Team1)
+    public static bool IsSubmarineBotEligible(Character? bot, HashSet<Submarine> allowedSubs)
     {
         if (!IsCrewBotCandidate(bot)) { return false; }
         if (CrewHelpers.IsIncapacitated(bot!)) { return false; }
@@ -1311,7 +1307,7 @@ public static class AutoBuildHelpers
 
     private static readonly object ReactorRestoreLock = new();
     // BotId -> reactor Item.ID that should return to manual (AutoTemp off) after the craft.
-    private static readonly Dictionary<ushort, ushort> PendingReactorManualRestore = new();
+    private static readonly Dictionary<ushort, ushort> PendingReactorManualRestore = [];
 
     public static bool HasPendingReactorManualRestore
     {

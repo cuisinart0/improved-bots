@@ -1,10 +1,8 @@
-using System;
 using ImprovedBots.Core.Loot;
-using ImprovedBots.Core.Settings;
 using ImprovedBots.Settings;
 using Barotrauma;
 using Barotrauma.Plugins;
-using Microsoft.Xna.Framework;
+using System.Globalization;
 
 namespace ImprovedBots.Loot;
 
@@ -76,7 +74,7 @@ public static class LootSettings
             LootConfig.MinRangeMeters,
             LootConfig.MaxRangeMeters,
             LootConfig.RangeStepMeters,
-            static x => $"{MathF.Round(x)} m",
+            static x => string.Create(CultureInfo.InvariantCulture, $"{MathF.Round(x, MidpointRounding.ToEven)} m"),
             uiEnabledGate: static () => IsMasterUiEnabled);
     }
 

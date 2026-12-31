@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using ImprovedBots.Core.AutoBuild;
 using Barotrauma;
 using Barotrauma.Items.Components;
@@ -35,8 +33,8 @@ public sealed class AutoBuildJob
     public ushort? PreferredCollectorBotId { get; set; }
     public AutoBuildJobPhase Phase { get; set; }
 
-    public List<ushort> ReservedIngredientIds { get; } = new();
-    public List<ushort> ProducedItemIds { get; } = new();
+    public List<ushort> ReservedIngredientIds { get; } = [];
+    public List<ushort> ProducedItemIds { get; } = [];
     public HashSet<string>? ExcludedIngredientIds { get; init; }
 
     public ushort? TargetOldItemId { get; set; }

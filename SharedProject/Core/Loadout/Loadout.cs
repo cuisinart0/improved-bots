@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Xml.Linq;
 
 namespace ImprovedBots.Core.Loadout;
@@ -13,8 +10,8 @@ public sealed class Loadout
 {
     public string Id { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
-    public Dictionary<LoadoutSlot, string> Slots { get; } = new();
-    public List<LoadoutEntry> Items { get; } = new();
+    public Dictionary<LoadoutSlot, string> Slots { get; } = [];
+    public List<LoadoutEntry> Items { get; } = [];
 
     public Loadout() { }
 
@@ -45,7 +42,7 @@ public sealed class Loadout
         string normalized = NormalizePrefabId(prefabId);
         if (string.IsNullOrEmpty(normalized) || IsForbiddenPrefabId(normalized)) { return; }
 
-        var existing = Items.FirstOrDefault(e => string.Equals(e.PrefabId, normalized, StringComparison.OrdinalIgnoreCase));
+        var existing = Items.Find(e => string.Equals(e.PrefabId, normalized, StringComparison.OrdinalIgnoreCase));
         if (existing != null)
         {
             existing.Count = Math.Max(1, count);
@@ -61,7 +58,7 @@ public sealed class Loadout
         string normalized = NormalizePrefabId(prefabId);
         if (string.IsNullOrEmpty(normalized) || IsForbiddenPrefabId(normalized)) { return false; }
 
-        if (Items.Any(e => string.Equals(e.PrefabId, normalized, StringComparison.OrdinalIgnoreCase)))
+        if (Items.Exists(e => string.Equals(e.PrefabId, normalized, StringComparison.OrdinalIgnoreCase)))
         {
             return false;
         }
@@ -217,7 +214,7 @@ public static class LoadoutXmlSerializer
         foreach (var kvp in assignments.OrderBy(k => k.Key))
         {
             if (kvp.Value == null || kvp.Value.Count == 0) { continue; }
-            string joined = string.Join(",", kvp.Value.Where(s => !string.IsNullOrWhiteSpace(s)));
+            string joined = string.Join(',', kvp.Value.Where(s => !string.IsNullOrWhiteSpace(s)));
             if (string.IsNullOrEmpty(joined)) { continue; }
 
             root.Add(new XElement("Assignment",

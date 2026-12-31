@@ -1,7 +1,4 @@
-using System.Collections.Generic;
-using FluentAssertions;
 using ImprovedBots.Core.LootCorpses;
-using Xunit;
 
 namespace ImprovedBots.Tests.LootCorpses;
 

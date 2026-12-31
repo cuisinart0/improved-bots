@@ -9,7 +9,7 @@ namespace ImprovedBots.Common;
 /// </summary>
 public static class CrewHelpers
 {
-    private static readonly ConditionalWeakTable<CharacterInfo, string> CrewKeyCache = new();
+    private static readonly ConditionalWeakTable<CharacterInfo, string> CrewKeyCache = [];
 
     /// <summary>
     /// Returns a stable integer key for <paramref name="info"/> that survives crew member renames.

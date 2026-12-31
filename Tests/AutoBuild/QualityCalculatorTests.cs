@@ -1,6 +1,4 @@
 using ImprovedBots.Core.AutoBuild;
-using FluentAssertions;
-using Xunit;
 
 namespace ImprovedBots.Tests.AutoBuildTests;
 
@@ -141,11 +139,11 @@ public sealed class QualityCalculatorTests
     public void CompareBuilderBots_PrefersHigherExpectedQualityThenAmountThenSpeed()
     {
         var highQuality = new BuilderBotSnapshot(1, "Arthur",
-            QualityCalculator.Calculate(new QualityCalcInput(true, 1, null, 0f, [new QualitySkillRequirement("mechanical", 20f, 90f)])),
+            QualityCalculator.Calculate(new QualityCalcInput(SupportsQuality: true, 1, FixedRecipeQuality: null, 0f, [new QualitySkillRequirement("mechanical", 20f, 90f)])),
             1, 10f, IsBusy: true, 1, RecipeSkillScore: 90f);
 
         var lowQualityFree = new BuilderBotSnapshot(2, "Bea",
-            QualityCalculator.Calculate(new QualityCalcInput(true, 1, null, 0f, [new QualitySkillRequirement("mechanical", 20f, 40f)])),
+            QualityCalculator.Calculate(new QualityCalcInput(SupportsQuality: true, 1, FixedRecipeQuality: null, 0f, [new QualitySkillRequirement("mechanical", 20f, 40f)])),
             2, 5f, IsBusy: false, 2, RecipeSkillScore: 40f);
 
         QualityCalculator.CompareBuilderBots(highQuality, lowQualityFree).Should().BeLessThan(0);
@@ -156,7 +154,7 @@ public sealed class QualityCalculatorTests
     {
         // Stackable-style equal Q0 distributions: skill must decide before BotId / noisy times.
         var q0 = QualityCalculator.Calculate(new QualityCalcInput(
-            true, MaxStackSize: 8, null, 0f, [new QualitySkillRequirement("electrical", 25f, 40f)]));
+SupportsQuality: true, MaxStackSize: 8, FixedRecipeQuality: null, 0f, [new QualitySkillRequirement("electrical", 25f, 40f)]));
 
         var engineer = new BuilderBotSnapshot(10, "Engineer", q0, 1, 15f, IsBusy: false, 1, RecipeSkillScore: 80f);
         var gunner = new BuilderBotSnapshot(1, "Gunner", q0, 1, 5f, IsBusy: false, 2, RecipeSkillScore: 20f);

@@ -1,7 +1,4 @@
-using System.Collections.Generic;
 using ImprovedBots.Core.Loadout;
-using FluentAssertions;
-using Xunit;
 
 namespace ImprovedBots.Tests.LoadoutTests;
 
@@ -13,14 +10,14 @@ public sealed class LoadoutXmlTests
         var defaults = DefaultLoadouts.CreateAll();
         defaults.Should().HaveCount(5);
 
-        defaults.Select(l => (l.Id, l.Name)).Should().BeEquivalentTo(new[]
-        {
+        defaults.Select(l => (l.Id, l.Name)).Should().BeEquivalentTo(
+        [
             ("captain", "Captain"),
             ("engineer", "Engineer"),
             ("mechanic", "Mechanic"),
             ("medicaldoctor", "Medic"),
             ("securityofficer", "Security Officer")
-        }, opts => opts.WithStrictOrdering());
+        ], opts => opts.WithStrictOrdering());
 
         foreach (var preset in defaults)
         {

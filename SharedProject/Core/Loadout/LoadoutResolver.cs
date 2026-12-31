@@ -1,28 +1,19 @@
-using System;
-using System.Collections.Generic;
-
 namespace ImprovedBots.Core.Loadout;
 
 /// <summary>
 /// Resolved effective loadout produced by combining zero or more assigned loadouts for one bot.
 /// </summary>
-public sealed class EffectiveLoadout
+public sealed class EffectiveLoadout(
+    IReadOnlyDictionary<LoadoutSlot, string> slots,
+    IReadOnlyList<LoadoutEntry> items)
 {
     public static readonly EffectiveLoadout Empty = new(
         new Dictionary<LoadoutSlot, string>(),
-        Array.Empty<LoadoutEntry>());
+        []);
 
-    public IReadOnlyDictionary<LoadoutSlot, string> Slots { get; }
-    public IReadOnlyList<LoadoutEntry> Items { get; }
+    public IReadOnlyDictionary<LoadoutSlot, string> Slots { get; } = slots;
+    public IReadOnlyList<LoadoutEntry> Items { get; } = items;
     public bool IsEmpty => Slots.Count == 0 && Items.Count == 0;
-
-    public EffectiveLoadout(
-        IReadOnlyDictionary<LoadoutSlot, string> slots,
-        IReadOnlyList<LoadoutEntry> items)
-    {
-        Slots = slots;
-        Items = items;
-    }
 }
 
 /// <summary>
@@ -55,7 +46,7 @@ public static class LoadoutResolver
     {
         if (items == null || items.Count == 0)
         {
-            return Array.Empty<LoadoutItemConflict>();
+            return [];
         }
 
         var conflicts = new LoadoutItemConflict[items.Count];
@@ -206,7 +197,7 @@ public static class LoadoutResolver
         Func<string, bool>? isTwoHandedWeapon = null,
         Func<string, bool>? canUseBagSlot = null)
     {
-        if (assignedLoadoutsInOrder == null) { return Array.Empty<AttributedLoadoutItem>(); }
+        if (assignedLoadoutsInOrder == null) { return []; }
 
         var winningSlots = new Dictionary<LoadoutSlot, (string PrefabId, string SourceName)>();
         var items = new List<(string PrefabId, int Count, List<string> Sources)>();
@@ -237,13 +228,13 @@ public static class LoadoutResolver
 
                 if (itemIndexByPrefab.TryGetValue(normalized, out int existingIndex))
                 {
-                    var existing = items[existingIndex];
-                    int count = Math.Max(existing.Count, entry.Count);
-                    if (!existing.Sources.Contains(sourceName, StringComparer.OrdinalIgnoreCase))
+                    var (_, Count, Sources) = items[existingIndex];
+                    int count = Math.Max(Count, entry.Count);
+                    if (!Sources.Contains(sourceName, StringComparer.OrdinalIgnoreCase))
                     {
-                        existing.Sources.Add(sourceName);
+                        Sources.Add(sourceName);
                     }
-                    items[existingIndex] = (normalized, count, existing.Sources);
+                    items[existingIndex] = (normalized, count, Sources);
                 }
                 else
                 {
@@ -259,7 +250,7 @@ public static class LoadoutResolver
             var slot = LoadoutSlots.FetchOrder[i];
             if (winningSlots.TryGetValue(slot, out var slotInfo))
             {
-                result.Add(new AttributedLoadoutItem(slot, slotInfo.PrefabId, 1, new[] { slotInfo.SourceName }));
+                result.Add(new AttributedLoadoutItem(slot, slotInfo.PrefabId, 1, [slotInfo.SourceName]));
             }
         }
 
@@ -270,24 +261,24 @@ public static class LoadoutResolver
 
         for (int i = 0; i < items.Count; i++)
         {
-            var item = items[i];
+            var (PrefabId, Count, Sources) = items[i];
             if (isTwoHandedWeapon != null && hasBackpack &&
-                string.Equals(item.PrefabId, backpackInfo.PrefabId, StringComparison.OrdinalIgnoreCase))
+                string.Equals(PrefabId, backpackInfo.PrefabId, StringComparison.OrdinalIgnoreCase))
             {
                 continue;
             }
 
-            int count = item.Count;
-            if (isTwoHandedWeapon != null && isTwoHandedWeapon(item.PrefabId))
+            int count = Count;
+            if (isTwoHandedWeapon != null && isTwoHandedWeapon(PrefabId))
             {
-                if ((hasBackpack && usesBag!(item.PrefabId)) || seenTwoHanded)
+                if ((hasBackpack && usesBag!(PrefabId)) || seenTwoHanded)
                 {
                     continue;
                 }
                 seenTwoHanded = true;
                 count = 1;
             }
-            result.Add(new AttributedLoadoutItem(null, item.PrefabId, count, item.Sources));
+            result.Add(new AttributedLoadoutItem(Slot: null, PrefabId, count, Sources));
         }
 
         return result;

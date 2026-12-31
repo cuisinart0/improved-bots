@@ -1,11 +1,10 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Xml.Linq;
 using ImprovedBots.Core.Common;
 using ImprovedBots.Core.Loadout;
 using Barotrauma;
+#if SERVER
 using Barotrauma.Networking;
+#endif
 using Microsoft.Xna.Framework;
 
 namespace ImprovedBots.Loadout;
@@ -40,7 +39,7 @@ public static class LoadoutNetworking
     private const int MaxXmlPayloadLength = 128 * 1024;
 
     private static readonly object ClientGearUpLock = new();
-    private static readonly HashSet<ushort> ClientGearUpBots = new();
+    private static readonly HashSet<ushort> ClientGearUpBots = [];
     private static bool _initialized;
 
     /// <summary>Invoked on authority when a bot receives a "Gear up" request.</summary>
@@ -393,8 +392,7 @@ public static class LoadoutNetworking
     {
         if (!LoadoutSettings.Enabled) { return; }
         if (!BotPermissions.CanIssueBotOrder(client)) { return; }
-        var bot = Entity.FindEntityByID(data.CharacterEntityId) as Character;
-        if (bot == null || bot.Removed || bot.IsDead || !bot.IsBot) { return; }
+        if (Entity.FindEntityByID(data.CharacterEntityId) is not Character bot || bot.Removed || bot.IsDead || !bot.IsBot) { return; }
         GearUpRequested?.Invoke(bot);
     }
 
@@ -402,8 +400,7 @@ public static class LoadoutNetworking
     {
         if (!LoadoutSettings.Enabled) { return; }
         if (!BotPermissions.CanIssueBotOrder(client)) { return; }
-        var bot = Entity.FindEntityByID(data.CharacterEntityId) as Character;
-        if (bot == null || bot.Removed || bot.IsDead || !bot.IsBot) { return; }
+        if (Entity.FindEntityByID(data.CharacterEntityId) is not Character bot || bot.Removed || bot.IsDead || !bot.IsBot) { return; }
         GearUpCancelRequested?.Invoke(bot);
     }
 #endif

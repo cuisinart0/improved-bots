@@ -1,6 +1,4 @@
 using ImprovedBots.Core.Scheduling;
-using FluentAssertions;
-using Xunit;
 
 namespace ImprovedBots.Tests.Scheduling;
 

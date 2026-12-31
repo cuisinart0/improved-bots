@@ -1,10 +1,7 @@
-using System;
-using System.Collections.Generic;
 using ImprovedBots.Core.RepairSafety;
 using ImprovedBots.Common;
 using Barotrauma;
 using Barotrauma.Items.Components;
-using Barotrauma.Plugins;
 using HarmonyLib;
 using Microsoft.Xna.Framework;
 
@@ -28,9 +25,9 @@ internal static class RepairSafetyPatch
     /// Per-bot vitality threshold that must be exceeded (i.e. bot healed above threshold) before
     /// repeating the "too injured to risk repairing" chat warning. Prevents all repair-warning spam.
     /// </summary>
-    private static readonly Dictionary<ushort, float> WarnedUntilVitalityExceeds = new();
-    private static readonly Dictionary<(ushort BotId, ushort ItemId), CachedRiskAssessment> RiskCache = new();
-    private static readonly List<(ushort BotId, ushort ItemId)> RiskPruneBuffer = new();
+    private static readonly Dictionary<ushort, float> WarnedUntilVitalityExceeds = [];
+    private static readonly Dictionary<(ushort BotId, ushort ItemId), CachedRiskAssessment> RiskCache = [];
+    private static readonly List<(ushort BotId, ushort ItemId)> RiskPruneBuffer = [];
     private const double RiskCacheTtlSeconds = 0.5;
 
     private readonly record struct CachedRiskAssessment(
@@ -52,7 +49,7 @@ internal static class RepairSafetyPatch
 
         _harmony = new Harmony(HarmonyId);
 
-        var isValidTargetMethod = AccessTools.Method(typeof(AIObjectiveRepairItems), "IsValidTarget", new[] { typeof(Item) });
+        var isValidTargetMethod = AccessTools.Method("Barotrauma.AIObjectiveRepairItems:IsValidTarget", [typeof(Item)]);
         if (isValidTargetMethod != null)
         {
             _harmony.Patch(
@@ -60,7 +57,7 @@ internal static class RepairSafetyPatch
                 postfix: new HarmonyMethod(typeof(RepairSafetyPatch), nameof(RepairItemsIsValidTargetPostfix)));
         }
 
-        var repairItemActMethod = AccessTools.Method(typeof(AIObjectiveRepairItem), "Act", new[] { typeof(float) });
+        var repairItemActMethod = AccessTools.Method("Barotrauma.AIObjectiveRepairItem:Act", [typeof(float)]);
         if (repairItemActMethod != null)
         {
             _harmony.Patch(
@@ -68,7 +65,7 @@ internal static class RepairSafetyPatch
                 prefix: new HarmonyMethod(typeof(RepairSafetyPatch), nameof(RepairItemActPrefix)));
         }
 
-        var characterKillMethod = AccessTools.Method(typeof(Character), nameof(Character.Kill));
+        var characterKillMethod = AccessTools.Method("Barotrauma.Character:Kill");
         if (characterKillMethod != null)
         {
             _harmony.Patch(
@@ -76,7 +73,7 @@ internal static class RepairSafetyPatch
                 postfix: new HarmonyMethod(typeof(RepairSafetyPatch), nameof(CharacterKillOrRemovePostfix)));
         }
 
-        var characterRemoveMethod = AccessTools.Method(typeof(Character), nameof(Character.Remove));
+        var characterRemoveMethod = AccessTools.Method("Barotrauma.Character:Remove");
         if (characterRemoveMethod != null)
         {
             _harmony.Patch(
@@ -242,7 +239,7 @@ internal static class RepairSafetyPatch
 
         if (bot.GodMode || bot.CharacterHealth == null || bot.CharacterHealth.Unkillable)
         {
-            return new RepairRiskAssessment(false, 1f, 0f, currentVitality, currentVitality, 0f);
+            return new RepairRiskAssessment(ShouldBlock: false, 1f, 0f, currentVitality, currentVitality, 0f);
         }
 
         float worstDegree = 1f;
@@ -294,7 +291,7 @@ internal static class RepairSafetyPatch
 
         if (!anyRiskyRepairable)
         {
-            return new RepairRiskAssessment(false, 1f, 0f, currentVitality, currentVitality, 0f);
+            return new RepairRiskAssessment(ShouldBlock: false, 1f, 0f, currentVitality, currentVitality, 0f);
         }
 
         bool shouldBlock = RepairRiskEvaluator.ShouldBlockRiskyRepair(
@@ -643,7 +640,7 @@ internal static class RepairSafetyPatch
 
         if (!string.IsNullOrWhiteSpace(msg))
         {
-            bot.Speak(msg, null, 0f, SpeechIdTooDangerous, 30f);
+            bot.Speak(msg, messageType: null, 0f, SpeechIdTooDangerous, 30f);
         }
     }
 }

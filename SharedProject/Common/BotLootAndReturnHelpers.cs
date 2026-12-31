@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using ImprovedBots.Core.Looting;
 using ImprovedBots.Core.Spatial;
 using ImprovedBots.Loadout;
@@ -26,7 +23,7 @@ public static class BotLootAndReturnHelpers
 
     public static Submarine? ResolveHomeSub(Character bot, out HashSet<Submarine> allowedSubs)
     {
-        allowedSubs = new HashSet<Submarine>();
+        allowedSubs = [];
         return ResolveHomeSub(bot, allowedSubs);
     }
 
@@ -116,7 +113,7 @@ public static class BotLootAndReturnHelpers
             item.GetComponent<RangedWeapon>() != null ||
             item.GetComponent<RepairTool>() != null ||
             item.GetComponent<WifiComponent>() != null ||
-            item.Components.Any(comp => comp.GetType().Name is "MeleeWeapon" or "Sprayer" or "Sonar" or "StatusMonitor"))
+            item.Components.Exists(comp => comp.GetType().Name is "MeleeWeapon" or "Sprayer" or "Sonar" or "StatusMonitor"))
         {
             return false;
         }
@@ -249,7 +246,7 @@ public static class BotLootAndReturnHelpers
         bool includeHandSlots = false)
     {
         var slots = new List<BotSlotState>();
-        containerMap = new Dictionary<ushort, ItemInventory>();
+        containerMap = [];
 
         var itemById = new Dictionary<ushort, Item>(candidateItems.Count);
         for (int i = 0; i < candidateItems.Count; i++)
@@ -371,7 +368,7 @@ public static class BotLootAndReturnHelpers
             return bot.Inventory.TryPutItem(
                 item,
                 bot,
-                new[] { CharacterInventory.HandSlots },
+                [CharacterInventory.HandSlots],
                 createNetworkEvent: true);
         }
 
@@ -422,7 +419,7 @@ public static class BotLootAndReturnHelpers
             {
                 if (new BotInventory(bot.Inventory).AreBothHandsEmpty)
                 {
-                    return bot.Inventory.TryPutItem(item, bot, new[] { CharacterInventory.HandSlots }, createNetworkEvent: true);
+                    return bot.Inventory.TryPutItem(item, bot, [CharacterInventory.HandSlots], createNetworkEvent: true);
                 }
             }
             else if (FitsInSingleHand(item))

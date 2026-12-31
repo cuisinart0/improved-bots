@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using System.Reflection;
 using Barotrauma;
 using HarmonyLib;
@@ -36,8 +34,8 @@ internal static class CrewListBadgeManager
 {
     public const string BadgeStripUserData = "improvedbots.crewlist.badges";
 
-    private static readonly FieldInfo? CrewListField = AccessTools.Field(typeof(CrewManager), "crewList");
-    private static readonly List<CrewListBadgeProvider> Providers = new();
+    private static readonly FieldInfo? CrewListField = AccessTools.Field("Barotrauma.CrewManager:crewList");
+    private static readonly List<CrewListBadgeProvider> Providers = [];
 
     private static Harmony? _harmony;
 
@@ -48,9 +46,7 @@ internal static class CrewListBadgeManager
         _harmony = new Harmony("ImprovedBots.Client.CrewListBadgeManager");
 
         var addCharacterMethod = AccessTools.Method(
-            typeof(CrewManager),
-            nameof(CrewManager.AddCharacterToCrewList),
-            new[] { typeof(Character) });
+        "Barotrauma.CrewManager:AddCharacterToCrewList", [typeof(Character)]);
         if (addCharacterMethod != null)
         {
             _harmony.Patch(
@@ -163,19 +159,16 @@ internal static class CrewListBadgeManager
             return;
         }
 
-        if (strip == null)
+        strip ??= new GUILayoutGroup(
+            new RectTransform(Vector2.One, extraIcons.RectTransform, Anchor.CenterRight),
+            isHorizontal: true,
+            childAnchor: Anchor.CenterRight)
         {
-            strip = new GUILayoutGroup(
-                new RectTransform(Vector2.One, extraIcons.RectTransform, Anchor.CenterRight),
-                isHorizontal: true,
-                childAnchor: Anchor.CenterRight)
-            {
-                CanBeFocused = false,
-                Stretch = false,
-                RelativeSpacing = 0.04f,
-                UserData = BadgeStripUserData
-            };
-        }
+            CanBeFocused = false,
+            Stretch = false,
+            RelativeSpacing = 0.04f,
+            UserData = BadgeStripUserData
+        };
 
         bool anyVisible = false;
         for (int i = 0; i < Providers.Count; i++)
@@ -194,17 +187,14 @@ internal static class CrewListBadgeManager
             }
 
             var b = badge.Value;
-            if (badgeImage == null)
+            badgeImage ??= new GUIImage(
+                new RectTransform(new Vector2(0.85f), strip.RectTransform, Anchor.CenterRight, scaleBasis: ScaleBasis.Smallest),
+                b.Sprite,
+                scaleToFit: true)
             {
-                badgeImage = new GUIImage(
-                    new RectTransform(new Vector2(0.85f), strip.RectTransform, Anchor.CenterRight, scaleBasis: ScaleBasis.Smallest),
-                    b.Sprite,
-                    scaleToFit: true)
-                {
-                    CanBeFocused = true,
-                    UserData = provider.UserData
-                };
-            }
+                CanBeFocused = true,
+                UserData = provider.UserData
+            };
 
             badgeImage.Sprite = b.Sprite;
             badgeImage.Color = b.Color;

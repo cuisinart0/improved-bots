@@ -1,12 +1,12 @@
 #if DEBUG
 using System.Diagnostics;
-using System.IO;
 using System.Text;
 using ImprovedBots.AutoBuild;
 using ImprovedBots.Loadout;
 using ImprovedBots.Scheduling;
 using Barotrauma;
 using Microsoft.Xna.Framework;
+using System.Globalization;
 
 namespace ImprovedBots.Testing;
 
@@ -19,8 +19,8 @@ internal static class GameTestRunner
     private const float TestScanIntervalSeconds = 0.5f;
 
     private static readonly Queue<GameTest> Pending = new();
-    private static readonly List<GameTestResult> Results = new();
-    private static readonly List<IDisposable> ActiveIntervalOverrides = new();
+    private static readonly List<GameTestResult> Results = [];
+    private static readonly List<IDisposable> ActiveIntervalOverrides = [];
     private static TaskCompletionSource<GameTestReport>? _completion;
     private static Stopwatch? _runStopwatch;
 
@@ -96,7 +96,7 @@ internal static class GameTestRunner
         ActiveIntervalOverrides.Add(UpdateScheduler.OverrideInterval(LoadoutCoordinator.ScanTaskId, TestScanIntervalSeconds));
 
         OpenLogFile();
-        Log($"Starting suite ({_totalCount} scenario(s)) -> {LogFilePath}", Color.Cyan);
+        Log(string.Create(CultureInfo.InvariantCulture, $"Starting suite ({_totalCount} scenario(s)) -> {LogFilePath}"), Color.Cyan);
         return _completion.Task;
     }
 
@@ -126,7 +126,7 @@ internal static class GameTestRunner
                         CheckTimeout();
                         return;
                     case GameTestWaitStatus.TimedOut:
-                        throw new GameTestFailure($"Timed out waiting {_wait.Description}.");
+                        throw new GameTestFailureException($"Timed out waiting {_wait.Description}.");
                 }
                 _wait = null;
             }
@@ -142,7 +142,7 @@ internal static class GameTestRunner
                 EndTest(passed: true, "Passed");
             }
         }
-        catch (GameTestFailure failure)
+        catch (GameTestFailureException failure)
         {
             EndTest(passed: false, failure.Message);
         }
@@ -161,8 +161,8 @@ internal static class GameTestRunner
         while (Pending.TryDequeue(out var skipped))
         {
             _currentIndex++;
-            Results.Add(new GameTestResult(skipped.Name, false, $"Skipped: {reason}", 0, Array.Empty<string>()));
-            Log($"[{_currentIndex}/{_totalCount}] SKIP {skipped.Name}: {reason}", Color.Yellow);
+            Results.Add(new GameTestResult(skipped.Name, Passed: false, $"Skipped: {reason}", 0, []));
+            Log(string.Create(CultureInfo.InvariantCulture, $"[{_currentIndex}/{_totalCount}] SKIP {skipped.Name}: {reason}"), Color.Yellow);
         }
         Complete();
     }
@@ -172,7 +172,7 @@ internal static class GameTestRunner
         bool restarted = false;
         _currentIndex++;
         _current = test;
-        Log($"[{_currentIndex}/{_totalCount}] Running {test.Name}...", Color.White);
+        Log(string.Create(CultureInfo.InvariantCulture, $"[{_currentIndex}/{_totalCount}] Running {test.Name}..."), Color.White);
         _context = new GameTestContext(msg => Log($"  [{test.Name}] {msg}", Color.LightGray));
         _testStopwatch = Stopwatch.StartNew();
         _wait = null;
@@ -257,7 +257,7 @@ internal static class GameTestRunner
     {
         if (_current != null && _testStopwatch!.Elapsed.TotalSeconds > _current.TimeoutSeconds)
         {
-            throw new GameTestFailure($"Scenario exceeded its {_current.TimeoutSeconds:0.##}s timeout.");
+            throw new GameTestFailureException(string.Create(CultureInfo.InvariantCulture, $"Scenario exceeded its {_current.TimeoutSeconds:0.##}s timeout."));
         }
     }
 
@@ -267,24 +267,25 @@ internal static class GameTestRunner
 
         double duration = _testStopwatch?.Elapsed.TotalSeconds ?? 0;
         var extra = new List<string>();
-        try { _enumerator?.Dispose(); } catch (Exception ex) { extra.Add($"Dispose failed: {ex.Message}"); }
-        extra.AddRange(_context?.RunCleanups() ?? new List<string>());
+        try { _enumerator?.Dispose(); }
+        catch (Exception ex) { extra.Add($"Dispose failed: {ex.Message}"); }
+        extra.AddRange(_context?.RunCleanups() ?? []);
         foreach (var err in extra)
         {
             Log($"  [{_current.Name}] {err}", Color.Orange);
         }
 
-        var log = new List<string>(_context?.Log ?? Array.Empty<string>());
+        var log = new List<string>(_context?.Log ?? []);
         log.AddRange(extra);
 
         Results.Add(new GameTestResult(_current.Name, passed, message, duration, log));
         if (passed)
         {
-            Log($"[{_currentIndex}/{_totalCount}] PASS {_current.Name} ({duration:0.00}s)", Color.Lime);
+            Log(string.Create(CultureInfo.InvariantCulture, $"[{_currentIndex}/{_totalCount}] PASS {_current.Name} ({duration:0.00}s)"), Color.Lime);
         }
         else
         {
-            Log($"[{_currentIndex}/{_totalCount}] FAIL {_current.Name} ({duration:0.00}s): {message}", Color.Red);
+            Log(string.Create(CultureInfo.InvariantCulture, $"[{_currentIndex}/{_totalCount}] FAIL {_current.Name} ({duration:0.00}s): {message}"), Color.Red);
         }
 
         _current = null;
@@ -310,7 +311,7 @@ internal static class GameTestRunner
             DurationSeconds: _runStopwatch?.Elapsed.TotalSeconds ?? 0,
             Results: results);
 
-        Log($"Finished: {report.Passed}/{report.Total} passed, {report.Failed} failed ({report.DurationSeconds:0.00}s).",
+        Log(string.Create(CultureInfo.InvariantCulture, $"Finished: {report.Passed}/{report.Total} passed, {report.Failed} failed ({report.DurationSeconds:0.00}s)."),
             report.Failed == 0 ? Color.Lime : Color.OrangeRed);
         CloseLogFile();
 
@@ -335,7 +336,7 @@ internal static class GameTestRunner
             }
 
             var fs = new FileStream(LogFilePath, FileMode.Create, FileAccess.Write, FileShare.Read);
-            _logWriter = new StreamWriter(fs, new UTF8Encoding(false)) { AutoFlush = true };
+            _logWriter = new StreamWriter(fs, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false)) { AutoFlush = true };
         }
         catch (Exception ex)
         {
@@ -367,7 +368,7 @@ internal static class GameTestRunner
 
         try
         {
-            _logWriter.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] {message}");
+            _logWriter.WriteLine(string.Create(CultureInfo.InvariantCulture, $"[{DateTime.Now:HH:mm:ss.fff}] {message}"));
         }
         catch
         {

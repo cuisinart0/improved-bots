@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-
 namespace ImprovedBots.Core.LootCorpses;
 
 public readonly record struct ScooterCandidateSnapshot(

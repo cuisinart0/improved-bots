@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using Barotrauma;
 using Barotrauma.Items.Components;
 using ImprovedBots.Common;
@@ -38,7 +36,7 @@ public sealed class AutoRefillReactorObjective : AIObjective
 
     private AIObjectiveGetItem? _getItemObjective;
     private AIObjectiveGoTo? _goToObjective;
-    private readonly List<Item> _emptyRodsBuffer = new();
+    private readonly List<Item> _emptyRodsBuffer = [];
 
     public ReactorBase Reactor => _reactor;
     public Item? FuelRod => _fuelRod;

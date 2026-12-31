@@ -1,4 +1,4 @@
-﻿namespace PluginToolbox;
+namespace PluginToolbox;
 
 public static class Logger
 {

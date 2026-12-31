@@ -1,13 +1,9 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using ImprovedBots.AwayTeam;
 using ImprovedBots.Common;
 using ImprovedBots.Common.Items;
 using ImprovedBots.Core.Loot;
 using ImprovedBots.Core.Looting;
 using ImprovedBots.LootCorpses;
-using ImprovedBots.MineResources;
 using ImprovedBots.Navigation;
 using Barotrauma;
 using Barotrauma.Items.Components;
@@ -67,11 +63,11 @@ public sealed class LootObjective : AIObjective
     private Submarine? _homeSub;
     private readonly Character? _issuer;
     private Entity? _targetEntity;
-    private readonly HashSet<ushort> _lootedItemIds = new();
-    private readonly HashSet<ushort> _skippedTargetIds = new();
-    private readonly HashSet<ushort> _unreachableEntryGapIds = new();
-    private readonly Dictionary<ushort, int> _targetAttempts = new();
-    private readonly HashSet<Submarine> _allowedSubsBuffer = new();
+    private readonly HashSet<ushort> _lootedItemIds = [];
+    private readonly HashSet<ushort> _skippedTargetIds = [];
+    private readonly HashSet<ushort> _unreachableEntryGapIds = [];
+    private readonly Dictionary<ushort, int> _targetAttempts = [];
+    private readonly HashSet<Submarine> _allowedSubsBuffer = [];
 
     private AIObjectiveGoTo? _goToObjective;
     private AIObjective? _returnObjective;
@@ -761,7 +757,7 @@ public sealed class LootObjective : AIObjective
                     return;
                 }
 
-                Vector2 entryApproachPos = OutsideNavigationHelpers.GetExteriorEntryApproachPos(entryTarget, targetSub);
+                Vector2 entryApproachPos = OutsideNavigationHelpers.GetExteriorEntryApproachPos(entryTarget);
                 var foreignStatus = _openWaterNav.Step(
                     character,
                     entryApproachPos,
@@ -1133,7 +1129,7 @@ public sealed class LootObjective : AIObjective
         // (e.g. pockets full but hands empty for an ammo box, or vice versa). Only return when nothing fits!
         if (plan.RanOutOfSpace || transferredCount == 0)
         {
-            var postSlots = BotLootAndReturnHelpers.BuildBotSlotSnapshots(character, Array.Empty<Item>(), out _, includeHandSlots: true);
+            var postSlots = BotLootAndReturnHelpers.BuildBotSlotSnapshots(character, [], out _, includeHandSlots: true);
             if (!LootItemSelector.HasAnyEmptySlot(postSlots, includeHandSlots: true))
             {
                 TransitionTo(LootPhase.ReturningToSub, "inventory_and_hands_full");
@@ -1659,7 +1655,7 @@ public sealed class LootObjective : AIObjective
             }
 
             // Only individually tagged items inside the corpse inventory are loot targets.
-            CollectTaggedItemsFromCorpseInventory(corpse, new HashSet<ushort>(), result);
+            CollectTaggedItemsFromCorpseInventory(corpse, [], result);
             return result;
         }
 

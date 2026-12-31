@@ -1,5 +1,3 @@
-using System;
-
 namespace ImprovedBots.Core.AwayTeam;
 
 /// <summary>

@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using ImprovedBots.Common.Items;
 using Barotrauma;
 using Barotrauma.Items.Components;

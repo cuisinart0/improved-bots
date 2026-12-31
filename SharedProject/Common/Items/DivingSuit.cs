@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using ImprovedBots.Loadout;
 using Barotrauma;
 using Barotrauma.Items.Components;

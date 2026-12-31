@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using ImprovedBots.Common;
 using ImprovedBots.Common.Items;
 using ImprovedBots.Core.LootCorpses;
@@ -61,7 +58,7 @@ public static class LootCorpsesHelpers
     public static Hull? FindNearestDrySafeInteriorHull(Character bot, Submarine homeSub) =>
         BotLootAndReturnHelpers.FindNearestDrySafeInteriorHull(bot, homeSub);
 
-    public static bool IsEligibleCorpseCharacter(Character corpse, Character bot, HashSet<Submarine> allowedSubs)
+    public static bool IsEligibleCorpseCharacter(Character corpse, Character bot)
     {
         if (corpse == null || corpse.Removed || !corpse.Enabled || !corpse.IsDead || corpse == bot)
         {
@@ -185,7 +182,7 @@ public static class LootCorpsesHelpers
         float rangeDisplay,
         double now)
     {
-        var snapshots = GatherCorpseSnapshots(bot, allowedSubs, out var corpseById);
+        var snapshots = GatherCorpseSnapshots(bot, out var corpseById);
         for (int i = 0; i < snapshots.Count; i++)
         {
             var s = snapshots[i];
@@ -273,17 +270,16 @@ public static class LootCorpsesHelpers
 
     public static List<CorpseCandidateSnapshot> GatherCorpseSnapshots(
         Character bot,
-        HashSet<Submarine> allowedSubs,
         out Dictionary<ushort, Character> corpseById)
     {
         var snapshots = new List<CorpseCandidateSnapshot>();
-        corpseById = new Dictionary<ushort, Character>();
+        corpseById = [];
 
         var chars = Character.CharacterList;
         for (int i = 0; i < chars.Count; i++)
         {
             var corpse = chars[i];
-            if (!IsEligibleCorpseCharacter(corpse, bot, allowedSubs))
+            if (!IsEligibleCorpseCharacter(corpse, bot))
             {
                 continue;
             }
@@ -347,7 +343,7 @@ public static class LootCorpsesHelpers
 
         if (indexed.Count == 0) { return null; }
 
-        var botSlots = BuildBotSlotSnapshots(bot, Array.Empty<Item>(), out _);
+        var botSlots = BuildBotSlotSnapshots(bot, [], out _);
         int emptyLootSlots = 0;
         for (int i = 0; i < botSlots.Count; i++)
         {

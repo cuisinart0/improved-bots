@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-
 namespace ImprovedBots.Core.Common;
 
 /// <summary>
@@ -61,7 +58,7 @@ public static class ItemExclusionList
 
         var sorted = new List<string>(unique);
         sorted.Sort(StringComparer.OrdinalIgnoreCase);
-        return string.Join(",", sorted);
+        return string.Join(',', sorted);
     }
 
     public static bool IsExcluded(

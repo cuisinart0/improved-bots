@@ -1,13 +1,9 @@
-using System;
-using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using ImprovedBots.Common;
 using ImprovedBots.Core.LootCorpses;
 using ImprovedBots.Core.Looting;
 using ImprovedBots.Loadout;
 using ImprovedBots.Loot;
-using ImprovedBots.MineResources;
 using ImprovedBots.Scheduling;
 using Barotrauma;
 
@@ -22,9 +18,9 @@ public static class LootCorpsesCoordinator
     public static readonly CorpseReservationManager Reservations = new();
 
     private static readonly object StateLock = new();
-    private static readonly Dictionary<ushort, LootCorpsesObjective> ActiveMissions = new();
-    private static readonly HashSet<ushort> ActiveBotIds = new();
-    private static readonly HashSet<ushort> TrackedLootItemIds = new();
+    private static readonly Dictionary<ushort, LootCorpsesObjective> ActiveMissions = [];
+    private static readonly HashSet<ushort> ActiveBotIds = [];
+    private static readonly HashSet<ushort> TrackedLootItemIds = [];
     private static bool _initialized;
 
     public static void Init()
@@ -169,7 +165,7 @@ public static class LootCorpsesCoordinator
     {
         lock (StateLock)
         {
-            return ActiveBotIds.ToArray();
+            return [.. ActiveBotIds];
         }
     }
 
@@ -179,7 +175,7 @@ public static class LootCorpsesCoordinator
         {
             if (ActiveMissions.Count == 0)
             {
-                return Array.Empty<(ushort, bool)>();
+                return [];
             }
 
             var result = new (ushort BotId, bool IsReturning)[ActiveMissions.Count];
@@ -260,7 +256,7 @@ public static class LootCorpsesCoordinator
         Reservations.PruneExpired(now);
 
         var bounds = LootCorpsesHelpers.GetSubWorldBounds(homeSub);
-        var snapshots = LootCorpsesHelpers.GatherCorpseSnapshots(bot, allowedSubs, out var corpseById);
+        var snapshots = LootCorpsesHelpers.GatherCorpseSnapshots(bot, out var corpseById);
         var eligible = new List<CorpseCandidateSnapshot>();
 
         for (int i = 0; i < snapshots.Count; i++)
@@ -305,7 +301,7 @@ public static class LootCorpsesCoordinator
         }
 
         // Pre-flight space check: if 0 empty slots, verify at least one corpse has an item matching an existing partial stack.
-        var botSlots = LootCorpsesHelpers.BuildBotSlotSnapshots(bot, Array.Empty<Item>(), out _);
+        var botSlots = LootCorpsesHelpers.BuildBotSlotSnapshots(bot, [], out _);
         if (!LootItemSelector.HasAnyEmptySlot(botSlots))
         {
             bool anyPartialMatch = false;
@@ -345,7 +341,7 @@ public static class LootCorpsesCoordinator
 
         if (LootCoordinator.IsLooter(bot))
         {
-            LootCoordinator.SetLooter(bot, null, assign: false, speak: false);
+            LootCoordinator.SetLooter(bot, issuer: null, assign: false, speak: false);
         }
 
         var objective = new LootCorpsesObjective(bot, issuer, homeSub, hai.ObjectiveManager);
@@ -468,10 +464,10 @@ public static class LootCorpsesCoordinator
     {
         string msg = Localization.GetFormatted(
             "improvedbots.lootcorpses.chat.nocorpses",
-            ("[range]", ((int)MathF.Round(rangeMeters)).ToString(CultureInfo.InvariantCulture))).Value;
+            ("[range]", ((int)MathF.Round(rangeMeters, MidpointRounding.ToEven)).ToString(CultureInfo.InvariantCulture))).Value;
         if (string.IsNullOrEmpty(msg))
         {
-            msg = $"No corpses to loot within {(int)MathF.Round(rangeMeters)} m of the sub.";
+            msg = string.Create(CultureInfo.InvariantCulture, $"No corpses to loot within {(int)MathF.Round(rangeMeters, MidpointRounding.ToEven)} m of the sub.");
         }
         bot.Speak(msg, delay: 1f, identifier: "improvedbots.lootcorpses.nocorpses".ToIdentifier(), minDurationBetweenSimilar: 5f);
     }

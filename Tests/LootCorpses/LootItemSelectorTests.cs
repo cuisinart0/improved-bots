@@ -1,7 +1,4 @@
-using System.Collections.Generic;
-using FluentAssertions;
 using ImprovedBots.Core.Looting;
-using Xunit;
 
 namespace ImprovedBots.Tests.LootCorpses;
 
@@ -72,7 +69,7 @@ public sealed class LootItemSelectorTests
 
         var corpseItems = new List<LootCandidateItem>
         {
-            new(10, "antibleeding1", 0, 1f, 8, false, false, true)
+            new(10, "antibleeding1", 0, 1f, 8, IsIdCard: false, IsUnstorableOrBulky: false, CanFitInAnyPocket: true)
         };
 
         var plan = LootItemSelector.PlanLooting(corpseItems, botSlots);
@@ -116,11 +113,11 @@ public sealed class LootItemSelectorTests
 
         var matching = new List<LootCandidateItem>
         {
-            new(1, "steel", 0, 1f, 8, false, false, true)
+            new(1, "steel", 0, 1f, 8, IsIdCard: false, IsUnstorableOrBulky: false, CanFitInAnyPocket: true)
         };
         var nonMatching = new List<LootCandidateItem>
         {
-            new(2, "iron", 0, 1f, 8, false, false, true)
+            new(2, "iron", 0, 1f, 8, IsIdCard: false, IsUnstorableOrBulky: false, CanFitInAnyPocket: true)
         };
 
         LootItemSelector.HasAnyEmptySlot(fullSlotsWithPartialStack).Should().BeFalse();
@@ -139,8 +136,8 @@ public sealed class LootItemSelectorTests
 
         var corpseItems = new List<LootCandidateItem>
         {
-            new(1, "screwdriver", 0, 1f, 1, false, false, true),
-            new(2, "oxygentank", 0, 1f, 1, false, false, true)
+            new(1, "screwdriver", 0, 1f, 1, IsIdCard: false, IsUnstorableOrBulky: false, CanFitInAnyPocket: true),
+            new(2, "oxygentank", 0, 1f, 1, IsIdCard: false, IsUnstorableOrBulky: false, CanFitInAnyPocket: true)
         };
 
         var plan = LootItemSelector.PlanLooting(corpseItems, botSlots);

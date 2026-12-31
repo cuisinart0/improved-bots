@@ -1,10 +1,7 @@
-using System;
-using System.Collections.Generic;
 using System.Linq.Expressions;
 using System.Reflection;
 using Barotrauma;
 using Barotrauma.Items.Components;
-using Barotrauma.Networking;
 using HarmonyLib;
 using ImprovedBots.Core.Sonar;
 using ImprovedBots.MineResources;
@@ -25,7 +22,7 @@ internal static class SonarOreMineralPatch
     private static readonly Func<ItemComponent, List<(Vector2 center, List<Item> resources)>?>? GetMineralClusters =
         TryCreateMineralClustersAccessor(SonarType);
 
-    private static readonly Dictionary<Identifier, string> OreLabelCache = new();
+    private static readonly Dictionary<Identifier, string> OreLabelCache = [];
     private static LanguageIdentifier _cachedLanguage;
     private static Harmony? _harmony;
     private static bool _roundEndHookRegistered;
@@ -62,8 +59,7 @@ internal static class SonarOreMineralPatch
             MethodInfo? drawMarkerMethod = AccessTools.Method(
                 SonarType,
                 "DrawMarker",
-                new[]
-                {
+                [
                     typeof(SpriteBatch),
                     typeof(string),
                     typeof(Identifier),
@@ -74,7 +70,7 @@ internal static class SonarOreMineralPatch
                     typeof(Vector2),
                     typeof(float),
                     typeof(bool)
-                });
+                ]);
             if (drawMarkerMethod != null)
             {
                 _harmony.Patch(
@@ -83,7 +79,7 @@ internal static class SonarOreMineralPatch
             }
         }
 
-        MethodInfo? clientQuitMethod = AccessTools.Method(typeof(GameClient), nameof(GameClient.Quit));
+        MethodInfo? clientQuitMethod = AccessTools.Method("Barotrauma.Networking.GameClient:Quit");
         if (clientQuitMethod != null)
         {
             _harmony.Patch(

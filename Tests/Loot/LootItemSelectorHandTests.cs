@@ -1,7 +1,4 @@
-using System.Collections.Generic;
-using FluentAssertions;
 using ImprovedBots.Core.Looting;
-using Xunit;
 
 namespace ImprovedBots.Tests.Loot;
 
@@ -31,10 +28,10 @@ public sealed class LootItemSelectorHandTests
 
         var items = new List<LootCandidateItem>
         {
-            new(1, "wrench", 0, 1f, 1, false, false, true, FitsInSingleHand: true),
-            new(2, "screwdriver", 0, 1f, 1, false, false, true, FitsInSingleHand: true),
-            new(3, "coilgunammobox", 0, 1f, 1, false, IsUnstorableOrBulky: true, CanFitInAnyPocket: false, FitsInSingleHand: true),
-            new(4, "coilgunammobox", 0, 1f, 1, false, IsUnstorableOrBulky: true, CanFitInAnyPocket: false, FitsInSingleHand: true),
+            new(1, "wrench", 0, 1f, 1, IsIdCard: false, IsUnstorableOrBulky: false, CanFitInAnyPocket: true, FitsInSingleHand: true),
+            new(2, "screwdriver", 0, 1f, 1, IsIdCard: false, IsUnstorableOrBulky: false, CanFitInAnyPocket: true, FitsInSingleHand: true),
+            new(3, "coilgunammobox", 0, 1f, 1, IsIdCard: false, IsUnstorableOrBulky: true, CanFitInAnyPocket: false, FitsInSingleHand: true),
+            new(4, "coilgunammobox", 0, 1f, 1, IsIdCard: false, IsUnstorableOrBulky: true, CanFitInAnyPocket: false, FitsInSingleHand: true),
         };
 
         var plan = LootItemSelector.PlanLooting(items, slots, allowHandSlots: true);
@@ -63,8 +60,8 @@ public sealed class LootItemSelectorHandTests
 
         var shell = new List<LootCandidateItem>
         {
-            new(10, "railgunshell", 1, 1f, 1, false, IsUnstorableOrBulky: true, CanFitInAnyPocket: false, FitsInSingleHand: false, RequiresBothHands: true),
-            new(11, "coilgunammobox", 0, 1f, 1, false, IsUnstorableOrBulky: true, CanFitInAnyPocket: false, FitsInSingleHand: true),
+            new(10, "railgunshell", 1, 1f, 1, IsIdCard: false, IsUnstorableOrBulky: true, CanFitInAnyPocket: false, FitsInSingleHand: false, RequiresBothHands: true),
+            new(11, "coilgunammobox", 0, 1f, 1, IsIdCard: false, IsUnstorableOrBulky: true, CanFitInAnyPocket: false, FitsInSingleHand: true),
         };
 
         var plan = LootItemSelector.PlanLooting(shell, bothEmpty, allowHandSlots: true);
@@ -99,8 +96,8 @@ public sealed class LootItemSelectorHandTests
 
         var items = new List<LootCandidateItem>
         {
-            new(20, "wrench", 0, 1f, 1, false, false, true, FitsInSingleHand: true),
-            new(21, "crowbar", 0, 1f, 1, false, false, true, FitsInSingleHand: true),
+            new(20, "wrench", 0, 1f, 1, IsIdCard: false, IsUnstorableOrBulky: false, CanFitInAnyPocket: true, FitsInSingleHand: true),
+            new(21, "crowbar", 0, 1f, 1, IsIdCard: false, IsUnstorableOrBulky: false, CanFitInAnyPocket: true, FitsInSingleHand: true),
         };
 
         var plan = LootItemSelector.PlanLooting(items, slots, allowHandSlots: true);
@@ -126,8 +123,8 @@ public sealed class LootItemSelectorHandTests
 
         var items = new List<LootCandidateItem>
         {
-            new(30, "oxygentank", 0, 0f, 1, false, false, true, AllowZeroCondition: false), // untagged container junk -> skipped
-            new(31, "oxygentank", 0, 0f, 1, false, false, true, AllowZeroCondition: true),  // explicitly tagged -> taken
+            new(30, "oxygentank", 0, 0f, 1, IsIdCard: false, IsUnstorableOrBulky: false, CanFitInAnyPocket: true, AllowZeroCondition: false), // untagged container junk -> skipped
+            new(31, "oxygentank", 0, 0f, 1, IsIdCard: false, IsUnstorableOrBulky: false, CanFitInAnyPocket: true, AllowZeroCondition: true),  // explicitly tagged -> taken
         };
 
         var plan = LootItemSelector.PlanLooting(items, slots, allowHandSlots: true);

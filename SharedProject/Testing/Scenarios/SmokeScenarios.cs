@@ -1,5 +1,6 @@
 #if DEBUG
 using System.Diagnostics;
+using System.Globalization;
 using Barotrauma;
 
 namespace ImprovedBots.Testing.Scenarios;
@@ -42,7 +43,7 @@ internal static class SmokeScenarios
     {
         var sw = Stopwatch.StartNew();
         yield return GameTestWait.Seconds(0.5f);
-        ctx.Assert(sw.Elapsed.TotalSeconds >= 0.5, $"Seconds wait returned early ({sw.Elapsed.TotalSeconds:0.###}s).");
+        ctx.Assert(sw.Elapsed.TotalSeconds >= 0.5, string.Create(CultureInfo.InvariantCulture, $"Seconds wait returned early ({sw.Elapsed.TotalSeconds:0.###}s)."));
 
         yield return GameTestWait.Frames(3);
         yield return null;

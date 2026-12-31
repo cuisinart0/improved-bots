@@ -1,21 +1,14 @@
-using System.Collections.Generic;
-
 namespace ImprovedBots.Core.Common;
 
 /// <summary>
 /// Thread-safe, TTL-backed reservation table keying entity IDs to bot IDs so multiple bots split targets cleanly.
 /// Backed by <see cref="ReservationTable{TKey, TOwner}"/>.
 /// </summary>
-public class EntityReservationManager
+public class EntityReservationManager(double defaultTtlSeconds = EntityReservationManager.DefaultTtlSeconds)
 {
     public const double DefaultTtlSeconds = 60.0;
 
-    private readonly ReservationTable<ushort, ushort> _table;
-
-    public EntityReservationManager(double defaultTtlSeconds = DefaultTtlSeconds)
-    {
-        _table = new ReservationTable<ushort, ushort>(defaultTtlSeconds);
-    }
+    private readonly ReservationTable<ushort, ushort> _table = new(defaultTtlSeconds);
 
     public bool TryReserve(ushort entityId, ushort botId, double now, double ttl = DefaultTtlSeconds) =>
         _table.TryReserve(entityId, botId, now, ttl);

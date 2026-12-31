@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-
 namespace ImprovedBots.Core.AutoBuild;
 
 public readonly record struct QualitySkillRequirement(
@@ -47,6 +44,11 @@ public readonly record struct QualityDistribution(
     };
 }
 
+/// <param name="RecipeSkillScore">
+/// Minimum character skill level across the recipe's required skills
+/// (mirrors fabrication degree-of-success). Used to break ties so a
+/// high-electrical engineer beats a gunner when quality/speed look equal.
+/// </param>
 public readonly record struct BuilderBotSnapshot(
     ushort BotId,
     string BotName,
@@ -55,11 +57,6 @@ public readonly record struct BuilderBotSnapshot(
     float EstimatedFabricationTime,
     bool IsBusy,
     int CapabilitySignature,
-    /// <summary>
-    /// Minimum character skill level across the recipe's required skills
-    /// (mirrors fabrication degree-of-success). Used to break ties so a
-    /// high-electrical engineer beats a gunner when quality/speed look equal.
-    /// </summary>
     float RecipeSkillScore = 0f);
 
 public readonly record struct DeconstructorBotSnapshot(

@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using Barotrauma;
 using Barotrauma.Items.Components;
 using ImprovedBots.AutoBuild;
@@ -19,13 +16,13 @@ namespace ImprovedBots.AutoDeconstruct;
 public static class AutoDeconstructCoordinator
 {
     private static readonly object StateLock = new();
-    private static readonly HashSet<ushort> AutoMarkedItemIds = new();
-    private static readonly HashSet<ushort> StoreDeliveryCrateIds = new();
-    private static readonly HashSet<Submarine> AllowedSubsBuffer = new();
-    private static readonly List<Item> CandidatesBuffer = new();
-    private static readonly HashSet<ushort> SeenIdsBuffer = new();
-    private static readonly HashSet<ushort> CandidateIdsBuffer = new();
-    private static readonly List<ushort> ScratchIdBuffer = new();
+    private static readonly HashSet<ushort> AutoMarkedItemIds = [];
+    private static readonly HashSet<ushort> StoreDeliveryCrateIds = [];
+    private static readonly HashSet<Submarine> AllowedSubsBuffer = [];
+    private static readonly List<Item> CandidatesBuffer = [];
+    private static readonly HashSet<ushort> SeenIdsBuffer = [];
+    private static readonly HashSet<ushort> CandidateIdsBuffer = [];
+    private static readonly List<ushort> ScratchIdBuffer = [];
 
     private static IDisposable? _scheduledTask;
     private static bool _initialized;
@@ -281,12 +278,12 @@ public static class AutoDeconstructCoordinator
             return false;
         }
 
-            // Do not mark items held by a player or character, but keep already auto-marked items marked while a bot carries them to a deconstructor.
-            if (item.GetRootInventoryOwner() is Character owner &&
-                (!owner.IsBot || !AutoMarkedItemIds.Contains(item.ID)))
-            {
-                return false;
-            }
+        // Do not mark items held by a player or character, but keep already auto-marked items marked while a bot carries them to a deconstructor.
+        if (item.GetRootInventoryOwner() is Character owner &&
+            (!owner.IsBot || !AutoMarkedItemIds.Contains(item.ID)))
+        {
+            return false;
+        }
 
         if (HullSafetyHelpers.HasFire(item.CurrentHull))
         {

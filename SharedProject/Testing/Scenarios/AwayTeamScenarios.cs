@@ -1,19 +1,19 @@
 #if DEBUG
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using ImprovedBots.AwayTeam;
 using ImprovedBots.Common.Items;
+#if CLIENT
 using ImprovedBots.Commands;
+#endif
 using ImprovedBots.Core.AwayTeam;
-using ImprovedBots.Core.LootCorpses;
-using ImprovedBots.Core.MineResources;
+#if CLIENT
 using ImprovedBots.Loadout;
+#endif
 using ImprovedBots.LootCorpses;
 using ImprovedBots.MineResources;
 using Barotrauma;
 using Barotrauma.Items.Components;
 using Microsoft.Xna.Framework;
+using System.Globalization;
 #if CLIENT
 using ImprovedBots.Client.AwayTeam;
 #endif
@@ -28,9 +28,9 @@ internal static class AwayTeamScenarios
     private const string SandboxSub = "Dugong";
 
     private static readonly string[] OrePrefabCandidates =
-    {
+    [
         "iron", "copper", "tin", "lead", "titanium", "physicorium", "uranium", "thorium"
-    };
+    ];
 
     public static void Register()
     {
@@ -163,7 +163,7 @@ internal static class AwayTeamScenarios
         ctx.OnCleanup(() =>
         {
             AwayTeamCoordinator.ResetAll(restoreOrders: false);
-            AwayTeamSettings.SetFollowDistanceMetersForTesting(null);
+            AwayTeamSettings.SetFollowDistanceMetersForTesting(meters: null);
             if (origControlled is { Removed: false, IsDead: false })
             {
                 Character.Controlled = origControlled;
@@ -173,7 +173,7 @@ internal static class AwayTeamScenarios
         ctx.OnCleanup(() =>
         {
             AwayTeamCoordinator.ResetAll(restoreOrders: false);
-            AwayTeamSettings.SetFollowDistanceMetersForTesting(null);
+            AwayTeamSettings.SetFollowDistanceMetersForTesting(meters: null);
         });
 #endif
     }
@@ -300,7 +300,7 @@ internal static class AwayTeamScenarios
             5f,
             "followers re-target to B");
 
-        ctx.Assert(!b.CurrentOrders.Any(o => o.Identifier == "follow" || o.Identifier == "wait"),
+        ctx.Assert(!b.CurrentOrders.Exists(o => o.Identifier == "follow" || o.Identifier == "wait"),
             "Controlled leader B should not keep away-team movement orders.");
     }
 
@@ -349,7 +349,7 @@ internal static class AwayTeamScenarios
             5f,
             "A resumes following B");
 
-        b.Kill(CauseOfDeathType.Unknown, null);
+        b.Kill(CauseOfDeathType.Unknown, causeOfDeathAffliction: null);
         yield return GameTestWait.Until(
             () => !AwayTeamCoordinator.IsMember(b) &&
                   haiA.ObjectiveManager.CurrentOrder is AIObjectiveGoTo { IsWaitOrder: true, Target: OrderTarget },
@@ -388,7 +388,7 @@ internal static class AwayTeamScenarios
         Character.Controlled = solo;
         AwayTeamCoordinator.EvaluateImmediate();
         yield return GameTestWait.Seconds(0.4f);
-        ctx.Assert(!solo.CurrentOrders.Any(o => o.Identifier == "wait"), "Controlled solo member should have wait order cleared.");
+        ctx.Assert(!solo.CurrentOrders.Exists(o => o.Identifier == "wait"), "Controlled solo member should have wait order cleared.");
 
         Vector2 secondSpot = hull.WorldPosition + new Vector2(75f, 0f);
         solo.TeleportTo(secondSpot);
@@ -436,7 +436,7 @@ internal static class AwayTeamScenarios
 
         AwayTeamCoordinator.AddMember(bot, speak: false);
         yield return GameTestWait.Seconds(0.35f);
-        ctx.Assert(bot.CurrentOrders.Any(o => o.Identifier == "wait"), "Bot should have away-team wait order while on team.");
+        ctx.Assert(bot.CurrentOrders.Exists(o => o.Identifier == "wait"), "Bot should have away-team wait order while on team.");
 
         AwayTeamCoordinator.RemoveMember(bot, restoreOrders: true, speak: false);
         yield return GameTestWait.Frames(2);
@@ -472,7 +472,7 @@ internal static class AwayTeamScenarios
         var member = getMember()!;
         var other = getOther()!;
 
-        var otherHull = Hull.HullList.FirstOrDefault(h => h.Submarine == sub && h != hull && !h.IsWetRoom) ?? hull;
+        var otherHull = Hull.HullList.Find(h => h.Submarine == sub && h != hull && !h.IsWetRoom) ?? hull;
         other.TeleportTo(otherHull.WorldPosition);
 
 #if CLIENT
@@ -575,7 +575,7 @@ internal static class AwayTeamScenarios
         patient.CharacterHealth.ApplyAffliction(patient.AnimController.MainLimb, lacerationsPrefab.Instantiate(45f));
 
         float injuredVitality = AIObjectiveRescueAll.GetVitalityFactor(patient);
-        ctx.Assert(injuredVitality < 40f, $"Expected injured patient vitality factor < 40, got {injuredVitality:F1}");
+        ctx.Assert(injuredVitality < 40f, string.Create(CultureInfo.InvariantCulture, $"Expected injured patient vitality factor < 40, got {injuredVitality:F1}"));
 
         bool healed = false;
         float deadline = (float)Timing.TotalTime + 25f;
@@ -598,13 +598,13 @@ internal static class AwayTeamScenarios
             var rescueAll = doctorHai.ObjectiveManager.GetObjective<AIObjectiveRescueAll>();
             string curObj = doctorHai.ObjectiveManager.CurrentObjective?.Identifier.Value ?? "null";
             string subObj = doctorHai.ObjectiveManager.CurrentObjective?.CurrentSubObjective?.Identifier.Value ?? "null";
-            ctx.Assert(false,
+            ctx.Assert(condition: false,
                 $"Doctor did not finish healing patient within 25s. " +
-                $"curObj={curObj} (prio={doctorHai.ObjectiveManager.CurrentObjective?.Priority:F1}), " +
+                string.Create(CultureInfo.InvariantCulture, $"curObj={curObj} (prio={doctorHai.ObjectiveManager.CurrentObjective?.Priority:F1}), ") +
                 $"subObj={subObj}, " +
-                $"rescueAllPrio={rescueAll?.Priority:F1}, targets={rescueAll?.Targets.Count ?? -1}, " +
-                $"patientBleeding={patient.Bleeding:F1}, patientVitFactor={AIObjectiveRescueAll.GetVitalityFactor(patient):F1}, " +
-                $"injuredVitFactor={injuredVitality:F1}");
+                string.Create(CultureInfo.InvariantCulture, $"rescueAllPrio={rescueAll?.Priority:F1}, targets={rescueAll?.Targets.Count ?? -1}, ") +
+                string.Create(CultureInfo.InvariantCulture, $"patientBleeding={patient.Bleeding:F1}, patientVitFactor={AIObjectiveRescueAll.GetVitalityFactor(patient):F1}, ") +
+                string.Create(CultureInfo.InvariantCulture, $"injuredVitFactor={injuredVitality:F1}"));
         }
 
         ctx.Assert(AwayTeamCoordinator.IsMember(doctor), "Doctor must remain on away team after healing teammate.");
@@ -650,14 +650,14 @@ internal static class AwayTeamScenarios
     {
         ctx.RequireRunningRound();
         RegisterAwayTeamCleanup(ctx);
-        MineResourcesSettings.SetUseScooterForTesting(false);
-        MineResourcesSettings.SetIncludePlantsForTesting(false);
+        MineResourcesSettings.SetUseScooterForTesting(enabled: false);
+        MineResourcesSettings.SetIncludePlantsForTesting(enabled: false);
         MineResourcesSettings.SetRangeMetersForTesting(100f);
         ctx.OnCleanup(() =>
         {
-            MineResourcesSettings.SetUseScooterForTesting(null);
-            MineResourcesSettings.SetIncludePlantsForTesting(null);
-            MineResourcesSettings.SetRangeMetersForTesting(null);
+            MineResourcesSettings.SetUseScooterForTesting(enabled: null);
+            MineResourcesSettings.SetIncludePlantsForTesting(enabled: null);
+            MineResourcesSettings.SetRangeMetersForTesting(meters: null);
         });
 
         var sub = Submarine.MainSub!;
@@ -671,7 +671,7 @@ internal static class AwayTeamScenarios
         {
             if (!bot.Removed && MineResourcesCoordinator.IsBotMining(bot))
             {
-                MineResourcesCoordinator.StartOrToggle(bot, null, forceCancel: true);
+                MineResourcesCoordinator.StartOrToggle(bot, issuer: null, forceCancel: true);
             }
         });
 
@@ -689,7 +689,7 @@ internal static class AwayTeamScenarios
         // Let any join-time Gear up settle before issuing Mine.
         yield return GameTestWait.Frames(10);
 
-        MineResourcesCoordinator.StartOrToggle(bot, null);
+        MineResourcesCoordinator.StartOrToggle(bot, issuer: null);
         yield return GameTestWait.Until(
             () => MineResourcesCoordinator.IsBotMining(bot),
             5f,
@@ -699,7 +699,7 @@ internal static class AwayTeamScenarios
         ctx.Assert(AwayTeamCoordinator.ShouldCompleteOutsideMissionInPlace(bot),
             "Member should still complete mining in place while active.");
 
-        MineResourcesCoordinator.StartOrToggle(bot, null, forceCancel: true);
+        MineResourcesCoordinator.StartOrToggle(bot, issuer: null, forceCancel: true);
         yield return GameTestWait.Frames(3);
         ctx.Assert(AwayTeamCoordinator.IsMember(bot), "Canceling mine must leave away-team membership intact.");
     }
@@ -720,7 +720,7 @@ internal static class AwayTeamScenarios
         ctx.Assert(AwayTeamCoordinator.ShouldCompleteOutsideMissionInPlace(bot),
             "Away-team member should complete outside missions in place.");
 
-        LootCorpsesCoordinator.StartOrToggle(bot, null);
+        LootCorpsesCoordinator.StartOrToggle(bot, issuer: null);
         yield return GameTestWait.Frames(5);
 
         ctx.Assert(AwayTeamCoordinator.IsMember(bot), "Loot corpses must not remove bot from away team.");
@@ -733,14 +733,14 @@ internal static class AwayTeamScenarios
     {
         ctx.RequireRunningRound();
         RegisterAwayTeamCleanup(ctx);
-        MineResourcesSettings.SetUseScooterForTesting(false);
-        MineResourcesSettings.SetIncludePlantsForTesting(false);
+        MineResourcesSettings.SetUseScooterForTesting(enabled: false);
+        MineResourcesSettings.SetIncludePlantsForTesting(enabled: false);
         MineResourcesSettings.SetRangeMetersForTesting(100f);
         ctx.OnCleanup(() =>
         {
-            MineResourcesSettings.SetUseScooterForTesting(null);
-            MineResourcesSettings.SetIncludePlantsForTesting(null);
-            MineResourcesSettings.SetRangeMetersForTesting(null);
+            MineResourcesSettings.SetUseScooterForTesting(enabled: null);
+            MineResourcesSettings.SetIncludePlantsForTesting(enabled: null);
+            MineResourcesSettings.SetRangeMetersForTesting(meters: null);
         });
 
         var sub = Submarine.MainSub!;
@@ -762,7 +762,7 @@ internal static class AwayTeamScenarios
         {
             if (!miner.Removed && MineResourcesCoordinator.IsBotMining(miner))
             {
-                MineResourcesCoordinator.StartOrToggle(miner, null, forceCancel: true);
+                MineResourcesCoordinator.StartOrToggle(miner, issuer: null, forceCancel: true);
             }
         });
 
@@ -782,7 +782,7 @@ internal static class AwayTeamScenarios
             "escort holds while no controlled member and no miner");
 
         yield return GameTestWait.Frames(10);
-        MineResourcesCoordinator.StartOrToggle(miner, null);
+        MineResourcesCoordinator.StartOrToggle(miner, issuer: null);
         yield return GameTestWait.Until(
             () => MineResourcesCoordinator.IsBotMining(miner),
             5f,
@@ -809,7 +809,7 @@ internal static class AwayTeamScenarios
         ctx.Assert(MineResourcesCoordinator.IsBotMining(miner),
             "Away-team Follow rewrite must not cancel the mining mission.");
         ctx.Assert(HasFollowOrderTargeting(miner, escort), "Miner should have a follow order targeting escort.");
-        ctx.Assert(!escort.CurrentOrders.Any(o => o.Identifier == "follow" || o.Identifier == "wait"),
+        ctx.Assert(!escort.CurrentOrders.Exists(o => o.Identifier == "follow" || o.Identifier == "wait"),
             "Controlled escort should not keep away-team movement orders.");
     }
 
@@ -817,14 +817,14 @@ internal static class AwayTeamScenarios
     {
         ctx.RequireRunningRound();
         RegisterAwayTeamCleanup(ctx);
-        MineResourcesSettings.SetUseScooterForTesting(false);
-        MineResourcesSettings.SetIncludePlantsForTesting(false);
+        MineResourcesSettings.SetUseScooterForTesting(enabled: false);
+        MineResourcesSettings.SetIncludePlantsForTesting(enabled: false);
         MineResourcesSettings.SetRangeMetersForTesting(100f);
         ctx.OnCleanup(() =>
         {
-            MineResourcesSettings.SetUseScooterForTesting(null);
-            MineResourcesSettings.SetIncludePlantsForTesting(null);
-            MineResourcesSettings.SetRangeMetersForTesting(null);
+            MineResourcesSettings.SetUseScooterForTesting(enabled: null);
+            MineResourcesSettings.SetIncludePlantsForTesting(enabled: null);
+            MineResourcesSettings.SetRangeMetersForTesting(meters: null);
         });
 
         var sub = Submarine.MainSub!;
@@ -862,7 +862,7 @@ internal static class AwayTeamScenarios
         {
             if (!miner.Removed && MineResourcesCoordinator.IsBotMining(miner))
             {
-                MineResourcesCoordinator.StartOrToggle(miner, null, forceCancel: true);
+                MineResourcesCoordinator.StartOrToggle(miner, issuer: null, forceCancel: true);
             }
         });
 
@@ -902,8 +902,8 @@ internal static class AwayTeamScenarios
         for (int i = 0; i < ores.Length; i++)
         {
             ores[i] = SpawnOutsideOre(ctx, oreId, oreBase + new Vector2(i * 55f, i * 20f), miner);
-            ctx.Assert(ores[i].Submarine == null && ores[i].CurrentHull == null, $"Ore {i} must spawn outside.");
-            ctx.Assert(!(MineableResource.TryFrom(ores[i], out var oreRes) && oreRes.RequiresPlasmaCutter), $"Ore {i} must be loose.");
+            ctx.Assert(ores[i].Submarine == null && ores[i].CurrentHull == null, string.Create(CultureInfo.InvariantCulture, $"Ore {i} must spawn outside."));
+            ctx.Assert(!(MineableResource.TryFrom(ores[i], out var oreRes) && oreRes.RequiresPlasmaCutter), string.Create(CultureInfo.InvariantCulture, $"Ore {i} must be loose."));
         }
 
         Character.Controlled = outsider;
@@ -914,7 +914,7 @@ internal static class AwayTeamScenarios
         AwayTeamCoordinator.EvaluateImmediate();
 
         yield return GameTestWait.Frames(5);
-        MineResourcesCoordinator.StartOrToggle(miner, null);
+        MineResourcesCoordinator.StartOrToggle(miner, issuer: null);
         yield return GameTestWait.Until(
             () => MineResourcesCoordinator.IsBotMining(miner),
             5f,
@@ -937,12 +937,12 @@ internal static class AwayTeamScenarios
         {
             var cur = haiMiner.ObjectiveManager.CurrentObjective;
             var mineObj = MineResourcesCoordinator.GetActiveObjective(miner);
-            bool listed = haiMiner.ObjectiveManager.Objectives.Any(o => o is MineResourcesObjective);
+            bool listed = haiMiner.ObjectiveManager.Objectives.Exists(o => o is MineResourcesObjective);
             throw ctx.Fail(
                 "MineResourcesObjective did not become current. " +
                 $"mining={MineResourcesCoordinator.IsBotMining(miner)}, listed={listed}, " +
                 $"phase={mineObj?.Phase.ToString() ?? "null"}, " +
-                $"curObj={cur?.Identifier.Value ?? "null"} (type={cur?.GetType().Name ?? "null"}, prio={cur?.Priority:F1}), " +
+                string.Create(CultureInfo.InvariantCulture, $"curObj={cur?.Identifier.Value ?? "null"} (type={cur?.GetType().Name ?? "null"}, prio={cur?.Priority:F1}), ") +
                 $"loadoutGearUp={LoadoutCoordinator.IsBotGearingUp(miner)}");
         }
 
@@ -1054,7 +1054,7 @@ internal static class AwayTeamScenarios
             $"Escorts did not defend the miner. " +
             $"secAObj={haiSecA.ObjectiveManager.CurrentObjective?.Identifier.Value ?? "null"}, " +
             $"secBObj={haiSecB.ObjectiveManager.CurrentObjective?.Identifier.Value ?? "null"}, " +
-            $"crawlerVit={crawler?.Vitality:F1}/{crawlerStartVitality:F1}, dead={crawler?.IsDead}");
+            string.Create(CultureInfo.InvariantCulture, $"crawlerVit={crawler?.Vitality:F1}/{crawlerStartVitality:F1}, dead={crawler?.IsDead}"));
 
         // Dugong airlock serializes four bots; give the medic extra time, then nudge if still wedged.
         if (medic.CurrentHull != null)
@@ -1093,15 +1093,15 @@ internal static class AwayTeamScenarios
                 $"pos={o.WorldPosition} eligible={MineResourcesHelpers.IsEligibleResourceItem(o, miner, includePlants: false)}"));
             throw ctx.Fail(
                 "All three outside ores must end up in an away-team member inventory. " +
-                $"held={ores.Count(IsOreHeldByAwayTeamMember)}/3, mining={MineResourcesCoordinator.IsBotMining(miner)}, " +
+                string.Create(CultureInfo.InvariantCulture, $"held={ores.Count(IsOreHeldByAwayTeamMember)}/3, mining={MineResourcesCoordinator.IsBotMining(miner)}, ") +
                 $"phase={mineObj?.Phase.ToString() ?? "null"}, reason={mineObj?.LastTransitionReason ?? "n/a"}, " +
-                $"minerPos={miner.WorldPosition}, emptySlots={miner.Inventory.EmptySlotCount}, ores=[{oreDiag}]");
+                string.Create(CultureInfo.InvariantCulture, $"minerPos={miner.WorldPosition}, emptySlots={miner.Inventory.EmptySlotCount}, ores=[{oreDiag}]"));
         }
 
         // Treat aboard the sub (same path as awayteam.doctor_heals_member): RescueAll yields to outside Wait.
         if (MineResourcesCoordinator.IsBotMining(miner))
         {
-            MineResourcesCoordinator.StartOrToggle(miner, null, forceCancel: true);
+            MineResourcesCoordinator.StartOrToggle(miner, issuer: null, forceCancel: true);
         }
 
         var healHull = FindDryInteriorHull(sub) ?? hull;
@@ -1138,7 +1138,7 @@ internal static class AwayTeamScenarios
         secA.CharacterHealth.ApplyAffliction(secA.AnimController.MainLimb, lacerationsPrefab.Instantiate(60f));
 
         float injuredVitality = AIObjectiveRescueAll.GetVitalityFactor(secA);
-        ctx.Assert(injuredVitality < 40f, $"Expected injured security vitality factor < 40, got {injuredVitality:F1}");
+        ctx.Assert(injuredVitality < 40f, string.Create(CultureInfo.InvariantCulture, $"Expected injured security vitality factor < 40, got {injuredVitality:F1}"));
 
         bool healed = false;
         float healDeadline = (float)Timing.TotalTime + 45f;
@@ -1159,12 +1159,12 @@ internal static class AwayTeamScenarios
         if (!healed)
         {
             var rescueAll = haiMedic.ObjectiveManager.GetObjective<AIObjectiveRescueAll>();
-            ctx.Assert(false,
+            ctx.Assert(condition: false,
                 $"Medic did not heal injured security within 45s. " +
                 $"medicObj={haiMedic.ObjectiveManager.CurrentObjective?.Identifier.Value ?? "null"}, " +
-                $"rescueAllPrio={rescueAll?.Priority:F1}, targets={rescueAll?.Targets.Count ?? -1}, " +
-                $"secABleeding={secA.Bleeding:F1}, secAVitFactor={AIObjectiveRescueAll.GetVitalityFactor(secA):F1}, " +
-                $"medicHasBandage={medic.Inventory.FindItemByIdentifier("antibleeding1".ToIdentifier(), true) != null}");
+                string.Create(CultureInfo.InvariantCulture, $"rescueAllPrio={rescueAll?.Priority:F1}, targets={rescueAll?.Targets.Count ?? -1}, ") +
+                string.Create(CultureInfo.InvariantCulture, $"secABleeding={secA.Bleeding:F1}, secAVitFactor={AIObjectiveRescueAll.GetVitalityFactor(secA):F1}, ") +
+                $"medicHasBandage={medic.Inventory.FindItemByIdentifier("antibleeding1".ToIdentifier(), recursive: true) != null}");
         }
 
         ctx.Assert(
@@ -1183,7 +1183,7 @@ internal static class AwayTeamScenarios
         }
 
         // Ores often sit in a worn backpack/toolbelt — Owner is the container Item, not the Character.
-        Character? holder = ore.GetRootInventoryOwner() as Character;
+        var holder = ore.GetRootInventoryOwner() as Character;
         return holder is { Removed: false, IsDead: false } && AwayTeamCoordinator.IsMember(holder);
     }
 
@@ -1225,7 +1225,7 @@ internal static class AwayTeamScenarios
             moved++;
         }
 
-        ctx.Info($"Relocated {moved} competing outside ore/plant item(s) away from dig site.");
+        ctx.Info(string.Create(CultureInfo.InvariantCulture, $"Relocated {moved} competing outside ore/plant item(s) away from dig site."));
     }
 
     private static IEnumerable<GameTestWait?> EquipHandcannonLoadout(
@@ -1353,7 +1353,7 @@ internal static class AwayTeamScenarios
 #endif
 
     private static Hull? FindDryInteriorHull(Submarine sub) =>
-        Hull.HullList.FirstOrDefault(h =>
+        Hull.HullList.Find(h =>
             h != null &&
             !h.Removed &&
             h.Submarine == sub &&
@@ -1361,7 +1361,7 @@ internal static class AwayTeamScenarios
             h.CeilingHeight > 100f);
 
     private static Hull? FindAirlockOrDryHull(Submarine sub) =>
-        Hull.HullList.FirstOrDefault(h =>
+        Hull.HullList.Find(h =>
             h != null &&
             !h.Removed &&
             h.Submarine == sub &&
@@ -1385,7 +1385,7 @@ internal static class AwayTeamScenarios
 
     private static Item SpawnOutsideOre(GameTestContext ctx, string prefabId, Vector2 worldPos, Character bot)
     {
-        var prefab = ItemPrefab.Find(null, prefabId.ToIdentifier());
+        var prefab = ItemPrefab.Find(name: null, prefabId.ToIdentifier());
         ctx.Assert(prefab != null, $"ItemPrefab '{prefabId}' not found.");
 
         Item? spawned = null;

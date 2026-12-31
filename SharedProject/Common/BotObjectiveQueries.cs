@@ -1,4 +1,3 @@
-using System;
 using Barotrauma;
 using Barotrauma.Items.Components;
 

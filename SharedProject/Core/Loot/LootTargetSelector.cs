@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using ImprovedBots.Core.Common;
 using ImprovedBots.Core.Spatial;
 

@@ -10,7 +10,7 @@ public static class RepairSafetyConfig
 
     /// <summary>
     /// Minimum post-failure vitality buffer expressed as a percentage of MaxVitality (0–50%).
-    /// 0% means "refuse only if one failure would knock the bot unconscious (Vitality <= 0)".
+    /// 0% means "refuse only if one failure would knock the bot unconscious (Vitality &lt;= 0)".
     /// Default 15% keeps a small safety margin above unconsciousness (protects against stun + bleeding/infection).
     /// </summary>
     public const float DefaultMinPostFailureHealthPercent = 15f;

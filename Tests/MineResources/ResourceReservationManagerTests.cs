@@ -1,6 +1,4 @@
-using FluentAssertions;
 using ImprovedBots.Core.MineResources;
-using Xunit;
 
 namespace ImprovedBots.Tests.MineResources;
 

@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using System.Globalization;
 using System.Xml.Linq;
 
@@ -14,7 +12,7 @@ public sealed class AutoBuildConfig
 
     public bool Enabled { get; set; } = true;
     public int QualityThresholdPercent { get; set; } = DefaultQualityThresholdPercent;
-    public List<AutoBuildEntry> Entries { get; } = new();
+    public List<AutoBuildEntry> Entries { get; } = [];
 
     public void Normalize()
     {
@@ -121,7 +119,7 @@ public sealed class AutoBuildPreset
     public string Id { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
     public int QualityThresholdPercent { get; set; } = AutoBuildConfig.DefaultQualityThresholdPercent;
-    public List<AutoBuildEntry> Entries { get; } = new();
+    public List<AutoBuildEntry> Entries { get; } = [];
 
     public AutoBuildPreset()
     {
@@ -396,7 +394,7 @@ public static class AutoBuildXmlSerializer
             string excludedId = AutoBuildEntry.NormalizeId(excludeEl.Attribute("prefab")?.Value);
             if (excludedId.Length > 0)
             {
-                excludedIngredients ??= new List<string>();
+                excludedIngredients ??= [];
                 excludedIngredients.Add(excludedId);
             }
         }

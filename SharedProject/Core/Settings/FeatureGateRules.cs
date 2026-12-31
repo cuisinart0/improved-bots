@@ -1,4 +1,4 @@
-﻿namespace ImprovedBots.Core.Settings;
+namespace ImprovedBots.Core.Settings;
 
 /// <summary>
 /// Pure soft-gate composition rules shared across features.

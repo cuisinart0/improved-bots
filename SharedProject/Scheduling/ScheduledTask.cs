@@ -1,4 +1,3 @@
-using System;
 using Barotrauma;
 
 namespace ImprovedBots.Scheduling;

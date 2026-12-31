@@ -1,7 +1,4 @@
-using System;
-using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using System.Xml.Linq;
 using Barotrauma;
 using ImprovedBots.Common;
@@ -25,7 +22,7 @@ internal static class LoadoutEditor
     private static GUILayoutGroup? _slotsContainer;
     private static GUIListBox? _itemsList;
     private static GUIButton? _deleteButton;
-    private static readonly List<GUITextBlock> _itemStatusBlocks = new();
+    private static readonly List<GUITextBlock> _itemStatusBlocks = [];
 
     private static Core.Loadout.Loadout? _editingCopy;
     private static string? _editingBaselineXml;
@@ -47,7 +44,7 @@ internal static class LoadoutEditor
         _window = new GUIMessageBox(
             Localization.Get("improvedbots.loadout.editor.title", "Bot Loadouts"),
             string.Empty,
-            Array.Empty<LocalizedString>(),
+            [],
             relativeSize: new Vector2(0.72f, 0.78f),
             minSize: new Point(780, 520));
 
@@ -83,12 +80,8 @@ internal static class LoadoutEditor
     {
         ClosePicker();
         CloseConfirm();
-
-        if (_window != null)
-        {
-            _window.Close();
-            _window = null;
-        }
+        _window?.Close();
+        _window = null;
 
         LoadoutRegistry.Changed -= OnRegistryChanged;
         VanillaBotHooks.ClientQuit -= Close;
@@ -494,7 +487,7 @@ internal static class LoadoutEditor
                     ToolTip = Localization.Get("improvedbots.loadout.editor.clear", "Clear"),
                     OnClicked = (_, _) =>
                     {
-                        _editingCopy?.SetSlot(slot, null);
+                        _editingCopy?.SetSlot(slot, prefabId: null);
                         RebuildWearableSlots();
                         if (slot == LoadoutSlot.Backpack)
                         {
@@ -758,11 +751,10 @@ internal static class LoadoutEditor
         var confirm = new GUIMessageBox(
             Localization.Get("improvedbots.loadout.editor.resetconfirm.title", "Reset Loadouts?"),
             Localization.Get("improvedbots.loadout.editor.resetconfirm.body", "Restore the five default loadouts? Custom presets will be replaced."),
-            new LocalizedString[]
-            {
+            [
                 TextManager.Get("yes").Fallback("Yes"),
                 TextManager.Get("cancel").Fallback("Cancel")
-            })
+            ])
         {
             DrawOnTop = true
         };
@@ -802,7 +794,7 @@ internal static class LoadoutEditor
         var modal = new GUIMessageBox(
             title,
             string.Empty,
-            new LocalizedString[] { Localization.Get("improvedbots.loadout.editor.close", "Close") },
+            [Localization.Get("improvedbots.loadout.editor.close", "Close")],
             relativeSize: new Vector2(0.55f, 0.68f),
             minSize: new Point(560, 440))
         {
@@ -934,20 +926,14 @@ internal static class LoadoutEditor
 
     private static void ClosePicker()
     {
-        if (_pickerModal != null)
-        {
-            _pickerModal.Close();
-            _pickerModal = null;
-        }
+        _pickerModal?.Close();
+        _pickerModal = null;
     }
 
     private static void CloseConfirm()
     {
-        if (_confirmModal != null)
-        {
-            _confirmModal.Close();
-            _confirmModal = null;
-        }
+        _confirmModal?.Close();
+        _confirmModal = null;
     }
 
     private static void RecalculateLayoutTree(GUIComponent root)

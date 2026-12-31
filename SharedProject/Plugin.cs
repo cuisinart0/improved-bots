@@ -1,4 +1,3 @@
-using System;
 using System.Collections;
 using System.Reflection;
 using ImprovedBots.AutoBuild;
@@ -65,9 +64,8 @@ public partial class Plugin : IBarotraumaPlugin
             var t = entry.GetType();
             var asm = t.GetProperty("Assembly")?.GetValue(entry) as Assembly;
             if (asm == null) { continue; }
-            var mains = t.GetProperty("PluginMains")?.GetValue(entry) as IEnumerable;
             bool isDevHost = false;
-            if (mains != null)
+            if (t.GetProperty("PluginMains")?.GetValue(entry) is IEnumerable mains)
             {
                 foreach (var m in mains)
                 {
@@ -93,7 +91,7 @@ public partial class Plugin : IBarotraumaPlugin
         var getInternal = typeof(PluginServiceProvider).GetMethod("GetServiceInternal", BindingFlags.Instance | BindingFlags.NonPublic);
         if (servicesInstance == null || getInternal == null) { return default; }
 
-        return (T?)getInternal.MakeGenericMethod(typeof(T)).Invoke(servicesInstance, new[] { hostData, hostAsm });
+        return (T?)getInternal.MakeGenericMethod(typeof(T)).Invoke(servicesInstance, [hostData, hostAsm]);
     }
 #endif
 
@@ -200,6 +198,6 @@ public partial class Plugin : IBarotraumaPlugin
 
     public void OnContentLoaded()
     {
-        
+
     }
 }

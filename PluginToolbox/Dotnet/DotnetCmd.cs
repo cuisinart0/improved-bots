@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Runtime.InteropServices;
 
 namespace PluginToolbox;
 
@@ -9,7 +8,7 @@ internal static class DotnetCmd
 
     public static bool CompileProject(string projectPath, Configuration configuration, Runtime runtime)
     {
-        ProcessStartInfo psi = new ProcessStartInfo
+        var psi = new ProcessStartInfo
         {
             FileName = "dotnet",
             UseShellExecute = false,
@@ -43,7 +42,7 @@ internal static class DotnetCmd
         {
             if (e.Data != null)
             {
-                if (e.Data.Contains("error"))
+                if (e.Data.Contains("error", StringComparison.Ordinal))
                 {
                     errorOccurred = true;
                     Logger.LogError(e.Data);

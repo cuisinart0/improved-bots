@@ -1,5 +1,3 @@
-using Barotrauma;
-using Barotrauma.Plugins;
 using Microsoft.Xna.Framework;
 
 namespace ImprovedBots;

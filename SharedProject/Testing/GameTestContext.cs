@@ -6,16 +6,11 @@ using Microsoft.Xna.Framework;
 namespace ImprovedBots.Testing;
 
 /// <summary>Per-scenario helpers: assertions, logging, spawning, and automatic cleanup.</summary>
-internal sealed class GameTestContext
+internal sealed class GameTestContext(Action<string>? onInfo = null)
 {
-    private readonly List<string> _log = new();
-    private readonly List<Action> _cleanups = new();
-    private readonly Action<string>? _onInfo;
-
-    public GameTestContext(Action<string>? onInfo = null)
-    {
-        _onInfo = onInfo;
-    }
+    private readonly List<string> _log = [];
+    private readonly List<Action> _cleanups = [];
+    private readonly Action<string>? _onInfo = onInfo;
 
     public IReadOnlyList<string> Log => _log;
 
@@ -28,11 +23,11 @@ internal sealed class GameTestContext
     [SuppressMessage("Performance", "CA1822:Mark members as static", Justification = "Exposed as instance helper for ergonomic ctx.Assert/ctx.Fail calls in scenarios.")]
     public void Assert(bool condition, string message)
     {
-        if (!condition) { throw new GameTestFailure(message); }
+        if (!condition) { throw new GameTestFailureException(message); }
     }
 
     [SuppressMessage("Performance", "CA1822:Mark members as static", Justification = "Exposed as instance helper for ergonomic ctx.Assert/ctx.Fail calls in scenarios.")]
-    public GameTestFailure Fail(string message) => new(message);
+    public GameTestFailureException Fail(string message) => new(message);
 
     /// <summary>Registers an action run after the scenario ends (pass or fail), in reverse order.</summary>
     public void OnCleanup(Action cleanup) => _cleanups.Add(cleanup);
@@ -50,7 +45,7 @@ internal sealed class GameTestContext
     /// <summary>First alive bot on the player crew team, or fails.</summary>
     public Character RequireBot()
     {
-        var bot = Character.CharacterList.FirstOrDefault(c =>
+        var bot = Character.CharacterList.Find(c =>
             !c.Removed && !c.IsDead && c.IsBot && c.TeamID == CharacterTeamType.Team1);
         Assert(bot != null, "No alive crew bot found.");
         return bot!;
@@ -79,7 +74,7 @@ internal sealed class GameTestContext
     {
         var prefab = RequireItemPrefab(identifier);
         var handle = new SpawnHandle<Item>();
-        Hull? hull = Hull.FindHull(worldPosition);
+        var hull = Hull.FindHull(worldPosition);
         Submarine? sub = hull?.Submarine;
         if (sub != null)
         {

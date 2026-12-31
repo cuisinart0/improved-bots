@@ -1,11 +1,7 @@
 #if DEBUG
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using ImprovedBots.Common;
 using ImprovedBots.Common.Items;
 using ImprovedBots.Core.LootCorpses;
-using ImprovedBots.Loadout;
 using ImprovedBots.LootCorpses;
 using ImprovedBots.Scheduling;
 using Barotrauma;
@@ -125,7 +121,7 @@ internal static class LootCorpsesScenarios
         yield return GameTestWait.Until(() => getBot() != null, 10f, "spawn crew bot");
         var bot = getBot()!;
 
-        LootCorpsesCoordinator.StartOrToggle(bot, null);
+        LootCorpsesCoordinator.StartOrToggle(bot, issuer: null);
         yield return GameTestWait.Frames(5);
 
         ctx.Assert(!LootCorpsesCoordinator.IsBotLooting(bot), "Bot should not start looting when no corpses are in range.");
@@ -152,7 +148,7 @@ internal static class LootCorpsesScenarios
                 wrenches.Add(ctx.SpawnItem("wrench", bot.Inventory));
             }
         }
-        yield return GameTestWait.Until(() => wrenches.All(w => w.IsSpawned), 10f, "fill bot pockets");
+        yield return GameTestWait.Until(() => wrenches.TrueForAll(w => w.IsSpawned), 10f, "fill bot pockets");
 
         Vector2 outsidePos = GetOutsideAirlockPosition(sub);
         Character? corpse = null;
@@ -165,7 +161,7 @@ internal static class LootCorpsesScenarios
         yield return GameTestWait.Until(() => corpse != null && corpseLoot.IsSpawned, 10f, "spawn outside corpse");
         ctx.Assert(corpse!.Submarine == null && corpse.CurrentHull == null, $"Corpse must spawn outside sub (sub={corpse.Submarine}, hull={corpse.CurrentHull}).");
 
-        LootCorpsesCoordinator.StartOrToggle(bot, null);
+        LootCorpsesCoordinator.StartOrToggle(bot, issuer: null);
         yield return GameTestWait.Frames(5);
 
         ctx.Assert(!LootCorpsesCoordinator.IsBotLooting(bot), "Bot with full inventory and no partial stack match should refuse.");
@@ -185,7 +181,7 @@ internal static class LootCorpsesScenarios
 
         var bounds = LootCorpsesHelpers.GetSubWorldBounds(sub);
         // Place corpse 25 m (2500 display units) outside right edge of sub.
-        Vector2 farPos = new Vector2(bounds.MaxX + 2500f, (bounds.MinY + bounds.MaxY) * 0.5f);
+        var farPos = new Vector2(bounds.MaxX + 2500f, (bounds.MinY + bounds.MaxY) * 0.5f);
         Character? corpse = null;
         var loot = new SpawnHandle<Item>();
         SpawnDeadHuman(ctx, "DeadBanditFar", CharacterTeamType.Team2, farPos, c =>
@@ -196,18 +192,18 @@ internal static class LootCorpsesScenarios
         yield return GameTestWait.Until(() => corpse != null && loot.IsSpawned, 10f, "spawn far corpse");
 
         LootCorpsesSettings.SetRangeMetersForTesting(15f);
-        ctx.OnCleanup(() => LootCorpsesSettings.SetRangeMetersForTesting(null));
+        ctx.OnCleanup(() => LootCorpsesSettings.SetRangeMetersForTesting(meters: null));
 
-        LootCorpsesCoordinator.StartOrToggle(bot, null);
+        LootCorpsesCoordinator.StartOrToggle(bot, issuer: null);
         yield return GameTestWait.Frames(5);
         ctx.Assert(!LootCorpsesCoordinator.IsBotLooting(bot), "Corpse at 25 m should be ignored when range is 15 m.");
 
         LootCorpsesSettings.SetRangeMetersForTesting(40f);
-        LootCorpsesCoordinator.StartOrToggle(bot, null);
+        LootCorpsesCoordinator.StartOrToggle(bot, issuer: null);
         yield return GameTestWait.Frames(2);
         ctx.Assert(LootCorpsesCoordinator.IsBotLooting(bot), "Corpse at 25 m should be accepted when range is 40 m.");
 
-        LootCorpsesCoordinator.StartOrToggle(bot, null, forceCancel: true);
+        LootCorpsesCoordinator.StartOrToggle(bot, issuer: null, forceCancel: true);
     }
 
     private static IEnumerable<GameTestWait?> SingleAndMultiCorpse(GameTestContext ctx)
@@ -253,7 +249,7 @@ internal static class LootCorpsesScenarios
         ctx.Assert(monster1!.Submarine == null && monster2!.Submarine == null && friendlyCorpse!.Submarine == null,
             $"All corpses must spawn outside sub (m1={monster1!.Submarine}, m2={monster2!.Submarine}, f={friendlyCorpse!.Submarine}).");
 
-        LootCorpsesCoordinator.StartOrToggle(bot, null);
+        LootCorpsesCoordinator.StartOrToggle(bot, issuer: null);
         ctx.Assert(LootCorpsesCoordinator.IsBotLooting(bot), "Bot should begin looting.");
 
         yield return WaitForLootCompletion(ctx, bot, 140f, "bot finishes looting and returns");
@@ -295,7 +291,7 @@ internal static class LootCorpsesScenarios
         yield return GameTestWait.Until(() => corpse != null && corpseSteel.IsSpawned, 10f, "spawn corpse with steel");
         ctx.Assert(corpse!.Submarine == null && corpse.CurrentHull == null, "Stacking corpse must spawn outside sub.");
 
-        LootCorpsesCoordinator.StartOrToggle(bot, null);
+        LootCorpsesCoordinator.StartOrToggle(bot, issuer: null);
         yield return WaitForLootCompletion(ctx, bot, 140f, "bot completes stack loot");
 
         ctx.Info($"Stacking result: corpseSteelParent={corpseSteel.Value!.ParentInventory?.Owner}, corpseSteelSub={corpseSteel.Value.Submarine?.Info?.Name}");
@@ -330,16 +326,16 @@ internal static class LootCorpsesScenarios
 
         // Give standing order first.
         var cleanupPrefab = OrderPrefab.Prefabs["cleanupitems".ToIdentifier()];
-        hai.ObjectiveManager.SetOrder(new Order(cleanupPrefab, Identifier.Empty, null, orderGiver: null), speak: false);
+        hai.ObjectiveManager.SetOrder(new Order(cleanupPrefab, Identifier.Empty, target: null, orderGiver: null), speak: false);
         yield return GameTestWait.Frames(2);
 
-        LootCorpsesCoordinator.StartOrToggle(bot, null);
+        LootCorpsesCoordinator.StartOrToggle(bot, issuer: null);
         ctx.Assert(LootCorpsesCoordinator.IsBotLooting(bot), "Loot corpses should override standing order.");
         yield return GameTestWait.Until(() => hai.ObjectiveManager.CurrentObjective is LootCorpsesObjective, 5f, "LootCorpsesObjective becomes CurrentObjective");
 
         // Issue new vanilla wait order -> should cancel Loot corpses immediately.
         var waitPrefab = OrderPrefab.Prefabs["wait".ToIdentifier()];
-        hai.ObjectiveManager.SetOrder(new Order(waitPrefab, Identifier.Empty, null, orderGiver: null), speak: false);
+        hai.ObjectiveManager.SetOrder(new Order(waitPrefab, Identifier.Empty, target: null, orderGiver: null), speak: false);
         yield return GameTestWait.Frames(2);
 
         ctx.Assert(!LootCorpsesCoordinator.IsBotLooting(bot), "Issuing a new vanilla order should cancel Loot corpses.");
@@ -389,7 +385,7 @@ internal static class LootCorpsesScenarios
         yield return GameTestWait.Until(() => suitFullTank.IsSpawned, 10f, "spawn O2 tank inside corpse suit");
         ctx.Assert(deadHuman.Submarine == null && deadHuman.CurrentHull == null, "Dead human must spawn outside sub.");
 
-        LootCorpsesCoordinator.StartOrToggle(bot, null);
+        LootCorpsesCoordinator.StartOrToggle(bot, issuer: null);
         yield return WaitForLootCompletion(ctx, bot, 140f, "bot finishes looting dead human");
 
         ctx.Info($"DeadHuman result: bandageParent={bandage.Value!.ParentInventory?.Owner}, bandageSub={bandage.Value.Submarine?.Info?.Name}, tankParent={suitFullTank.Value!.ParentInventory?.Owner}, tankSub={suitFullTank.Value.Submarine?.Info?.Name}");
@@ -414,7 +410,7 @@ internal static class LootCorpsesScenarios
                 nextHeartbeat = now + 15.0;
                 var om = (bot.AIController as HumanAIController)?.ObjectiveManager;
                 string curObj = om?.CurrentObjective?.DebugTag ?? "none";
-                string leafObj = om?.CurrentObjective?.GetSubObjectivesRecursive(true).LastOrDefault()?.DebugTag ?? "none";
+                string leafObj = om?.CurrentObjective?.GetSubObjectivesRecursive(includingSelf: true).LastOrDefault()?.DebugTag ?? "none";
                 ctx.Info($"[{bot.Name}] Phase -> {obj.Phase} (reason={obj.LastTransitionReason}, hull={bot.CurrentHull?.RoomName ?? "outside"}, pos={bot.WorldPosition}, activeObj={curObj}, leaf={leafObj})");
             }
             return !LootCorpsesCoordinator.IsBotLooting(bot);
@@ -423,7 +419,7 @@ internal static class LootCorpsesScenarios
 
     private static Hull? FindDryInteriorHull(Submarine sub)
     {
-        Hull? airlock = Hull.HullList.FirstOrDefault(h => h.Submarine == sub && h.IsAirlock);
+        Hull? airlock = Hull.HullList.Find(h => h.Submarine == sub && h.IsAirlock);
         Hull? bestWithSuitLocker = null;
         float bestWithSuitLockerDistSq = float.MaxValue;
         Hull? bestDry = null;
@@ -437,7 +433,7 @@ internal static class LootCorpsesScenarios
                 ? Vector2.DistanceSquared(hull.WorldPosition, airlock.WorldPosition)
                 : 0f;
 
-            bool hasSuitLocker = Item.ItemList.Any(it =>
+            bool hasSuitLocker = Item.ItemList.Exists(it =>
                 it.CurrentHull == hull &&
                 it.HasTag("diving".ToIdentifier()) &&
                 it.GetComponent<ItemContainer>() != null);
@@ -493,20 +489,20 @@ internal static class LootCorpsesScenarios
             if (c != null && !c.Removed)
             {
                 c.TeamID = team;
-                c.Kill(CauseOfDeathType.Unknown, null, log: false);
+                c.Kill(CauseOfDeathType.Unknown, causeOfDeathAffliction: null, log: false);
                 spawned = c;
                 ctx.Info($"Spawned '{name}' at {c.WorldPosition} (sub={c.Submarine?.Info?.Name ?? "null"}, hull={c.CurrentHull?.RoomName ?? "null"}).");
                 onReady(c);
             }
         });
 
-            ctx.OnCleanup(() =>
+        ctx.OnCleanup(() =>
+    {
+        if (spawned != null && !spawned.Removed)
         {
-            if (spawned != null && !spawned.Removed)
-            {
-                Entity.Spawner?.AddEntityToRemoveQueue(spawned);
-            }
-        });
+            Entity.Spawner?.AddEntityToRemoveQueue(spawned);
+        }
+    });
     }
 
     private static IEnumerable<GameTestWait?> ScooterBorrowAndReturn(GameTestContext ctx)
@@ -520,7 +516,7 @@ internal static class LootCorpsesScenarios
         yield return GameTestWait.Until(() => getBot() != null, 10f, "spawn crew bot");
         var bot = getBot()!;
 
-        Item? cabinet = Item.ItemList.FirstOrDefault(it =>
+        Item? cabinet = Item.ItemList.Find(it =>
             it.Submarine == sub &&
             it.CurrentHull != null &&
             !it.HasTag(Tags.DontTakeItems) &&
@@ -549,18 +545,18 @@ internal static class LootCorpsesScenarios
         yield return GameTestWait.Until(() => corpse != null && loot.IsSpawned, 10f, "spawn outside corpse");
 
         // Verify disabled setting skips borrowing scooter.
-        LootCorpsesSettings.SetUseScooterForTesting(false);
-        ctx.OnCleanup(() => LootCorpsesSettings.SetUseScooterForTesting(null));
+        LootCorpsesSettings.SetUseScooterForTesting(enabled: false);
+        ctx.OnCleanup(() => LootCorpsesSettings.SetUseScooterForTesting(enabled: null));
 
-        LootCorpsesCoordinator.StartOrToggle(bot, null);
+        LootCorpsesCoordinator.StartOrToggle(bot, issuer: null);
         yield return GameTestWait.Frames(5);
         ctx.Assert(!DivingScooter.BotHasAny(bot), "Bot must not grab scooter when setting is disabled.");
-        LootCorpsesCoordinator.StartOrToggle(bot, null, forceCancel: true);
+        LootCorpsesCoordinator.StartOrToggle(bot, issuer: null, forceCancel: true);
         yield return GameTestWait.Frames(2);
 
         // Verify enabled setting borrows scooter, completes loot, and returns scooter to same cabinet.
-        LootCorpsesSettings.SetUseScooterForTesting(true);
-        LootCorpsesCoordinator.StartOrToggle(bot, null);
+        LootCorpsesSettings.SetUseScooterForTesting(enabled: true);
+        LootCorpsesCoordinator.StartOrToggle(bot, issuer: null);
         ctx.Assert(LootCorpsesCoordinator.IsBotLooting(bot), "Bot should begin looting with scooter enabled.");
 
         yield return WaitForLootCompletion(ctx, bot, 140f, "bot finishes looting and returns scooter");
@@ -584,7 +580,7 @@ internal static class LootCorpsesScenarios
 
         var bounds = LootCorpsesHelpers.GetSubWorldBounds(sub);
         Vector2 outsidePos = GetOutsideAirlockPosition(sub);
-        Vector2 roofPos = new Vector2(outsidePos.X, bounds.MaxY + 40f);
+        var roofPos = new Vector2(outsidePos.X, bounds.MaxY + 40f);
 
         Character? hammerhead = null;
         var loot = new SpawnHandle<Item>();
@@ -592,7 +588,7 @@ internal static class LootCorpsesScenarios
         {
             if (c != null && !c.Removed)
             {
-                c.Kill(CauseOfDeathType.Unknown, null, log: false);
+                c.Kill(CauseOfDeathType.Unknown, causeOfDeathAffliction: null, log: false);
                 hammerhead = c;
                 loot = ctx.SpawnItem("titanium", c.Inventory);
             }
@@ -607,7 +603,7 @@ internal static class LootCorpsesScenarios
 
         yield return GameTestWait.Until(() => hammerhead != null && loot.IsSpawned, 10f, "spawn large hammerhead corpse on sub");
 
-        LootCorpsesCoordinator.StartOrToggle(bot, null);
+        LootCorpsesCoordinator.StartOrToggle(bot, issuer: null);
         ctx.Assert(LootCorpsesCoordinator.IsBotLooting(bot), "Bot should begin looting large corpse on sub.");
 
         yield return WaitForLootCompletion(ctx, bot, 140f, "bot finishes looting large corpse on sub");
@@ -641,9 +637,9 @@ internal static class LootCorpsesScenarios
         var battery = ctx.SpawnItem("batterycell", cargoScooter.Value!.OwnInventory!);
         yield return GameTestWait.Until(() => battery.IsSpawned, 10f, "spawn battery in cargoscooter");
 
-        bool equippedBelt = tempBot.Inventory.TryPutItem(toolbelt.Value!, tempBot, new[] { InvSlotType.Bag }, createNetworkEvent: true);
+        bool equippedBelt = tempBot.Inventory.TryPutItem(toolbelt.Value!, tempBot, [InvSlotType.Bag], createNetworkEvent: true);
         ctx.Assert(equippedBelt, "Failed to equip toolbelt in Bag slot.");
-        bool equippedRifle = tempBot.Inventory.TryPutItem(rifle.Value!, tempBot, new[] { InvSlotType.LeftHand, InvSlotType.RightHand }, createNetworkEvent: true);
+        bool equippedRifle = tempBot.Inventory.TryPutItem(rifle.Value!, tempBot, [InvSlotType.LeftHand, InvSlotType.RightHand], createNetworkEvent: true);
         ctx.Assert(equippedRifle, "Failed to equip assaultrifle in both hands.");
 
         // Fill Any pockets so ScooterSelector strongly prefers the cargoscooter with cargo slots.
@@ -652,7 +648,7 @@ internal static class LootCorpsesScenarios
         {
             fillers.Add(ctx.SpawnItem("wrench", tempBot.Inventory));
         }
-        yield return GameTestWait.Until(() => fillers.All(f => f.IsSpawned), 10f, "fill pockets with wrenches");
+        yield return GameTestWait.Until(() => fillers.TrueForAll(f => f.IsSpawned), 10f, "fill pockets with wrenches");
 
         // Ensure cargoscooter is indexed and discoverable.
         ItemIndex.Rebuild();

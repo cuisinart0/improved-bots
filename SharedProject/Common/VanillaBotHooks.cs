@@ -1,8 +1,5 @@
-using System;
-using System.Collections.Generic;
 using Barotrauma;
 #if CLIENT
-using Barotrauma.Networking;
 #endif
 using HarmonyLib;
 
@@ -18,8 +15,8 @@ public static class VanillaBotHooks
     private static readonly AccessTools.FieldRef<AIObjectiveManager, Character>? ObjectiveManagerCharacterRef =
         AccessTools.FieldRefAccess<AIObjectiveManager, Character>("character");
 
-    private static readonly List<Func<Item, Character, bool>> CleanupProtectors = new();
-    private static readonly List<Func<Character, bool>> OutsideSafetySuppressors = new();
+    private static readonly List<Func<Item, Character, bool>> CleanupProtectors = [];
+    private static readonly List<Func<Character, bool>> OutsideSafetySuppressors = [];
 
     private static Harmony? _harmony;
 
@@ -63,31 +60,27 @@ public static class VanillaBotHooks
         _harmony = new Harmony("ImprovedBots.VanillaBotHooks");
 
         var killCharacter = AccessTools.Method(
-            typeof(Character),
-            nameof(Character.Kill),
-            new[] { typeof(CauseOfDeathType), typeof(Affliction), typeof(bool), typeof(bool) });
+        "Barotrauma.Character:Kill", [typeof(CauseOfDeathType), typeof(Affliction), typeof(bool), typeof(bool)]);
         if (killCharacter != null)
         {
             _harmony.Patch(killCharacter, postfix: new HarmonyMethod(typeof(VanillaBotHooks), nameof(CharacterKillPostfix)));
         }
 
-        var removeCharacter = AccessTools.Method(typeof(Character), nameof(Character.Remove));
+        var removeCharacter = AccessTools.Method("Barotrauma.Character:Remove");
         if (removeCharacter != null)
         {
             _harmony.Patch(removeCharacter, prefix: new HarmonyMethod(typeof(VanillaBotHooks), nameof(CharacterRemovePrefix)));
         }
 
         var removeCharInfo = AccessTools.Method(
-            typeof(CrewManager),
-            nameof(CrewManager.RemoveCharacterInfo),
-            new[] { typeof(CharacterInfo) });
+        "Barotrauma.CrewManager:RemoveCharacterInfo", [typeof(CharacterInfo)]);
         if (removeCharInfo != null)
         {
             _harmony.Patch(removeCharInfo, postfix: new HarmonyMethod(typeof(VanillaBotHooks), nameof(RemoveCharacterInfoPostfix)));
         }
 
 #if CLIENT
-        var clientQuit = AccessTools.Method(typeof(GameClient), nameof(GameClient.Quit));
+        var clientQuit = AccessTools.Method("Barotrauma.Networking.GameClient:Quit");
         if (clientQuit != null)
         {
             _harmony.Patch(clientQuit, postfix: new HarmonyMethod(typeof(VanillaBotHooks), nameof(ClientQuitPostfix)));
@@ -95,24 +88,20 @@ public static class VanillaBotHooks
 #endif
 
         var isValidTarget = AccessTools.Method(
-            typeof(AIObjectiveCleanupItems),
-            nameof(AIObjectiveCleanupItems.IsValidTarget),
-            new[] { typeof(Item), typeof(Character), typeof(bool), typeof(bool), typeof(bool), typeof(bool) });
+        "Barotrauma.AIObjectiveCleanupItems:IsValidTarget", [typeof(Item), typeof(Character), typeof(bool), typeof(bool), typeof(bool), typeof(bool)]);
         if (isValidTarget != null)
         {
             _harmony.Patch(isValidTarget, postfix: new HarmonyMethod(typeof(VanillaBotHooks), nameof(IsValidCleanupTargetPostfix)));
         }
 
-        var findSafetyGetPriority = AccessTools.Method(typeof(AIObjectiveFindSafety), "GetPriority");
+        var findSafetyGetPriority = AccessTools.Method("Barotrauma.AIObjectiveFindSafety:GetPriority");
         if (findSafetyGetPriority != null)
         {
             _harmony.Patch(findSafetyGetPriority, postfix: new HarmonyMethod(typeof(VanillaBotHooks), nameof(FindSafetyGetPriorityPostfix)));
         }
 
         var setOrder = AccessTools.Method(
-            typeof(AIObjectiveManager),
-            nameof(AIObjectiveManager.SetOrder),
-            new[] { typeof(Order), typeof(bool) });
+        "Barotrauma.AIObjectiveManager:SetOrder", [typeof(Order), typeof(bool)]);
         if (setOrder != null)
         {
             _harmony.Patch(setOrder, postfix: new HarmonyMethod(typeof(VanillaBotHooks), nameof(SetOrderPostfix)));

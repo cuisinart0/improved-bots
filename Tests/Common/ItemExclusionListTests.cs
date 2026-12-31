@@ -1,13 +1,11 @@
 using ImprovedBots.Core.Common;
-using FluentAssertions;
-using Xunit;
 
 namespace ImprovedBots.Tests.Common;
 
 public sealed class ItemExclusionListTests
 {
-    private static readonly string[] RawIds = { "  MetalCrate ", "metalcrate", "", "ExplosiveCrate" };
-    private static readonly string[] ExpectedIds = { "explosivecrate", "metalcrate" };
+    private static readonly string[] RawIds = ["  MetalCrate ", "metalcrate", "", "ExplosiveCrate"];
+    private static readonly string[] ExpectedIds = ["explosivecrate", "metalcrate"];
 
     [Fact]
     public void IsDefaultExcluded_MatchesSarissaCaseInsensitively()
@@ -15,7 +13,7 @@ public sealed class ItemExclusionListTests
         ItemExclusionList.IsDefaultExcluded("sarissacrate", "Some Crate").Should().BeTrue();
         ItemExclusionList.IsDefaultExcluded("custom_box", "Sarissa Anti-Bio Modulator").Should().BeTrue();
         ItemExclusionList.IsDefaultExcluded("metalcrate", "Metal Crate").Should().BeFalse();
-        ItemExclusionList.IsDefaultExcluded(null, null).Should().BeFalse();
+        ItemExclusionList.IsDefaultExcluded(prefabId: null, displayName: null).Should().BeFalse();
     }
 
     [Fact]
@@ -36,7 +34,7 @@ public sealed class ItemExclusionListTests
         isDefault1.Should().BeTrue();
         fromDefault.Should().BeEmpty();
 
-        var fromNull = ItemExclusionList.ParseSerialized(null, out bool isDefault2);
+        var fromNull = ItemExclusionList.ParseSerialized(raw: null, out bool isDefault2);
         isDefault2.Should().BeTrue();
         fromNull.Should().BeEmpty();
 

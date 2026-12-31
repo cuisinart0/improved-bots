@@ -1,6 +1,4 @@
-using FluentAssertions;
 using ImprovedBots.Core.AutoRefillReactor;
-using Xunit;
 
 namespace ImprovedBots.Tests.AutoRefillReactor;
 

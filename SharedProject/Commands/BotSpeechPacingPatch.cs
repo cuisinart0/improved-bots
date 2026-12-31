@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using Barotrauma;
 using Barotrauma.Networking;
 using HarmonyLib;
@@ -24,11 +22,11 @@ internal static class BotSpeechPacingPatch
 
     private static Harmony? _harmony;
     private static readonly object StateLock = new();
-    private static readonly Dictionary<ushort, double> LastScheduledSpeakTime = new();
+    private static readonly Dictionary<ushort, double> LastScheduledSpeakTime = [];
 
 #pragma warning disable BHA0006
     private static readonly AccessTools.FieldRef<Character, List<AIChatMessage>>? ChatQueueRef =
-        AccessTools.Field(typeof(Character), "aiChatMessageQueue") != null
+        AccessTools.Field("Barotrauma.Character:aiChatMessageQueue") != null
             ? AccessTools.FieldRefAccess<Character, List<AIChatMessage>>("aiChatMessageQueue")
             : null;
 #pragma warning restore BHA0006
@@ -40,16 +38,14 @@ internal static class BotSpeechPacingPatch
         _harmony = new Harmony("improvedbots.botspeech.pacing");
 
         var speakMethod = AccessTools.Method(
-            typeof(Character),
-            nameof(Character.Speak),
-            new[]
-            {
+        "Barotrauma.Character:Speak",
+            [
                 typeof(string),
                 typeof(ChatMessageType?),
                 typeof(float),
                 typeof(Identifier),
                 typeof(float)
-            });
+            ]);
 
         if (speakMethod != null)
         {

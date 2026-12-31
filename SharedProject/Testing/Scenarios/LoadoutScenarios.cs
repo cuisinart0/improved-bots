@@ -1,6 +1,7 @@
 #if DEBUG
-using System.IO;
+#if CLIENT
 using ImprovedBots.Commands;
+#endif
 using ImprovedBots.Common;
 using ImprovedBots.Core.Loadout;
 using ImprovedBots.Loadout;
@@ -9,6 +10,7 @@ using ImprovedBots.Scheduling;
 using Barotrauma;
 using Barotrauma.Items.Components;
 using Microsoft.Xna.Framework;
+using System.Globalization;
 
 namespace ImprovedBots.Testing.Scenarios;
 
@@ -421,7 +423,7 @@ internal static class LoadoutScenarios
         ctx.OnCleanup(() => handle.Dispose());
 
         yield return GameTestWait.Seconds(0.8f);
-        ctx.Assert(count >= 2, $"Expected interval task to fire at least 2 times in 0.8s, got {count}.");
+        ctx.Assert(count >= 2, string.Create(CultureInfo.InvariantCulture, $"Expected interval task to fire at least 2 times in 0.8s, got {count}."));
 
         int beforeWake = count;
         UpdateScheduler.Wake(taskId);
@@ -471,7 +473,7 @@ internal static class LoadoutScenarios
 
         LoadoutRegistry.ReloadFromDisk();
         var reloaded = LoadoutRegistry.GetById(customId);
-        ctx.Assert(reloaded != null && reloaded.Items.Any(i => i.PrefabId == "wrench" && i.Count == 2),
+        ctx.Assert(reloaded != null && reloaded.Items.Exists(i => i.PrefabId == "wrench" && i.Count == 2),
             "Custom loadout did not persist across ReloadFromDisk.");
 
         LoadoutRegistry.ResetToDefaults(save: true);
@@ -530,25 +532,25 @@ internal static class LoadoutScenarios
         int charId = LoadoutAssignments.GetCharacterKey(bot.Info!);
         ctx.OnCleanup(() =>
         {
-            LoadoutAssignments.SetAssigned(charId, testPresetId, false);
+            LoadoutAssignments.SetAssigned(charId, testPresetId, assign: false);
             LoadoutRegistry.Delete(testPresetId, save: false);
         });
 
         LoadoutRegistry.Upsert(preset, save: false);
-        LoadoutAssignments.SetAssigned(charId, testPresetId, true);
+        LoadoutAssignments.SetAssigned(charId, testPresetId, assign: true);
         LoadoutCoordinator.EvaluateBot(bot, isGearUp: false);
 
         var owned = LoadoutHelpers.BuildInventorySnapshots(bot);
         var plan = LoadoutPlanner.Plan(
             LoadoutAssignments.ResolveFor(bot),
             owned,
-            static _ => Array.Empty<SourceCandidate>());
+            static _ => []);
 
-        ctx.Info($"Bot '{bot.Name}' ({jobId}) starting gear preset ({preset.Slots.Count} slots, {preset.Items.Count} general entries, {expectedItemCount} total): {plan.MissingEntries.Count} missing, {plan.DesiredOwnedItemIds.Count} desired.");
+        ctx.Info(string.Create(CultureInfo.InvariantCulture, $"Bot '{bot.Name}' ({jobId}) starting gear preset ({preset.Slots.Count} slots, {preset.Items.Count} general entries, {expectedItemCount} total): {plan.MissingEntries.Count} missing, {plan.DesiredOwnedItemIds.Count} desired."));
         ctx.Assert(plan.MissingEntries.Count == 0,
-            $"Expected 0 missing items when matching bot '{bot.Name}' ({jobId}) starting gear, got {plan.MissingEntries.Count}: {string.Join(", ", plan.MissingEntries.Select(m => $"{m.PrefabId} x{m.MissingCount}"))}.");
+            $"Expected 0 missing items when matching bot '{bot.Name}' ({jobId}) starting gear, got {plan.MissingEntries.Count}: {string.Join(", ", plan.MissingEntries.Select(m => string.Create(CultureInfo.InvariantCulture, $"{m.PrefabId} x{m.MissingCount}")))}.");
         ctx.Assert(plan.DesiredOwnedItemIds.Count >= expectedItemCount,
-            $"Expected at least {expectedItemCount} desired owned item IDs, got {plan.DesiredOwnedItemIds.Count}.");
+            string.Create(CultureInfo.InvariantCulture, $"Expected at least {expectedItemCount} desired owned item IDs, got {plan.DesiredOwnedItemIds.Count}."));
         yield break;
     }
 
@@ -564,7 +566,7 @@ internal static class LoadoutScenarios
         int charId = LoadoutAssignments.GetCharacterKey(bot.Info!);
         ctx.OnCleanup(() =>
         {
-            LoadoutAssignments.SetAssigned(charId, testId, false);
+            LoadoutAssignments.SetAssigned(charId, testId, assign: false);
             LoadoutRegistry.Delete(testId, save: false);
         });
 
@@ -572,7 +574,7 @@ internal static class LoadoutScenarios
         var spawn = ctx.SpawnItem("clownmask", bot.WorldPosition);
         yield return GameTestWait.Until(() => spawn.IsSpawned, 5f, "clownmask spawned");
 
-        LoadoutAssignments.SetAssigned(charId, testId, true);
+        LoadoutAssignments.SetAssigned(charId, testId, assign: true);
         LoadoutCoordinator.TriggerGearUp(bot);
 
         yield return GameTestWait.Until(
@@ -580,7 +582,7 @@ internal static class LoadoutScenarios
             15f,
             "bot collected and equipped clownmask");
 
-        LoadoutAssignments.SetAssigned(charId, testId, false);
+        LoadoutAssignments.SetAssigned(charId, testId, assign: false);
         yield return GameTestWait.Seconds(1.0f);
 
         ctx.Assert(
@@ -611,16 +613,16 @@ internal static class LoadoutScenarios
         int charId = LoadoutAssignments.GetCharacterKey(tempBot!.Info!);
         ctx.OnCleanup(() =>
         {
-            LoadoutAssignments.SetAssigned(charId, idA, false);
-            LoadoutAssignments.SetAssigned(charId, idB, false);
+            LoadoutAssignments.SetAssigned(charId, idA, assign: false);
+            LoadoutAssignments.SetAssigned(charId, idB, assign: false);
             LoadoutRegistry.Delete(idA, save: false);
             LoadoutRegistry.Delete(idB, save: false);
         });
 
         LoadoutRegistry.Upsert(a, save: false);
         LoadoutRegistry.Upsert(b, save: false);
-        LoadoutAssignments.SetAssigned(charId, idA, true);
-        LoadoutAssignments.SetAssigned(charId, idB, true);
+        LoadoutAssignments.SetAssigned(charId, idA, assign: true);
+        LoadoutAssignments.SetAssigned(charId, idB, assign: true);
 
         var effective = LoadoutAssignments.ResolveFor(tempBot);
         ctx.Assert(effective.Slots[LoadoutSlot.Headgear] == "clownmask", "Earliest-assigned Headgear did not win.");
@@ -661,7 +663,7 @@ internal static class LoadoutScenarios
         int charId = LoadoutAssignments.GetCharacterKey(tempBot!.Info!);
         ctx.OnCleanup(() =>
         {
-            LoadoutAssignments.SetAssigned(charId, testId, false);
+            LoadoutAssignments.SetAssigned(charId, testId, assign: false);
             LoadoutRegistry.Delete(testId, save: false);
         });
 
@@ -671,7 +673,7 @@ internal static class LoadoutScenarios
         ctx.Assert(horn1.Value!.Container == cabinet.Item && horn2.Value!.Container == cabinet.Item, "First 2 horns did not spawn inside cabinet.");
 
         LoadoutRegistry.Upsert(preset, save: false);
-        LoadoutAssignments.SetAssigned(charId, testId, true);
+        LoadoutAssignments.SetAssigned(charId, testId, assign: true);
         ItemIndex.Rebuild();
         LoadoutCoordinator.TriggerGearUp(tempBot);
 
@@ -705,7 +707,7 @@ internal static class LoadoutScenarios
         int charId = LoadoutAssignments.GetCharacterKey(bot.Info!);
         ctx.OnCleanup(() =>
         {
-            LoadoutAssignments.SetAssigned(charId, testId, false);
+            LoadoutAssignments.SetAssigned(charId, testId, assign: false);
             LoadoutRegistry.Delete(testId, save: false);
         });
 
@@ -716,7 +718,7 @@ internal static class LoadoutScenarios
         yield return GameTestWait.Until(() => lowQ.IsSpawned && highQ.IsSpawned, 5f, "both knives spawned");
 
         ItemIndex.Rebuild();
-        LoadoutAssignments.SetAssigned(charId, testId, true);
+        LoadoutAssignments.SetAssigned(charId, testId, assign: true);
         LoadoutCoordinator.TriggerGearUp(bot);
 
         yield return GameTestWait.Until(
@@ -745,7 +747,7 @@ internal static class LoadoutScenarios
         int charId = LoadoutAssignments.GetCharacterKey(tempBot!.Info!);
         ctx.OnCleanup(() =>
         {
-            LoadoutAssignments.SetAssigned(charId, testId, false);
+            LoadoutAssignments.SetAssigned(charId, testId, assign: false);
             LoadoutRegistry.Delete(testId, save: false);
         });
 
@@ -755,7 +757,7 @@ internal static class LoadoutScenarios
         ctx.Assert(newKnife.Value!.Container == cabinet.Item, "Quality-3 knife did not spawn inside the cabinet.");
 
         LoadoutRegistry.Upsert(preset, save: false);
-        LoadoutAssignments.SetAssigned(charId, testId, true);
+        LoadoutAssignments.SetAssigned(charId, testId, assign: true);
         ItemIndex.Rebuild();
         LoadoutCoordinator.TriggerGearUp(tempBot);
 
@@ -796,7 +798,7 @@ internal static class LoadoutScenarios
         int charId = LoadoutAssignments.GetCharacterKey(tempBot.Info!);
         ctx.OnCleanup(() =>
         {
-            LoadoutAssignments.SetAssigned(charId, testId, false);
+            LoadoutAssignments.SetAssigned(charId, testId, assign: false);
             LoadoutRegistry.Delete(testId, save: false);
         });
 
@@ -809,7 +811,7 @@ internal static class LoadoutScenarios
         ctx.Assert(tempBot.Inventory.FindAllItems(recursive: true).Contains(emptyTank.Value), "Depleted oxygen tank did not spawn inside tempBot inventory.");
 
         LoadoutRegistry.Upsert(preset, save: false);
-        LoadoutAssignments.SetAssigned(charId, testId, true);
+        LoadoutAssignments.SetAssigned(charId, testId, assign: true);
         ItemIndex.Rebuild();
         LoadoutCoordinator.TriggerGearUp(tempBot);
 
@@ -833,9 +835,9 @@ internal static class LoadoutScenarios
         static bool IsArmoryPrivilegedJob(Identifier jobId) =>
             jobId == "securityofficer" || jobId == "captain";
 
-        var secBot = Character.CharacterList.FirstOrDefault(c =>
+        var secBot = Character.CharacterList.Find(c =>
             IsCrewBot(c) && c.Info?.Job?.Prefab.Identifier == "securityofficer");
-        var nonSecBot = Character.CharacterList.FirstOrDefault(c =>
+        var nonSecBot = Character.CharacterList.Find(c =>
             IsCrewBot(c) &&
             c.Info?.Job?.Prefab.Identifier is { } jobId &&
             !IsArmoryPrivilegedJob(jobId));
@@ -894,8 +896,8 @@ internal static class LoadoutScenarios
 
         ctx.OnCleanup(() =>
         {
-            LoadoutAssignments.SetAssigned(LoadoutAssignments.GetCharacterKey(botA!.Info!), testId, false);
-            LoadoutAssignments.SetAssigned(LoadoutAssignments.GetCharacterKey(botB!.Info!), testId, false);
+            LoadoutAssignments.SetAssigned(LoadoutAssignments.GetCharacterKey(botA!.Info!), testId, assign: false);
+            LoadoutAssignments.SetAssigned(LoadoutAssignments.GetCharacterKey(botB!.Info!), testId, assign: false);
             LoadoutRegistry.Delete(testId, save: false);
         });
 
@@ -904,8 +906,8 @@ internal static class LoadoutScenarios
         yield return GameTestWait.Until(() => mask.IsSpawned, 5f, "mask spawned");
 
         ItemIndex.Rebuild();
-        LoadoutAssignments.SetAssigned(LoadoutAssignments.GetCharacterKey(botA.Info!), testId, true);
-        LoadoutAssignments.SetAssigned(LoadoutAssignments.GetCharacterKey(botB!.Info!), testId, true);
+        LoadoutAssignments.SetAssigned(LoadoutAssignments.GetCharacterKey(botA.Info!), testId, assign: true);
+        LoadoutAssignments.SetAssigned(LoadoutAssignments.GetCharacterKey(botB!.Info!), testId, assign: true);
 
         LoadoutCoordinator.EvaluateBot(botA, isGearUp: false);
         LoadoutCoordinator.EvaluateBot(botB, isGearUp: false);
@@ -927,7 +929,7 @@ internal static class LoadoutScenarios
         int charId = LoadoutAssignments.GetCharacterKey(bot.Info!);
         ctx.OnCleanup(() =>
         {
-            LoadoutAssignments.SetAssigned(charId, testId, false);
+            LoadoutAssignments.SetAssigned(charId, testId, assign: false);
             LoadoutRegistry.Delete(testId, save: false);
         });
 
@@ -940,7 +942,7 @@ internal static class LoadoutScenarios
 
         int outerIdx = bot.Inventory.FindLimbSlot(InvSlotType.OuterClothes);
         bot.Inventory.TryPutItem(suit.Value!, outerIdx, allowSwapping: true, allowCombine: false, user: bot);
-        LoadoutAssignments.SetAssigned(charId, testId, true);
+        LoadoutAssignments.SetAssigned(charId, testId, assign: true);
 
         ctx.Assert(bot.Inventory.GetItemInLimbSlot(InvSlotType.OuterClothes) == suit.Value, "Failed to equip diving suit for test.");
         yield return GameTestWait.Seconds(3.0f);
@@ -979,11 +981,11 @@ internal static class LoadoutScenarios
                 junkHandles.Add(ctx.SpawnItem("wrench", tempBot.Inventory));
             }
         }
-        yield return GameTestWait.Until(() => junkHandles.All(h => h.IsSpawned), 5f, "pockets filled with wrenches");
+        yield return GameTestWait.Until(() => junkHandles.TrueForAll(h => h.IsSpawned), 5f, "pockets filled with wrenches");
         for (int i = 0; i < tempBot.Inventory.Capacity; i++)
         {
             ctx.Assert(tempBot.Inventory.SlotTypes[i] != InvSlotType.Any || tempBot.Inventory.GetItemsAt(i).Any(),
-                $"Pocket slot {i} remained empty before full-inventory test.");
+                string.Create(CultureInfo.InvariantCulture, $"Pocket slot {i} remained empty before full-inventory test."));
         }
 
         var targetKnife = ctx.SpawnItem("divingknife", cabinet.Inventory, quality: 3);
@@ -997,12 +999,12 @@ internal static class LoadoutScenarios
         int charId = LoadoutAssignments.GetCharacterKey(tempBot.Info!);
         ctx.OnCleanup(() =>
         {
-            LoadoutAssignments.SetAssigned(charId, testId, false);
+            LoadoutAssignments.SetAssigned(charId, testId, assign: false);
             LoadoutRegistry.Delete(testId, save: false);
         });
 
         LoadoutRegistry.Upsert(preset, save: false);
-        LoadoutAssignments.SetAssigned(charId, testId, true);
+        LoadoutAssignments.SetAssigned(charId, testId, assign: true);
         ItemIndex.Rebuild();
         LoadoutCoordinator.TriggerGearUp(tempBot);
 
@@ -1012,7 +1014,7 @@ internal static class LoadoutScenarios
             "bot dropped junk and picked up divingknife");
 
         ctx.Assert(tempBot.Inventory.Contains(orderTool.Value!), "Bot dropped its fixleaks order weldingtool instead of pocket junk.");
-        ctx.Assert(junkHandles.Any(h => h.Value != null && !tempBot.Inventory.Contains(h.Value)),
+        ctx.Assert(junkHandles.Exists(h => h.Value != null && !tempBot.Inventory.Contains(h.Value)),
             "Expected at least one wrench to be dropped on the floor.");
     }
 
@@ -1024,7 +1026,7 @@ internal static class LoadoutScenarios
         ctx.Assert(hull != null, "Bot has no CurrentHull.");
 
         // Outside-sub hull check
-        ctx.Assert(HullSafetyHelpers.IsHullHazardous(null, bot), "Null hull (outside sub) should be hazardous.");
+        ctx.Assert(HullSafetyHelpers.IsHullHazardous(hull: null, bot), "Null hull (outside sub) should be hazardous.");
 
         // Fire hazard check
         var fire = new FireSource(hull!.WorldPosition, hull);
@@ -1048,7 +1050,7 @@ internal static class LoadoutScenarios
         }
 
         // Enemies aboard guard: background skipped, Gear up allowed
-        Hull? enemyHull = Hull.HullList.FirstOrDefault(h => h != null && h.Submarine == Submarine.MainSub && h != hull) ?? hull;
+        Hull? enemyHull = Hull.HullList.Find(h => h != null && h.Submarine == Submarine.MainSub && h != hull) ?? hull;
         Character? crawler = null;
         Entity.Spawner!.AddCharacterToSpawnQueue("crawler".ToIdentifier(), enemyHull.WorldPosition, c => crawler = c);
         ctx.OnCleanup(() =>
@@ -1084,7 +1086,7 @@ internal static class LoadoutScenarios
         int charId = LoadoutAssignments.GetCharacterKey(tempBot!.Info!);
         ctx.OnCleanup(() =>
         {
-            LoadoutAssignments.SetAssigned(charId, testId, false);
+            LoadoutAssignments.SetAssigned(charId, testId, assign: false);
             LoadoutRegistry.Delete(testId, save: false);
         });
 
@@ -1092,13 +1094,13 @@ internal static class LoadoutScenarios
         yield return GameTestWait.Until(() => mask.IsSpawned, 5f, "clownmask spawned");
 
         LoadoutRegistry.Upsert(preset, save: false);
-        LoadoutAssignments.SetAssigned(charId, testId, true);
+        LoadoutAssignments.SetAssigned(charId, testId, assign: true);
         ItemIndex.Rebuild();
 
 #if CLIENT
         if (ExtendedCommandRegistry.TryGetCommand("improvedbots.loadouts.gearup".ToIdentifier(), out var cmd) && cmd != null)
         {
-            string? desc = cmd.GetDescription(tempBot, null);
+            string? desc = cmd.GetDescription(tempBot, issuer: null);
             ctx.Assert(!string.IsNullOrWhiteSpace(desc) &&
                        desc.Contains("Tooltip Squad", StringComparison.OrdinalIgnoreCase),
                 $"Gear up tooltip did not mention source loadout 'Tooltip Squad': {desc}");
@@ -1110,7 +1112,7 @@ internal static class LoadoutScenarios
         var obj = hai?.ObjectiveManager.Objectives.OfType<LoadoutObjective>().FirstOrDefault();
         ctx.Assert(obj != null && obj.IsGearUp, "GearUp objective was not created/activated.");
         ctx.Assert(Math.Abs(obj!.Priority - AIObjectiveManager.LowestOrderPriority) < 0.1f || obj.Priority >= 60f,
-            $"Expected GearUp priority ~{AIObjectiveManager.LowestOrderPriority}, got {obj.Priority}.");
+            string.Create(CultureInfo.InvariantCulture, $"Expected GearUp priority ~{AIObjectiveManager.LowestOrderPriority}, got {obj.Priority}."));
 
         yield return GameTestWait.Until(
             () => tempBot.Inventory.GetItemInLimbSlot(InvSlotType.Head) == mask.Value,
@@ -1137,12 +1139,12 @@ internal static class LoadoutScenarios
 
         ctx.OnCleanup(() =>
         {
-            LoadoutAssignments.SetAssigned(charKey, testId, false);
+            LoadoutAssignments.SetAssigned(charKey, testId, assign: false);
             LoadoutRegistry.Delete(testId, save: false);
         });
 
         LoadoutRegistry.Upsert(preset, save: false);
-        LoadoutAssignments.SetAssigned(charKey, testId, true);
+        LoadoutAssignments.SetAssigned(charKey, testId, assign: true);
 
         // 1. Rename keeps assignment.
         crewManager!.RenameCharacter(tempBot.Info!, "LifecycleRenamed");
@@ -1153,7 +1155,7 @@ internal static class LoadoutScenarios
         var mask = ctx.SpawnItem("clownmask", tempBot.WorldPosition);
         yield return GameTestWait.Until(() => mask.IsSpawned, 5f, "clownmask spawned");
         LoadoutCoordinator.Reservations.TryReserve(mask.Value!.ID, tempBot.ID, Timing.TotalTimeUnpaused);
-        tempBot.Kill(CauseOfDeathType.Unknown, null);
+        tempBot.Kill(CauseOfDeathType.Unknown, causeOfDeathAffliction: null);
         ctx.Assert(!LoadoutCoordinator.Reservations.IsReservedByOther(mask.Value.ID, 0, Timing.TotalTimeUnpaused),
             "Reservation was not released immediately on Character.Kill.");
 
@@ -1245,12 +1247,12 @@ internal static class LoadoutScenarios
         int charId = LoadoutAssignments.GetCharacterKey(tempBot.Info!);
         ctx.OnCleanup(() =>
         {
-            LoadoutAssignments.SetAssigned(charId, testId, false);
+            LoadoutAssignments.SetAssigned(charId, testId, assign: false);
             LoadoutRegistry.Delete(testId, save: false);
         });
 
         LoadoutRegistry.Upsert(preset, save: false);
-        LoadoutAssignments.SetAssigned(charId, testId, true);
+        LoadoutAssignments.SetAssigned(charId, testId, assign: true);
         ItemIndex.Rebuild();
         LoadoutCoordinator.TriggerGearUp(tempBot);
 
@@ -1290,10 +1292,7 @@ internal static class LoadoutScenarios
             "temp bot spawned aboard");
 
         var existingBag = tempBot!.Inventory.GetItemInLimbSlot(InvSlotType.Bag);
-        if (existingBag != null)
-        {
-            existingBag.Drop(tempBot, createNetworkEvent: true);
-        }
+        existingBag?.Drop(tempBot, createNetworkEvent: true);
 
         const string testId = "test_twohanded_rifle";
         var preset = new Core.Loadout.Loadout(testId, "Two-Handed Rifle");
@@ -1302,7 +1301,7 @@ internal static class LoadoutScenarios
         int charId = LoadoutAssignments.GetCharacterKey(tempBot.Info!);
         ctx.OnCleanup(() =>
         {
-            LoadoutAssignments.SetAssigned(charId, testId, false);
+            LoadoutAssignments.SetAssigned(charId, testId, assign: false);
             LoadoutRegistry.Delete(testId, save: false);
         });
 
@@ -1310,7 +1309,7 @@ internal static class LoadoutScenarios
         yield return GameTestWait.Until(() => q0Rifle.IsSpawned, 5f, "quality-0 assaultrifle spawned");
 
         LoadoutRegistry.Upsert(preset, save: false);
-        LoadoutAssignments.SetAssigned(charId, testId, true);
+        LoadoutAssignments.SetAssigned(charId, testId, assign: true);
         ItemIndex.Rebuild();
         LoadoutCoordinator.TriggerGearUp(tempBot);
 
@@ -1361,8 +1360,8 @@ internal static class LoadoutScenarios
         int charId = LoadoutAssignments.GetCharacterKey(tempBot!.Info!);
         ctx.OnCleanup(() =>
         {
-            LoadoutAssignments.SetAssigned(charId, backpackTestId, false);
-            LoadoutAssignments.SetAssigned(charId, multiTestId, false);
+            LoadoutAssignments.SetAssigned(charId, backpackTestId, assign: false);
+            LoadoutAssignments.SetAssigned(charId, multiTestId, assign: false);
             LoadoutRegistry.Delete(backpackTestId, save: false);
             LoadoutRegistry.Delete(multiTestId, save: false);
         });
@@ -1381,7 +1380,7 @@ internal static class LoadoutScenarios
             "Expected BackpackSlot conflict for assaultrifle when Backpack slot is set.");
 
         LoadoutRegistry.Upsert(presetA, save: false);
-        LoadoutAssignments.SetAssigned(charId, backpackTestId, true);
+        LoadoutAssignments.SetAssigned(charId, backpackTestId, assign: true);
 
         var resolvedA = LoadoutAssignments.ResolveFor(tempBot);
         ctx.Assert(resolvedA.Slots.TryGetValue(LoadoutSlot.Backpack, out var bp) && bp == "toolbelt",
@@ -1401,7 +1400,7 @@ internal static class LoadoutScenarios
             "Bot must not pick up assaultrifle when Backpack slot conflicts.");
 
         // Part B: No Backpack + multiple 2H weapons -> 1st kept with qty 1, 2nd excluded.
-        LoadoutAssignments.SetAssigned(charId, backpackTestId, false);
+        LoadoutAssignments.SetAssigned(charId, backpackTestId, assign: false);
         if (!cabinet.Inventory.TryPutItem(toolbelt.Value!, tempBot, createNetworkEvent: true))
         {
             toolbelt.Value!.Drop(tempBot, createNetworkEvent: true);
@@ -1421,7 +1420,7 @@ internal static class LoadoutScenarios
             "Expected MultipleTwoHandedWeapons conflicts on qty>1 and 2nd 2H weapon.");
 
         LoadoutRegistry.Upsert(presetB, save: false);
-        LoadoutAssignments.SetAssigned(charId, multiTestId, true);
+        LoadoutAssignments.SetAssigned(charId, multiTestId, assign: true);
 
         var resolvedB = LoadoutAssignments.ResolveFor(tempBot);
         ctx.Assert(resolvedB.Items.Count == 1 &&
@@ -1468,10 +1467,7 @@ internal static class LoadoutScenarios
             "bagBot spawned aboard");
 
         var existingBag = bagBot!.Inventory.GetItemInLimbSlot(InvSlotType.Bag);
-        if (existingBag != null)
-        {
-            existingBag.Drop(bagBot, createNetworkEvent: true);
-        }
+        existingBag?.Drop(bagBot, createNetworkEvent: true);
 
         var oldShotgun = ctx.SpawnItem("autoshotgun", bagBot.Inventory);
         var rifleA = ctx.SpawnItem("assaultrifle", cabinet.Inventory);
@@ -1479,7 +1475,7 @@ internal static class LoadoutScenarios
 
         ctx.Assert(
             bagBot.Inventory.GetItemInLimbSlot(InvSlotType.Bag) == oldShotgun.Value ||
-            bagBot.Inventory.TryPutItem(oldShotgun.Value!, bagBot, new[] { InvSlotType.Bag }, createNetworkEvent: true),
+            bagBot.Inventory.TryPutItem(oldShotgun.Value!, bagBot, [InvSlotType.Bag], createNetworkEvent: true),
             "Failed to equip non-loadout autoshotgun in Bag slot.");
         ctx.Assert(bagBot.Inventory.GetItemInLimbSlot(InvSlotType.Bag) == oldShotgun.Value,
             "Non-loadout autoshotgun was not in Bag slot.");
@@ -1491,12 +1487,12 @@ internal static class LoadoutScenarios
         int bagCharId = LoadoutAssignments.GetCharacterKey(bagBot.Info!);
         ctx.OnCleanup(() =>
         {
-            LoadoutAssignments.SetAssigned(bagCharId, partAId, false);
+            LoadoutAssignments.SetAssigned(bagCharId, partAId, assign: false);
             LoadoutRegistry.Delete(partAId, save: false);
         });
 
         LoadoutRegistry.Upsert(presetA, save: false);
-        LoadoutAssignments.SetAssigned(bagCharId, partAId, true);
+        LoadoutAssignments.SetAssigned(bagCharId, partAId, assign: true);
         ItemIndex.Rebuild();
         LoadoutCoordinator.TriggerGearUp(bagBot);
 
@@ -1516,17 +1512,14 @@ internal static class LoadoutScenarios
             "blockedBot spawned aboard");
 
         var blockedExistingBag = blockedBot!.Inventory.GetItemInLimbSlot(InvSlotType.Bag);
-        if (blockedExistingBag != null)
-        {
-            blockedExistingBag.Drop(blockedBot, createNetworkEvent: true);
-        }
+        blockedExistingBag?.Drop(blockedBot, createNetworkEvent: true);
 
         var belt = ctx.SpawnItem("toolbelt", blockedBot.Inventory);
         yield return GameTestWait.Until(() => belt.IsSpawned, 5f, "belt spawned");
 
         ctx.Assert(
             blockedBot.Inventory.GetItemInLimbSlot(InvSlotType.Bag) == belt.Value ||
-            blockedBot.Inventory.TryPutItem(belt.Value!, blockedBot, new[] { InvSlotType.Bag }, createNetworkEvent: true),
+            blockedBot.Inventory.TryPutItem(belt.Value!, blockedBot, [InvSlotType.Bag], createNetworkEvent: true),
             "Failed to equip toolbelt on blockedBot.");
 
         for (int i = 0; i < blockedBot.Inventory.Capacity; i++)
@@ -1552,7 +1545,7 @@ internal static class LoadoutScenarios
             }
         }
         yield return GameTestWait.Until(
-            () => beltWrenches.All(h => h.IsSpawned) && pocketWrenches.All(h => h.IsSpawned),
+            () => beltWrenches.TrueForAll(h => h.IsSpawned) && pocketWrenches.TrueForAll(h => h.IsSpawned),
             5f,
             "wrenches spawned");
 
@@ -1563,7 +1556,7 @@ internal static class LoadoutScenarios
         }
         foreach (var w in pocketWrenches)
         {
-            ctx.Assert(blockedBot.Inventory.TryPutItem(w.Value!, blockedBot, new[] { InvSlotType.Any }, createNetworkEvent: true),
+            ctx.Assert(blockedBot.Inventory.TryPutItem(w.Value!, blockedBot, [InvSlotType.Any], createNetworkEvent: true),
                 "Failed to put wrench into Any pocket slot.");
         }
 
@@ -1580,11 +1573,11 @@ internal static class LoadoutScenarios
 
         ctx.Assert(
             blockedBot.Inventory.GetItemInLimbSlot(InvSlotType.LeftHand) == leftKnife.Value ||
-            blockedBot.Inventory.TryPutItem(leftKnife.Value!, blockedBot, new[] { InvSlotType.LeftHand }, createNetworkEvent: true),
+            blockedBot.Inventory.TryPutItem(leftKnife.Value!, blockedBot, [InvSlotType.LeftHand], createNetworkEvent: true),
             "Failed to equip leftKnife.");
         ctx.Assert(
             blockedBot.Inventory.GetItemInLimbSlot(InvSlotType.RightHand) == rightKnife.Value ||
-            blockedBot.Inventory.TryPutItem(rightKnife.Value!, blockedBot, new[] { InvSlotType.RightHand }, createNetworkEvent: true),
+            blockedBot.Inventory.TryPutItem(rightKnife.Value!, blockedBot, [InvSlotType.RightHand], createNetworkEvent: true),
             "Failed to equip rightKnife.");
 
         int actualWrenchCount = blockedBot.Inventory.FindAllItems(i => i.Prefab.Identifier == "wrench", recursive: true).Count;
@@ -1604,12 +1597,12 @@ internal static class LoadoutScenarios
         int blockedCharId = LoadoutAssignments.GetCharacterKey(blockedBot.Info!);
         ctx.OnCleanup(() =>
         {
-            LoadoutAssignments.SetAssigned(blockedCharId, partBId, false);
+            LoadoutAssignments.SetAssigned(blockedCharId, partBId, assign: false);
             LoadoutRegistry.Delete(partBId, save: false);
         });
 
         LoadoutRegistry.Upsert(presetB, save: false);
-        LoadoutAssignments.SetAssigned(blockedCharId, partBId, true);
+        LoadoutAssignments.SetAssigned(blockedCharId, partBId, assign: true);
         ItemIndex.Rebuild();
         LoadoutCoordinator.TriggerGearUp(blockedBot);
 
@@ -1643,7 +1636,7 @@ internal static class LoadoutScenarios
         yield return GameTestWait.Until(() => rifle.IsSpawned, 5f, "assaultrifle spawned");
 
         ctx.Assert(
-            tempBot.Inventory.TryPutItem(rifle.Value!, tempBot, new[] { InvSlotType.LeftHand | InvSlotType.RightHand }, createNetworkEvent: true),
+            tempBot.Inventory.TryPutItem(rifle.Value!, tempBot, [InvSlotType.LeftHand | InvSlotType.RightHand], createNetworkEvent: true),
             "Failed to equip assaultrifle into bot hands.");
 
         const string testId = "test_2h_survive";
@@ -1653,12 +1646,12 @@ internal static class LoadoutScenarios
         int charId = LoadoutAssignments.GetCharacterKey(tempBot.Info!);
         ctx.OnCleanup(() =>
         {
-            LoadoutAssignments.SetAssigned(charId, testId, false);
+            LoadoutAssignments.SetAssigned(charId, testId, assign: false);
             LoadoutRegistry.Delete(testId, save: false);
         });
 
         LoadoutRegistry.Upsert(preset, save: false);
-        LoadoutAssignments.SetAssigned(charId, testId, true);
+        LoadoutAssignments.SetAssigned(charId, testId, assign: true);
 
         // Part A: Idle AI should stow the held 2H loadout weapon into the empty Bag slot rather than keeping it stuck in hands.
         yield return GameTestWait.Until(
@@ -1668,7 +1661,7 @@ internal static class LoadoutScenarios
 
         // Part B: Taking an item that needs hands while holding the 2H weapon must stow the rifle into Bag instead of dropping it.
         ctx.Assert(
-            tempBot.Inventory.TryPutItem(rifle.Value!, tempBot, new[] { InvSlotType.LeftHand | InvSlotType.RightHand }, createNetworkEvent: true),
+            tempBot.Inventory.TryPutItem(rifle.Value!, tempBot, [InvSlotType.LeftHand | InvSlotType.RightHand], createNetworkEvent: true),
             "Failed to re-equip assaultrifle into hands for Part B.");
 
         var wrench = ctx.SpawnItem("wrench", tempBot.WorldPosition);
@@ -1688,10 +1681,10 @@ internal static class LoadoutScenarios
         var botHull = baseBot.CurrentHull;
         ctx.Assert(botHull != null, "Base bot is not in a hull.");
 
-        var lockedHull = Hull.HullList.FirstOrDefault(h =>
+        var lockedHull = Hull.HullList.Find(h =>
             h != botHull &&
             h.Submarine == Submarine.MainSub &&
-            h.ConnectedGaps.All(g => !g.IsRoomToRoom || g.ConnectedDoor != null) &&
+            h.ConnectedGaps.TrueForAll(g => !g.IsRoomToRoom || g.ConnectedDoor != null) &&
             Door.DoorList.Any(d => d.Item.Submarine == Submarine.MainSub && d.LinkedGap != null && d.LinkedGap.linkedTo.Contains(h)));
         ctx.Assert(lockedHull != null, "No sealable hull with doors found on Submarine.MainSub.");
 
@@ -1700,7 +1693,7 @@ internal static class LoadoutScenarios
             .ToList();
         ctx.Assert(doorsToLock.Count > 0, "Expected at least one door touching lockedHull.");
 
-        var savedDoors = doorsToLock.Select(d => (Door: d, IsOpen: d.IsOpen, Stuck: d.Stuck)).ToList();
+        var savedDoors = doorsToLock.Select(d => (Door: d, d.IsOpen, d.Stuck)).ToList();
         ctx.OnCleanup(() =>
         {
             foreach (var saved in savedDoors)
@@ -1736,7 +1729,7 @@ internal static class LoadoutScenarios
         if (tempBot.Inventory.GetItemInLimbSlot(InvSlotType.Bag) != q0Rifle.Value)
         {
             ctx.Assert(
-                tempBot.Inventory.TryPutItem(q0Rifle.Value!, tempBot, new[] { InvSlotType.Bag }, createNetworkEvent: true),
+                tempBot.Inventory.TryPutItem(q0Rifle.Value!, tempBot, [InvSlotType.Bag], createNetworkEvent: true),
                 "Failed to place q0 assaultrifle in Bag slot.");
         }
 
@@ -1747,12 +1740,12 @@ internal static class LoadoutScenarios
         int charId = LoadoutAssignments.GetCharacterKey(tempBot.Info!);
         ctx.OnCleanup(() =>
         {
-            LoadoutAssignments.SetAssigned(charId, testId, false);
+            LoadoutAssignments.SetAssigned(charId, testId, assign: false);
             LoadoutRegistry.Delete(testId, save: false);
         });
 
         LoadoutRegistry.Upsert(preset, save: false);
-        LoadoutAssignments.SetAssigned(charId, testId, true);
+        LoadoutAssignments.SetAssigned(charId, testId, assign: true);
         ItemIndex.Rebuild();
         LoadoutCoordinator.TriggerGearUp(tempBot);
 
@@ -1770,10 +1763,10 @@ internal static class LoadoutScenarios
         var botHull = baseBot.CurrentHull;
         ctx.Assert(botHull != null, "Base bot is not in a hull.");
 
-        var lockedHull = Hull.HullList.FirstOrDefault(h =>
+        var lockedHull = Hull.HullList.Find(h =>
             h != botHull &&
             h.Submarine == Submarine.MainSub &&
-            h.ConnectedGaps.All(g => !g.IsRoomToRoom || g.ConnectedDoor != null) &&
+            h.ConnectedGaps.TrueForAll(g => !g.IsRoomToRoom || g.ConnectedDoor != null) &&
             Door.DoorList.Any(d => d.Item.Submarine == Submarine.MainSub && d.LinkedGap != null && d.LinkedGap.linkedTo.Contains(h)));
         ctx.Assert(lockedHull != null, "No sealable hull with doors found on Submarine.MainSub.");
 
@@ -1782,7 +1775,7 @@ internal static class LoadoutScenarios
             .ToList();
         ctx.Assert(doorsToLock.Count > 0, "Expected at least one door touching lockedHull.");
 
-        var savedDoors = doorsToLock.Select(d => (Door: d, IsOpen: d.IsOpen, Stuck: d.Stuck)).ToList();
+        var savedDoors = doorsToLock.Select(d => (Door: d, d.IsOpen, d.Stuck)).ToList();
         ctx.OnCleanup(() =>
         {
             foreach (var saved in savedDoors)
@@ -1827,12 +1820,12 @@ internal static class LoadoutScenarios
         int charId = LoadoutAssignments.GetCharacterKey(tempBot.Info!);
         ctx.OnCleanup(() =>
         {
-            LoadoutAssignments.SetAssigned(charId, testId, false);
+            LoadoutAssignments.SetAssigned(charId, testId, assign: false);
             LoadoutRegistry.Delete(testId, save: false);
         });
 
         LoadoutRegistry.Upsert(preset, save: false);
-        LoadoutAssignments.SetAssigned(charId, testId, true);
+        LoadoutAssignments.SetAssigned(charId, testId, assign: true);
         ItemIndex.Rebuild();
         LoadoutCoordinator.TriggerGearUp(tempBot);
 
@@ -1878,7 +1871,7 @@ internal static class LoadoutScenarios
         yield return GameTestWait.Until(() => belt.IsSpawned, 5f, "toolbelt spawned");
         ctx.Assert(
             inv.GetItemInLimbSlot(InvSlotType.Bag) == belt.Value ||
-            inv.TryPutItem(belt.Value!, tempBot, new[] { InvSlotType.Bag }, createNetworkEvent: true),
+            inv.TryPutItem(belt.Value!, tempBot, [InvSlotType.Bag], createNetworkEvent: true),
             "Failed to equip toolbelt in Bag.");
 
         int anySlotCount = 0;
@@ -1897,7 +1890,7 @@ internal static class LoadoutScenarios
         var weldingtool = ctx.SpawnItem("weldingtool", tempBot.WorldPosition);
         var screwdriver = ctx.SpawnItem("screwdriver", tempBot.WorldPosition);
         yield return GameTestWait.Until(
-            () => wrenchSpawns.All(w => w.IsSpawned) && rifle.IsSpawned && weldingtool.IsSpawned && screwdriver.IsSpawned,
+            () => wrenchSpawns.TrueForAll(w => w.IsSpawned) && rifle.IsSpawned && weldingtool.IsSpawned && screwdriver.IsSpawned,
             8f,
             "wrenches, rifle, weldingtool, and screwdriver spawned");
 
@@ -1909,7 +1902,7 @@ internal static class LoadoutScenarios
             }
             else
             {
-                inv.TryPutItem(w.Value!, tempBot, new[] { InvSlotType.Any }, createNetworkEvent: true);
+                inv.TryPutItem(w.Value!, tempBot, [InvSlotType.Any], createNetworkEvent: true);
             }
         }
         ctx.Assert(belt.Value.OwnInventory.IsFull(takeStacksIntoAccount: false), "Expected toolbelt to be full of wrenches.");
@@ -1921,11 +1914,11 @@ internal static class LoadoutScenarios
 
         ctx.Assert(
             inv.GetItemInLimbSlot(InvSlotType.RightHand) == weldingtool.Value ||
-            inv.TryPutItem(weldingtool.Value!, tempBot, new[] { InvSlotType.RightHand }, createNetworkEvent: true),
+            inv.TryPutItem(weldingtool.Value!, tempBot, [InvSlotType.RightHand], createNetworkEvent: true),
             "Failed to equip weldingtool in RightHand.");
         ctx.Assert(
             inv.GetItemInLimbSlot(InvSlotType.LeftHand) == screwdriver.Value ||
-            inv.TryPutItem(screwdriver.Value!, tempBot, new[] { InvSlotType.LeftHand }, createNetworkEvent: true),
+            inv.TryPutItem(screwdriver.Value!, tempBot, [InvSlotType.LeftHand], createNetworkEvent: true),
             "Failed to equip screwdriver in LeftHand.");
 
         int actualWrenches = inv.FindAllItems(i => i.Prefab.Identifier == "wrench", recursive: true).Count;
@@ -1937,12 +1930,12 @@ internal static class LoadoutScenarios
         int charId = LoadoutAssignments.GetCharacterKey(tempBot.Info!);
         ctx.OnCleanup(() =>
         {
-            LoadoutAssignments.SetAssigned(charId, testId, false);
+            LoadoutAssignments.SetAssigned(charId, testId, assign: false);
             LoadoutRegistry.Delete(testId, save: false);
         });
 
         LoadoutRegistry.Upsert(preset, save: false);
-        LoadoutAssignments.SetAssigned(charId, testId, true);
+        LoadoutAssignments.SetAssigned(charId, testId, assign: true);
         ItemIndex.Rebuild();
         LoadoutCoordinator.TriggerGearUp(tempBot);
 
@@ -1955,10 +1948,10 @@ internal static class LoadoutScenarios
         ctx.Assert(inv.Contains(screwdriver.Value!), "Other hand must not be partially dropped when a 2H equip is blocked.");
         ctx.Assert(!inv.Contains(rifle.Value!),
             $"Rifle should not have been equipped while hands were blocked. " +
-            $"rifleParent={rifle.Value!.ParentInventory?.Owner?.ToString()} rifleIdx={inv.FindIndex(rifle.Value!)} " +
-            $"weldIdx={inv.FindIndex(weldingtool.Value!)} screwIdx={inv.FindIndex(screwdriver.Value!)} " +
+            string.Create(CultureInfo.InvariantCulture, $"rifleParent={rifle.Value!.ParentInventory?.Owner?.ToString()} rifleIdx={inv.FindIndex(rifle.Value!)} ") +
+            string.Create(CultureInfo.InvariantCulture, $"weldIdx={inv.FindIndex(weldingtool.Value!)} screwIdx={inv.FindIndex(screwdriver.Value!)} ") +
             $"bag={inv.GetItemInLimbSlot(InvSlotType.Bag)?.Prefab.Identifier} " +
-            $"anyUsed={Enumerable.Range(0, inv.Capacity).Count(i => inv.SlotTypes[i] == InvSlotType.Any && inv.GetItemsAt(i).Any())}/{anySlotCount}");
+            string.Create(CultureInfo.InvariantCulture, $"anyUsed={Enumerable.Range(0, inv.Capacity).Count(i => inv.SlotTypes[i] == InvSlotType.Any && inv.GetItemsAt(i).Any())}/{anySlotCount}"));
 
         // Part B: clear order, loadout divingknife in LeftHand + junk screwdriver in RightHand.
         if (OrderPrefab.Prefabs.TryGet("dismissed".ToIdentifier(), out var dismissedPrefab))
@@ -1978,11 +1971,11 @@ internal static class LoadoutScenarios
 
         ctx.Assert(
             inv.GetItemInLimbSlot(InvSlotType.RightHand) == screwdriver.Value ||
-            inv.TryPutItem(screwdriver.Value!, tempBot, new[] { InvSlotType.RightHand }, createNetworkEvent: true),
+            inv.TryPutItem(screwdriver.Value!, tempBot, [InvSlotType.RightHand], createNetworkEvent: true),
             "Failed to equip screwdriver in RightHand for Part B.");
         ctx.Assert(
             inv.GetItemInLimbSlot(InvSlotType.LeftHand) == knife.Value ||
-            inv.TryPutItem(knife.Value!, tempBot, new[] { InvSlotType.LeftHand }, createNetworkEvent: true),
+            inv.TryPutItem(knife.Value!, tempBot, [InvSlotType.LeftHand], createNetworkEvent: true),
             "Failed to equip divingknife in LeftHand for Part B.");
 
         preset.AddOrUpdateItem("divingknife", 1);
@@ -2025,12 +2018,12 @@ internal static class LoadoutScenarios
         presetA.SetSlot(LoadoutSlot.Headgear, "clownmask");
         ctx.OnCleanup(() =>
         {
-            LoadoutAssignments.SetAssigned(charId, testIdA, false);
+            LoadoutAssignments.SetAssigned(charId, testIdA, assign: false);
             LoadoutRegistry.Delete(testIdA, save: false);
         });
 
         LoadoutRegistry.Upsert(presetA, save: false);
-        LoadoutAssignments.SetAssigned(charId, testIdA, true);
+        LoadoutAssignments.SetAssigned(charId, testIdA, assign: true);
         LoadoutCoordinator.TriggerGearUp(tempBot);
         ctx.Assert(
             !LoadoutCoordinator.Backoff.IsInBackoff(tempBot.ID, "clownmask", Timing.TotalTimeUnpaused),
@@ -2048,19 +2041,19 @@ internal static class LoadoutScenarios
         var horn = ctx.SpawnItem("bikehorn", baseBot.Inventory);
         yield return GameTestWait.Until(() => horn.IsSpawned, 5f, "bikehorn spawned in baseBot inventory");
         ItemIndex.Rebuild();
-        ItemIndex.ConsumePendingNewPrefabs(new List<string>());
+        ItemIndex.ConsumePendingNewPrefabs([]);
 
         const string testIdB = "test_fresh_index_b";
         var presetB = new Core.Loadout.Loadout(testIdB, "Fresh Index B");
         presetB.AddOrUpdateItem("bikehorn", 1);
         ctx.OnCleanup(() =>
         {
-            LoadoutAssignments.SetAssigned(charId, testIdB, false);
+            LoadoutAssignments.SetAssigned(charId, testIdB, assign: false);
             LoadoutRegistry.Delete(testIdB, save: false);
         });
 
         LoadoutRegistry.Upsert(presetB, save: false);
-        LoadoutAssignments.SetAssigned(charId, testIdB, true);
+        LoadoutAssignments.SetAssigned(charId, testIdB, assign: true);
         LoadoutCoordinator.EvaluateBot(tempBot, isGearUp: false);
 
         ctx.Assert(
@@ -2104,12 +2097,12 @@ internal static class LoadoutScenarios
         int charId = LoadoutAssignments.GetCharacterKey(tempBot.Info!);
         ctx.OnCleanup(() =>
         {
-            LoadoutAssignments.SetAssigned(charId, testId, false);
+            LoadoutAssignments.SetAssigned(charId, testId, assign: false);
             LoadoutRegistry.Delete(testId, save: false);
         });
 
         LoadoutRegistry.Upsert(preset, save: false);
-        LoadoutAssignments.SetAssigned(charId, testId, true);
+        LoadoutAssignments.SetAssigned(charId, testId, assign: true);
         ItemIndex.Rebuild();
         LoadoutCoordinator.TriggerGearUp(tempBot);
 
@@ -2118,7 +2111,7 @@ internal static class LoadoutScenarios
             yield return GameTestWait.Seconds(0.1f);
             ctx.Assert(
                 tempBot.Inventory.Contains(fullTank.Value!) && !tempBot.Inventory.Contains(lowQ2Tank.Value!),
-                $"Bot swapped full Q0 oxygentank for 5% Q2 oxygentank on tick {i}.");
+                string.Create(CultureInfo.InvariantCulture, $"Bot swapped full Q0 oxygentank for 5% Q2 oxygentank on tick {i}."));
         }
     }
 
@@ -2185,7 +2178,7 @@ internal static class LoadoutScenarios
             "Failed to load assaultriflemagazine into Q0 assaultrifle.");
         ctx.Assert(
             tempBot.Inventory.GetItemInLimbSlot(InvSlotType.Bag) == q0Rifle.Value ||
-            tempBot.Inventory.TryPutItem(q0Rifle.Value, tempBot, new[] { InvSlotType.Bag }, createNetworkEvent: true),
+            tempBot.Inventory.TryPutItem(q0Rifle.Value, tempBot, [InvSlotType.Bag], createNetworkEvent: true),
             "Failed to equip Q0 assaultrifle in Bag slot.");
 
         const string presetAId = "test_upgrade_preserve_a";
@@ -2195,12 +2188,12 @@ internal static class LoadoutScenarios
         int charAId = LoadoutAssignments.GetCharacterKey(tempBot.Info!);
         ctx.OnCleanup(() =>
         {
-            LoadoutAssignments.SetAssigned(charAId, presetAId, false);
+            LoadoutAssignments.SetAssigned(charAId, presetAId, assign: false);
             LoadoutRegistry.Delete(presetAId, save: false);
         });
 
         LoadoutRegistry.Upsert(presetA, save: false);
-        LoadoutAssignments.SetAssigned(charAId, presetAId, true);
+        LoadoutAssignments.SetAssigned(charAId, presetAId, assign: true);
         ItemIndex.Rebuild();
         LoadoutCoordinator.TriggerGearUp(tempBot);
 
@@ -2234,7 +2227,7 @@ internal static class LoadoutScenarios
 
         ctx.Assert(
             beltBot.Inventory.GetItemInLimbSlot(InvSlotType.Bag) == toolbelt.Value ||
-            beltBot.Inventory.TryPutItem(toolbelt.Value!, beltBot, new[] { InvSlotType.Bag }, createNetworkEvent: true),
+            beltBot.Inventory.TryPutItem(toolbelt.Value!, beltBot, [InvSlotType.Bag], createNetworkEvent: true),
             "Failed to equip toolbelt in Bag slot.");
         ctx.Assert(
             toolbelt.Value!.OwnInventory != null &&
@@ -2249,12 +2242,12 @@ internal static class LoadoutScenarios
         int charBId = LoadoutAssignments.GetCharacterKey(beltBot.Info!);
         ctx.OnCleanup(() =>
         {
-            LoadoutAssignments.SetAssigned(charBId, presetBId, false);
+            LoadoutAssignments.SetAssigned(charBId, presetBId, assign: false);
             LoadoutRegistry.Delete(presetBId, save: false);
         });
 
         LoadoutRegistry.Upsert(presetB, save: false);
-        LoadoutAssignments.SetAssigned(charBId, presetBId, true);
+        LoadoutAssignments.SetAssigned(charBId, presetBId, assign: true);
         ItemIndex.Rebuild();
         LoadoutCoordinator.TriggerGearUp(beltBot);
 
@@ -2345,7 +2338,7 @@ internal static class LoadoutScenarios
         var busyHai = (HumanAIController)busyBot!.AIController;
         var waitPrefab = OrderPrefab.Prefabs["wait".ToIdentifier()];
         busyBot.SetOrder(
-            new Order(waitPrefab, Identifier.Empty, null, orderGiver: null)
+            new Order(waitPrefab, Identifier.Empty, target: null, orderGiver: null)
                 .WithManualPriority(CharacterInfo.HighestManualOrderPriority),
             isNewOrder: true,
             speak: false);
@@ -2365,14 +2358,14 @@ internal static class LoadoutScenarios
         int gearUpKey = LoadoutAssignments.GetCharacterKey(gearUpBot!.Info!);
         ctx.OnCleanup(() =>
         {
-            LoadoutAssignments.SetAssigned(busyKey, presetId, false);
-            LoadoutAssignments.SetAssigned(gearUpKey, presetId, false);
+            LoadoutAssignments.SetAssigned(busyKey, presetId, assign: false);
+            LoadoutAssignments.SetAssigned(gearUpKey, presetId, assign: false);
             LoadoutRegistry.Delete(presetId, save: false);
         });
 
         LoadoutRegistry.Upsert(preset, save: false);
-        LoadoutAssignments.SetAssigned(busyKey, presetId, true);
-        LoadoutAssignments.SetAssigned(gearUpKey, presetId, true);
+        LoadoutAssignments.SetAssigned(busyKey, presetId, assign: true);
+        LoadoutAssignments.SetAssigned(gearUpKey, presetId, assign: true);
         ItemIndex.Rebuild();
 
         LoadoutCoordinator.EvaluateBot(busyBot, isGearUp: false);
@@ -2401,10 +2394,10 @@ internal static class LoadoutScenarios
             h.WaterPercentage < 10f &&
             h.FireCount == 0;
 
-        var otherHull = Hull.HullList.FirstOrDefault(h =>
+        var otherHull = Hull.HullList.Find(h =>
             IsDrySafeOtherHull(h) &&
             Vector2.Distance(h.WorldPosition, baseBot.WorldPosition) > 300f)
-            ?? Hull.HullList.FirstOrDefault(IsDrySafeOtherHull);
+            ?? Hull.HullList.Find(IsDrySafeOtherHull);
         Vector2 maskPos = otherHull != null ? otherHull.WorldPosition : baseBot.WorldPosition + new Vector2(400f, 0f);
 
         var tempCab = ctx.SpawnItem("steelcabinet", maskPos);
@@ -2429,12 +2422,12 @@ internal static class LoadoutScenarios
         int charKey = LoadoutAssignments.GetCharacterKey(tempBot!.Info!);
         ctx.OnCleanup(() =>
         {
-            LoadoutAssignments.SetAssigned(charKey, presetId, false);
+            LoadoutAssignments.SetAssigned(charKey, presetId, assign: false);
             LoadoutRegistry.Delete(presetId, save: false);
         });
 
         LoadoutRegistry.Upsert(preset, save: false);
-        LoadoutAssignments.SetAssigned(charKey, presetId, true);
+        LoadoutAssignments.SetAssigned(charKey, presetId, assign: true);
         ItemIndex.Rebuild();
         LoadoutCoordinator.TriggerGearUp(tempBot);
 
@@ -2479,11 +2472,11 @@ internal static class LoadoutScenarios
 
         ctx.Assert(
             tempBot.Inventory.GetItemInLimbSlot(InvSlotType.OuterClothes) == armor.Value! ||
-            tempBot.Inventory.TryPutItem(armor.Value!, tempBot, new[] { InvSlotType.OuterClothes }, createNetworkEvent: true),
+            tempBot.Inventory.TryPutItem(armor.Value!, tempBot, [InvSlotType.OuterClothes], createNetworkEvent: true),
             "Failed to equip bodyarmor.");
         ctx.Assert(
             tempBot.Inventory.GetItemInLimbSlot(InvSlotType.Head) == mask.Value! ||
-            tempBot.Inventory.TryPutItem(mask.Value!, tempBot, new[] { InvSlotType.Head }, createNetworkEvent: true),
+            tempBot.Inventory.TryPutItem(mask.Value!, tempBot, [InvSlotType.Head], createNetworkEvent: true),
             "Failed to equip divingmask.");
 
         const string armorPresetId = "test_outer_armor_mask";
@@ -2492,12 +2485,12 @@ internal static class LoadoutScenarios
 
         ctx.OnCleanup(() =>
         {
-            LoadoutAssignments.SetAssigned(charKey, armorPresetId, false);
+            LoadoutAssignments.SetAssigned(charKey, armorPresetId, assign: false);
             LoadoutRegistry.Delete(armorPresetId, save: false);
         });
 
         LoadoutRegistry.Upsert(armorPreset, save: false);
-        LoadoutAssignments.SetAssigned(charKey, armorPresetId, true);
+        LoadoutAssignments.SetAssigned(charKey, armorPresetId, assign: true);
 
         ctx.Assert(
             !LoadoutCoordinator.IsWearingLoadoutDivingGear(tempBot),
@@ -2509,7 +2502,7 @@ internal static class LoadoutScenarios
             "vanilla AI removed divingmask indoors while wearing non-diving bodyarmor");
 
         // Part B: plugin AIObjective subclasses respect loadout diving suit.
-        LoadoutAssignments.SetAssigned(charKey, armorPresetId, false);
+        LoadoutAssignments.SetAssigned(charKey, armorPresetId, assign: false);
 
         var suit = ctx.SpawnItem("divingsuit", tempBot.WorldPosition);
         yield return GameTestWait.Until(
@@ -2519,7 +2512,7 @@ internal static class LoadoutScenarios
 
         ctx.Assert(
             tempBot.Inventory.GetItemInLimbSlot(InvSlotType.OuterClothes) == suit.Value! ||
-            tempBot.Inventory.TryPutItem(suit.Value!, tempBot, new[] { InvSlotType.OuterClothes }, createNetworkEvent: true),
+            tempBot.Inventory.TryPutItem(suit.Value!, tempBot, [InvSlotType.OuterClothes], createNetworkEvent: true),
             "Failed to equip divingsuit.");
 
         const string suitPresetId = "test_plugin_sub_divingsuit";
@@ -2528,14 +2521,14 @@ internal static class LoadoutScenarios
 
         ctx.OnCleanup(() =>
         {
-            LoadoutAssignments.SetAssigned(charKey, suitPresetId, false);
+            LoadoutAssignments.SetAssigned(charKey, suitPresetId, assign: false);
             LoadoutRegistry.Delete(suitPresetId, save: false);
         });
 
         LoadoutRegistry.Upsert(suitPreset, save: false);
-        LoadoutAssignments.SetAssigned(charKey, suitPresetId, true);
+        LoadoutAssignments.SetAssigned(charKey, suitPresetId, assign: true);
 
-        var lootObj = new LootObjective(tempBot, null, Submarine.MainSub, ((HumanAIController)tempBot.AIController).ObjectiveManager);
+        var lootObj = new LootObjective(tempBot, issuer: null, Submarine.MainSub, ((HumanAIController)tempBot.AIController).ObjectiveManager);
         ctx.Assert(
             lootObj.KeepDivingGearOn,
             "Plugin AIObjective subclass LootObjective must keep loadout diving suit on.");
@@ -2563,7 +2556,7 @@ internal static class LoadoutScenarios
         });
 
         // Part A: cannot delete last remaining loadout via LoadoutNetworking.RequestDelete.
-        LoadoutRegistry.ReplaceAll(new[] { new Core.Loadout.Loadout("only_one", "Only One") }, save: false);
+        LoadoutRegistry.ReplaceAll([new Core.Loadout.Loadout("only_one", "Only One")], save: false);
         LoadoutNetworking.RequestDelete("only_one");
 
         ctx.Assert(
@@ -2573,17 +2566,18 @@ internal static class LoadoutScenarios
         // Part B: identical loadouts XML on sync does not fire LoadoutRegistry.Changed.
         LoadoutRegistry.ReplaceAll(presetsBackup, save: false);
         int changedCount = 0;
-        Action handler = () => changedCount++;
-        LoadoutRegistry.Changed += handler;
-        ctx.OnCleanup(() => LoadoutRegistry.Changed -= handler);
+        LoadoutRegistry.Changed += OnChanged;
+        ctx.OnCleanup(() => LoadoutRegistry.Changed -= OnChanged);
+
+        void OnChanged() => changedCount++;
 
         bool applied = LoadoutNetworking.ApplyLoadoutsXmlIfChanged(LoadoutRegistry.SerializeAllToXmlString(), save: false);
         ctx.Assert(!applied, "ApplyLoadoutsXmlIfChanged must return false when XML is identical.");
-        ctx.Assert(changedCount == 0, $"ApplyLoadoutsXmlIfChanged fired LoadoutRegistry.Changed {changedCount} times on identical XML.");
+        ctx.Assert(changedCount == 0, string.Create(CultureInfo.InvariantCulture, $"ApplyLoadoutsXmlIfChanged fired LoadoutRegistry.Changed {changedCount} times on identical XML."));
 
         // Part C: RequestCancelGearUp cancels an active Gear Up order, and client Gear Up sync round-trips cleanly.
         var baseBot = ctx.RequireBot();
-        var otherHull = Hull.HullList.FirstOrDefault(h =>
+        var otherHull = Hull.HullList.Find(h =>
             h != baseBot.CurrentHull &&
             h.Submarine == Submarine.MainSub &&
             Vector2.Distance(h.WorldPosition, baseBot.WorldPosition) > 300f) ?? baseBot.CurrentHull;
@@ -2604,13 +2598,13 @@ internal static class LoadoutScenarios
         int charKey = LoadoutAssignments.GetCharacterKey(tempBot!.Info!);
         ctx.OnCleanup(() =>
         {
-            LoadoutAssignments.SetAssigned(charKey, presetId, false);
+            LoadoutAssignments.SetAssigned(charKey, presetId, assign: false);
             LoadoutRegistry.Delete(presetId, save: false);
             LoadoutNetworking.ResetClientSession();
         });
 
         LoadoutRegistry.Upsert(preset, save: false);
-        LoadoutAssignments.SetAssigned(charKey, presetId, true);
+        LoadoutAssignments.SetAssigned(charKey, presetId, assign: true);
         ItemIndex.Rebuild();
         LoadoutCoordinator.TriggerGearUp(tempBot);
         ctx.Assert(LoadoutCoordinator.IsBotGearingUp(tempBot), "Expected GearUpCancelBot to be gearing up.");
@@ -2618,7 +2612,7 @@ internal static class LoadoutScenarios
         LoadoutNetworking.RequestCancelGearUp(tempBot);
         ctx.Assert(!LoadoutCoordinator.IsBotGearingUp(tempBot), "RequestCancelGearUp must cancel an active Gear Up order.");
 
-        LoadoutNetworking.ApplyClientSyncedGearUpBots(new ushort[] { tempBot.ID });
+        LoadoutNetworking.ApplyClientSyncedGearUpBots([tempBot.ID]);
         ctx.Assert(LoadoutNetworking.IsClientBotGearingUp(tempBot.ID), "ApplyClientSyncedGearUpBots should mark the bot as gearing up.");
         LoadoutNetworking.ResetClientSession();
         ctx.Assert(!LoadoutNetworking.IsClientBotGearingUp(tempBot.ID), "ResetClientSession should clear client-synced Gear Up bots.");
@@ -2663,10 +2657,10 @@ internal static class LoadoutScenarios
 
         ctx.OnCleanup(() =>
         {
-            LoadoutAssignments.SetAssigned(charKey, guitarPresetId, false);
-            LoadoutAssignments.SetAssigned(charKey, extPresetId, false);
-            LoadoutAssignments.SetAssigned(charKey, toolbeltPresetId, false);
-            LoadoutAssignments.SetAssigned(charKey, knifePresetId, false);
+            LoadoutAssignments.SetAssigned(charKey, guitarPresetId, assign: false);
+            LoadoutAssignments.SetAssigned(charKey, extPresetId, assign: false);
+            LoadoutAssignments.SetAssigned(charKey, toolbeltPresetId, assign: false);
+            LoadoutAssignments.SetAssigned(charKey, knifePresetId, assign: false);
             LoadoutRegistry.Delete(guitarPresetId, save: false);
             LoadoutRegistry.Delete(extPresetId, save: false);
             LoadoutRegistry.Delete(toolbeltPresetId, save: false);
@@ -2674,35 +2668,35 @@ internal static class LoadoutScenarios
         });
 
         LoadoutRegistry.Upsert(guitarPreset, save: false);
-        LoadoutAssignments.SetAssigned(charKey, guitarPresetId, true);
+        LoadoutAssignments.SetAssigned(charKey, guitarPresetId, assign: true);
         var resolvedGuitar = LoadoutAssignments.ResolveFor(tempBot);
         ctx.Assert(
             resolvedGuitar.Items.Any(i => string.Equals(i.PrefabId, "guitar", StringComparison.OrdinalIgnoreCase) && i.Count == 1),
             "Guitar in General Items should NOT be excluded when Backpack is assigned.");
-        LoadoutAssignments.SetAssigned(charKey, guitarPresetId, false);
+        LoadoutAssignments.SetAssigned(charKey, guitarPresetId, assign: false);
 
         LoadoutRegistry.Upsert(extPreset, save: false);
-        LoadoutAssignments.SetAssigned(charKey, extPresetId, true);
+        LoadoutAssignments.SetAssigned(charKey, extPresetId, assign: true);
         var resolvedExt = LoadoutAssignments.ResolveFor(tempBot);
         var extEntry = resolvedExt.Items.FirstOrDefault(i => string.Equals(i.PrefabId, "extinguisher", StringComparison.OrdinalIgnoreCase));
         ctx.Assert(
             extEntry != null && extEntry.Count == 1,
-            $"Two extinguishers with no Backpack should be capped to count 1 (got {extEntry?.Count ?? 0}).");
-        LoadoutAssignments.SetAssigned(charKey, extPresetId, false);
+            string.Create(CultureInfo.InvariantCulture, $"Two extinguishers with no Backpack should be capped to count 1 (got {extEntry?.Count ?? 0})."));
+        LoadoutAssignments.SetAssigned(charKey, extPresetId, assign: false);
 
         LoadoutRegistry.Upsert(toolbeltPreset, save: false);
-        LoadoutAssignments.SetAssigned(charKey, toolbeltPresetId, true);
+        LoadoutAssignments.SetAssigned(charKey, toolbeltPresetId, assign: true);
         var resolvedTb = LoadoutAssignments.ResolveFor(tempBot);
         ctx.Assert(
             !resolvedTb.Items.Any(i => string.Equals(i.PrefabId, "toolbelt", StringComparison.OrdinalIgnoreCase)),
             "Duplicate non-pocketable toolbelt in General Items should be excluded when Backpack is toolbelt.");
-        LoadoutAssignments.SetAssigned(charKey, toolbeltPresetId, false);
+        LoadoutAssignments.SetAssigned(charKey, toolbeltPresetId, assign: false);
 
         // Part B: multi-order drop protection across CurrentOrders.
         var orderWait = OrderPrefab.Prefabs["wait".ToIdentifier()];
         var orderFixLeaks = OrderPrefab.Prefabs["fixleaks".ToIdentifier()];
-        tempBot.SetOrder(new Order(orderWait, Identifier.Empty, null, null), isNewOrder: true, speak: false);
-        tempBot.SetOrder(new Order(orderFixLeaks, Identifier.Empty, null, null), isNewOrder: false, speak: false);
+        tempBot.SetOrder(new Order(orderWait, Identifier.Empty, target: null, orderGiver: null), isNewOrder: true, speak: false);
+        tempBot.SetOrder(new Order(orderFixLeaks, Identifier.Empty, target: null, orderGiver: null), isNewOrder: false, speak: false);
 
         var hai = (HumanAIController)tempBot.AIController;
         hai.ObjectiveManager.SortObjectives();
@@ -2729,7 +2723,7 @@ internal static class LoadoutScenarios
         }
 
         yield return GameTestWait.Until(
-            () => weldingTool.IsSpawned && knife.IsSpawned && wrenches.All(w => w.IsSpawned),
+            () => weldingTool.IsSpawned && knife.IsSpawned && wrenches.TrueForAll(w => w.IsSpawned),
             8f,
             "weldingtool, divingknife, and filler wrenches spawned");
 
@@ -2761,7 +2755,7 @@ internal static class LoadoutScenarios
             "weldingtool must be protected when fixleaks is a secondary order in CurrentOrders.");
 
         LoadoutRegistry.Upsert(knifePreset, save: false);
-        LoadoutAssignments.SetAssigned(charKey, knifePresetId, true);
+        LoadoutAssignments.SetAssigned(charKey, knifePresetId, assign: true);
         ItemIndex.Rebuild();
         LoadoutCoordinator.TriggerGearUp(tempBot);
 
@@ -2785,17 +2779,14 @@ internal static class LoadoutScenarios
 
         ctx.OnCleanup(() =>
         {
-            LoadoutAssignments.SetAssigned(charKey, presetId, false);
+            LoadoutAssignments.SetAssigned(charKey, presetId, assign: false);
             LoadoutRegistry.Delete(presetId, save: false);
             ItemIndex.Rebuild();
         });
 
         // Drop any existing bag and clear all Any pocket items.
         var existingBag = tempBot.Inventory.GetItemInLimbSlot(InvSlotType.Bag);
-        if (existingBag != null)
-        {
-            existingBag.Drop(tempBot, createNetworkEvent: true);
-        }
+        existingBag?.Drop(tempBot, createNetworkEvent: true);
         foreach (var item in tempBot.Inventory.AllItems.ToList())
         {
             int slot = tempBot.Inventory.FindIndex(item);
@@ -2826,7 +2817,7 @@ internal static class LoadoutScenarios
         var preset = new Core.Loadout.Loadout(presetId, "Test Nested Cache");
         preset.AddOrUpdateItem("wrench", 1);
         LoadoutRegistry.Upsert(preset, save: false);
-        LoadoutAssignments.SetAssigned(charKey, presetId, true);
+        LoadoutAssignments.SetAssigned(charKey, presetId, assign: true);
 
         // Warm DesiredCache.
         ctx.Assert(LoadoutCoordinator.IsItemProtectedByLoadout(tempBot, wrench1.Value!), "wrench1 should initially be protected.");
@@ -2861,8 +2852,8 @@ internal static class LoadoutScenarios
 
         ctx.OnCleanup(() =>
         {
-            LoadoutAssignments.SetAssigned(charKey, idA, false);
-            LoadoutAssignments.SetAssigned(charKey, idB, false);
+            LoadoutAssignments.SetAssigned(charKey, idA, assign: false);
+            LoadoutAssignments.SetAssigned(charKey, idB, assign: false);
             LoadoutRegistry.Delete(idA, save: false);
             LoadoutRegistry.Delete(idB, save: false);
         });
@@ -2896,18 +2887,18 @@ internal static class LoadoutScenarios
         copy.AddOrUpdateItem("bandage", 6);
 
         ImprovedBots.Client.Loadout.LoadoutEditor.PickGeneralItemForEdit(copy, "bandage");
-        var bandageEntry = copy.Items.FirstOrDefault(e => e.PrefabId == "bandage");
+        var bandageEntry = copy.Items.Find(e => e.PrefabId == "bandage");
         ctx.Assert(
             bandageEntry != null && bandageEntry.Count == 6,
-            $"Re-picking 'bandage' in LoadoutEditor must preserve count 6, got {bandageEntry?.Count}.");
+            string.Create(CultureInfo.InvariantCulture, $"Re-picking 'bandage' in LoadoutEditor must preserve count 6, got {bandageEntry?.Count}."));
 
         ImprovedBots.Client.Loadout.LoadoutEditor.PickGeneralItemForEdit(copy, "wrench");
-        var wrenchEntry = copy.Items.FirstOrDefault(e => e.PrefabId == "wrench");
+        var wrenchEntry = copy.Items.Find(e => e.PrefabId == "wrench");
         ctx.Assert(
             wrenchEntry != null && wrenchEntry.Count == 1,
-            $"Picking a new item 'wrench' in LoadoutEditor should add it with count 1, got {wrenchEntry?.Count}.");
+            string.Create(CultureInfo.InvariantCulture, $"Picking a new item 'wrench' in LoadoutEditor should add it with count 1, got {wrenchEntry?.Count}."));
 #else
-        ctx.Assert(true, "Client-only UI helper test skipped on server.");
+        ctx.Assert(condition: true, "Client-only UI helper test skipped on server.");
 #endif
         yield break;
     }
@@ -2925,7 +2916,7 @@ internal static class LoadoutScenarios
 
         ctx.OnCleanup(() =>
         {
-            LoadoutAssignments.SetAssigned(charKey, presetId, false);
+            LoadoutAssignments.SetAssigned(charKey, presetId, assign: false);
             LoadoutRegistry.Delete(presetId, save: false);
         });
 
@@ -2933,7 +2924,7 @@ internal static class LoadoutScenarios
         yield return GameTestWait.Until(() => mask.IsSpawned, 5f, "clownmask spawned");
 
         // Place clownmask in an Any pocket (NOT worn in Head slot).
-        bool putInPocket = tempBot.Inventory.TryPutItem(mask.Value!, tempBot, new[] { InvSlotType.Any }, createNetworkEvent: true);
+        bool putInPocket = tempBot.Inventory.TryPutItem(mask.Value!, tempBot, [InvSlotType.Any], createNetworkEvent: true);
         ctx.Assert(putInPocket, "Expected clownmask placed into Any pocket.");
         ctx.Assert(tempBot.Inventory.GetItemInLimbSlot(InvSlotType.Head) != mask.Value,
             "Expected clownmask to be in pocket, not worn in Head slot.");
@@ -2941,10 +2932,10 @@ internal static class LoadoutScenarios
         var preset = new Core.Loadout.Loadout(presetId, "Tooltip Owned");
         preset.SetSlot(LoadoutSlot.Headgear, "clownmask");
         LoadoutRegistry.Upsert(preset, save: false);
-        LoadoutAssignments.SetAssigned(charKey, presetId, true);
+        LoadoutAssignments.SetAssigned(charKey, presetId, assign: true);
 
         var attributed = LoadoutResolver.ResolveWithSources(
-            new[] { preset },
+            [preset],
             LoadoutHelpers.IsNonPocketableTwoHanded,
             LoadoutHelpers.CanUseBagSlot);
         var owned = LoadoutHelpers.BuildInventorySnapshots(tempBot);
@@ -2955,7 +2946,7 @@ internal static class LoadoutScenarios
 #if CLIENT
         if (ExtendedCommandRegistry.TryGetCommand("improvedbots.loadouts.gearup".ToIdentifier(), out var cmd) && cmd != null)
         {
-            string? desc = cmd.GetDescription(tempBot, null);
+            string? desc = cmd.GetDescription(tempBot, issuer: null);
             ctx.Assert(desc == null || !desc.Contains("Will pick up", StringComparison.OrdinalIgnoreCase),
                 $"Gear up tooltip must not list carried wearable under 'Will pick up': {desc}");
         }
@@ -2987,8 +2978,8 @@ internal static class LoadoutScenarios
         int charKey = LoadoutAssignments.GetCharacterKey(tempBot.Info!);
         ctx.OnCleanup(() =>
         {
-            LoadoutAssignments.SetAssigned(charKey, emptyId, false);
-            LoadoutAssignments.SetAssigned(charKey, nonEmptyId, false);
+            LoadoutAssignments.SetAssigned(charKey, emptyId, assign: false);
+            LoadoutAssignments.SetAssigned(charKey, nonEmptyId, assign: false);
             LoadoutRegistry.Delete(emptyId, save: false);
             LoadoutRegistry.Delete(nonEmptyId, save: false);
             ItemIndex.Rebuild();
@@ -3001,7 +2992,7 @@ internal static class LoadoutScenarios
         yield return GameTestWait.Until(() => mask.IsSpawned, 5f, "clownmask spawned in cabinet");
         ctx.Assert(mask.Value!.Container == cabinet.Item, "clownmask did not spawn inside cabinet.");
 
-        LoadoutAssignments.SetAssigned(charKey, nonEmptyId, true);
+        LoadoutAssignments.SetAssigned(charKey, nonEmptyId, assign: true);
         ItemIndex.Rebuild();
         LoadoutCoordinator.EvaluateBot(tempBot, isGearUp: false);
 
@@ -3009,14 +3000,14 @@ internal static class LoadoutScenarios
         ctx.Assert(obj != null, "Expected LoadoutObjective to be created on first EvaluateBot.");
 
         // Same tick: switch to empty loadout so LoadoutObjective.Abandon becomes true.
-        LoadoutAssignments.SetAssigned(charKey, nonEmptyId, false);
-        LoadoutAssignments.SetAssigned(charKey, emptyId, true);
+        LoadoutAssignments.SetAssigned(charKey, nonEmptyId, assign: false);
+        LoadoutAssignments.SetAssigned(charKey, emptyId, assign: true);
         LoadoutCoordinator.EvaluateBot(tempBot, isGearUp: false);
         ctx.Assert(obj!.Abandon, "Expected LoadoutObjective.Abandon to be true after evaluating empty loadout.");
 
         // Same tick (before ObjectiveManager prunes abandoned objectives): reassign non-empty and TriggerGearUp.
-        LoadoutAssignments.SetAssigned(charKey, emptyId, false);
-        LoadoutAssignments.SetAssigned(charKey, nonEmptyId, true);
+        LoadoutAssignments.SetAssigned(charKey, emptyId, assign: false);
+        LoadoutAssignments.SetAssigned(charKey, nonEmptyId, assign: true);
         LoadoutCoordinator.TriggerGearUp(tempBot);
 
         ctx.Assert(
@@ -3043,7 +3034,7 @@ internal static class LoadoutScenarios
         int charKey = LoadoutAssignments.GetCharacterKey(tempBot!.Info!);
         ctx.OnCleanup(() =>
         {
-            LoadoutAssignments.SetAssigned(charKey, presetId, false);
+            LoadoutAssignments.SetAssigned(charKey, presetId, assign: false);
             LoadoutRegistry.Delete(presetId, save: false);
             ItemIndex.Rebuild();
         });
@@ -3073,7 +3064,7 @@ internal static class LoadoutScenarios
         var exosuit = ctx.SpawnItem("clownexosuit", tempBot.WorldPosition);
 
         yield return GameTestWait.Until(
-            () => screwdriver.IsSpawned && exosuit.IsSpawned && wrenches.All(w => w.IsSpawned),
+            () => screwdriver.IsSpawned && exosuit.IsSpawned && wrenches.TrueForAll(w => w.IsSpawned),
             8f,
             "wrenches, screwdriver, and clownexosuit spawned");
 
@@ -3102,7 +3093,7 @@ internal static class LoadoutScenarios
         preset.SetSlot(LoadoutSlot.Outer, "clownexosuit");
         preset.AddOrUpdateItem("wrench", wrenchCount);
         LoadoutRegistry.Upsert(preset, save: false);
-        LoadoutAssignments.SetAssigned(charKey, presetId, true);
+        LoadoutAssignments.SetAssigned(charKey, presetId, assign: true);
 
         ItemIndex.Rebuild();
         LoadoutCoordinator.TriggerGearUp(tempBot);
@@ -3137,10 +3128,10 @@ internal static class LoadoutScenarios
             h.WaterPercentage < 10f &&
             h.FireCount == 0;
 
-        var otherHull = Hull.HullList.FirstOrDefault(h =>
+        var otherHull = Hull.HullList.Find(h =>
             IsDrySafeOtherHull(h) &&
             Vector2.Distance(h.WorldPosition, baseBot.WorldPosition) > 300f)
-            ?? Hull.HullList.FirstOrDefault(IsDrySafeOtherHull);
+            ?? Hull.HullList.Find(IsDrySafeOtherHull);
         ctx.Assert(otherHull != null, "Expected another dry non-hazardous hull on Submarine.MainSub.");
 
         var tempCab = ctx.SpawnItem("steelcabinet", otherHull!.WorldPosition);
@@ -3161,14 +3152,14 @@ internal static class LoadoutScenarios
         int charKey = LoadoutAssignments.GetCharacterKey(tempBot!.Info!);
         ctx.OnCleanup(() =>
         {
-            LoadoutAssignments.SetAssigned(charKey, presetId, false);
+            LoadoutAssignments.SetAssigned(charKey, presetId, assign: false);
             LoadoutRegistry.Delete(presetId, save: false);
         });
 
         var preset = new Core.Loadout.Loadout(presetId, "GearUp Badge Test");
         preset.SetSlot(LoadoutSlot.Headgear, "clownmask");
         LoadoutRegistry.Upsert(preset, save: false);
-        LoadoutAssignments.SetAssigned(charKey, presetId, true);
+        LoadoutAssignments.SetAssigned(charKey, presetId, assign: true);
 
         ItemIndex.Rebuild();
         LoadoutCoordinator.TriggerGearUp(tempBot);
@@ -3252,7 +3243,7 @@ internal static class LoadoutScenarios
         var wrench = ctx.SpawnItem("wrench", tempBot.WorldPosition);
         yield return GameTestWait.Until(() => rifle.IsSpawned && wrench.IsSpawned, 10f, "spawn rifle and wrench");
 
-        bool equippedRifle = tempBot.Inventory.TryPutItem(rifle.Value!, tempBot, new[] { InvSlotType.LeftHand, InvSlotType.RightHand }, createNetworkEvent: true);
+        bool equippedRifle = tempBot.Inventory.TryPutItem(rifle.Value!, tempBot, [InvSlotType.LeftHand, InvSlotType.RightHand], createNetworkEvent: true);
         ctx.Assert(equippedRifle, "Failed to equip assaultrifle in both hands.");
         ctx.Assert(tempBot.Inventory.GetItemInLimbSlot(InvSlotType.Bag) == null, "Bag slot must be empty before TakeItem.");
         ctx.Assert(!LoadoutAssignments.Has(tempBot), "Bot must not have a loadout assigned.");

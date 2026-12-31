@@ -1,14 +1,7 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using ImprovedBots.Common;
 using ImprovedBots.Core.Loadout;
-using ImprovedBots.Loot;
-using ImprovedBots.LootCorpses;
-using ImprovedBots.MineResources;
 using Barotrauma;
 using Barotrauma.Items.Components;
-using Microsoft.Xna.Framework;
 
 namespace ImprovedBots.Loadout;
 
@@ -50,7 +43,7 @@ public sealed class LoadoutObjective : AIObjective
     private Item? _targetItem;
     private AIObjectiveGoTo? _goToObjective;
     private bool _announcedGearUp;
-    private readonly HashSet<Submarine> _allowedSubsBuffer = new();
+    private readonly HashSet<Submarine> _allowedSubsBuffer = [];
 
     public LoadoutObjective(Character character, AIObjectiveManager objectiveManager, float priorityModifier = 1f)
         : base(character, objectiveManager, priorityModifier)
@@ -303,7 +296,7 @@ public sealed class LoadoutObjective : AIObjective
 
         ItemContainer? sourceContainer = targetItem.Container?.GetComponent<ItemContainer>();
         Item? swapOutItem = task.SwapOutItemId.HasValue
-            ? character.Inventory.FindAllItems(recursive: true).FirstOrDefault(i => i.ID == task.SwapOutItemId.Value && !i.Removed)
+            ? character.Inventory.FindAllItems(recursive: true).Find(i => i.ID == task.SwapOutItemId.Value && !i.Removed)
             : null;
 
         if (swapOutItem != null &&
@@ -324,13 +317,10 @@ public sealed class LoadoutObjective : AIObjective
             LoadoutHelpers.BuildInventorySnapshots(character));
 
         // Detach swap-out item temporarily so slot or bag space is freed before picking up replacement.
-        if (swapOutItem != null)
-        {
-            swapOutItem.Drop(character, createNetworkEvent: true);
-        }
+        swapOutItem?.Drop(character, createNetworkEvent: true);
 
         bool acquired = task.TargetSlot.HasValue
-            ? TryEquipIntoWearableSlot(targetItem, task.TargetSlot.Value, desiredIds, effective)
+            ? TryEquipIntoWearableSlot(targetItem, task.TargetSlot.Value, desiredIds)
             : TryStoreGeneralItem(targetItem, desiredIds, effective);
 
         if (!acquired)
@@ -340,7 +330,7 @@ public sealed class LoadoutObjective : AIObjective
                 // Restore previous item if transfer failed.
                 if (task.TargetSlot.HasValue)
                 {
-                    TryEquipIntoWearableSlot(swapOutItem, task.TargetSlot.Value, desiredIds, effective);
+                    TryEquipIntoWearableSlot(swapOutItem, task.TargetSlot.Value, desiredIds);
                 }
                 else
                 {
@@ -374,12 +364,12 @@ public sealed class LoadoutObjective : AIObjective
         var desiredIds = LoadoutPlanner.GetDesiredOwnedItemIds(
             effective,
             LoadoutHelpers.BuildInventorySnapshots(character));
-        return TryEquipIntoWearableSlot(item, slot, desiredIds, effective);
+        return TryEquipIntoWearableSlot(item, slot, desiredIds);
     }
 
-    private bool TryEquipIntoWearableSlot(Item item, LoadoutSlot slot, HashSet<ushort> desiredIds, EffectiveLoadout effective)
+    private bool TryEquipIntoWearableSlot(Item item, LoadoutSlot slot, HashSet<ushort> desiredIds)
     {
-        InvSlotType invSlot = slot.ToInvSlotType();
+        var invSlot = slot.ToInvSlotType();
         int slotIndex = character.Inventory.FindLimbSlot(invSlot);
         if (slotIndex < 0) { return false; }
 
@@ -430,7 +420,7 @@ public sealed class LoadoutObjective : AIObjective
         bool droppedExisting = false;
         if (existing != null && existing != item)
         {
-            if (!character.Inventory.TryPutItem(existing, character, new[] { InvSlotType.Any }, createNetworkEvent: true) &&
+            if (!character.Inventory.TryPutItem(existing, character, [InvSlotType.Any], createNetworkEvent: true) &&
                 !TryPutInOwnedContainer(existing) &&
                 !(desiredIds.Contains(existing.ID) && TryEquipIntoHands(existing, desiredIds)))
             {
@@ -440,9 +430,9 @@ public sealed class LoadoutObjective : AIObjective
         }
 
         bool equipped = targetCombo != invSlot
-            ? character.Inventory.TryPutItem(item, character, new[] { targetCombo }, createNetworkEvent: true)
+            ? character.Inventory.TryPutItem(item, character, [targetCombo], createNetworkEvent: true)
             : character.Inventory.TryPutItem(item, slotIndex, allowSwapping: false, allowCombine: false, user: character, createNetworkEvent: true) ||
-              character.Inventory.TryPutItem(item, character, new[] { targetCombo }, createNetworkEvent: true);
+              character.Inventory.TryPutItem(item, character, [targetCombo], createNetworkEvent: true);
 
         if (equipped)
         {
@@ -455,7 +445,7 @@ public sealed class LoadoutObjective : AIObjective
 
         if (droppedExisting && existing != null && !existing.Removed)
         {
-            character.Inventory.TryPutItem(existing, character, new[] { invSlot }, createNetworkEvent: true);
+            character.Inventory.TryPutItem(existing, character, [invSlot], createNetworkEvent: true);
         }
 
         return false;
@@ -478,7 +468,7 @@ public sealed class LoadoutObjective : AIObjective
             }
 
             if (child.AllowedSlots.Contains(InvSlotType.Any) &&
-                character.Inventory.TryPutItem(child, character, new[] { InvSlotType.Any }, createNetworkEvent: true))
+                character.Inventory.TryPutItem(child, character, [InvSlotType.Any], createNetworkEvent: true))
             {
                 continue;
             }
@@ -493,7 +483,7 @@ public sealed class LoadoutObjective : AIObjective
             {
                 if (TryDropOneNonLoadoutItem(desiredIds))
                 {
-                    character.Inventory.TryPutItem(child, character, new[] { InvSlotType.Any }, createNetworkEvent: true);
+                    character.Inventory.TryPutItem(child, character, [InvSlotType.Any], createNetworkEvent: true);
                 }
             }
         }
@@ -505,7 +495,7 @@ public sealed class LoadoutObjective : AIObjective
         {
             for (int attempt = 0; attempt < 8; attempt++)
             {
-                if (character.Inventory.TryPutItem(item, character, new[] { InvSlotType.Any }, createNetworkEvent: true) ||
+                if (character.Inventory.TryPutItem(item, character, [InvSlotType.Any], createNetworkEvent: true) ||
                     TryPutInOwnedContainer(item))
                 {
                     return true;
@@ -531,24 +521,24 @@ public sealed class LoadoutObjective : AIObjective
             var existingBag = new BotInventory(character.Inventory).Bag;
             if (existingBag == null)
             {
-                if (character.Inventory.TryPutItem(item, character, new[] { InvSlotType.Bag }, createNetworkEvent: true))
+                if (character.Inventory.TryPutItem(item, character, [InvSlotType.Bag], createNetworkEvent: true))
                 {
                     return true;
                 }
             }
             else if (existingBag != item && CanVacateBagItem(existingBag, desiredIds))
             {
-                if (!character.Inventory.TryPutItem(existingBag, character, new[] { InvSlotType.Any }, createNetworkEvent: true))
+                if (!character.Inventory.TryPutItem(existingBag, character, [InvSlotType.Any], createNetworkEvent: true))
                 {
                     existingBag.Drop(character, createNetworkEvent: true);
                 }
 
-                if (character.Inventory.TryPutItem(item, character, new[] { InvSlotType.Bag }, createNetworkEvent: true))
+                if (character.Inventory.TryPutItem(item, character, [InvSlotType.Bag], createNetworkEvent: true))
                 {
                     return true;
                 }
 
-                character.Inventory.TryPutItem(existingBag, character, new[] { InvSlotType.Bag }, createNetworkEvent: true);
+                character.Inventory.TryPutItem(existingBag, character, [InvSlotType.Bag], createNetworkEvent: true);
             }
         }
 
@@ -594,13 +584,13 @@ public sealed class LoadoutObjective : AIObjective
     private bool TryPutInAllowedHandSlots(Item item)
     {
         if (item.AllowedSlots.Contains(InvSlotType.LeftHand | InvSlotType.RightHand) &&
-            character.Inventory.TryPutItem(item, character, new[] { InvSlotType.LeftHand | InvSlotType.RightHand }, createNetworkEvent: true))
+            character.Inventory.TryPutItem(item, character, [InvSlotType.LeftHand | InvSlotType.RightHand], createNetworkEvent: true))
         {
             return true;
         }
 
         if ((item.AllowedSlots.Contains(InvSlotType.RightHand) || item.AllowedSlots.Contains(InvSlotType.LeftHand)) &&
-            character.Inventory.TryPutItem(item, character, new[] { InvSlotType.RightHand, InvSlotType.LeftHand }, createNetworkEvent: true))
+            character.Inventory.TryPutItem(item, character, [InvSlotType.RightHand, InvSlotType.LeftHand], createNetworkEvent: true))
         {
             return true;
         }
@@ -755,7 +745,7 @@ public sealed class LoadoutObjective : AIObjective
     {
         if (held.Removed || character.Inventory == null) { return; }
 
-        if (character.Inventory.TryPutItem(held, character, new[] { InvSlotType.Any }, createNetworkEvent: true) ||
+        if (character.Inventory.TryPutItem(held, character, [InvSlotType.Any], createNetworkEvent: true) ||
             TryPutInOwnedContainer(held))
         {
             return;
@@ -763,7 +753,7 @@ public sealed class LoadoutObjective : AIObjective
 
         if (held.AllowedSlots.Contains(InvSlotType.Bag) &&
             new BotInventory(character.Inventory).IsBagEmpty &&
-            character.Inventory.TryPutItem(held, character, new[] { InvSlotType.Bag }, createNetworkEvent: true))
+            character.Inventory.TryPutItem(held, character, [InvSlotType.Bag], createNetworkEvent: true))
         {
             return;
         }
@@ -776,7 +766,7 @@ public sealed class LoadoutObjective : AIObjective
                 {
                     break;
                 }
-                if (character.Inventory.TryPutItem(held, character, new[] { InvSlotType.Any }, createNetworkEvent: true) ||
+                if (character.Inventory.TryPutItem(held, character, [InvSlotType.Any], createNetworkEvent: true) ||
                     TryPutInOwnedContainer(held))
                 {
                     return;

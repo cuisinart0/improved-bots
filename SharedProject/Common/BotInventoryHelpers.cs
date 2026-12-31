@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using Barotrauma;
 
 namespace ImprovedBots.Common;
@@ -10,7 +8,7 @@ namespace ImprovedBots.Common;
 public static class BotInventoryHelpers
 {
     private static readonly object CacheLock = new();
-    private static readonly Dictionary<Identifier, InvSlotType> PrefabSlotCache = new();
+    private static readonly Dictionary<Identifier, InvSlotType> PrefabSlotCache = [];
     private static readonly InvSlotType[] BagSlotOnly = [InvSlotType.Bag];
 
     public static void ClearCaches()
@@ -30,7 +28,7 @@ public static class BotInventoryHelpers
     public static bool CanUseBagSlot(ItemPrefab? prefab)
     {
         if (prefab == null) { return false; }
-        return (GetPrefabAllowedSlots(prefab) & InvSlotType.Bag) != InvSlotType.None;
+        return GetPrefabAllowedSlots(prefab).HasFlag(InvSlotType.Bag);
     }
 
     public static InvSlotType GetPrefabAllowedSlots(ItemPrefab? prefab)
@@ -65,14 +63,14 @@ public static class BotInventoryHelpers
             {
                 string elemName = child.Name.LocalName.ToLowerInvariant();
                 bool isHoldOrWear = elemName is "pickable" or "holdable" or "wearable" or "meleeweapon" or "idcard";
-                string? slotsAttr = child.GetAttributeString("slots", null);
+                string? slotsAttr = child.GetAttributeString("slots", def: null);
 
                 if (!isHoldOrWear && string.IsNullOrEmpty(slotsAttr))
                 {
                     continue;
                 }
 
-                if (child.GetAttributeBool("canbepicked", true) == false || child.GetAttributeBool("pickable", true) == false)
+                if (!child.GetAttributeBool("canbepicked", def: true) || !child.GetAttributeBool("pickable", def: true))
                 {
                     continue;
                 }
@@ -189,7 +187,7 @@ public static class BotInventoryHelpers
     {
         if (!BotInventory.TryFrom(character, out var inv) || item == null || item.Removed || item.Prefab == null) { return false; }
         if (!inv.IsBagEmpty) { return false; }
-        if ((GetPrefabAllowedSlots(item.Prefab) & InvSlotType.Bag) == InvSlotType.None) { return false; }
+        if (!GetPrefabAllowedSlots(item.Prefab).HasFlag(InvSlotType.Bag)) { return false; }
         return inv.Inventory.TryPutItem(item, character, BagSlotOnly, createNetworkEvent: true);
     }
 
@@ -266,7 +264,7 @@ public static class BotInventoryHelpers
         }
 
         var allowed = GetPrefabAllowedSlots(held.Prefab);
-        if ((allowed & InvSlotType.Any) == InvSlotType.None)
+        if (!allowed.HasFlag(InvSlotType.Any))
         {
             return TrySlingToEmptyBagSlot(bot, held);
         }
@@ -317,7 +315,7 @@ public static class BotInventoryHelpers
 
     /// <summary>
     /// Allocation-free recursive walk over a character or item <see cref="Inventory"/>
-    /// with two-handed slot deduplication at depth 0. Returns <c>true</c> if stopped early.
+    /// with two-handed slot deduplication at depth 0. Returns <see langword="true"/> if stopped early.
     /// </summary>
     public static bool WalkInventory<TState>(
         Inventory? inv,

@@ -1,10 +1,8 @@
-using System;
 using ImprovedBots.Core.MineResources;
-using ImprovedBots.Core.Settings;
 using ImprovedBots.Settings;
 using Barotrauma;
 using Barotrauma.Plugins;
-using Microsoft.Xna.Framework;
+using System.Globalization;
 
 namespace ImprovedBots.MineResources;
 
@@ -99,7 +97,7 @@ public static class MineResourcesSettings
             MineResourcesConfig.MinRangeMeters,
             MineResourcesConfig.MaxRangeMeters,
             MineResourcesConfig.RangeStepMeters,
-            static x => $"{MathF.Round(x)} m",
+            static x => string.Create(CultureInfo.InvariantCulture, $"{MathF.Round(x, MidpointRounding.ToEven)} m"),
             uiEnabledGate: static () => IsMasterUiEnabled);
 
         _useScooterSetting = SettingsRegistration.RegisterBool(

@@ -1,6 +1,4 @@
-using System.Collections.Generic;
 using ImprovedBots.Common;
-using ImprovedBots.MineResources;
 using ImprovedBots.Common.Items;
 using ImprovedBots.Navigation;
 using Barotrauma;
@@ -22,7 +20,7 @@ internal static class AwayTeamOutsideNavigation
         public bool CachedCanBreak;
     }
 
-    private static readonly Dictionary<ushort, BotNavState> Navigators = new();
+    private static readonly Dictionary<ushort, BotNavState> Navigators = [];
 
     public static void ClearAll() => Navigators.Clear();
 

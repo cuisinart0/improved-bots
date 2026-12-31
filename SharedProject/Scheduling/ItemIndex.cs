@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using ImprovedBots.Common.Items;
 using Barotrauma;
 using Barotrauma.Items.Components;
@@ -25,12 +23,12 @@ public static class ItemIndex
 
     private sealed class IndexBuffer
     {
-        public readonly Dictionary<Identifier, List<IndexedItem>> ByPrefab = new();
-        public readonly Dictionary<Identifier, List<IndexedItem>> ByTag = new();
-        public readonly List<Item> Reactors = new();
-        public readonly List<Item> Fabricators = new();
-        public readonly List<Item> Deconstructors = new();
-        public readonly List<Item> Turrets = new();
+        public readonly Dictionary<Identifier, List<IndexedItem>> ByPrefab = [];
+        public readonly Dictionary<Identifier, List<IndexedItem>> ByTag = [];
+        public readonly List<Item> Reactors = [];
+        public readonly List<Item> Fabricators = [];
+        public readonly List<Item> Deconstructors = [];
+        public readonly List<Item> Turrets = [];
 
         public void ClearContentsRetainingBuckets()
         {
@@ -62,18 +60,18 @@ public static class ItemIndex
     private static readonly object SyncRoot = new();
     private static IndexBuffer _front = new();
     private static IndexBuffer _back = new();
-    private static HashSet<ushort> _previousIds = new();
-    private static HashSet<ushort> _currentIds = new();
-    private static readonly HashSet<Identifier> PendingNewPrefabs = new();
+    private static HashSet<ushort> _previousIds = [];
+    private static HashSet<ushort> _currentIds = [];
+    private static readonly HashSet<Identifier> PendingNewPrefabs = [];
     private static readonly Identifier[] TrackedTags =
-    {
+    [
         AmmoBox.Tag,
         Tags.Crate,
         Tags.Scooter,
         Tags.OxygenSource,
         PlasmaCutter.CuttingEquipmentTag,
         Tags.ReactorFuel
-    };
+    ];
 
     /// <summary>Monotonically incremented each time <see cref="Rebuild"/> completes.</summary>
     public static int Version { get; private set; }
@@ -82,10 +80,10 @@ public static class ItemIndex
     public static double LastRebuildTime { get; private set; }
 
     /// <summary>Prefab identifiers of items that appeared since the previous <see cref="Rebuild"/>.</summary>
-    public static HashSet<Identifier> NewlyAppearedPrefabs { get; } = new();
+    public static HashSet<Identifier> NewlyAppearedPrefabs { get; } = [];
 
     /// <summary>Tags of items that appeared since the previous <see cref="Rebuild"/>.</summary>
-    public static HashSet<Identifier> NewlyAppearedTags { get; } = new();
+    public static HashSet<Identifier> NewlyAppearedTags { get; } = [];
 
     /// <summary>
     /// Rebuilds the index only if it has never been built or is older than <paramref name="maxAgeSeconds"/>.
@@ -235,7 +233,7 @@ public static class ItemIndex
 
     public static IReadOnlyList<IndexedItem> FindByPrefab(Identifier prefabId)
     {
-        if (prefabId.IsEmpty) { return Array.Empty<IndexedItem>(); }
+        if (prefabId.IsEmpty) { return []; }
         lock (SyncRoot)
         {
             return _front.ByPrefab.TryGetValue(prefabId, out var list) && list.Count > 0
@@ -246,7 +244,7 @@ public static class ItemIndex
 
     public static IReadOnlyList<IndexedItem> FindByTag(Identifier tag)
     {
-        if (tag.IsEmpty) { return Array.Empty<IndexedItem>(); }
+        if (tag.IsEmpty) { return []; }
         lock (SyncRoot)
         {
             return _front.ByTag.TryGetValue(tag, out var list) && list.Count > 0

@@ -1,9 +1,5 @@
-using System.Collections.Generic;
-using FluentAssertions;
-using ImprovedBots.Core.LootCorpses;
 using ImprovedBots.Core.MineResources;
 using ImprovedBots.Core.Spatial;
-using Xunit;
 
 namespace ImprovedBots.Tests.MineResources;
 
@@ -67,7 +63,7 @@ public sealed class ResourceTargetSelectorTests
         var reservations = new ResourceReservationManager();
         var drifting = new ResourceCandidateSnapshot(5, 11800f, 0f, RequiresPlasmaCutter: true, IsPlant: false, IsInsideSubOrOutpost: false);
 
-        ResourceTargetSelector.IsEligible(in drifting, SubBounds, 10000f, hasUsableCutter: true, includePlants: true, 1, reservations, null, 0.0).Should().BeFalse();
+        ResourceTargetSelector.IsEligible(in drifting, SubBounds, 10000f, hasUsableCutter: true, includePlants: true, 1, reservations, skippedIds: null, 0.0).Should().BeFalse();
         ResourceTargetSelector.IsStillValidActiveTarget(in drifting, SubBounds, 10000f, 1500f, hasUsableCutter: true, includePlants: true, 1, reservations, 0.0).Should().BeTrue();
     }
 }

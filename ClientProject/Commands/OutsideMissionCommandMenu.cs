@@ -1,4 +1,3 @@
-using System;
 using System.Globalization;
 using ImprovedBots.Commands;
 using Barotrauma;
@@ -65,7 +64,7 @@ internal static class OutsideMissionCommandMenu
             return Localization.Get(spec.ActiveDescriptionKey, spec.FallbackActiveDescription);
         }
 
-        string range = ((int)MathF.Round(spec.GetRangeMeters())).ToString(CultureInfo.InvariantCulture);
+        string range = ((int)MathF.Round(spec.GetRangeMeters(), MidpointRounding.ToEven)).ToString(CultureInfo.InvariantCulture);
         string formatted = Localization.GetFormatted(
             spec.DescriptionKey,
             ("[range]", range)).Value;

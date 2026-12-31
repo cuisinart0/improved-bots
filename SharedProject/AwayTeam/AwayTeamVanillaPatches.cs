@@ -1,8 +1,5 @@
-using System;
-using System.Collections.Generic;
 using ImprovedBots.Common;
 using ImprovedBots.Core.AwayTeam;
-using ImprovedBots.Navigation;
 using Barotrauma;
 using HarmonyLib;
 using Microsoft.Xna.Framework;
@@ -26,27 +23,25 @@ internal static class AwayTeamVanillaPatches
         _harmony = new Harmony("ImprovedBots.AwayTeam.VanillaPatches");
 
         var findBestHull = AccessTools.Method(
-            typeof(AIObjectiveFindSafety),
-            nameof(AIObjectiveFindSafety.FindBestHull),
-            new[] { typeof(Hull).MakeByRefType(), typeof(IEnumerable<Hull>), typeof(bool) });
+        "Barotrauma.AIObjectiveFindSafety:FindBestHull", [typeof(Hull).MakeByRefType(), typeof(IEnumerable<Hull>), typeof(bool)]);
         if (findBestHull != null)
         {
             _harmony.Patch(findBestHull, prefix: new HarmonyMethod(typeof(AwayTeamVanillaPatches), nameof(FindBestHullPrefix)));
         }
 
-        var rescueLoopPriority = AccessTools.Method(typeof(AIObjectiveLoop<Character>), "GetPriority");
+        var rescueLoopPriority = AccessTools.Method("Barotrauma.AIObjectiveLoop`1:GetPriority");
         if (rescueLoopPriority != null)
         {
             _harmony.Patch(rescueLoopPriority, postfix: new HarmonyMethod(typeof(AwayTeamVanillaPatches), nameof(RescueLoopGetPriorityPostfix)));
         }
 
-        var goToCloseEnough = AccessTools.PropertyGetter(typeof(AIObjectiveGoTo), nameof(AIObjectiveGoTo.CloseEnough));
+        var goToCloseEnough = AccessTools.PropertyGetter("Barotrauma.AIObjectiveGoTo:CloseEnough");
         if (goToCloseEnough != null)
         {
             _harmony.Patch(goToCloseEnough, postfix: new HarmonyMethod(typeof(AwayTeamVanillaPatches), nameof(GoToCloseEnoughPostfix)));
         }
 
-        var goToAct = AccessTools.Method(typeof(AIObjectiveGoTo), "Act", new[] { typeof(float) });
+        var goToAct = AccessTools.Method("Barotrauma.AIObjectiveGoTo:Act", [typeof(float)]);
         if (goToAct != null)
         {
             _harmony.Patch(
@@ -55,9 +50,7 @@ internal static class AwayTeamVanillaPatches
         }
 
         var setOrder = AccessTools.Method(
-            typeof(Character),
-            nameof(Character.SetOrder),
-            new[] { typeof(Order), typeof(bool), typeof(bool), typeof(bool) });
+        "Barotrauma.Character:SetOrder", [typeof(Order), typeof(bool), typeof(bool), typeof(bool)]);
         if (setOrder != null)
         {
             _harmony.Patch(setOrder, prefix: new HarmonyMethod(typeof(AwayTeamVanillaPatches), nameof(CharacterSetOrderPrefix)));

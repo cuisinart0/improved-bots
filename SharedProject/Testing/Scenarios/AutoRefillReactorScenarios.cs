@@ -1,6 +1,4 @@
 #if DEBUG
-using System.Collections.Generic;
-using System.Linq;
 using Barotrauma;
 using Barotrauma.Items.Components;
 using ImprovedBots.AutoRefillReactor;
@@ -51,13 +49,13 @@ internal static class AutoRefillReactorScenarios
         ctx.RequireRunningRound();
         var sub = Submarine.MainSub!;
         var (reactor, inv) = FindReactor(ctx, sub);
-        var hull = reactor.Item.CurrentHull ?? Hull.HullList.FirstOrDefault(h => h.Submarine == sub);
+        var hull = reactor.Item.CurrentHull ?? Hull.HullList.Find(h => h.Submarine == sub);
         ctx.Assert(hull != null, "No hull found near reactor.");
 
         var snapshot = SnapshotReactor(reactor, inv);
         ctx.OnCleanup(() =>
         {
-            AutoRefillReactorSettings.SetEnabledForTesting(null);
+            AutoRefillReactorSettings.SetEnabledForTesting(enabled: null);
             AutoRefillReactorCoordinator.ClearAll();
             RestoreReactor(reactor, inv, snapshot);
         });
@@ -78,7 +76,7 @@ internal static class AutoRefillReactorScenarios
         var getBot = ctx.SpawnCrewBot("ReactorRefillBot", hull.WorldPosition);
         yield return GameTestWait.Until(() => getBot() != null, 10f, "spawn crew bot");
 
-        AutoRefillReactorSettings.SetEnabledForTesting(true);
+        AutoRefillReactorSettings.SetEnabledForTesting(enabled: true);
         ItemIndex.Rebuild();
         UpdateScheduler.Wake(AutoRefillReactorCoordinator.TickTaskId);
 
@@ -101,13 +99,13 @@ internal static class AutoRefillReactorScenarios
         ctx.RequireRunningRound();
         var sub = Submarine.MainSub!;
         var (reactor, inv) = FindReactor(ctx, sub);
-        var hull = reactor.Item.CurrentHull ?? Hull.HullList.FirstOrDefault(h => h.Submarine == sub);
+        var hull = reactor.Item.CurrentHull ?? Hull.HullList.Find(h => h.Submarine == sub);
         ctx.Assert(hull != null, "No hull found near reactor.");
 
         var snapshot = SnapshotReactor(reactor, inv);
         ctx.OnCleanup(() =>
         {
-            AutoRefillReactorSettings.SetEnabledForTesting(null);
+            AutoRefillReactorSettings.SetEnabledForTesting(enabled: null);
             AutoRefillReactorCoordinator.ClearAll();
             RestoreReactor(reactor, inv, snapshot);
         });
@@ -126,7 +124,7 @@ internal static class AutoRefillReactorScenarios
         yield return GameTestWait.Until(() => getBot() != null, 10f, "spawn crew bot");
         var bot = getBot()!;
 
-        AutoRefillReactorSettings.SetEnabledForTesting(true);
+        AutoRefillReactorSettings.SetEnabledForTesting(enabled: true);
         ItemIndex.Rebuild();
         UpdateScheduler.Wake(AutoRefillReactorCoordinator.TickTaskId);
 
@@ -146,13 +144,13 @@ internal static class AutoRefillReactorScenarios
         ctx.RequireRunningRound();
         var sub = Submarine.MainSub!;
         var (reactor, inv) = FindReactor(ctx, sub);
-        var hull = reactor.Item.CurrentHull ?? Hull.HullList.FirstOrDefault(h => h.Submarine == sub);
+        var hull = reactor.Item.CurrentHull ?? Hull.HullList.Find(h => h.Submarine == sub);
         ctx.Assert(hull != null, "No hull found near reactor.");
 
         var snapshot = SnapshotReactor(reactor, inv);
         ctx.OnCleanup(() =>
         {
-            AutoRefillReactorSettings.SetEnabledForTesting(null);
+            AutoRefillReactorSettings.SetEnabledForTesting(enabled: null);
             AutoRefillReactorCoordinator.ClearAll();
             RestoreReactor(reactor, inv, snapshot);
         });
@@ -170,7 +168,7 @@ internal static class AutoRefillReactorScenarios
         var bot1 = getBot1()!;
         var bot2 = getBot2()!;
 
-        AutoRefillReactorSettings.SetEnabledForTesting(true);
+        AutoRefillReactorSettings.SetEnabledForTesting(enabled: true);
         ItemIndex.Rebuild();
         UpdateScheduler.Wake(AutoRefillReactorCoordinator.TickTaskId);
 
@@ -210,7 +208,7 @@ internal static class AutoRefillReactorScenarios
                 return (reactor, inv);
             }
         }
-        ctx.Assert(false, "No reactor with inventory found on main submarine.");
+        ctx.Assert(condition: false, "No reactor with inventory found on main submarine.");
         throw new System.InvalidOperationException("Unreachable");
     }
 
@@ -252,7 +250,7 @@ internal static class AutoRefillReactorScenarios
 
     private static void SetReactorLastUser(ReactorBase reactor, Character? user)
     {
-        HarmonyLib.AccessTools.Property(typeof(ReactorBase), nameof(ReactorBase.LastUser))?.SetValue(reactor, user);
+        HarmonyLib.AccessTools.Property("Barotrauma.Items.Components.ReactorBase:LastUser")?.SetValue(reactor, user);
     }
 }
 #endif

@@ -1,4 +1,3 @@
-using System;
 using ImprovedBots.Core.LootCorpses;
 using ImprovedBots.Core.Spatial;
 

@@ -1,10 +1,7 @@
-using System;
-using System.Collections.Generic;
 using System.Linq.Expressions;
 using System.Reflection;
 using Barotrauma;
 using Barotrauma.Items.Components;
-using Barotrauma.Networking;
 using HarmonyLib;
 using ImprovedBots.Common.Items;
 using ImprovedBots.MineResources;
@@ -19,17 +16,11 @@ namespace ImprovedBots.Client.Sonar;
 /// </summary>
 internal static class SonarPlantScannerPatch
 {
-    private sealed class PlantCluster
+    private sealed class PlantCluster(Vector2 center, List<Item> resources)
     {
-        public readonly Vector2 Center;
-        public readonly List<Item> Resources;
+        public readonly Vector2 Center = center;
+        public readonly List<Item> Resources = resources;
         public readonly object MarkerKey = new();
-
-        public PlantCluster(Vector2 center, List<Item> resources)
-        {
-            Center = center;
-            Resources = resources;
-        }
     }
 
     private sealed class SonarAccessors
@@ -89,19 +80,18 @@ internal static class SonarPlantScannerPatch
                 PropertyInfo? displayOffset = AccessTools.Property(sonarType, "DisplayOffset");
                 PropertyInfo? displayScale = AccessTools.Property(sonarType, "DisplayScale");
                 PropertyInfo? displayRadius = AccessTools.Property(sonarType, "DisplayRadius");
-                PropertyInfo? itemProp = AccessTools.Property(typeof(ItemComponent), "Item");
-                PropertyInfo? currentHullProp = AccessTools.Property(typeof(Item), "CurrentHull");
+                PropertyInfo? itemProp = AccessTools.Property("Barotrauma.Items.Components.ItemComponent:Item");
+                PropertyInfo? currentHullProp = AccessTools.Property("Barotrauma.Item:CurrentHull");
 
                 MethodInfo? getTransducerPos = AccessTools.Method(sonarType, "GetTransducerPos");
                 MethodInfo? checkVisibility = AccessTools.Method(
                     sonarType,
                     "CheckResourceMarkerVisibility",
-                    new[] { typeof(Vector2), typeof(Vector2) });
+                    [typeof(Vector2), typeof(Vector2)]);
                 MethodInfo? drawMarker = AccessTools.Method(
                     sonarType,
                     "DrawMarker",
-                    new[]
-                    {
+                    [
                         typeof(SpriteBatch),
                         typeof(string),
                         typeof(Identifier),
@@ -112,7 +102,7 @@ internal static class SonarPlantScannerPatch
                         typeof(Vector2),
                         typeof(float),
                         typeof(bool)
-                    });
+                    ]);
 
                 FieldInfo? centerField = AccessTools.Field(sonarType, "center");
                 FieldInfo? disruptedField = AccessTools.Field(sonarType, "disruptedDirections");
@@ -214,7 +204,7 @@ internal static class SonarPlantScannerPatch
     private static readonly Type? SonarType = AccessTools.TypeByName("Barotrauma.Items.Components.Sonar");
     private static readonly SonarAccessors? Accessors = SonarAccessors.TryCreate(SonarType);
 
-    private static readonly List<PlantCluster> PlantClusters = new();
+    private static readonly List<PlantCluster> PlantClusters = [];
     private static Level? _cachedLevel;
     private static Harmony? _harmony;
     private static bool _roundEndHookRegistered;
@@ -230,7 +220,7 @@ internal static class SonarPlantScannerPatch
             var drawSonarMethod = AccessTools.Method(
                 SonarType,
                 "DrawSonar",
-                new[] { typeof(SpriteBatch), typeof(Rectangle) });
+                [typeof(SpriteBatch), typeof(Rectangle)]);
             if (drawSonarMethod != null)
             {
                 _harmony.Patch(
@@ -239,7 +229,7 @@ internal static class SonarPlantScannerPatch
             }
         }
 
-        var clientQuitMethod = AccessTools.Method(typeof(GameClient), nameof(GameClient.Quit));
+        var clientQuitMethod = AccessTools.Method("Barotrauma.Networking.GameClient:Quit");
         if (clientQuitMethod != null)
         {
             _harmony.Patch(

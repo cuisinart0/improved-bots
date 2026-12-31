@@ -1,9 +1,5 @@
-using System;
-using System.Collections.Generic;
 using System.Reflection;
 using Barotrauma;
-using Barotrauma.Networking;
-using Barotrauma.Plugins;
 using HarmonyLib;
 using ImprovedBots.Client.Commands;
 using ImprovedBots.Commands;
@@ -55,19 +51,19 @@ internal static class CrewListMissionBadgeManager
     }
 
     private static readonly FieldInfo? CrewListField =
-        AccessTools.Field(typeof(CrewManager), "crewList");
+        AccessTools.Field("Barotrauma.CrewManager:crewList");
 
     private static readonly Action<CrewManager, GUIComponent>? DisableOrderHighlightDelegate =
         CreateOpenAction<CrewManager, GUIComponent>(
-            AccessTools.Method(typeof(CrewManager), "DisableOrderHighlight", new[] { typeof(GUIComponent) }));
+            AccessTools.Method("Barotrauma.CrewManager:DisableOrderHighlight", [typeof(GUIComponent)]));
 
     private static readonly Func<CrewManager, GUIComponent, GUIComponent?>? GetObjectiveIconParentDelegate =
         CreateOpenFunc<CrewManager, GUIComponent, GUIComponent?>(
-            AccessTools.Method(typeof(CrewManager), "GetObjectiveIconParent", new[] { typeof(GUIComponent) }));
+            AccessTools.Method("Barotrauma.CrewManager:GetObjectiveIconParent", [typeof(GUIComponent)]));
 
-    private static readonly List<CrewListMissionBadgeProvider> Providers = new();
+    private static readonly List<CrewListMissionBadgeProvider> Providers = [];
     private static readonly HashSet<string> KnownTags = new(StringComparer.Ordinal);
-    private static readonly Dictionary<ushort, BotBadgeState> BotStates = new();
+    private static readonly Dictionary<ushort, BotBadgeState> BotStates = [];
 
     private static Harmony? _harmony;
     private static bool _roundEndHookRegistered;
@@ -104,7 +100,7 @@ internal static class CrewListMissionBadgeManager
 
         _harmony = new Harmony("improvedbots.crewlist.missionbadge");
 
-        var updateMethod = AccessTools.Method(typeof(CrewManager), "Update", new[] { typeof(float) });
+        var updateMethod = AccessTools.Method("Barotrauma.CrewManager:Update", [typeof(float)]);
         if (updateMethod != null)
         {
             _harmony.Patch(
@@ -113,9 +109,7 @@ internal static class CrewListMissionBadgeManager
         }
 
         var createObjIconMethod = AccessTools.Method(
-            typeof(CrewManager),
-            "CreateObjectiveIcon",
-            new[] { typeof(GUIComponent), typeof(Sprite), typeof(LocalizedString) });
+        "Barotrauma.CrewManager:CreateObjectiveIcon", [typeof(GUIComponent), typeof(Sprite), typeof(LocalizedString)]);
         if (createObjIconMethod != null)
         {
             _harmony.Patch(
@@ -124,9 +118,7 @@ internal static class CrewListMissionBadgeManager
         }
 
         var removeObjIconMethod = AccessTools.Method(
-            typeof(CrewManager),
-            "RemoveObjectiveIcon",
-            new[] { typeof(GUIComponent) });
+        "Barotrauma.CrewManager:RemoveObjectiveIcon", [typeof(GUIComponent)]);
         if (removeObjIconMethod != null)
         {
             _harmony.Patch(
@@ -134,7 +126,7 @@ internal static class CrewListMissionBadgeManager
                 prefix: new HarmonyMethod(typeof(CrewListMissionBadgeManager), nameof(SuppressVanillaObjectiveIconPrefix)));
         }
 
-        var clientQuitMethod = AccessTools.Method(typeof(GameClient), nameof(GameClient.Quit));
+        var clientQuitMethod = AccessTools.Method("Barotrauma.Networking.GameClient:Quit");
         if (clientQuitMethod != null)
         {
             _harmony.Patch(
@@ -327,7 +319,7 @@ internal static class CrewListMissionBadgeManager
                             : FindChildOfType<GUIFrame>(existingImg))
                         : null;
 
-                    ApplyBadgeVisuals(existingBtn, existingImg, existingGlow, badge);
+                    ApplyBadgeVisuals(existingBtn, existingImg, existingGlow, in badge);
 
                     state.ActiveProviderId = activeProvider.Id;
                     state.ActiveTag = badge.Tag;
@@ -389,7 +381,7 @@ internal static class CrewListMissionBadgeManager
                 };
 
                 objectiveFrame.Visible = true;
-                objectiveFrame.RectTransform.RecalculateChildren(true);
+                objectiveFrame.RectTransform.RecalculateChildren(resize: true);
 
                 state.ActiveProviderId = activeProvider.Id;
                 state.ActiveTag = badge.Tag;
@@ -462,7 +454,7 @@ internal static class CrewListMissionBadgeManager
         if (string.Equals(state.ActiveTag, badge.Tag, StringComparison.Ordinal) &&
             state.BadgeButton is { Parent: not null })
         {
-            ApplyBadgeVisuals(state.BadgeButton, state.BadgeImage, state.GlowFrame, badge);
+            ApplyBadgeVisuals(state.BadgeButton, state.BadgeImage, state.GlowFrame, in badge);
             state.ActiveProviderId = activeProvider.Id;
             state.StateKey = stateKey;
             state.OnCancel = badge.OnCancel;
@@ -484,7 +476,7 @@ internal static class CrewListMissionBadgeManager
         if (extraIcons == null) { return null; }
 
         return new GUIFrame(
-            new RectTransform(Vector2.One, extraIcons.RectTransform, Anchor.TopLeft, null, null, null, ScaleBasis.Smallest),
+            new RectTransform(Vector2.One, extraIcons.RectTransform, Anchor.TopLeft, pivot: null, minSize: null, maxSize: null, ScaleBasis.Smallest),
             style: null)
         {
             CanBeFocused = false,

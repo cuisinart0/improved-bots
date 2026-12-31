@@ -47,6 +47,9 @@ jobs:
       - name: Restore dependencies
         run: dotnet restore LinuxSolution.slnx -p:RestoreUseStaticGraphEvaluation=true --nologo -v quiet
 
+      - name: Verify formatting
+        run: dotnet format LinuxSolution.slnx --verify-no-changes --severity warn
+
       - name: Build solution
         run: dotnet build LinuxSolution.slnx -c Release --no-restore --nologo -v quiet -clp:NoSummary -p:ModDeployDir=bin/TempDeploy -p:ContinuousIntegrationBuild=true
 

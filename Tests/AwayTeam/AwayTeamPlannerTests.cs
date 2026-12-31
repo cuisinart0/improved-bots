@@ -1,6 +1,4 @@
-using System.Collections.Generic;
 using ImprovedBots.Core.AwayTeam;
-using Xunit;
 
 namespace ImprovedBots.Tests.AwayTeam;
 
@@ -50,11 +48,11 @@ public class AwayTeamPlannerTests
         previous[1] = new AwayTeamPreviousPlan(AwayTeamDirective.HoldPosition, 0, 10f, 20f, 5);
         previous[2] = new AwayTeamPreviousPlan(AwayTeamDirective.HoldPosition, 0, 30f, 40f, 6);
         // Move members; hold anchors should stay.
-        members = new List<AwayTeamMemberSnapshot>
-        {
+        members =
+        [
             new("a", 1, IsAlive: true, IsControlled: false, IsActiveMiner: false, 99f, 99f, 5),
             new("b", 2, IsAlive: true, IsControlled: false, IsActiveMiner: false, 88f, 88f, 6),
-        };
+        ];
         AwayTeamPlanner.Plan(members, previous, output);
 
         Assert.Contains(output, p => p.CharacterId == 1 && !p.ReanchorHold && p.AnchorX == 10f && p.AnchorY == 20f);

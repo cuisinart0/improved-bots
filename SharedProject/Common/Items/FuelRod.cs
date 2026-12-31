@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using ImprovedBots.Core.AutoRefillReactor;
 using Barotrauma;
 

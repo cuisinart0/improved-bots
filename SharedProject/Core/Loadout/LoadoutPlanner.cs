@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-
 namespace ImprovedBots.Core.Loadout;
 
 public readonly record struct ItemSnapshot(
@@ -43,9 +39,9 @@ public sealed class LoadoutPlanResult
 {
     public LoadoutTaskPlan? NextTask { get; init; }
     public IReadOnlyList<(string PrefabId, int MissingCount)> MissingEntries { get; init; } =
-        Array.Empty<(string PrefabId, int MissingCount)>();
-    public HashSet<ushort> DesiredOwnedItemIds { get; init; } = new();
-    public List<string> SatisfiedEntryIds { get; init; } = new();
+        [];
+    public HashSet<ushort> DesiredOwnedItemIds { get; init; } = [];
+    public List<string> SatisfiedEntryIds { get; init; } = [];
 }
 
 /// <summary>
@@ -134,7 +130,7 @@ public static class LoadoutPlanner
                     slot,
                     targetPrefab,
                     carriedMatch.Value.ItemId,
-                    null,
+SwapOutItemId: null,
                     1);
                 continue;
             }
@@ -154,7 +150,7 @@ public static class LoadoutPlanner
                     slot,
                     targetPrefab,
                     bestSource.Value.ItemId,
-                    null,
+SwapOutItemId: null,
                     1);
             }
             else
@@ -187,10 +183,10 @@ public static class LoadoutPlanner
                     {
                         nextGeneralMissing ??= new LoadoutTaskPlan(
                             LoadoutNeedKind.GeneralMissing,
-                            null,
+TargetSlot: null,
                             entry.PrefabId,
                             bestSource.Value.ItemId,
-                            null,
+SwapOutItemId: null,
                             missingCount);
                     }
                     else
@@ -227,7 +223,7 @@ public static class LoadoutPlanner
                     {
                         nextDepletedSwap = new LoadoutTaskPlan(
                             LoadoutNeedKind.DepletedConsumableSwap,
-                            null,
+TargetSlot: null,
                             entry.PrefabId,
                             replacement.Value.ItemId,
                             owned.ItemId,
@@ -260,7 +256,7 @@ public static class LoadoutPlanner
                 {
                     nextGeneralUpgrade = new LoadoutTaskPlan(
                         LoadoutNeedKind.GeneralUpgrade,
-                        null,
+TargetSlot: null,
                         entry.PrefabId,
                         upgrade.Value.ItemId,
                         lowestOwned.ItemId,
@@ -291,7 +287,7 @@ public static class LoadoutPlanner
         float minConditionExclusive = 0f,
         int minQualityExclusive = int.MinValue)
     {
-        if (rawCandidates == null) { return Enumerable.Empty<SourceCandidate>(); }
+        if (rawCandidates == null) { return []; }
 
         return rawCandidates
             .Where(c => c.ItemId != 0
@@ -315,7 +311,7 @@ public static class LoadoutPlanner
         var plan = Plan(
             effective,
             ownedItems,
-            static _ => Array.Empty<SourceCandidate>());
+            static _ => []);
         return plan.DesiredOwnedItemIds;
     }
 
@@ -403,7 +399,7 @@ public static class LoadoutPlanner
                 continue;
             }
 
-            if (best == null || IsBetterSourceCandidate(c, best.Value))
+            if (best == null || IsBetterSourceCandidate(in c, best.Value))
             {
                 best = c;
             }

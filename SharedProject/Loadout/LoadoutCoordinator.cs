@@ -1,6 +1,4 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
+using System.Globalization;
 using Barotrauma;
 using ImprovedBots.AutoBuild;
 using ImprovedBots.AutoDeconstruct;
@@ -8,8 +6,6 @@ using ImprovedBots.Common;
 using ImprovedBots.Common.Items;
 using ImprovedBots.Core.Loadout;
 using ImprovedBots.Core.Settings;
-using ImprovedBots.Loot;
-using ImprovedBots.LootCorpses;
 using ImprovedBots.Scheduling;
 using Microsoft.Xna.Framework;
 
@@ -29,10 +25,10 @@ public static class LoadoutCoordinator
     public static readonly MissingItemBackoffTracker Backoff = new();
 
     private static readonly object DesiredCacheLock = new();
-    private static readonly Dictionary<ushort, HashSet<ushort>> DesiredCache = new();
-    private static readonly Dictionary<ushort, double> LastInventoryWakeTime = new();
-    private static readonly List<string> NewPrefabsBuffer = new();
-    private static readonly HashSet<Hull> EnemyHullsBuffer = new();
+    private static readonly Dictionary<ushort, HashSet<ushort>> DesiredCache = [];
+    private static readonly Dictionary<ushort, double> LastInventoryWakeTime = [];
+    private static readonly List<string> NewPrefabsBuffer = [];
+    private static readonly HashSet<Hull> EnemyHullsBuffer = [];
 
     private static IDisposable? _indexHandle;
     private static ScheduledTask? _indexTask;
@@ -448,7 +444,7 @@ public static class LoadoutCoordinator
         HashSet<ushort> desiredIds;
         if (effective.IsEmpty)
         {
-            desiredIds = new HashSet<ushort>();
+            desiredIds = [];
         }
         else
         {
@@ -515,12 +511,12 @@ public static class LoadoutCoordinator
         if (held.HasTag(Tags.Weapon)) { return false; }
 
         var allowed = BotInventoryHelpers.GetPrefabAllowedSlots(held.Prefab);
-        if ((allowed & InvSlotType.Any) != InvSlotType.None && bot.Inventory.IsAnySlotAvailable(held))
+        if (allowed.HasFlag(InvSlotType.Any) && bot.Inventory.IsAnySlotAvailable(held))
         {
             return false;
         }
 
-        if ((allowed & InvSlotType.Bag) != InvSlotType.None && new BotInventory(bot.Inventory).IsBagEmpty)
+        if (allowed.HasFlag(InvSlotType.Bag) && new BotInventory(bot.Inventory).IsBagEmpty)
         {
             return false;
         }
@@ -559,7 +555,7 @@ public static class LoadoutCoordinator
 
         if (charInfoId.HasValue)
         {
-            var bot = Character.CharacterList.FirstOrDefault(c => c?.Info != null && LoadoutAssignments.GetCharacterKey(c.Info) == charInfoId.Value);
+            var bot = Character.CharacterList.Find(c => c?.Info != null && LoadoutAssignments.GetCharacterKey(c.Info) == charInfoId.Value);
             if (bot != null)
             {
                 Backoff.ClearBot(bot.ID);
@@ -610,7 +606,7 @@ public static class LoadoutCoordinator
     {
 #if SERVER
         if (GameMain.Server == null) { return; }
-        var activeIds = forceEmpty ? new List<ushort>() : GetActiveGearUpBotIds();
+        var activeIds = forceEmpty ? [] : GetActiveGearUpBotIds();
         string csv = LoadoutNetworking.FormatBotIdsCsv(activeIds);
         if (!string.Equals(csv, _lastBroadcastGearUpCsv, StringComparison.Ordinal))
         {
@@ -696,7 +692,7 @@ public static class LoadoutCoordinator
         if (plan.Kind == LoadoutNeedKind.WearableEquipOwned)
         {
             return bot.Inventory?.FindAllItems(recursive: true)
-                .FirstOrDefault(i => i.ID == plan.TargetSourceItemId && !i.Removed);
+                .Find(i => i.ID == plan.TargetSourceItemId && !i.Removed);
         }
 
         return Entity.FindEntityByID(plan.TargetSourceItemId) as Item;
@@ -711,7 +707,7 @@ public static class LoadoutCoordinator
             string displayName = ItemPrefab.Prefabs.TryGet(prefabId.ToIdentifier(), out var prefab)
                 ? prefab.Name.Value
                 : prefabId;
-            parts.Add(count > 1 ? $"{displayName} x{count}" : displayName);
+            parts.Add(count > 1 ? string.Create(CultureInfo.InvariantCulture, $"{displayName} x{count}") : displayName);
         }
 
         string joined = string.Join(", ", parts);

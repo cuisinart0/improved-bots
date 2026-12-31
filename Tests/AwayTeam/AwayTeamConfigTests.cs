@@ -1,5 +1,4 @@
 using ImprovedBots.Core.AwayTeam;
-using Xunit;
 
 namespace ImprovedBots.Tests.AwayTeam;
 

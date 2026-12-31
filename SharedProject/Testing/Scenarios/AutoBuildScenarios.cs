@@ -1,7 +1,4 @@
 #if DEBUG
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using ImprovedBots.AutoBuild;
 using ImprovedBots.AutoDeconstruct;
 using ImprovedBots.Common;
@@ -12,6 +9,7 @@ using ImprovedBots.Scheduling;
 using Barotrauma;
 using Barotrauma.Items.Components;
 using Microsoft.Xna.Framework;
+using System.Globalization;
 
 namespace ImprovedBots.Testing.Scenarios;
 
@@ -463,7 +461,7 @@ internal static class AutoBuildScenarios
             AutoBuildRegistry.SetConfig(original);
             AutoBuildCoordinator.RetryTracker.ClearAll();
             AutoBuildCoordinator.BestBotGraceTracker.Clear();
-            AutoBuildSettings.SetBestBotIneligibilityGraceSecondsForTesting(null);
+            AutoBuildSettings.SetBestBotIneligibilityGraceSecondsForTesting(seconds: null);
             AutoBuildCoordinator.OnScan();
         });
     }
@@ -561,7 +559,7 @@ internal static class AutoBuildScenarios
         var container = FindAccessibleContainer(ctx, bot!, steelPrefab, fab.Item.WorldPosition, minEmptySlots: 4);
 
         var spawnedIngs = SpawnIngredientsForRecipe(ctx, fab, "weldingtool", container!);
-        yield return GameTestWait.Until(() => spawnedIngs.All(h => h.IsSpawned), 5f, "ingredients spawned");
+        yield return GameTestWait.Until(() => spawnedIngs.TrueForAll(h => h.IsSpawned), 5f, "ingredients spawned");
 
         int existingCount = CountStorage("weldingtool".ToIdentifier());
         var cfg = new AutoBuildConfig { Enabled = true };
@@ -597,7 +595,7 @@ internal static class AutoBuildScenarios
         linked ??= fab.InputContainer;
 
         var spawnedIngs = SpawnIngredientsForRecipe(ctx, fab, "weldingtool", linked);
-        yield return GameTestWait.Until(() => spawnedIngs.All(h => h.IsSpawned), 5f, "linked ingredients spawned");
+        yield return GameTestWait.Until(() => spawnedIngs.TrueForAll(h => h.IsSpawned), 5f, "linked ingredients spawned");
 
         int before = CountStorage("weldingtool".ToIdentifier());
         var cfg = new AutoBuildConfig { Enabled = true };
@@ -630,7 +628,7 @@ internal static class AutoBuildScenarios
 
         var carriedTool = ctx.SpawnItem("weldingtool", carrier!.Inventory);
         var spawnedIngs = SpawnIngredientsForRecipe(ctx, fab, "weldingtool", container!);
-        yield return GameTestWait.Until(() => carriedTool.IsSpawned && spawnedIngs.All(h => h.IsSpawned), 5f, "items spawned");
+        yield return GameTestWait.Until(() => carriedTool.IsSpawned && spawnedIngs.TrueForAll(h => h.IsSpawned), 5f, "items spawned");
 
         int storageCount = CountStorage("weldingtool".ToIdentifier());
         int equippedCount = AutoBuildHelpers.CountEquippedByLivingCrew("weldingtool".ToIdentifier(), CharacterTeamType.Team1);
@@ -644,7 +642,7 @@ internal static class AutoBuildScenarios
         yield return GameTestWait.Seconds(2.5f);
         ctx.Assert(!fab.IsActive, "Fabricator should stay idle while equipped item satisfies Min.");
 
-        carrier!.Kill(CauseOfDeathType.Unknown, null);
+        carrier!.Kill(CauseOfDeathType.Unknown, causeOfDeathAffliction: null);
         ItemIndex.Rebuild();
         UpdateScheduler.Wake(AutoBuildCoordinator.ScanTaskId);
 
@@ -669,7 +667,7 @@ internal static class AutoBuildScenarios
         var container = FindAccessibleContainer(ctx, bot!, steelPrefab, fab.Item.WorldPosition, minEmptySlots: 5);
 
         var spawnedIngs = SpawnIngredientsForRecipe(ctx, fab, "weldingtool", container!);
-        yield return GameTestWait.Until(() => spawnedIngs.All(h => h.IsSpawned), 5f, "ingredients spawned");
+        yield return GameTestWait.Until(() => spawnedIngs.TrueForAll(h => h.IsSpawned), 5f, "ingredients spawned");
 
         int before = CountStorage("weldingtool".ToIdentifier());
         var cfg = new AutoBuildConfig { Enabled = true };
@@ -803,8 +801,8 @@ internal static class AutoBuildScenarios
         var fab = FindFabricator(ctx, "fuelrod");
         var fuelPrefab = ctx.RequireItemPrefab("fuelrod");
         AutoBuildHelpers.CollectRecipesForFabricator(fuelPrefab, fab, checker: null, out var unlocked, out _);
-        var recycle = unlocked.FirstOrDefault(AutoBuildHelpers.IsRecycleRecipe);
-        var fromScratch = unlocked.FirstOrDefault(r => !AutoBuildHelpers.IsRecycleRecipe(r));
+        var recycle = unlocked.Find(AutoBuildHelpers.IsRecycleRecipe);
+        var fromScratch = unlocked.Find(r => !AutoBuildHelpers.IsRecycleRecipe(r));
         ctx.Assert(recycle != null, "fuelrod must expose a recycle fabricator recipe.");
         ctx.Assert(fromScratch != null, "fuelrod must expose a from-scratch fabricator recipe.");
         ctx.Assert(
@@ -881,8 +879,8 @@ internal static class AutoBuildScenarios
     {
         ctx.RequireRunningRound();
         PreserveConfig(ctx);
-        AutoDeconstructSettings.SetDeconstructEmptyAmmoBoxesForTesting(false);
-        ctx.OnCleanup(() => AutoDeconstructSettings.SetDeconstructEmptyAmmoBoxesForTesting(null));
+        AutoDeconstructSettings.SetDeconstructEmptyAmmoBoxesForTesting(enabled: false);
+        ctx.OnCleanup(() => AutoDeconstructSettings.SetDeconstructEmptyAmmoBoxesForTesting(enabled: null));
 
         TrackCreatedItemsForCleanup(ctx, "coilgunammobox");
         TrackCreatedItemsForCleanup(ctx, "lead");
@@ -891,8 +889,8 @@ internal static class AutoBuildScenarios
         var fab = FindFabricator(ctx, "coilgunammobox");
         var ammoPrefab = ctx.RequireItemPrefab("coilgunammobox");
         AutoBuildHelpers.CollectRecipesForFabricator(ammoPrefab, fab, checker: null, out var unlocked, out _);
-        var recycle = unlocked.FirstOrDefault(AutoBuildHelpers.IsRecycleRecipe);
-        var fromScratch = unlocked.FirstOrDefault(r => !AutoBuildHelpers.IsRecycleRecipe(r));
+        var recycle = unlocked.Find(AutoBuildHelpers.IsRecycleRecipe);
+        var fromScratch = unlocked.Find(r => !AutoBuildHelpers.IsRecycleRecipe(r));
         ctx.Assert(recycle != null, "coilgunammobox must expose a recycle fabricator recipe.");
         ctx.Assert(fromScratch != null, "coilgunammobox must expose a from-scratch fabricator recipe.");
         ctx.Assert(
@@ -926,7 +924,7 @@ internal static class AutoBuildScenarios
             var existingAmmo = ammoContainer.Inventory.AllItems.FirstOrDefault(i => i != null && !i.Removed);
             if (existingAmmo != null)
             {
-                existingAmmo.Drop(null, createNetworkEvent: false);
+                existingAmmo.Drop(dropper: null, createNetworkEvent: false);
                 Entity.Spawner?.AddItemToRemoveQueue(existingAmmo);
                 yield return GameTestWait.Frames(2);
             }
@@ -991,8 +989,8 @@ internal static class AutoBuildScenarios
     {
         ctx.RequireRunningRound();
         PreserveConfig(ctx);
-        AutoDeconstructSettings.SetDeconstructEmptyAmmoBoxesForTesting(false);
-        ctx.OnCleanup(() => AutoDeconstructSettings.SetDeconstructEmptyAmmoBoxesForTesting(null));
+        AutoDeconstructSettings.SetDeconstructEmptyAmmoBoxesForTesting(enabled: false);
+        ctx.OnCleanup(() => AutoDeconstructSettings.SetDeconstructEmptyAmmoBoxesForTesting(enabled: null));
 
         TrackCreatedItemsForCleanup(ctx, "coilgunammobox");
         TrackCreatedItemsForCleanup(ctx, "coilgunammoboxpiercing");
@@ -1002,11 +1000,11 @@ internal static class AutoBuildScenarios
         var ammoPrefab = ctx.RequireItemPrefab("coilgunammobox");
         var piercingPrefab = ctx.RequireItemPrefab("coilgunammoboxpiercing");
         AutoBuildHelpers.CollectRecipesForFabricator(ammoPrefab, fab, checker: null, out var unlocked, out _);
-        var recycle = unlocked.FirstOrDefault(AutoBuildHelpers.IsRecycleRecipe);
+        var recycle = unlocked.Find(AutoBuildHelpers.IsRecycleRecipe);
         ctx.Assert(recycle != null, "coilgunammobox must expose a recycle fabricator recipe.");
 
         bool hasMultiChoiceWithPiercing = recycle!.RequiredItems.Any(req =>
-            req.ItemPrefabs.Count() > 1 &&
+            req.ItemPrefabs.Skip(1).Any() &&
             req.ItemPrefabs.Any(p => p.Identifier == ammoPrefab.Identifier) &&
             req.ItemPrefabs.Any(p => p.Identifier == piercingPrefab.Identifier));
         ctx.Assert(
@@ -1040,7 +1038,7 @@ internal static class AutoBuildScenarios
             var existingAmmo = ammoContainer.Inventory.AllItems.FirstOrDefault(i => i != null && !i.Removed);
             if (existingAmmo != null)
             {
-                existingAmmo.Drop(null, createNetworkEvent: false);
+                existingAmmo.Drop(dropper: null, createNetworkEvent: false);
                 Entity.Spawner?.AddItemToRemoveQueue(existingAmmo);
                 yield return GameTestWait.Frames(2);
             }
@@ -1051,7 +1049,7 @@ internal static class AutoBuildScenarios
         {
             if (existing != null && !existing.Removed)
             {
-                existing.Drop(null, createNetworkEvent: false);
+                existing.Drop(dropper: null, createNetworkEvent: false);
             }
         }
 
@@ -1071,7 +1069,7 @@ internal static class AutoBuildScenarios
             }
         }
         yield return GameTestWait.Until(
-            () => excludedBox.IsSpawned && allowedBox.IsSpawned && phaseAIngredients.All(h => h.IsSpawned),
+            () => excludedBox.IsSpawned && allowedBox.IsSpawned && phaseAIngredients.TrueForAll(h => h.IsSpawned),
             5f,
             "excluded piercing box, allowed coilgunammobox, and recycle ingredients spawned");
 
@@ -1128,10 +1126,10 @@ internal static class AutoBuildScenarios
                 .FirstOrDefault(s => string.Equals(s.EntryKey, cfg.Entries[0].EntryKey, StringComparison.OrdinalIgnoreCase));
             var hai = bot!.AIController as HumanAIController;
             string curObj = hai?.ObjectiveManager?.CurrentObjective?.ToString() ?? "null";
-            string fabIn = string.Join(", ", fab.InputContainer.Inventory.AllItems.Where(i => i != null).Select(i => $"{i.Prefab.Identifier}({i.ConditionPercentage:0}%)"));
-            string fabOut = string.Join(", ", fab.OutputContainer.Inventory.AllItems.Where(i => i != null).Select(i => $"{i.Prefab.Identifier}({i.ConditionPercentage:0}%)"));
+            string fabIn = string.Join(", ", fab.InputContainer.Inventory.AllItems.Where(i => i != null).Select(i => string.Create(CultureInfo.InvariantCulture, $"{i.Prefab.Identifier}({i.ConditionPercentage:0}%)")));
+            string fabOut = string.Join(", ", fab.OutputContainer.Inventory.AllItems.Where(i => i != null).Select(i => string.Create(CultureInfo.InvariantCulture, $"{i.Prefab.Identifier}({i.ConditionPercentage:0}%)")));
             int nowCount = CountStorage("coilgunammobox".ToIdentifier());
-            ctx.Info($"DIAG Phase A: before={before}, now={nowCount}, status={st?.Status}, statusArg={st?.StatusArg}, jobPhase={job?.Phase}, jobKind={job?.Kind}, fabActive={fab.IsActive}, curObj={curObj}, allowedRemoved={allowedBox.Value.Removed}, allowedParent={allowedBox.Value.ParentInventory?.Owner?.ToString() ?? "null"}, excludedRemoved={excludedBox.Value.Removed}, excludedParent={excludedBox.Value.ParentInventory?.Owner?.ToString() ?? "null"}, fabIn=[{fabIn}], fabOut=[{fabOut}]");
+            ctx.Info(string.Create(CultureInfo.InvariantCulture, $"DIAG Phase A: before={before}, now={nowCount}, status={st?.Status}, statusArg={st?.StatusArg}, jobPhase={job?.Phase}, jobKind={job?.Kind}, fabActive={fab.IsActive}, curObj={curObj}, allowedRemoved={allowedBox.Value.Removed}, allowedParent={allowedBox.Value.ParentInventory?.Owner?.ToString() ?? "null"}, excludedRemoved={excludedBox.Value.Removed}, excludedParent={excludedBox.Value.ParentInventory?.Owner?.ToString() ?? "null"}, fabIn=[{fabIn}], fabOut=[{fabOut}]"));
         }
 
         ctx.Assert(phaseADone, "Phase A: recycle craft completed using allowed coilgunammobox.");
@@ -1155,7 +1153,7 @@ internal static class AutoBuildScenarios
                 phaseBIngredients.Add(SpawnInContainer(ctx, reqPrefab.Identifier.Value, container));
             }
         }
-        yield return GameTestWait.Until(() => phaseBIngredients.All(h => h.IsSpawned), 5f, "Phase B recycle ingredients spawned");
+        yield return GameTestWait.Until(() => phaseBIngredients.TrueForAll(h => h.IsSpawned), 5f, "Phase B recycle ingredients spawned");
 
         var cfgPhaseB = new AutoBuildConfig { Enabled = true };
         cfgPhaseB.Entries.Add(new AutoBuildEntry(
@@ -1194,8 +1192,8 @@ internal static class AutoBuildScenarios
         ctx.RequireRunningRound();
         PreserveConfig(ctx);
 
-        AutoDeconstructSettings.SetDeconstructEmptyAmmoBoxesForTesting(false);
-        ctx.OnCleanup(() => AutoDeconstructSettings.SetDeconstructEmptyAmmoBoxesForTesting(null));
+        AutoDeconstructSettings.SetDeconstructEmptyAmmoBoxesForTesting(enabled: false);
+        ctx.OnCleanup(() => AutoDeconstructSettings.SetDeconstructEmptyAmmoBoxesForTesting(enabled: null));
 
         TrackCreatedItemsForCleanup(ctx, "railguncanistershell");
         TrackCreatedItemsForCleanup(ctx, "railgunshell");
@@ -1203,8 +1201,8 @@ internal static class AutoBuildScenarios
         var fab = FindFabricator(ctx, "railguncanistershell");
         var canisterPrefab = ctx.RequireItemPrefab("railguncanistershell");
         AutoBuildHelpers.CollectRecipesForFabricator(canisterPrefab, fab, checker: null, out var unlocked, out _);
-        var fromScratch = unlocked.FirstOrDefault(r => !AutoBuildHelpers.IsRecycleRecipe(r));
-        var recycle = unlocked.FirstOrDefault(AutoBuildHelpers.IsRecycleRecipe);
+        var fromScratch = unlocked.Find(r => !AutoBuildHelpers.IsRecycleRecipe(r));
+        var recycle = unlocked.Find(AutoBuildHelpers.IsRecycleRecipe);
         ctx.Assert(fromScratch != null, "railguncanistershell must expose a from-scratch fabricator recipe.");
 
         foreach (var req in fromScratch!.RequiredItems)
@@ -1247,7 +1245,7 @@ internal static class AutoBuildScenarios
             var removedShell = loaderContainer.Inventory.AllItems.FirstOrDefault(i => i != null && !i.Removed);
             if (removedShell != null)
             {
-                removedShell.Drop(null, createNetworkEvent: false);
+                removedShell.Drop(dropper: null, createNetworkEvent: false);
                 Entity.Spawner?.AddItemToRemoveQueue(removedShell);
             }
             yield return GameTestWait.Frames(2);
@@ -1284,13 +1282,13 @@ internal static class AutoBuildScenarios
         if (loaderFillers.Count > 0 || rackFillers.Count > 0)
         {
             yield return GameTestWait.Until(
-                () => loaderFillers.All(h => h.IsSpawned) && rackFillers.All(h => h.IsSpawned),
+                () => loaderFillers.TrueForAll(h => h.IsSpawned) && rackFillers.TrueForAll(h => h.IsSpawned),
                 5f,
                 "loader (1 slot free) and racks (full) prepared");
         }
 
         // Spawn from-scratch ingredients in an accessible container near the fabricator.
-        var ingContainer = FindAccessibleContainer(ctx, bot!, null, fab.Item.WorldPosition, minEmptySlots: 4);
+        var ingContainer = FindAccessibleContainer(ctx, bot!, itemToFit: null, fab.Item.WorldPosition, minEmptySlots: 4);
         var spawnedIngs = new List<SpawnHandle<Item>>();
         foreach (var req in fromScratch.RequiredItems)
         {
@@ -1301,7 +1299,7 @@ internal static class AutoBuildScenarios
                 spawnedIngs.Add(SpawnInContainer(ctx, ingPrefab.Identifier.Value, ingContainer));
             }
         }
-        yield return GameTestWait.Until(() => spawnedIngs.All(h => h.IsSpawned), 5f, "from-scratch ingredients spawned");
+        yield return GameTestWait.Until(() => spawnedIngs.TrueForAll(h => h.IsSpawned), 5f, "from-scratch ingredients spawned");
 
         int before = CountStorage("railguncanistershell".ToIdentifier());
         var existingLoaderCanisters = loaderContainer.Inventory.AllItems
@@ -1361,10 +1359,10 @@ internal static class AutoBuildScenarios
             var activeJob = AutoBuildCoordinator.GetJobForBot(bot!.ID);
             var hai = bot.AIController as HumanAIController;
             string curObj = hai?.ObjectiveManager?.CurrentObjective?.ToString() ?? "null";
-            string heldItems = string.Join(", ", bot.Inventory?.AllItems?.Where(i => i != null).Select(i => $"{i.Prefab.Identifier}({i.ConditionPercentage:0}%)") ?? Array.Empty<string>());
-            string loaderItems = string.Join(", ", loaderContainer.Inventory.AllItems.Where(i => i != null).Select(i => $"{i.Prefab.Identifier}({i.ConditionPercentage:0}%)"));
+            string heldItems = string.Join(", ", bot.Inventory?.AllItems?.Where(i => i != null).Select(i => string.Create(CultureInfo.InvariantCulture, $"{i.Prefab.Identifier}({i.ConditionPercentage:0}%)")) ?? []);
+            string loaderItems = string.Join(", ", loaderContainer.Inventory.AllItems.Where(i => i != null).Select(i => string.Create(CultureInfo.InvariantCulture, $"{i.Prefab.Identifier}({i.ConditionPercentage:0}%)")));
             float distToLoader = Vector2.Distance(bot.WorldPosition, loaderContainer.Item.WorldPosition);
-            ctx.Info($"DIAG Phase A: botPos={bot.WorldPosition}, loaderPos={loaderContainer.Item.WorldPosition}, dist={distToLoader:0.0}, curObj={curObj}, jobPhase={activeJob?.Phase}, jobKind={activeJob?.Kind}, held=[{heldItems}], loader=[{loaderItems}]");
+            ctx.Info(string.Create(CultureInfo.InvariantCulture, $"DIAG Phase A: botPos={bot.WorldPosition}, loaderPos={loaderContainer.Item.WorldPosition}, dist={distToLoader:0.0}, curObj={curObj}, jobPhase={activeJob?.Phase}, jobKind={activeJob?.Kind}, held=[{heldItems}], loader=[{loaderItems}]"));
         }
 
         ctx.Assert(finished, "Phase A: Bot should store crafted railguncanistershell in valid storage (not turretammosource) and complete.");
@@ -1382,7 +1380,7 @@ internal static class AutoBuildScenarios
                 var shellToRemove = loaderContainer.Inventory.AllItems.FirstOrDefault(i => i != null && !i.Removed);
                 if (shellToRemove != null)
                 {
-                    shellToRemove.Drop(null, createNetworkEvent: false);
+                    shellToRemove.Drop(dropper: null, createNetworkEvent: false);
                     Entity.Spawner?.AddItemToRemoveQueue(shellToRemove);
                 }
                 yield return GameTestWait.Frames(2);
@@ -1408,18 +1406,18 @@ internal static class AutoBuildScenarios
             }
 
             yield return GameTestWait.Until(
-                () => emptyCanister.IsSpawned && heldRight.IsSpawned && heldLeft.IsSpawned && recycleIngs.All(h => h.IsSpawned),
+                () => emptyCanister.IsSpawned && heldRight.IsSpawned && heldLeft.IsSpawned && recycleIngs.TrueForAll(h => h.IsSpawned),
                 5f,
                 "Phase B items spawned");
 
-            bot.Inventory!.TryPutItem(heldRight.Value!, bot, new[] { InvSlotType.RightHand }, createNetworkEvent: true);
-            bot.Inventory!.TryPutItem(heldLeft.Value!, bot, new[] { InvSlotType.LeftHand }, createNetworkEvent: true);
+            bot.Inventory!.TryPutItem(heldRight.Value!, bot, [InvSlotType.RightHand], createNetworkEvent: true);
+            bot.Inventory!.TryPutItem(heldLeft.Value!, bot, [InvSlotType.LeftHand], createNetworkEvent: true);
 
             emptyCanister.Value!.Condition = 0f;
             Item.DeconstructItems.Remove(emptyCanister.Value);
             ctx.Assert(
                 emptyCanister.Value.Container == loaderContainer.Item,
-                $"Phase B: 0% railguncanistershell must be inside the railgun loader (actual container={emptyCanister.Value.Container?.ToString() ?? "null"}, freeSlots={CountFreeSlots(loaderContainer.Inventory)}, loaderItems=[{string.Join(", ", loaderContainer.Inventory.AllItems.Where(i => i != null).Select(i => $"{i.ID}:{i.Prefab.Identifier}"))}]).");
+                string.Create(CultureInfo.InvariantCulture, $"Phase B: 0% railguncanistershell must be inside the railgun loader (actual container={emptyCanister.Value.Container?.ToString() ?? "null"}, freeSlots={CountFreeSlots(loaderContainer.Inventory)}, loaderItems=[{string.Join(", ", loaderContainer.Inventory.AllItems.Where(i => i != null).Select(i => $"{i.ID}:{i.Prefab.Identifier}"))}])."));
             ctx.Assert(loaderContainer.Inventory.IsFull(), "Phase B: railgun loader must be full.");
 
             int beforeB = CountStorage("railguncanistershell".ToIdentifier());
@@ -1458,27 +1456,26 @@ internal static class AutoBuildScenarios
                 var activeJob = AutoBuildCoordinator.GetJobForBot(bot.ID);
                 var hai = bot.AIController as HumanAIController;
                 string curObj = hai?.ObjectiveManager?.CurrentObjective?.ToString() ?? "null";
-                string heldItems = string.Join(", ", bot.Inventory?.AllItems?.Where(i => i != null).Select(i => $"{i.Prefab.Identifier}({i.ConditionPercentage:0}%)") ?? Array.Empty<string>());
+                string heldItems = string.Join(", ", bot.Inventory?.AllItems?.Where(i => i != null).Select(i => string.Create(CultureInfo.InvariantCulture, $"{i.Prefab.Identifier}({i.ConditionPercentage:0}%)")) ?? []);
                 string rightHand = bot.Inventory?.GetItemInLimbSlot(InvSlotType.RightHand)?.Prefab.Identifier.Value ?? "none";
                 string leftHand = bot.Inventory?.GetItemInLimbSlot(InvSlotType.LeftHand)?.Prefab.Identifier.Value ?? "none";
-                string subObjs = string.Join(",", hai?.ObjectiveManager?.CurrentObjective?.SubObjectives.Select(s => s.ToString()) ?? Array.Empty<string>());
-                string reserved = string.Join("; ", (activeJob?.ReservedIngredientIds ?? new List<ushort>()).Select(id =>
+                string subObjs = string.Join(',', hai?.ObjectiveManager?.CurrentObjective?.SubObjectives.Select(s => s.ToString()) ?? []);
+                string reserved = string.Join("; ", (activeJob?.ReservedIngredientIds ?? []).Select(id =>
                 {
-                    var it = Entity.FindEntityByID(id) as Item;
-                    return it == null
+                    return Entity.FindEntityByID(id) is not Item it
                         ? $"{id}:null"
-                        : $"{id}:{it.Prefab.Identifier}({it.ConditionPercentage:0}%)@{it.ParentInventory?.Owner?.ToString() ?? "floor"}/hull={it.CurrentHull?.ID}";
+                        : string.Create(CultureInfo.InvariantCulture, $"{id}:{it.Prefab.Identifier}({it.ConditionPercentage:0}%)@{it.ParentInventory?.Owner?.ToString() ?? "floor"}/hull={it.CurrentHull?.ID}");
                 }));
-                string ecSlots = string.Join(",", emptyCanister.Value!.AllowedSlots);
+                string ecSlots = string.Join(',', emptyCanister.Value!.AllowedSlots);
                 var goTo = hai?.ObjectiveManager?.CurrentObjective?.SubObjectives.OfType<AIObjectiveGoTo>().FirstOrDefault();
                 string goToTarget = goTo?.Target?.ToString() ?? "null";
                 string goToTargetPos = goTo?.Target?.WorldPosition.ToString() ?? "null";
-                string goToCloseEnough = goTo != null ? $"{goTo.CloseEnough:0.0}" : "n/a";
+                string goToCloseEnough = goTo != null ? string.Create(CultureInfo.InvariantCulture, $"{goTo.CloseEnough:0.0}") : "n/a";
                 string goToIsCloseEnough = goTo?.IsCloseEnough.ToString() ?? "n/a";
                 string goToCanInteract = (goTo?.Target as Item) is Item gti ? bot.CanInteractWith(gti, out _, checkLinked: false).ToString() : "n/a";
-                string loaderItems = string.Join(", ", loaderContainer.Inventory.AllItems.Where(i => i != null).Select(i => $"{i.ID}:{i.Prefab.Identifier}({i.ConditionPercentage:0}%)"));
+                string loaderItems = string.Join(", ", loaderContainer.Inventory.AllItems.Where(i => i != null).Select(i => string.Create(CultureInfo.InvariantCulture, $"{i.ID}:{i.Prefab.Identifier}({i.ConditionPercentage:0}%)")));
                 float distToLoader = Vector2.Distance(bot.WorldPosition, loaderContainer.Item.WorldPosition);
-                ctx.Info($"DIAG Phase B: botPos={bot.WorldPosition}, botHull={bot.CurrentHull?.ID}, botClimbing={bot.IsClimbing}, loaderPos={loaderContainer.Item.WorldPosition}, loaderHull={loaderContainer.Item.CurrentHull?.ID}, dist={distToLoader:0.0}, canInteract={bot.CanInteractWith(loaderContainer.Item)}, curObj={curObj}, subObjs=[{subObjs}], goTo=(target={goToTarget}, pos={goToTargetPos}, closeEnough={goToCloseEnough}, isCloseEnough={goToIsCloseEnough}, canInteract={goToCanInteract}), jobTransitions={jobTransitions}, jobPhase={activeJob?.Phase}, jobKind={activeJob?.Kind}, rightHand={rightHand}, leftHand={leftHand}, held=[{heldItems}], reserved=[{reserved}], emptyCanister=(id={emptyCanister.Value.ID}, pos={emptyCanister.Value.WorldPosition}, removed={emptyCanister.Value.Removed}, cond={emptyCanister.Value.ConditionPercentage:0}%, parent={emptyCanister.Value.ParentInventory?.Owner}, slots=[{ecSlots}]), loaderItems=[{loaderItems}]");
+                ctx.Info(string.Create(CultureInfo.InvariantCulture, $"DIAG Phase B: botPos={bot.WorldPosition}, botHull={bot.CurrentHull?.ID}, botClimbing={bot.IsClimbing}, loaderPos={loaderContainer.Item.WorldPosition}, loaderHull={loaderContainer.Item.CurrentHull?.ID}, dist={distToLoader:0.0}, canInteract={bot.CanInteractWith(loaderContainer.Item)}, curObj={curObj}, subObjs=[{subObjs}], goTo=(target={goToTarget}, pos={goToTargetPos}, closeEnough={goToCloseEnough}, isCloseEnough={goToIsCloseEnough}, canInteract={goToCanInteract}), jobTransitions={jobTransitions}, jobPhase={activeJob?.Phase}, jobKind={activeJob?.Kind}, rightHand={rightHand}, leftHand={leftHand}, held=[{heldItems}], reserved=[{reserved}], emptyCanister=(id={emptyCanister.Value.ID}, pos={emptyCanister.Value.WorldPosition}, removed={emptyCanister.Value.Removed}, cond={emptyCanister.Value.ConditionPercentage:0}%, parent={emptyCanister.Value.ParentInventory?.Owner}, slots=[{ecSlots}]), loaderItems=[{loaderItems}]"));
             }
 
             ctx.Assert(finishedB, "Phase B: Bot holding items in both hands should acquire 0% railguncanistershell from full loader, recycle it, and store it.");
@@ -1519,7 +1516,7 @@ internal static class AutoBuildScenarios
         if (phaseCFillers.Count > 0 || phaseCIngs.Count > 0)
         {
             yield return GameTestWait.Until(
-                () => phaseCFillers.All(h => h.IsSpawned) && phaseCIngs.All(h => h.IsSpawned),
+                () => phaseCFillers.TrueForAll(h => h.IsSpawned) && phaseCIngs.TrueForAll(h => h.IsSpawned),
                 5f,
                 "Phase C full loader/racks and ingredients spawned");
         }
@@ -1570,13 +1567,13 @@ internal static class AutoBuildScenarios
             var activeJob = AutoBuildCoordinator.GetJobForBot(bot!.ID);
             var hai = bot.AIController as HumanAIController;
             string curObj = hai?.ObjectiveManager?.CurrentObjective?.ToString() ?? "null";
-            ctx.Info($"DIAG Phase C: botPos={bot.WorldPosition}, curObj={curObj}, jobPhase={activeJob?.Phase}, storageCount={CountStorage("railguncanistershell".ToIdentifier())}, beforeC={beforeC}");
+            ctx.Info(string.Create(CultureInfo.InvariantCulture, $"DIAG Phase C: botPos={bot.WorldPosition}, curObj={curObj}, jobPhase={activeJob?.Phase}, storageCount={CountStorage("railguncanistershell".ToIdentifier())}, beforeC={beforeC}"));
         }
 
         ctx.Assert(finishedC, "Phase C: When both loader and all racks are full, crafted railguncanistershell should drop on floor, count as stocked, and finish.");
 
         var newPhaseCFloor = Item.ItemList
-            .FirstOrDefault(i =>
+            .Find(i =>
                 i != null && !i.Removed &&
                 i.Prefab.Identifier == canisterPrefab.Identifier &&
                 !prePhaseCIds.Contains(i.ID) &&
@@ -1586,7 +1583,7 @@ internal static class AutoBuildScenarios
                 i.ParentInventory == null);
         ctx.Assert(
             newPhaseCFloor != null,
-            $"Phase C: Newly crafted railguncanistershell must be on the floor (Container == null, ParentInventory == null). [found={string.Join("; ", Item.ItemList.Where(i => i != null && !i.Removed && i.Prefab.Identifier == canisterPrefab.Identifier && !prePhaseCIds.Contains(i.ID)).Select(i => $"{i.ID}({i.ConditionPercentage:0}%)@cont={i.Container?.Name ?? "null"}/parent={i.ParentInventory?.Owner?.ToString() ?? "null"}"))}]");
+            $"Phase C: Newly crafted railguncanistershell must be on the floor (Container == null, ParentInventory == null). [found={string.Join("; ", Item.ItemList.Where(i => i != null && !i.Removed && i.Prefab.Identifier == canisterPrefab.Identifier && !prePhaseCIds.Contains(i.ID)).Select(i => string.Create(CultureInfo.InvariantCulture, $"{i.ID}({i.ConditionPercentage:0}%)@cont={i.Container?.Name ?? "null"}/parent={i.ParentInventory?.Owner?.ToString() ?? "null"}")))}]");
 
         var newInLoaderC = loaderContainer.Inventory.AllItems
             .Where(i => i != null && !i.Removed && i.Prefab.Identifier == canisterPrefab.Identifier && !prePhaseCIds.Contains(i.ID))
@@ -1614,8 +1611,8 @@ internal static class AutoBuildScenarios
         var magPrefab = ctx.RequireItemPrefab("smgmagazine");
         GameMain.GameSession!.UnlockRecipe(CharacterTeamType.Team1, "smgmagazine".ToIdentifier(), showNotifications: false);
         AutoBuildHelpers.CollectRecipesForFabricator(magPrefab, fab, checker: null, out var unlocked, out _);
-        var recycle = unlocked.FirstOrDefault(AutoBuildHelpers.IsRecycleRecipe);
-        var fromScratch = unlocked.FirstOrDefault(r => !AutoBuildHelpers.IsRecycleRecipe(r));
+        var recycle = unlocked.Find(AutoBuildHelpers.IsRecycleRecipe);
+        var fromScratch = unlocked.Find(r => !AutoBuildHelpers.IsRecycleRecipe(r));
         ctx.Assert(recycle != null, "smgmagazine must expose a recycle fabricator recipe.");
         ctx.Assert(fromScratch != null, "smgmagazine must expose a from-scratch fabricator recipe.");
         ctx.Assert(
@@ -1716,8 +1713,8 @@ internal static class AutoBuildScenarios
         var fab = FindFabricator(ctx, "fuelrod");
         var fuelPrefab = ctx.RequireItemPrefab("fuelrod");
         AutoBuildHelpers.CollectRecipesForFabricator(fuelPrefab, fab, checker: null, out var unlocked, out _);
-        var recycle = unlocked.FirstOrDefault(AutoBuildHelpers.IsRecycleRecipe);
-        var fromScratch = unlocked.FirstOrDefault(r => !AutoBuildHelpers.IsRecycleRecipe(r));
+        var recycle = unlocked.Find(AutoBuildHelpers.IsRecycleRecipe);
+        var fromScratch = unlocked.Find(r => !AutoBuildHelpers.IsRecycleRecipe(r));
         ctx.Assert(recycle != null, "fuelrod must expose a recycle fabricator recipe.");
         ctx.Assert(fromScratch != null, "fuelrod must expose a from-scratch fabricator recipe.");
         ctx.Assert(
@@ -1806,7 +1803,7 @@ internal static class AutoBuildScenarios
         var gun = gunner!;
         gun.Info?.SetSkillLevel("electrical".ToIdentifier(), 15f);
 
-        var turretItem = Item.ItemList.FirstOrDefault(i =>
+        var turretItem = Item.ItemList.Find(i =>
             !i.Removed && i.Submarine == Submarine.MainSub && i.GetComponent<Turret>() != null);
         ctx.Assert(turretItem != null, "No onboard turret found for gunner idle order.");
         var turretComp = turretItem!.GetComponent<Turret>()!;
@@ -1816,7 +1813,7 @@ internal static class AutoBuildScenarios
         var steelPrefab = ctx.RequireItemPrefab("steel");
         var container = FindAccessibleContainer(ctx, eng, steelPrefab, fab.Item.WorldPosition, minEmptySlots: 6);
         var spawnedIngs = SpawnIngredientsForRecipe(ctx, fab, "fuelrod", container);
-        yield return GameTestWait.Until(() => spawnedIngs.All(h => h.IsSpawned), 5f, "fuelrod ingredients spawned");
+        yield return GameTestWait.Until(() => spawnedIngs.TrueForAll(h => h.IsSpawned), 5f, "fuelrod ingredients spawned");
 
         int before = CountStorage("fuelrod".ToIdentifier());
         var cfg = new AutoBuildConfig { Enabled = true };
@@ -1862,7 +1859,7 @@ internal static class AutoBuildScenarios
         var repairOrder = OrderPrefab.Prefabs["fixleaks".ToIdentifier()];
         ctx.Assert(repairOrder != null, "fixleaks order prefab missing.");
         eng.SetOrder(
-            new Order(repairOrder!, Identifier.Empty, null, orderGiver: null)
+            new Order(repairOrder!, Identifier.Empty, target: null, orderGiver: null)
                 .WithManualPriority(CharacterInfo.HighestManualOrderPriority),
             isNewOrder: true,
             speak: false);
@@ -1872,7 +1869,7 @@ internal static class AutoBuildScenarios
         cfgWait.Entries.Add(new AutoBuildEntry("fuelrod", minCount: after + 1));
         AutoBuildRegistry.SetConfig(cfgWait);
         var moreIngs = SpawnIngredientsForRecipe(ctx, fab, "fuelrod", container);
-        yield return GameTestWait.Until(() => moreIngs.All(h => h.IsSpawned), 5f, "second batch ingredients spawned");
+        yield return GameTestWait.Until(() => moreIngs.TrueForAll(h => h.IsSpawned), 5f, "second batch ingredients spawned");
         ItemIndex.Rebuild();
         UpdateScheduler.Wake(AutoBuildCoordinator.ScanTaskId);
 
@@ -1918,7 +1915,7 @@ internal static class AutoBuildScenarios
         var steelPrefab = ctx.RequireItemPrefab("steel");
         var container = FindAccessibleContainer(ctx, eng, steelPrefab, fab.Item.WorldPosition, minEmptySlots: 8);
         var spawnedIngs = SpawnIngredientsForRecipe(ctx, fab, "fuelrod", container);
-        yield return GameTestWait.Until(() => spawnedIngs.All(h => h.IsSpawned), 5f, "fuelrod ingredients spawned");
+        yield return GameTestWait.Until(() => spawnedIngs.TrueForAll(h => h.IsSpawned), 5f, "fuelrod ingredients spawned");
 
         int before = CountStorage("fuelrod".ToIdentifier());
         var pinnedCfg = new AutoBuildConfig { Enabled = true };
@@ -1969,7 +1966,7 @@ internal static class AutoBuildScenarios
         autoCfg.Entries.Add(new AutoBuildEntry("fuelrod", minCount: afterPin + 1));
         AutoBuildRegistry.SetConfig(autoCfg);
         var moreIngs = SpawnIngredientsForRecipe(ctx, fab, "fuelrod", container);
-        yield return GameTestWait.Until(() => moreIngs.All(h => h.IsSpawned), 5f, "second batch ingredients spawned");
+        yield return GameTestWait.Until(() => moreIngs.TrueForAll(h => h.IsSpawned), 5f, "second batch ingredients spawned");
         ItemIndex.Rebuild();
         UpdateScheduler.Wake(AutoBuildCoordinator.ScanTaskId);
 
@@ -2010,7 +2007,7 @@ internal static class AutoBuildScenarios
         var steelPrefab = ctx.RequireItemPrefab("steel");
         var container = FindAccessibleContainer(ctx, eng, steelPrefab, fab.Item.WorldPosition, minEmptySlots: 6);
         var spawnedIngs = SpawnIngredientsForRecipe(ctx, fab, "fuelrod", container);
-        yield return GameTestWait.Until(() => spawnedIngs.All(h => h.IsSpawned), 5f, "ingredients spawned");
+        yield return GameTestWait.Until(() => spawnedIngs.TrueForAll(h => h.IsSpawned), 5f, "ingredients spawned");
 
         // Force the absolute-best engineer off the allowed sub so only the gunner remains eligible.
         eng.Submarine = null;
@@ -2076,7 +2073,7 @@ internal static class AutoBuildScenarios
         var mask = ctx.SpawnItem("clownmask", farthest.Inventory);
         var spawnedIngs = SpawnIngredientsForRecipe(ctx, fab, "fuelrod", nearest);
         yield return GameTestWait.Until(
-            () => mask.IsSpawned && spawnedIngs.All(h => h.IsSpawned),
+            () => mask.IsSpawned && spawnedIngs.TrueForAll(h => h.IsSpawned),
             5f,
             "loadout target and fuelrod ingredients spawned");
 
@@ -2084,14 +2081,14 @@ internal static class AutoBuildScenarios
         int charId = LoadoutAssignments.GetCharacterKey(eng.Info!);
         ctx.OnCleanup(() =>
         {
-            LoadoutAssignments.SetAssigned(charId, testId, false);
+            LoadoutAssignments.SetAssigned(charId, testId, assign: false);
             LoadoutRegistry.Delete(testId, save: false);
         });
 
         var preset = new Core.Loadout.Loadout(testId, "AutoBuild Preempt");
         preset.SetSlot(Core.Loadout.LoadoutSlot.Headgear, "clownmask");
         LoadoutRegistry.Upsert(preset, save: false);
-        LoadoutAssignments.SetAssigned(charId, testId, true);
+        LoadoutAssignments.SetAssigned(charId, testId, assign: true);
         ItemIndex.Rebuild();
 
         yield return GameTestWait.Until(() =>
@@ -2179,7 +2176,7 @@ internal static class AutoBuildScenarios
 
         var q0Tool = SpawnInContainer(ctx, "weldingtool", container, quality: 0, condition: 50f);
         var spawnedIngs = SpawnIngredientsForRecipe(ctx, fab, "weldingtool", container!);
-        yield return GameTestWait.Until(() => q0Tool.IsSpawned && spawnedIngs.All(h => h.IsSpawned), 5f, "items spawned");
+        yield return GameTestWait.Until(() => q0Tool.IsSpawned && spawnedIngs.TrueForAll(h => h.IsSpawned), 5f, "items spawned");
 
         int existingCount = CountStorage("weldingtool".ToIdentifier());
         var cfg = new AutoBuildConfig { Enabled = true, QualityThresholdPercent = 50 };
@@ -2195,7 +2192,7 @@ internal static class AutoBuildScenarios
 
         var allowedSubs = SubmarineHelpers.GetAllowedSubmarines();
         ctx.Assert(
-            Item.ItemList.Any(i => !i.Removed &&
+            Item.ItemList.Exists(i => !i.Removed &&
                                    i.Prefab.Identifier == "weldingtool" &&
                                    i.Quality > 0 &&
                                    AutoBuildHelpers.IsAllowedStorageItem(i, allowedSubs)),
@@ -2231,7 +2228,7 @@ internal static class AutoBuildScenarios
             junkRefs.Add(SpawnInContainer(ctx, "wrench", fab.InputContainer));
         }
         var spawnedIngs = SpawnIngredientsForRecipe(ctx, fab, "weldingtool", container!);
-        yield return GameTestWait.Until(() => junkRefs.All(j => j.IsSpawned) && spawnedIngs.All(h => h.IsSpawned), 5f, "junk and ingredients spawned");
+        yield return GameTestWait.Until(() => junkRefs.TrueForAll(j => j.IsSpawned) && spawnedIngs.TrueForAll(h => h.IsSpawned), 5f, "junk and ingredients spawned");
 
         int before = CountStorage("weldingtool".ToIdentifier());
         var cfg = new AutoBuildConfig { Enabled = true };
@@ -2267,7 +2264,7 @@ internal static class AutoBuildScenarios
         var container = FindAccessibleContainer(ctx, bot2!, steelPrefab, fab.Item.WorldPosition, minEmptySlots: 6);
         var spawnedIngs = SpawnIngredientsForRecipe(ctx, fab, "weldingtool", container!);
         var extraWrench = SpawnInContainer(ctx, "wrench", container);
-        yield return GameTestWait.Until(() => spawnedIngs.All(h => h.IsSpawned) && extraWrench.IsSpawned, 5f, "items spawned");
+        yield return GameTestWait.Until(() => spawnedIngs.TrueForAll(h => h.IsSpawned) && extraWrench.IsSpawned, 5f, "items spawned");
 
         // Part A: Reserved machines must report FabricatorBusy / DeconstructorBusy, never NoFabricator / NoDeconstructor.
         var fakeFabJobId = Guid.NewGuid();
@@ -2277,9 +2274,9 @@ internal static class AutoBuildScenarios
             AutoBuildCoordinator.Reservations.ReleaseJob(fakeFabJobId);
             AutoBuildCoordinator.Reservations.ReleaseJob(fakeDeconJobId);
         });
-        ctx.Assert(AutoBuildCoordinator.Reservations.TryReserveMachine(fab.Item.ID, fakeFabJobId, null, Timing.TotalTimeUnpaused),
+        ctx.Assert(AutoBuildCoordinator.Reservations.TryReserveMachine(fab.Item.ID, fakeFabJobId, botId: null, Timing.TotalTimeUnpaused),
             "Failed to reserve fabricator for busy test.");
-        ctx.Assert(AutoBuildCoordinator.Reservations.TryReserveMachine(decon.Item.ID, fakeDeconJobId, null, Timing.TotalTimeUnpaused),
+        ctx.Assert(AutoBuildCoordinator.Reservations.TryReserveMachine(decon.Item.ID, fakeDeconJobId, botId: null, Timing.TotalTimeUnpaused),
             "Failed to reserve deconstructor for busy test.");
 
         int beforeTools = CountStorage("weldingtool".ToIdentifier());
@@ -2356,9 +2353,9 @@ internal static class AutoBuildScenarios
 
         var spawnedIngs = SpawnIngredientsForRecipe(ctx, fab, "sonarbeacon", container!);
         yield return GameTestWait.Until(
-            () => inputJunkRefs.All(j => j.IsSpawned) &&
-                  outputJunkRefs.All(j => j.IsSpawned) &&
-                  spawnedIngs.All(h => h.IsSpawned),
+            () => inputJunkRefs.TrueForAll(j => j.IsSpawned) &&
+                  outputJunkRefs.TrueForAll(j => j.IsSpawned) &&
+                  spawnedIngs.TrueForAll(h => h.IsSpawned),
             5f,
             "input/output junk and ingredients spawned");
 
@@ -2386,7 +2383,7 @@ internal static class AutoBuildScenarios
                         if (existing != null && !existing.Removed)
                         {
                             AutoBuildCoordinator.Reservations.TryReserveItem(
-                                existing.ID, linkedReserveJobId, null, Timing.TotalTimeUnpaused);
+                                existing.ID, linkedReserveJobId, botId: null, Timing.TotalTimeUnpaused);
                         }
                     }
                 }
@@ -2405,12 +2402,12 @@ internal static class AutoBuildScenarios
             45f,
             "bot dumped blocking input & output items and crafted sonarbeacon");
 
-        ctx.Assert(spawnedIngs.Any(h => h.Value != null && h.Value.Removed),
+        ctx.Assert(spawnedIngs.Exists(h => h.Value != null && h.Value.Removed),
             "Expected spawned ingredients to be consumed by fabrication.");
 
-        ctx.Assert(inputItemsBefore.Any(i => i.Removed || i.Container != fab.InputContainer.Item),
+        ctx.Assert(inputItemsBefore.Exists(i => i.Removed || i.Container != fab.InputContainer.Item),
             "Expected at least one blocking input item to be removed from fabricator InputContainer.");
-        ctx.Assert(outputItemsBefore.Any(i => i.Removed || i.Container != fab.OutputContainer.Item),
+        ctx.Assert(outputItemsBefore.Exists(i => i.Removed || i.Container != fab.OutputContainer.Item),
             "Expected at least one blocking output item to be removed from fabricator OutputContainer.");
     }
 
@@ -2425,7 +2422,7 @@ internal static class AutoBuildScenarios
         TrackCreatedItemsForCleanup(ctx, "fuelrod");
 
         var fab = FindFabricator(ctx, "fuelrod");
-        var reactorItem = Item.ItemList.FirstOrDefault(i =>
+        var reactorItem = Item.ItemList.Find(i =>
             !i.Removed && i.Submarine == Submarine.MainSub && i.GetComponent<Reactor>() != null);
         ctx.Assert(reactorItem != null, "No onboard reactor found.");
         var reactor = reactorItem!.GetComponent<Reactor>()!;
@@ -2459,10 +2456,10 @@ internal static class AutoBuildScenarios
             () =>
             {
                 reactor.PowerOn = true;
-                return (eng.AIController as HumanAIController)?.ObjectiveManager.CurrentObjective
-                    is AIObjectiveOperateItem op &&
+                return eng.AIController is HumanAIController hai &&
+                    hai.ObjectiveManager.CurrentObjective is AIObjectiveOperateItem op &&
                     op.Component is ReactorBase &&
-                    (eng.AIController as HumanAIController)!.ObjectiveManager.CurrentOrder == op &&
+                    hai.ObjectiveManager.CurrentOrder == op &&
                     eng.SelectedItem == reactorItem;
             },
             20f,
@@ -2474,7 +2471,7 @@ internal static class AutoBuildScenarios
         var steelPrefab = ctx.RequireItemPrefab("steel");
         var container = FindAccessibleContainer(ctx, eng, steelPrefab, fab.Item.WorldPosition, minEmptySlots: 6);
         var spawnedIngs = SpawnIngredientsForRecipe(ctx, fab, "fuelrod", container);
-        yield return GameTestWait.Until(() => spawnedIngs.All(h => h.IsSpawned), 5f, "fuelrod ingredients spawned");
+        yield return GameTestWait.Until(() => spawnedIngs.TrueForAll(h => h.IsSpawned), 5f, "fuelrod ingredients spawned");
 
         int before = CountStorage("fuelrod".ToIdentifier());
         var cfg = new AutoBuildConfig { Enabled = true };
@@ -2505,10 +2502,10 @@ internal static class AutoBuildScenarios
         // After the craft, the Operate Reactor order remains — vanilla CrewAIOperate restores manual
         // for skilled bots once they are operating the panel again.
         yield return GameTestWait.Until(
-            () => (eng.AIController as HumanAIController)?.ObjectiveManager.CurrentOrder
-                    is AIObjectiveOperateItem op &&
+            () => eng.AIController is HumanAIController hai &&
+                  hai.ObjectiveManager.CurrentOrder is AIObjectiveOperateItem op &&
                   op.Component is ReactorBase &&
-                  (eng.AIController as HumanAIController)?.ObjectiveManager.CurrentObjective == op,
+                  hai.ObjectiveManager.CurrentObjective == op,
             60f,
             "engineer resumed Operate Reactor after Auto-build");
 
@@ -2524,7 +2521,7 @@ internal static class AutoBuildScenarios
         PreserveConfig(ctx);
 
         var fab = FindFabricator(ctx, "weldingtool");
-        var turretItem = Item.ItemList.FirstOrDefault(i =>
+        var turretItem = Item.ItemList.Find(i =>
             !i.Removed && i.Submarine == Submarine.MainSub && i.GetComponent<Turret>() != null);
         ctx.Assert(turretItem != null, "No onboard turret found.");
 
@@ -2536,7 +2533,7 @@ internal static class AutoBuildScenarios
         var container = FindAccessibleContainer(ctx, bot!, steelPrefab, fab.Item.WorldPosition, minEmptySlots: 4);
 
         var spawnedIngs = SpawnIngredientsForRecipe(ctx, fab, "weldingtool", container!);
-        yield return GameTestWait.Until(() => spawnedIngs.All(h => h.IsSpawned), 5f, "ingredients spawned");
+        yield return GameTestWait.Until(() => spawnedIngs.TrueForAll(h => h.IsSpawned), 5f, "ingredients spawned");
 
         var turretComp = turretItem!.GetComponent<Turret>()!;
         var orderPrefab = OrderPrefab.Prefabs["operateweapons".ToIdentifier()];
@@ -2593,7 +2590,7 @@ internal static class AutoBuildScenarios
         var container = FindAccessibleContainer(ctx, bot1!, steelPrefab, fab.Item.WorldPosition, minEmptySlots: 4);
 
         var spawnedIngs = SpawnIngredientsForRecipe(ctx, fab, "weldingtool", container!);
-        yield return GameTestWait.Until(() => spawnedIngs.All(h => h.IsSpawned), 5f, "ingredients spawned");
+        yield return GameTestWait.Until(() => spawnedIngs.TrueForAll(h => h.IsSpawned), 5f, "ingredients spawned");
 
         int before = CountStorage("weldingtool".ToIdentifier());
         var cfg = new AutoBuildConfig { Enabled = true };
@@ -2604,7 +2601,7 @@ internal static class AutoBuildScenarios
 
         yield return GameTestWait.Until(() => fab.IsActive, 25f, "fabricator started by bot1");
 
-        bot1!.Kill(CauseOfDeathType.Unknown, null);
+        bot1!.Kill(CauseOfDeathType.Unknown, causeOfDeathAffliction: null);
         ctx.Assert(fab.IsActive, "Fabricator should remain active after builder bot died mid-craft.");
 
         yield return GameTestWait.Until(
@@ -2711,7 +2708,7 @@ internal static class AutoBuildScenarios
                             : c.Inventory.CanProbablyBePut(itemToFit)))
             .Cast<ItemContainer>()
             .ToList();
-        ctx.Assert(matches.Count > 0, $"No accessible storage container with {minEmptySlots} slots found.");
+        ctx.Assert(matches.Count > 0, string.Create(CultureInfo.InvariantCulture, $"No accessible storage container with {minEmptySlots} slots found."));
         return matches;
     }
 
@@ -2748,7 +2745,7 @@ internal static class AutoBuildScenarios
             .OrderBy(c => Vector2.DistanceSquared(c!.Item.WorldPosition, nearPos))
             .FirstOrDefault();
 
-        ctx.Assert(match != null, $"No accessible storage container with {minEmptySlots} slots found.");
+        ctx.Assert(match != null, string.Create(CultureInfo.InvariantCulture, $"No accessible storage container with {minEmptySlots} slots found."));
         return match!;
     }
 
@@ -2931,7 +2928,7 @@ internal static class AutoBuildScenarios
         yield return GameTestWait.Until(() => (bot = getBot()) != null, 5f, "builder bot spawned");
 
         var outputIngs = SpawnIngredientsForRecipe(ctx, fab, "wrench", decon.OutputContainer);
-        yield return GameTestWait.Until(() => outputIngs.All(h => h.IsSpawned), 5f, "output recipe ingredients spawned");
+        yield return GameTestWait.Until(() => outputIngs.TrueForAll(h => h.IsSpawned), 5f, "output recipe ingredients spawned");
 
         int before = CountStorage("wrench".ToIdentifier());
         var cfg = new AutoBuildConfig { Enabled = true };
@@ -2977,19 +2974,19 @@ internal static class AutoBuildScenarios
                 fillerHandles.Add(ctx.SpawnItem("wrench", bot.Inventory));
             }
         }
-        yield return GameTestWait.Until(() => fillerHandles.All(h => h.IsSpawned), 5f, "pocket fillers spawned");
+        yield return GameTestWait.Until(() => fillerHandles.TrueForAll(h => h.IsSpawned), 5f, "pocket fillers spawned");
 
         // Spawn a bag-eligible 2H weapon (assaultrifle) at WorldPosition and equip it into hands.
         var rifleHandle = ctx.SpawnItem("assaultrifle", bot.WorldPosition);
         yield return GameTestWait.Until(() => rifleHandle.IsSpawned, 5f, "assaultrifle spawned");
         var rifle = rifleHandle.Value!;
         ctx.Assert(
-            (LoadoutHelpers.GetPrefabAllowedSlots(rifle.Prefab) & InvSlotType.Bag) != InvSlotType.None,
+            LoadoutHelpers.GetPrefabAllowedSlots(rifle.Prefab).HasFlag(InvSlotType.Bag),
             "assaultrifle must be Bag-eligible.");
         bool equipped = bot.Inventory.TryPutItem(
             rifle,
             bot,
-            new[] { InvSlotType.LeftHand | InvSlotType.RightHand },
+            [InvSlotType.LeftHand | InvSlotType.RightHand],
             createNetworkEvent: true);
         ctx.Assert(equipped && bot.Inventory.GetItemInLimbSlot(InvSlotType.RightHand) == rifle,
             "assaultrifle must be equipped in bot hands before test starts.");
@@ -2999,14 +2996,14 @@ internal static class AutoBuildScenarios
         int charId = LoadoutAssignments.GetCharacterKey(bot.Info!);
         ctx.OnCleanup(() =>
         {
-            LoadoutAssignments.SetAssigned(charId, testId, false);
+            LoadoutAssignments.SetAssigned(charId, testId, assign: false);
             LoadoutRegistry.Delete(testId, save: false);
         });
         var preset = new Core.Loadout.Loadout(testId, "Bag Sling Test");
         preset.AddOrUpdateItem("assaultrifle", 1);
         preset.AddOrUpdateItem("wrench", Math.Max(1, fillerHandles.Count));
         LoadoutRegistry.Upsert(preset, save: false);
-        LoadoutAssignments.SetAssigned(charId, testId, true);
+        LoadoutAssignments.SetAssigned(charId, testId, assign: true);
         ctx.Assert(LoadoutCoordinator.IsItemProtectedByLoadout(bot, rifle),
             "assaultrifle must be Loadout-protected for this scenario.");
 
@@ -3015,7 +3012,7 @@ internal static class AutoBuildScenarios
         var container = FindAccessibleContainer(ctx, bot, leadPrefab, fab.Item.WorldPosition, minEmptySlots: 4);
         var ammoPrefab = ctx.RequireItemPrefab("coilgunammobox");
         AutoBuildHelpers.CollectRecipesForFabricator(ammoPrefab, fab, checker: null, out var ammoUnlocked, out _);
-        var recipe = ammoUnlocked.FirstOrDefault(r => !AutoBuildHelpers.IsRecycleRecipe(r)) ?? ammoUnlocked.First();
+        var recipe = ammoUnlocked.Find(r => !AutoBuildHelpers.IsRecycleRecipe(r)) ?? ammoUnlocked[0];
         var ingHandles = new List<SpawnHandle<Item>>();
         foreach (var req in recipe.RequiredItems)
         {
@@ -3024,7 +3021,7 @@ internal static class AutoBuildScenarios
                 ingHandles.Add(SpawnInContainer(ctx, req.ItemPrefabs.First().Identifier.Value, container));
             }
         }
-        yield return GameTestWait.Until(() => ingHandles.All(h => h.IsSpawned), 5f, "coilgunammobox ingredients spawned");
+        yield return GameTestWait.Until(() => ingHandles.TrueForAll(h => h.IsSpawned), 5f, "coilgunammobox ingredients spawned");
 
         int before = CountStorage("coilgunammobox".ToIdentifier());
         var cfg = new AutoBuildConfig { Enabled = true };
@@ -3085,7 +3082,7 @@ internal static class AutoBuildScenarios
                 !AutoBuildHelpers.IsRecycleRecipe(r) &&
                 r.RequiredItems.Length >= 3 &&
                 r.RequiredItems.All(ri => ri.ItemPrefabs.Any()) &&
-                r.RequiredItems.Select(ri => ri.ItemPrefabs.First().Identifier).Distinct().Count() >= 3);
+                r.RequiredItems.Select(ri => ri.ItemPrefabs.First().Identifier).Distinct().Skip(2).Any());
             if (match != null)
             {
                 fab = f;
@@ -3122,19 +3119,19 @@ internal static class AutoBuildScenarios
                 fillerHandles.Add(ctx.SpawnItem("wrench", bot.Inventory));
             }
         }
-        yield return GameTestWait.Until(() => fillerHandles.All(h => h.IsSpawned), 5f, "pocket fillers spawned");
+        yield return GameTestWait.Until(() => fillerHandles.TrueForAll(h => h.IsSpawned), 5f, "pocket fillers spawned");
 
         const string testId = "__gametest_autobuild_full_pockets";
         int charId = LoadoutAssignments.GetCharacterKey(bot.Info!);
         ctx.OnCleanup(() =>
         {
-            LoadoutAssignments.SetAssigned(charId, testId, false);
+            LoadoutAssignments.SetAssigned(charId, testId, assign: false);
             LoadoutRegistry.Delete(testId, save: false);
         });
         var preset = new Core.Loadout.Loadout(testId, "Full Pockets Test");
         preset.AddOrUpdateItem("wrench", Math.Max(1, fillerHandles.Count));
         LoadoutRegistry.Upsert(preset, save: false);
-        LoadoutAssignments.SetAssigned(charId, testId, true);
+        LoadoutAssignments.SetAssigned(charId, testId, assign: true);
 
         // Place all 3+ distinct ingredients inside ONE accessible container (not fabricator).
         int totalIngs = recipe.RequiredItems.Sum(ri => ri.Amount);
@@ -3148,7 +3145,7 @@ internal static class AutoBuildScenarios
                 ingHandles.Add(SpawnInContainer(ctx, req.ItemPrefabs.First().Identifier.Value, container));
             }
         }
-        yield return GameTestWait.Until(() => ingHandles.All(h => h.IsSpawned), 5f, "multi-trip ingredients spawned");
+        yield return GameTestWait.Until(() => ingHandles.TrueForAll(h => h.IsSpawned), 5f, "multi-trip ingredients spawned");
 
         var ingItems = ingHandles.Select(h => h.Value!).ToList();
 
@@ -3168,7 +3165,7 @@ internal static class AutoBuildScenarios
             {
                 botRanJob = true;
             }
-            droppedIng = ingItems.FirstOrDefault(it => it != null && !it.Removed && it.ParentInventory == null);
+            droppedIng = ingItems.Find(it => it != null && !it.Removed && it.ParentInventory == null);
             if (droppedIng != null)
             {
                 break;
@@ -3196,7 +3193,7 @@ internal static class AutoBuildScenarios
 
         var allowedSubs = SubmarineHelpers.GetAllowedSubmarines();
         var initialFabs = AutoBuildHelpers.FindOnboardFabricators(allowedSubs);
-        var fab1 = initialFabs.FirstOrDefault(f => f.Item.Prefab.Identifier == "fabricator".ToIdentifier());
+        var fab1 = initialFabs.Find(f => f.Item.Prefab.Identifier == "fabricator".ToIdentifier());
         ctx.Assert(fab1 != null, "Sub must have a built-in regular 'fabricator'.");
 
         // Pick a fast recipe that requires steel (e.g., wrench) for Fab #2 to craft,
@@ -3206,15 +3203,12 @@ internal static class AutoBuildScenarios
             r.TargetItem != null &&
             r.TargetItem.Identifier == "wrench".ToIdentifier() &&
             r.RequiredItems.Any(ri => ri.ItemPrefabs.Any(p => p.Identifier == "steel".ToIdentifier())));
-        if (steelRecipe == null)
-        {
-            steelRecipe = fab1Recipes.Values.FirstOrDefault(r =>
-                r.TargetItem != null &&
-                r.Amount == 1 &&
-                !AutoBuildEntry.IsForbiddenPrefabId(r.TargetItem.Identifier.Value) &&
-                r.RequiredItems.Length <= 2 &&
-                r.RequiredItems.Any(ri => ri.ItemPrefabs.Any(p => p.Identifier == "steel".ToIdentifier())));
-        }
+        steelRecipe ??= fab1Recipes.Values.FirstOrDefault(r =>
+            r.TargetItem != null &&
+            r.Amount == 1 &&
+            !AutoBuildEntry.IsForbiddenPrefabId(r.TargetItem.Identifier.Value) &&
+            r.RequiredItems.Length <= 2 &&
+            r.RequiredItems.Any(ri => ri.ItemPrefabs.Any(p => p.Identifier == "steel".ToIdentifier())));
         ctx.Assert(steelRecipe != null, "Fab #1 must have a recipe requiring steel.");
 
         string targetPrefabId = steelRecipe!.TargetItem.Identifier.Value;
@@ -3260,7 +3254,7 @@ internal static class AutoBuildScenarios
         int idx1 = fabs.IndexOf(fab1);
         int idx2 = fabs.IndexOf(fab2);
         ctx.Assert(idx1 >= 0 && idx2 >= 0 && idx1 < idx2,
-            $"Expected Fab #1 (idx {idx1}) to appear before Fab #2 (idx {idx2}) in onboard fabricators list.");
+            string.Create(CultureInfo.InvariantCulture, $"Expected Fab #1 (idx {idx1}) to appear before Fab #2 (idx {idx2}) in onboard fabricators list."));
 
         // Put ingredients for Fab #1's slow craft + an extra unreserved steel inside Fab #1's InputContainer.
         var fab1Inv = fab1.InputContainer.Inventory;
@@ -3274,7 +3268,7 @@ internal static class AutoBuildScenarios
         }
         var extraLockedSteelHandle = SpawnInContainer(ctx, "steel", fab1.InputContainer);
         yield return GameTestWait.Until(
-            () => fab1IngHandles.All(h => h.IsSpawned) && extraLockedSteelHandle.IsSpawned,
+            () => fab1IngHandles.TrueForAll(h => h.IsSpawned) && extraLockedSteelHandle.IsSpawned,
             5f, "fab1 ingredients and extra locked steel spawned");
 
         var extraLockedSteel = extraLockedSteelHandle.Value!;
@@ -3291,7 +3285,7 @@ internal static class AutoBuildScenarios
                 cabIngHandles.Add(SpawnInContainer(ctx, req.ItemPrefabs.First().Identifier.Value, cabinet));
             }
         }
-        yield return GameTestWait.Until(() => cabIngHandles.All(h => h.IsSpawned), 5f, "cabinet ingredients spawned");
+        yield return GameTestWait.Until(() => cabIngHandles.TrueForAll(h => h.IsSpawned), 5f, "cabinet ingredients spawned");
 
         // Start Fab #1 slowly so it is active and its InputContainer is locked.
         FabricatorAccess.StartFabricating(fab1, steelRecipe, bot!);
@@ -3345,7 +3339,7 @@ internal static class AutoBuildScenarios
         ctx.Assert(sawFab2Dispatched || completedWhileFab1Active,
             $"Expected Auto-build to dispatch to free Fab #2 while Fab #1 is active (sawFab2={sawFab2Dispatched}, fab1Active={fab1.IsActive}). [{diag}]");
         ctx.Assert(completedWhileFab1Active,
-            $"Expected '{targetPrefabId}' craft to complete on Fab #2 while Fab #1 is still active (before={before}, after={CountStorage(targetPrefabId.ToIdentifier())}, fab1Active={fab1.IsActive}). [{diag}]");
+            string.Create(CultureInfo.InvariantCulture, $"Expected '{targetPrefabId}' craft to complete on Fab #2 while Fab #1 is still active (before={before}, after={CountStorage(targetPrefabId.ToIdentifier())}, fab1Active={fab1.IsActive}). [{diag}]"));
     }
 
     private static IEnumerable<GameTestWait?> MidFabricationInterruptionHandoff(GameTestContext ctx)
@@ -3375,7 +3369,7 @@ internal static class AutoBuildScenarios
         var steelPrefab = ctx.RequireItemPrefab("steel");
         var container = FindAccessibleContainer(ctx, bot1!, steelPrefab, fab.Item.WorldPosition, minEmptySlots: 4);
         var ingHandles = SpawnIngredientsForRecipe(ctx, fab, "weldingtool", container!);
-        yield return GameTestWait.Until(() => ingHandles.All(h => h.IsSpawned), 5f, "weldingtool ingredients spawned");
+        yield return GameTestWait.Until(() => ingHandles.TrueForAll(h => h.IsSpawned), 5f, "weldingtool ingredients spawned");
 
         int bot1CharId = LoadoutAssignments.GetCharacterKey(bot1!.Info!);
         int before = CountStorage("weldingtool".ToIdentifier());
@@ -3401,14 +3395,14 @@ internal static class AutoBuildScenarios
         // Interrupt Bot 1 with a persistent standing player order ('wait').
         var waitOrderPrefab = OrderPrefab.Prefabs["wait".ToIdentifier()];
         ctx.Assert(waitOrderPrefab != null, "Expected vanilla 'wait' order prefab to exist.");
-        var waitOrder = new Order(waitOrderPrefab, null, null)
+        var waitOrder = new Order(waitOrderPrefab, target: null, orderGiver: null)
             .WithManualPriority(1);
         bot1.SetOrder(waitOrder, isNewOrder: true, speak: false);
         ctx.OnCleanup(() =>
         {
             if (bot1 != null && !bot1.Removed)
             {
-                bot1.SetOrder(null, isNewOrder: false, speak: false);
+                bot1.SetOrder(order: null, isNewOrder: false, speak: false);
             }
         });
 
@@ -3440,7 +3434,7 @@ internal static class AutoBuildScenarios
 
         bool outputEmpty = fab.OutputContainer.Inventory.AllItems.All(it => it == null || it.Removed || it.Prefab.Identifier != "weldingtool".ToIdentifier());
         var finalJob = AutoBuildCoordinator.GetJob(jobId);
-        string diag = $"jobPhase={finalJob?.Phase}, assignedBotId={finalJob?.AssignedBotId}, bot1Id={bot1.ID}, bot2Id={bot2!.ID}, collectorBotId={collectorBotId}, sawOtherBot={sawOtherBotAssigned}, stored={stored} ({CountStorage("weldingtool".ToIdentifier())}/{before + 1}), outputEmpty={outputEmpty}, fabReserved={!fabReleased}";
+        string diag = string.Create(CultureInfo.InvariantCulture, $"jobPhase={finalJob?.Phase}, assignedBotId={finalJob?.AssignedBotId}, bot1Id={bot1.ID}, bot2Id={bot2!.ID}, collectorBotId={collectorBotId}, sawOtherBot={sawOtherBotAssigned}, stored={stored} ({CountStorage("weldingtool".ToIdentifier())}/{before + 1}), outputEmpty={outputEmpty}, fabReserved={!fabReleased}");
 
         ctx.Assert(sawOtherBotAssigned, $"Expected a free crew bot (not busy Bot 1) to take over collecting output after Bot 1 was interrupted mid-fabrication. [{diag}]");
         ctx.Assert(stored, $"Expected crafted weldingtool to be stored in storage while Bot 1 stayed on 'wait'. [{diag}]");
@@ -3458,7 +3452,7 @@ internal static class AutoBuildScenarios
         var fuelRodPrefab = ctx.RequireItemPrefab("fuelrod");
         AutoBuildHelpers.CollectRecipesForFabricator(fuelRodPrefab, fab, checker: null, out var unlocked, out _, 0);
         var fromScratchRecipe = AutoBuildHelpers.SelectPreferredRecipe(
-            unlocked.Where(r => !AutoBuildHelpers.IsRecycleRecipe(r)).ToList(),
+            [.. unlocked.Where(r => !AutoBuildHelpers.IsRecycleRecipe(r))],
             canSatisfyIngredients: null)
             ?? unlocked.FirstOrDefault();
         ctx.Assert(fromScratchRecipe != null && fromScratchRecipe.RecipeHash != 0,
@@ -3480,7 +3474,7 @@ internal static class AutoBuildScenarios
                 ingHandles.Add(SpawnInContainer(ctx, req.ItemPrefabs.First().Identifier.Value, container));
             }
         }
-        yield return GameTestWait.Until(() => ingHandles.All(h => h.IsSpawned), 5f, "fuelrod ingredients spawned");
+        yield return GameTestWait.Until(() => ingHandles.TrueForAll(h => h.IsSpawned), 5f, "fuelrod ingredients spawned");
 
         int charId = LoadoutAssignments.GetCharacterKey(bot!.Info!);
         int before = CountStorage("fuelrod".ToIdentifier());
@@ -3521,7 +3515,7 @@ internal static class AutoBuildScenarios
         ctx.Assert(sawDistinctSnapshots,
             $"Expected distinct status snapshots for unpinned 'fuelrod' (RecipeHash=0, non-Suspended) and pinned 'fuelrod#{concreteHash}' (Suspended). Final=[{string.Join(", ", finalSnaps)}]");
         ctx.Assert(completed,
-            $"Expected unpinned 'fuelrod' craft to complete without being cancelled by suspended sibling 'fuelrod#{concreteHash}' (before={before}, after={CountStorage("fuelrod".ToIdentifier())}). Final=[{string.Join(", ", finalSnaps)}]");
+            string.Create(CultureInfo.InvariantCulture, $"Expected unpinned 'fuelrod' craft to complete without being cancelled by suspended sibling 'fuelrod#{concreteHash}' (before={before}, after={CountStorage("fuelrod".ToIdentifier())}). Final=[{string.Join(", ", finalSnaps)}]"));
     }
 
     private static IEnumerable<GameTestWait?> WaitForFabricatorPowerLossYield(GameTestContext ctx)
@@ -3551,7 +3545,7 @@ internal static class AutoBuildScenarios
         var steelPrefab = ctx.RequireItemPrefab("steel");
         var container = FindAccessibleContainer(ctx, bot!, steelPrefab, fab.Item.WorldPosition, minEmptySlots: 4);
         var ingHandles = SpawnIngredientsForRecipe(ctx, fab, "weldingtool", container!);
-        yield return GameTestWait.Until(() => ingHandles.All(h => h.IsSpawned), 5f, "weldingtool ingredients spawned");
+        yield return GameTestWait.Until(() => ingHandles.TrueForAll(h => h.IsSpawned), 5f, "weldingtool ingredients spawned");
 
         int botCharId = LoadoutAssignments.GetCharacterKey(bot!.Info!);
         int before = CountStorage("weldingtool".ToIdentifier());
@@ -3586,9 +3580,9 @@ internal static class AutoBuildScenarios
         float distBeforeCut = Vector2.Distance(bot.WorldPosition, fab.Item.WorldPosition);
         bool canInteractBeforeCut = bot.CanInteractWith(fab.Item, checkLinked: false);
         ctx.Assert(distBeforeCut > AIObjectiveGetItem.DefaultReach,
-            $"Expected test setup to place bot > DefaultReach ({AIObjectiveGetItem.DefaultReach}px) from fabricator, got {distBeforeCut:F1}px.");
+            string.Create(CultureInfo.InvariantCulture, $"Expected test setup to place bot > DefaultReach ({AIObjectiveGetItem.DefaultReach}px) from fabricator, got {distBeforeCut:F1}px."));
         ctx.Assert(canInteractBeforeCut,
-            $"Expected bot at {distBeforeCut:F1}px from fabricator to satisfy CanInteractWith.");
+            string.Create(CultureInfo.InvariantCulture, $"Expected bot at {distBeforeCut:F1}px from fabricator to satisfy CanInteractWith."));
 
         // Cut power to the fabricator so FabricatorAccess.IsPaused(fab) becomes true.
         fab.MinVoltage = 100f;
@@ -3610,14 +3604,14 @@ internal static class AutoBuildScenarios
         var jobAtYield = AutoBuildCoordinator.GetJob(jobId);
         float distAtYield = Vector2.Distance(bot.WorldPosition, fab.Item.WorldPosition);
         ctx.Assert(yielded,
-            $"Expected bot waiting at {distAtYield:F1}px (paused={FabricatorAccess.IsPaused(fab)}, powerLostSince={jobAtYield?.PowerLostSince:F1}) to yield after power loss > {AutoBuildObjective.PowerLossYieldSeconds}s.");
+            string.Create(CultureInfo.InvariantCulture, $"Expected bot waiting at {distAtYield:F1}px (paused={FabricatorAccess.IsPaused(fab)}, powerLostSince={jobAtYield?.PowerLostSince:F1}) to yield after power loss > {AutoBuildObjective.PowerLossYieldSeconds}s."));
         ctx.Assert(jobAtYield != null && !jobAtYield.AssignedBotId.HasValue,
             $"Expected job {jobId} to remain active and unassigned after power-loss yield (phase={jobAtYield?.Phase}, assignedBot={jobAtYield?.AssignedBotId}).");
 
         // Restore power and shorten remaining craft time (FabricationSpeed is only read at StartFabricating);
         // verify the craft finishes and output is collected & stored.
         fab.MinVoltage = originalMinVoltage;
-        var timeUntilReadyField = HarmonyLib.AccessTools.Field(typeof(Fabricator), "timeUntilReady");
+        var timeUntilReadyField = HarmonyLib.AccessTools.Field("Barotrauma.Items.Components.Fabricator:timeUntilReady");
         ctx.Assert(timeUntilReadyField != null, "Expected Fabricator.timeUntilReady field to exist.");
         if (timeUntilReadyField!.GetValue(fab) is float remaining && remaining > 0.5f)
         {
@@ -3639,7 +3633,7 @@ internal static class AutoBuildScenarios
         {
             var postJob = AutoBuildCoordinator.GetJob(jobId);
             int outCount = fab.OutputContainer?.Inventory?.AllItems?.Count(it => it != null && !it.Removed && it.Prefab.Identifier == "weldingtool".ToIdentifier()) ?? 0;
-            ctx.Info($"DIAG restore: storage={CountStorage("weldingtool".ToIdentifier())}/{before + 1}, fabActive={fab.IsActive}, fabHasPower={fab.HasPower}, fabPaused={FabricatorAccess.IsPaused(fab)}, jobPhase={postJob?.Phase}, assignedBot={postJob?.AssignedBotId}, produced={postJob?.ProducedItemIds.Count}, fabOutCount={outCount}, botObj={(bot.AIController as HumanAIController)?.ObjectiveManager?.CurrentObjective?.ToString() ?? "null"}");
+            ctx.Info(string.Create(CultureInfo.InvariantCulture, $"DIAG restore: storage={CountStorage("weldingtool".ToIdentifier())}/{before + 1}, fabActive={fab.IsActive}, fabHasPower={fab.HasPower}, fabPaused={FabricatorAccess.IsPaused(fab)}, jobPhase={postJob?.Phase}, assignedBot={postJob?.AssignedBotId}, produced={postJob?.ProducedItemIds.Count}, fabOutCount={outCount}, botObj={(bot.AIController as HumanAIController)?.ObjectiveManager?.CurrentObjective?.ToString() ?? "null"}"));
         }
         ctx.Assert(storedAfterRestore, "weldingtool collected and stored after power restored");
     }
@@ -3674,7 +3668,7 @@ internal static class AutoBuildScenarios
 
         var q0Tool = SpawnInContainer(ctx, "weldingtool", container, quality: 0, condition: 50f);
         var spawnedIngs = SpawnIngredientsForRecipe(ctx, fab, "weldingtool", container!);
-        yield return GameTestWait.Until(() => q0Tool.IsSpawned && spawnedIngs.All(h => h.IsSpawned), 5f, "items spawned");
+        yield return GameTestWait.Until(() => q0Tool.IsSpawned && spawnedIngs.TrueForAll(h => h.IsSpawned), 5f, "items spawned");
 
         int existingCount = CountStorage("weldingtool".ToIdentifier());
         var cfg = new AutoBuildConfig { Enabled = true, QualityThresholdPercent = 50 };
@@ -3757,7 +3751,7 @@ internal static class AutoBuildScenarios
         var scooterHandle = ctx.SpawnItem("underwaterscooter", spawnWorldPos);
         var shellHandle = ctx.SpawnItem("railgunshell", spawnWorldPos);
 
-        var existingDcLoader = Item.ItemList.FirstOrDefault(it =>
+        var existingDcLoader = Item.ItemList.Find(it =>
             !it.Removed &&
             it.Submarine == sub &&
             it.HasTag("depthchargeammosource".ToIdentifier()) &&
@@ -3832,7 +3826,7 @@ internal static class AutoBuildScenarios
         yield return GameTestWait.Until(() => bot!.Submarine == Submarine.MainSub && bot.CurrentHull != null, 5f, "bot settled in sub");
 
         // Pick a craftable item whose first FindSuitableContainer result is in a DIFFERENT hull from the fabricator.
-        string[] candidatePrefabs = { "weldingtool", "oxygentank", "wrench", "screwdriver", "batterycell", "bandages" };
+        string[] candidatePrefabs = ["weldingtool", "oxygentank", "wrench", "screwdriver", "batterycell", "bandages"];
         string? chosenPrefabId = null;
         Item? preferredContainer = null;
         Hull? floodedHull = null;
@@ -3857,7 +3851,8 @@ internal static class AutoBuildScenarios
             int idx = 0;
             Item? target = null;
             int guard = 0;
-            while (!HumanAIController.FindSuitableContainer(bot!, probe, ignored, ref idx, out target) && guard++ < 500) { }
+            while (!HumanAIController.FindSuitableContainer(bot!, probe, ignored, ref idx, out target) && guard++ < 500)
+            { }
 
             if (target != null &&
                 !AutoBuildHelpers.IsDisallowedStorageContainer(target) &&
@@ -3936,7 +3931,7 @@ internal static class AutoBuildScenarios
 
         // Spawn recipe ingredients into the fabricator's input container (or nearby container)
         var ingHandle = SpawnIngredientsForRecipe(ctx, fab, chosenPrefabId!, safeContainer!);
-        yield return GameTestWait.Until(() => ingHandle.All(h => h.IsSpawned), 5f, "ingredients spawned");
+        yield return GameTestWait.Until(() => ingHandle.TrueForAll(h => h.IsSpawned), 5f, "ingredients spawned");
 
         int existingCount = CountStorage(prefabId);
         var cfg = new AutoBuildConfig { Enabled = true };
@@ -3952,7 +3947,7 @@ internal static class AutoBuildScenarios
             // Keep the test hull flooded during fabrication/storage
             floodedHull.WaterVolume = floodedHull.Volume;
 
-            var candidate = Item.ItemList.FirstOrDefault(it =>
+            var candidate = Item.ItemList.Find(it =>
                 !it.Removed &&
                 it.Prefab.Identifier == prefabId &&
                 !existingIds.Contains(it.ID));
@@ -4023,8 +4018,8 @@ internal static class AutoBuildScenarios
 
             foreach (float sign in new[] { 1f, -1f })
             {
-                Vector2 posA = new Vector2(seamX - sign * 32f, y);
-                Vector2 posB = new Vector2(seamX + sign * 32f, y);
+                var posA = new Vector2(seamX - sign * 32f, y);
+                var posB = new Vector2(seamX + sign * 32f, y);
                 var fA = Hull.FindHull(posA, useWorldCoordinates: true);
                 var fB = Hull.FindHull(posB, useWorldCoordinates: true);
                 if (fA != null && fB != null && fA != fB && fA.RoomName != fB.RoomName)
@@ -4085,14 +4080,14 @@ internal static class AutoBuildScenarios
         yield return GameTestWait.Frames(1);
         float dist = Vector2.Distance(bot.WorldPosition, cabinet.WorldPosition);
         ctx.Assert(cabinet.CurrentHull != null && bot.CurrentHull != cabinet.CurrentHull,
-            $"Expected bot ({bot.CurrentHull?.RoomName}) and cabinet ({cabinet.CurrentHull?.RoomName}) to be in different hulls. [dist={dist:F1}]");
+            string.Create(CultureInfo.InvariantCulture, $"Expected bot ({bot.CurrentHull?.RoomName}) and cabinet ({cabinet.CurrentHull?.RoomName}) to be in different hulls. [dist={dist:F1}]"));
         var visHit = Submarine.CheckVisibility(bot.SimPosition, cabinet.SimPosition, ignoreLevel: true);
         ctx.Assert(bot.CanInteractWith(cabinet, out float distToItem, checkLinked: false),
-            $"Expected bot.CanInteractWith(cabinet, checkLinked: false) to be true across open doorway. [dist={dist:F1}, distToItem={distToItem:F1}, interactDist={cabinet.InteractDistance:F1}, botCanInteract={bot.CanInteract}, cabInteractable={cabinet.IsInteractable(bot)}, doorOpen={door.IsOpen}, openState={door.OpenState:F2}, isHoriz={door.IsHorizontal}, doorBodyEnabled={door.Item.body?.Enabled}, visHit={visHit?.UserData}, botHull={bot.CurrentHull?.RoomName}, cabHull={cabinet.CurrentHull?.RoomName}]");
+            string.Create(CultureInfo.InvariantCulture, $"Expected bot.CanInteractWith(cabinet, checkLinked: false) to be true across open doorway. [dist={dist:F1}, distToItem={distToItem:F1}, interactDist={cabinet.InteractDistance:F1}, botCanInteract={bot.CanInteract}, cabInteractable={cabinet.IsInteractable(bot)}, doorOpen={door.IsOpen}, openState={door.OpenState:F2}, isHoriz={door.IsHorizontal}, doorBodyEnabled={door.Item.body?.Enabled}, visHit={visHit?.UserData}, botHull={bot.CurrentHull?.RoomName}, cabHull={cabinet.CurrentHull?.RoomName}]"));
 
         // Put the exact ingredients for weldingtool inside the boundary cabinet.
         var spawnedIngs = SpawnIngredientsForRecipe(ctx, fab, "weldingtool", cabCont!);
-        yield return GameTestWait.Until(() => spawnedIngs.All(h => h.IsSpawned), 5f, "ingredients spawned in boundary cabinet");
+        yield return GameTestWait.Until(() => spawnedIngs.TrueForAll(h => h.IsSpawned), 5f, "ingredients spawned in boundary cabinet");
         var ingItems = spawnedIngs.Select(h => h.Value!).ToList();
 
         int existingCount = CountStorage("weldingtool".ToIdentifier());
@@ -4107,7 +4102,7 @@ internal static class AutoBuildScenarios
 
         // Before the fix, the bot spins in an infinite AIObjectiveGoTo loop at the doorway and never grabs the ingredient.
         yield return GameTestWait.Until(
-            () => ingItems.Any(it => it.Removed || it.GetRootInventoryOwner() == bot || it.GetRootInventoryOwner() == fab.Item),
+            () => ingItems.Exists(it => it.Removed || it.GetRootInventoryOwner() == bot || it.GetRootInventoryOwner() == fab.Item),
             12f,
             "bot grabbed ingredient across hull boundary");
     }
@@ -4119,13 +4114,13 @@ internal static class AutoBuildScenarios
         TrackCreatedItemsForCleanup(ctx, "coilgunammobox");
         TrackCreatedItemsForCleanup(ctx, "lead");
 
-        AutoDeconstructSettings.SetDeconstructEmptyAmmoBoxesForTesting(true);
-        ctx.OnCleanup(() => AutoDeconstructSettings.SetDeconstructEmptyAmmoBoxesForTesting(null));
+        AutoDeconstructSettings.SetDeconstructEmptyAmmoBoxesForTesting(enabled: true);
+        ctx.OnCleanup(() => AutoDeconstructSettings.SetDeconstructEmptyAmmoBoxesForTesting(enabled: null));
 
         var fab = FindFabricator(ctx, "coilgunammobox");
         var ammoPrefab = ctx.RequireItemPrefab("coilgunammobox");
         AutoBuildHelpers.CollectRecipesForFabricator(ammoPrefab, fab, checker: null, out var unlocked, out _);
-        var recycleRecipe = unlocked.FirstOrDefault(AutoBuildHelpers.IsRecycleRecipe);
+        var recycleRecipe = unlocked.Find(AutoBuildHelpers.IsRecycleRecipe);
         ctx.Assert(recycleRecipe != null, "coilgunammobox must expose a recycle fabricator recipe.");
 
         Character? bot = null;
@@ -4135,7 +4130,7 @@ internal static class AutoBuildScenarios
             8f,
             "bot spawned aboard");
 
-        var container = FindAccessibleContainer(ctx, bot!, null, fab.Item.WorldPosition, minEmptySlots: 4);
+        var container = FindAccessibleContainer(ctx, bot!, itemToFit: null, fab.Item.WorldPosition, minEmptySlots: 4);
         var spawnedHandles = new List<SpawnHandle<Item>>();
         var emptyHandle = SpawnInContainer(ctx, "coilgunammobox", container, condition: 0f);
         spawnedHandles.Add(emptyHandle);
@@ -4149,7 +4144,7 @@ internal static class AutoBuildScenarios
                 spawnedHandles.Add(SpawnInContainer(ctx, p.Identifier.Value, container));
             }
         }
-        yield return GameTestWait.Until(() => spawnedHandles.All(h => h.IsSpawned), 5f, "spent box and recycle ingredients spawned");
+        yield return GameTestWait.Until(() => spawnedHandles.TrueForAll(h => h.IsSpawned), 5f, "spent box and recycle ingredients spawned");
 
         var emptyBox = emptyHandle.Value!;
         emptyBox.Condition = 0f;
@@ -4200,16 +4195,16 @@ internal static class AutoBuildScenarios
         // 2. Client-synced active Auto-Build bot IDs set/clear cleanly and CSV round-trips.
         ctx.Assert(!AutoBuildNetworking.IsClientBotBuilding(tempBot.ID),
             "Fresh client session should not mark tempBot as building.");
-        AutoBuildNetworking.ApplyClientSyncedActiveBots(new ushort[] { tempBot.ID, 42, 42, 0 });
+        AutoBuildNetworking.ApplyClientSyncedActiveBots([tempBot.ID, 42, 42, 0]);
         ctx.Assert(AutoBuildNetworking.IsClientBotBuilding(tempBot.ID) && AutoBuildNetworking.IsClientBotBuilding(42),
             "ApplyClientSyncedActiveBots should mark synced bot IDs as building.");
         ctx.Assert(!AutoBuildNetworking.IsClientBotBuilding(0),
             "Zero bot ID must never be tracked as building.");
 
-        string csv = AutoBuildNetworking.FormatBotIdsCsv(new ushort[] { tempBot.ID, 42, 42, 0 });
+        string csv = AutoBuildNetworking.FormatBotIdsCsv([tempBot.ID, 42, 42, 0]);
         var parsed = AutoBuildNetworking.ParseBotIdsCsv(csv);
         ctx.Assert(parsed.Count == 2 && parsed.Contains(tempBot.ID) && parsed.Contains((ushort)42),
-            $"Expected CSV round-trip to preserve [{tempBot.ID}, 42], got '{csv}' -> [{string.Join(",", parsed)}].");
+            $"Expected CSV round-trip to preserve [{tempBot.ID}, 42], got '{csv}' -> [{string.Join(',', parsed)}].");
 
         AutoBuildNetworking.ResetClientSession();
         ctx.Assert(!AutoBuildNetworking.IsClientBotBuilding(tempBot.ID),
@@ -4222,7 +4217,7 @@ internal static class AutoBuildScenarios
         PreserveConfig(ctx);
 
         var fab = FindFabricator(ctx, "steel");
-        var reactorItem = Item.ItemList.FirstOrDefault(i =>
+        var reactorItem = Item.ItemList.Find(i =>
             !i.Removed && i.Submarine == Submarine.MainSub && i.GetComponent<Reactor>() != null);
         ctx.Assert(reactorItem != null, "Expected an onboard Reactor.");
         var reactor = reactorItem!.GetComponent<Reactor>()!;
@@ -4325,7 +4320,7 @@ internal static class AutoBuildScenarios
         var steelPrefab = ctx.RequireItemPrefab("steel");
         var container = FindAccessibleContainer(ctx, eng, steelPrefab, fab.Item.WorldPosition, minEmptySlots: 6);
         var spawnedIngs = SpawnIngredientsForRecipe(ctx, fab, "fuelrod", container);
-        yield return GameTestWait.Until(() => spawnedIngs.All(h => h.IsSpawned), 5f, "ingredients spawned");
+        yield return GameTestWait.Until(() => spawnedIngs.TrueForAll(h => h.IsSpawned), 5f, "ingredients spawned");
 
         // Spawn a tagged loot item outside the sub so the best engineer enters active looting.
         var sub = Submarine.MainSub!;
@@ -4334,20 +4329,20 @@ internal static class AutoBuildScenarios
         {
             outsidePos.Y += 100f;
         }
-        var outsideItem = new Item(steelPrefab, outsidePos, null);
+        var outsideItem = new Item(steelPrefab, outsidePos, submarine: null);
         ctx.OnCleanup(() =>
         {
-            LootCoordinator.SetLooter(eng, null, assign: false, speak: false);
+            LootCoordinator.SetLooter(eng, issuer: null, assign: false, speak: false);
             if (!outsideItem.Removed)
             {
-                LootCoordinator.SetItemTagged(outsideItem, null, tag: false);
+                LootCoordinator.SetItemTagged(outsideItem, issuer: null, tag: false);
                 Entity.Spawner?.AddEntityToRemoveQueue(outsideItem);
             }
         });
         yield return GameTestWait.Frames(3);
 
-        ctx.Assert(LootCoordinator.SetItemTagged(outsideItem, null, tag: true), "Expected outside loot item to be taggable.");
-        LootCoordinator.SetLooter(eng, null, assign: true, speak: false);
+        ctx.Assert(LootCoordinator.SetItemTagged(outsideItem, issuer: null, tag: true), "Expected outside loot item to be taggable.");
+        LootCoordinator.SetLooter(eng, issuer: null, assign: true, speak: false);
         yield return GameTestWait.Until(
             () => LootCoordinator.IsBotActivelyLooting(eng),
             10f,
@@ -4405,7 +4400,7 @@ internal static class AutoBuildScenarios
         int sigAfterIdBuff = AutoBuildHelpers.ComputeBotCapabilitySignature(bot, recipe);
         ctx.Assert(
             sigAfterIdBuff != sigBase,
-            $"Expected ComputeBotCapabilitySignature to change when saved IncreaseFabricationQuality stat changes for item identifier '{targetId}'. [base={sigBase}, after={sigAfterIdBuff}]");
+            string.Create(CultureInfo.InvariantCulture, $"Expected ComputeBotCapabilitySignature to change when saved IncreaseFabricationQuality stat changes for item identifier '{targetId}'. [base={sigBase}, after={sigAfterIdBuff}]"));
 
         bot.Info.ChangeSavedStatValue(StatTypes.IncreaseFabricationQuality, 0f, targetId, removeOnDeath: false, setValue: true);
         var tag = recipe.TargetItem.Tags.FirstOrDefault();
@@ -4415,7 +4410,7 @@ internal static class AutoBuildScenarios
             int sigAfterTagBuff = AutoBuildHelpers.ComputeBotCapabilitySignature(bot, recipe);
             ctx.Assert(
                 sigAfterTagBuff != sigBase,
-                $"Expected ComputeBotCapabilitySignature to change when saved IncreaseFabricationQuality stat changes for item tag '{tag}'. [base={sigBase}, after={sigAfterTagBuff}]");
+                string.Create(CultureInfo.InvariantCulture, $"Expected ComputeBotCapabilitySignature to change when saved IncreaseFabricationQuality stat changes for item tag '{tag}'. [base={sigBase}, after={sigAfterTagBuff}]"));
         }
     }
 
@@ -4509,7 +4504,7 @@ internal static class AutoBuildScenarios
             }
         }
         spawnedIngs.AddRange(SpawnIngredientsForRecipe(ctx, fab, "wrench", stdContainer));
-        yield return GameTestWait.Until(() => spawnedIngs.All(h => h.IsSpawned), 5f, "ingredients spawned");
+        yield return GameTestWait.Until(() => spawnedIngs.TrueForAll(h => h.IsSpawned), 5f, "ingredients spawned");
 
         int wrenchBefore = CountStorage("wrench".ToIdentifier());
         var bothCfg = new AutoBuildConfig { Enabled = true };
@@ -4559,7 +4554,7 @@ internal static class AutoBuildScenarios
         var farCab = allCabs.OrderByDescending(c => Vector2.DistanceSquared(c.Item.WorldPosition, fab.Item.WorldPosition)).First();
 
         var preIngs = SpawnIngredientsForRecipe(ctx, fab, "weldingtool", farCab);
-        yield return GameTestWait.Until(() => preIngs.All(h => h.IsSpawned), 5f, "distant ingredients spawned");
+        yield return GameTestWait.Until(() => preIngs.TrueForAll(h => h.IsSpawned), 5f, "distant ingredients spawned");
 
         int before = CountStorage("weldingtool".ToIdentifier());
         int charId = bot!.Info!.GetIdentifierUsingOriginalName();
@@ -4592,7 +4587,7 @@ internal static class AutoBuildScenarios
         // Phase B: Post-fabrication (once item is produced and job enters IsPostFabrication) suspend keeps the job alive and stores the output.
         var nearCab = FindAccessibleContainer(ctx, bot!, steelPrefab, fab.Item.WorldPosition, minEmptySlots: 4);
         var postIngs = SpawnIngredientsForRecipe(ctx, fab, "weldingtool", nearCab);
-        yield return GameTestWait.Until(() => postIngs.All(h => h.IsSpawned), 5f, "nearby ingredients spawned for Phase B");
+        yield return GameTestWait.Until(() => postIngs.TrueForAll(h => h.IsSpawned), 5f, "nearby ingredients spawned for Phase B");
 
         var resumeCfg = cfg.Clone();
         resumeCfg.Entries[0].Suspended = false;
@@ -4683,7 +4678,7 @@ internal static class AutoBuildScenarios
                 }
             }
         }
-        yield return GameTestWait.Until(() => ingHandles.All(h => h.IsSpawned), 5f, "UseCondition ingredients spawned");
+        yield return GameTestWait.Until(() => ingHandles.TrueForAll(h => h.IsSpawned), 5f, "UseCondition ingredients spawned");
 
         var partialItem = condHandle!.Value!;
         int before = CountStorage(targetPrefabId.ToIdentifier());
@@ -4705,7 +4700,7 @@ internal static class AutoBuildScenarios
 
         ctx.Assert(
             !partialItem.Removed && partialItem.ConditionPercentage > 0f && partialItem.ConditionPercentage < 100f,
-            $"Expected partial UseCondition ingredient '{condIngPrefabId}' to survive with 0 < condition < 100, got removed={partialItem.Removed}, cond={partialItem.ConditionPercentage:0.0}%.");
+            string.Create(CultureInfo.InvariantCulture, $"Expected partial UseCondition ingredient '{condIngPrefabId}' to survive with 0 < condition < 100, got removed={partialItem.Removed}, cond={partialItem.ConditionPercentage:0.0}%."));
 
         // If enough condition remains for a second craft, respawn any non-UseCondition ingredients and verify reuse.
         if (partialItem.ConditionPercentage / 100f >= condReq.MinCondition - 1e-4f)
@@ -4723,7 +4718,7 @@ internal static class AutoBuildScenarios
             }
             if (secondIngs.Count > 0)
             {
-                yield return GameTestWait.Until(() => secondIngs.All(h => h.IsSpawned), 5f, "second craft ingredients spawned");
+                yield return GameTestWait.Until(() => secondIngs.TrueForAll(h => h.IsSpawned), 5f, "second craft ingredients spawned");
             }
 
             var cfg2 = new AutoBuildConfig { Enabled = true };
@@ -4742,7 +4737,7 @@ internal static class AutoBuildScenarios
 
             ctx.Assert(
                 partialItem.Removed || partialItem.ConditionPercentage < condAfterFirst,
-                $"Expected partial UseCondition ingredient to be reused and lose condition on 2nd craft (before={condAfterFirst:0.0}%, after={partialItem.ConditionPercentage:0.0}%).");
+                string.Create(CultureInfo.InvariantCulture, $"Expected partial UseCondition ingredient to be reused and lose condition on 2nd craft (before={condAfterFirst:0.0}%, after={partialItem.ConditionPercentage:0.0}%)."));
         }
     }
 
@@ -4769,7 +4764,7 @@ internal static class AutoBuildScenarios
             .OrderByDescending(c => Vector2.DistanceSquared(c.Item.WorldPosition, fab.Item.WorldPosition))
             .First();
         var ings = SpawnIngredientsForRecipe(ctx, fab, "weldingtool", farCab);
-        yield return GameTestWait.Until(() => ings.All(h => h.IsSpawned), 5f, "ingredients spawned");
+        yield return GameTestWait.Until(() => ings.TrueForAll(h => h.IsSpawned), 5f, "ingredients spawned");
 
         int before = CountStorage("weldingtool".ToIdentifier());
         var cfg = new AutoBuildConfig { Enabled = true };
@@ -4798,8 +4793,8 @@ internal static class AutoBuildScenarios
 
     private static IEnumerable<GameTestWait?> StatusSnapshotRoundtripAndEquality(GameTestContext ctx)
     {
-        var distA = new QualityDistribution(true, false, 0, 2, 0.25f, 0.50f, 0.25f, 0f);
-        var distB = new QualityDistribution(true, false, 0, 2, 0.50f, 0.25f, 0.25f, 0f);
+        var distA = new QualityDistribution(SupportsQuality: true, IsDeterministic: false, 0, 2, 0.25f, 0.50f, 0.25f, 0f);
+        var distB = new QualityDistribution(SupportsQuality: true, IsDeterministic: false, 0, 2, 0.50f, 0.25f, 0.25f, 0f);
 
         var original = new List<AutoBuildEntryStatusSnapshot>
         {

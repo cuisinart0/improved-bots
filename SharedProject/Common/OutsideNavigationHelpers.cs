@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using Barotrauma;
 using Barotrauma.Items.Components;
 using Microsoft.Xna.Framework;
@@ -17,10 +15,10 @@ public static class OutsideNavigationHelpers
 
     private readonly record struct ExteriorWaypointEntry(WayPoint Wp, bool IsOpenExterior, bool ConnectsToInterior);
 
-    private static readonly Dictionary<ushort, double> LastDoorNudgeTime = new();
-    private static readonly Dictionary<Hull, List<Controller>> HullControllersCache = new();
-    private static readonly Dictionary<Submarine, List<ExteriorWaypointEntry>> ExteriorWaypointsCache = new();
-    private static readonly Dictionary<Submarine, List<Gap>> ExteriorGapsCache = new();
+    private static readonly Dictionary<ushort, double> LastDoorNudgeTime = [];
+    private static readonly Dictionary<Hull, List<Controller>> HullControllersCache = [];
+    private static readonly Dictionary<Submarine, List<ExteriorWaypointEntry>> ExteriorWaypointsCache = [];
+    private static readonly Dictionary<Submarine, List<Gap>> ExteriorGapsCache = [];
     private static int _cachedExteriorWaypointsCount = -1;
     private static int _cachedExteriorGapsCount = -1;
 
@@ -416,7 +414,7 @@ public static class OutsideNavigationHelpers
     /// Computes an exterior approach position slightly outside an entry <see cref="Gap"/>
     /// (away from its interior hull) so tightened hull-ignore radii cleanly reach the outside threshold.
     /// </summary>
-    public static Vector2 GetExteriorEntryApproachPos(ISpatialEntity entryTarget, Submarine? targetSub)
+    public static Vector2 GetExteriorEntryApproachPos(ISpatialEntity entryTarget)
     {
         if (entryTarget is Gap gap && gap.linkedTo != null)
         {

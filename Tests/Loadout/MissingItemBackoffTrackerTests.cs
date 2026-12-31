@@ -1,6 +1,4 @@
 using ImprovedBots.Core.Loadout;
-using FluentAssertions;
-using Xunit;
 
 namespace ImprovedBots.Tests.LoadoutTests;
 

@@ -10,6 +10,7 @@
 ## Build & Workflow
 - **Dev Setup:** `pwsh -NoProfile -ExecutionPolicy Bypass -File Scripts/setup.ps1` (also works with `powershell` 5.1) or `mise run setup` (checks WinGet, Git, `mise`, PowerShell 7+, .NET SDK/Runtime >= 8.0, Windows Build >= 19041, and `UserBuildData.props`; supports `--check` / `-CheckOnly` and `--yes` / `-Yes` to install missing tools via `winget`).
 - **Build:** `pwsh -NoProfile -ExecutionPolicy Bypass -File build.ps1 [-StopGame] [-NoDeploy]` (`-StopGame` closes `Barotrauma.exe` before deploying to `LocalMods`; `-NoDeploy` compile-checks to `bin\TempDeploy` while the game is running).
+- **C# Style:** Style lives in `.editorconfig`; format with `dotnet format`. `Scripts/setup.ps1` sets `core.hooksPath` to `.githooks`; the pre-commit hook runs format verify plus a compile check.
 - **Localization:** All user-facing text must be localized across all 13 Barotrauma languages (see `.agents/rules/localization.md`).
 - **Changelog:** Always update `CHANGELOG.md` under `## [Unreleased]` for any bugfix, feature change, or new feature; not needed for cleanups or nits (see `.agents/rules/changelog.md`).
 - **Feature Specs:** Feature specifications live under `docs/features/`. Update the matching file when extending a feature or adding test scenarios (see `.agents/rules/feature-specs.md`).

@@ -1,24 +1,24 @@
-using System;
-using System.Collections.Generic;
-
 namespace ImprovedBots.Core.Common;
 
 /// <summary>
 /// Thread-safe, TTL-backed generic reservation table with atomic batch claims,
 /// lazy expiration, owner renewal, and zero-allocation scratch pruning/release.
 /// </summary>
-public sealed class ReservationTable<TKey, TOwner, TMeta>
+public sealed class ReservationTable<TKey, TOwner, TMeta>(
+    double defaultTtlSeconds = 60.0,
+    IEqualityComparer<TKey>? keyComparer = null,
+    IEqualityComparer<TOwner>? ownerComparer = null)
     where TKey : notnull
     where TOwner : notnull
 {
     private readonly record struct Entry(TOwner Owner, TMeta Metadata, double ExpiresAt);
 
     private readonly object _lock = new();
-    private readonly Dictionary<TKey, Entry> _entries;
-    private readonly List<TKey> _scratchKeys = new();
-    private readonly IEqualityComparer<TOwner> _ownerComparer;
+    private readonly Dictionary<TKey, Entry> _entries = keyComparer != null ? new Dictionary<TKey, Entry>(keyComparer) : [];
+    private readonly List<TKey> _scratchKeys = [];
+    private readonly IEqualityComparer<TOwner> _ownerComparer = ownerComparer ?? EqualityComparer<TOwner>.Default;
 
-    public double DefaultTtlSeconds { get; }
+    public double DefaultTtlSeconds { get; } = defaultTtlSeconds;
 
     public int Count
     {
@@ -29,16 +29,6 @@ public sealed class ReservationTable<TKey, TOwner, TMeta>
                 return _entries.Count;
             }
         }
-    }
-
-    public ReservationTable(
-        double defaultTtlSeconds = 60.0,
-        IEqualityComparer<TKey>? keyComparer = null,
-        IEqualityComparer<TOwner>? ownerComparer = null)
-    {
-        DefaultTtlSeconds = defaultTtlSeconds;
-        _entries = keyComparer != null ? new Dictionary<TKey, Entry>(keyComparer) : new Dictionary<TKey, Entry>();
-        _ownerComparer = ownerComparer ?? EqualityComparer<TOwner>.Default;
     }
 
     public bool TryReserve(TKey key, TOwner owner, TMeta metadata, double nowSeconds, double? ttlSeconds = null)
@@ -269,22 +259,17 @@ public sealed class ReservationTable<TKey, TOwner, TMeta>
 /// <summary>
 /// Metadata-free specialization of <see cref="ReservationTable{TKey, TOwner, TMeta}"/>.
 /// </summary>
-public sealed class ReservationTable<TKey, TOwner>
+public sealed class ReservationTable<TKey, TOwner>(
+    double defaultTtlSeconds = 60.0,
+    IEqualityComparer<TKey>? keyComparer = null,
+    IEqualityComparer<TOwner>? ownerComparer = null)
     where TKey : notnull
     where TOwner : notnull
 {
-    private readonly ReservationTable<TKey, TOwner, byte> _inner;
+    private readonly ReservationTable<TKey, TOwner, byte> _inner = new(defaultTtlSeconds, keyComparer, ownerComparer);
 
     public double DefaultTtlSeconds => _inner.DefaultTtlSeconds;
     public int Count => _inner.Count;
-
-    public ReservationTable(
-        double defaultTtlSeconds = 60.0,
-        IEqualityComparer<TKey>? keyComparer = null,
-        IEqualityComparer<TOwner>? ownerComparer = null)
-    {
-        _inner = new ReservationTable<TKey, TOwner, byte>(defaultTtlSeconds, keyComparer, ownerComparer);
-    }
 
     public bool TryReserve(TKey key, TOwner owner, double nowSeconds, double? ttlSeconds = null) =>
         _inner.TryReserve(key, owner, 0, nowSeconds, ttlSeconds);

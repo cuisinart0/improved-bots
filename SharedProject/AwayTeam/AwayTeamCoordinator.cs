@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Globalization;
-using System.Runtime.CompilerServices;
 using System.Xml.Linq;
 using ImprovedBots.AutoBuild;
 using ImprovedBots.Common;
@@ -23,11 +19,11 @@ public static class AwayTeamCoordinator
     private static readonly AwayTeamRoster Roster = new();
 
     // O(1) hot-path sets & lookup tables (mutated only on main thread during commands/ticks/hooks)
-    private static readonly HashSet<ushort> MemberBotIds = new();
-    private static readonly Dictionary<ushort, Character> MemberCharactersById = new();
-    private static readonly Dictionary<ushort, int> FollowSlotByBotId = new();
-    private static readonly Dictionary<ushort, OrderTarget> HoldTargetsByBotId = new();
-    private static readonly Dictionary<ushort, AwayTeamPreviousPlan> AppliedPlans = new();
+    private static readonly HashSet<ushort> MemberBotIds = [];
+    private static readonly Dictionary<ushort, Character> MemberCharactersById = [];
+    private static readonly Dictionary<ushort, int> FollowSlotByBotId = [];
+    private static readonly Dictionary<ushort, OrderTarget> HoldTargetsByBotId = [];
+    private static readonly Dictionary<ushort, AwayTeamPreviousPlan> AppliedPlans = [];
 
     // Pre-allocated tick scratch buffers (zero per-tick allocations)
     private static readonly List<AwayTeamMemberSnapshot> SnapshotScratch = new(16);
@@ -458,13 +454,13 @@ public static class AwayTeamCoordinator
 
                 case AwayTeamDirective.HoldPosition:
                     if (plan.ReanchorHold ||
-                        !HoldTargetsByBotId.TryGetValue(plan.CharacterId, out var holdTarget) ||
+                        !HoldTargetsByBotId.ContainsKey(plan.CharacterId) ||
                         !HasActiveMovementOrder(member, isFollow: false))
                     {
                         Hull? anchorHull = plan.AnchorHullId != 0
                             ? Entity.FindEntityByID(plan.AnchorHullId) as Hull
                             : member.CurrentHull;
-                        holdTarget = new OrderTarget(new Vector2(plan.AnchorX, plan.AnchorY), anchorHull);
+                        var holdTarget = new OrderTarget(new Vector2(plan.AnchorX, plan.AnchorY), anchorHull);
                         HoldTargetsByBotId[plan.CharacterId] = holdTarget;
                         AwayTeamOrders.ApplyHoldOrder(member, holdTarget);
                     }

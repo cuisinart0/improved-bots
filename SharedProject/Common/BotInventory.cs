@@ -6,14 +6,9 @@ namespace ImprovedBots.Common;
 /// Zero-allocation wrapper around a character's <see cref="CharacterInventory"/> providing
 /// named limb-slot accessors and a deduplicated <see cref="HeldItems"/> enumerator.
 /// </summary>
-public readonly struct BotInventory
+public readonly struct BotInventory(CharacterInventory inventory)
 {
-    public CharacterInventory Inventory { get; }
-
-    public BotInventory(CharacterInventory inventory)
-    {
-        Inventory = inventory;
-    }
+    public CharacterInventory Inventory { get; } = inventory;
 
     public static bool TryFrom(Character? bot, out BotInventory inventory)
     {
@@ -83,7 +78,7 @@ public readonly struct BotInventory
             _index = 0;
         }
 
-        public Item Current => _current!;
+        public readonly Item Current => _current!;
 
         public bool MoveNext()
         {

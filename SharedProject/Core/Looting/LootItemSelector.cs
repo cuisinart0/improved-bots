@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-
 namespace ImprovedBots.Core.Looting;
 
 public enum BotSlotKind
@@ -290,12 +287,12 @@ public static class LootItemSelector
             for (int i = 0; i < remaining.Count; i++)
             {
                 var candidate = remaining[i];
-                BotSlotState? targetSlot = null;
                 BotSlotState? secondHandSlot = null;
                 bool stacksOntoExisting = false;
                 bool usesBothHands = false;
                 int tier;
 
+                BotSlotState? targetSlot;
                 if (allowHandSlots && candidate.RequiresBothHands)
                 {
                     if (!TryFindEmptyHandPair(in candidate, workingSlots, out var primaryHand, out var secondaryHand))

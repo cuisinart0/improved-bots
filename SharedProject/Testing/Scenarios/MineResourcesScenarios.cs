@@ -1,7 +1,4 @@
 #if DEBUG
-using System;
-using System.Collections.Generic;
-using System.Linq;
 #if CLIENT
 using ImprovedBots.Client.UI;
 #endif
@@ -15,6 +12,7 @@ using ImprovedBots.Scheduling;
 using Barotrauma;
 using Barotrauma.Items.Components;
 using Microsoft.Xna.Framework;
+using System.Globalization;
 
 namespace ImprovedBots.Testing.Scenarios;
 
@@ -26,14 +24,14 @@ internal static class MineResourcesScenarios
     private const string SandboxSub = "Dugong";
 
     private static readonly string[] OrePrefabCandidates =
-    {
+    [
         "iron", "copper", "tin", "lead", "titanium", "physicorium", "uranium", "thorium"
-    };
+    ];
 
     private static readonly string[] PlantPrefabCandidates =
-    {
+    [
         "fiberplant", "elastinplant", "aquaticpoppy", "saltplant", "slimebacteria"
-    };
+    ];
 
     public static void Register()
     {
@@ -161,7 +159,7 @@ internal static class MineResourcesScenarios
         var bot = getBot()!;
         RemoveCompetingOutsideResources(ctx, bot, keep: null);
 
-        MineResourcesCoordinator.StartOrToggle(bot, null);
+        MineResourcesCoordinator.StartOrToggle(bot, issuer: null);
         yield return GameTestWait.Frames(5);
 
         ctx.Assert(!MineResourcesCoordinator.IsBotMining(bot), "Bot should not start mining when no resources are in range.");
@@ -188,7 +186,7 @@ internal static class MineResourcesScenarios
                 wrenches.Add(ctx.SpawnItem("wrench", bot.Inventory));
             }
         }
-        yield return GameTestWait.Until(() => wrenches.All(w => w.IsSpawned), 10f, "fill bot pockets");
+        yield return GameTestWait.Until(() => wrenches.TrueForAll(w => w.IsSpawned), 10f, "fill bot pockets");
 
         string oreId = ResolveOrePrefabId(ctx);
         Vector2 outsidePos = GetOutsideAirlockPosition(sub);
@@ -197,7 +195,7 @@ internal static class MineResourcesScenarios
             !(MineableResource.TryFrom(ore, out var oreRes) && oreRes.RequiresPlasmaCutter),
             "Inventory-full preflight ore must be detached so cutter availability is irrelevant.");
 
-        MineResourcesCoordinator.StartOrToggle(bot, null);
+        MineResourcesCoordinator.StartOrToggle(bot, issuer: null);
         yield return GameTestWait.Frames(5);
 
         ctx.Assert(!MineResourcesCoordinator.IsBotMining(bot), "Bot with full inventory and no partial stack match should refuse.");
@@ -218,7 +216,7 @@ internal static class MineResourcesScenarios
 
         var bounds = LootCorpsesHelpers.GetSubWorldBounds(sub);
         // Place ore 25 m (2500 display units) outside right edge of sub.
-        Vector2 farPos = new Vector2(bounds.MaxX + 2500f, (bounds.MinY + bounds.MaxY) * 0.5f);
+        var farPos = new Vector2(bounds.MaxX + 2500f, (bounds.MinY + bounds.MaxY) * 0.5f);
         for (int i = 0; i < 10 && Hull.FindHull(farPos) != null; i++)
         {
             farPos.Y += 100f;
@@ -228,18 +226,18 @@ internal static class MineResourcesScenarios
         SpawnOutsideResource(ctx, oreId, farPos, bot, includePlants: false);
 
         MineResourcesSettings.SetRangeMetersForTesting(15f);
-        ctx.OnCleanup(() => MineResourcesSettings.SetRangeMetersForTesting(null));
+        ctx.OnCleanup(() => MineResourcesSettings.SetRangeMetersForTesting(meters: null));
 
-        MineResourcesCoordinator.StartOrToggle(bot, null);
+        MineResourcesCoordinator.StartOrToggle(bot, issuer: null);
         yield return GameTestWait.Frames(5);
         ctx.Assert(!MineResourcesCoordinator.IsBotMining(bot), "Ore at 25 m should be ignored when range is 15 m.");
 
         MineResourcesSettings.SetRangeMetersForTesting(40f);
-        MineResourcesCoordinator.StartOrToggle(bot, null);
+        MineResourcesCoordinator.StartOrToggle(bot, issuer: null);
         yield return GameTestWait.Frames(2);
         ctx.Assert(MineResourcesCoordinator.IsBotMining(bot), "Ore at 25 m should be accepted when range is 40 m.");
 
-        MineResourcesCoordinator.StartOrToggle(bot, null, forceCancel: true);
+        MineResourcesCoordinator.StartOrToggle(bot, issuer: null, forceCancel: true);
     }
 
     private static IEnumerable<GameTestWait?> IncludePlantsFilter(GameTestContext ctx)
@@ -259,19 +257,19 @@ internal static class MineResourcesScenarios
         Item plant = SpawnOutsideResource(ctx, plantId, outsidePos, bot, includePlants: true);
         ctx.Assert(plant.HasTag(MineableResource.PlantTag), "Plant prefab must carry the plant tag.");
 
-        MineResourcesSettings.SetIncludePlantsForTesting(false);
-        ctx.OnCleanup(() => MineResourcesSettings.SetIncludePlantsForTesting(null));
+        MineResourcesSettings.SetIncludePlantsForTesting(enabled: false);
+        ctx.OnCleanup(() => MineResourcesSettings.SetIncludePlantsForTesting(enabled: null));
 
-        MineResourcesCoordinator.StartOrToggle(bot, null);
+        MineResourcesCoordinator.StartOrToggle(bot, issuer: null);
         yield return GameTestWait.Frames(5);
         ctx.Assert(!MineResourcesCoordinator.IsBotMining(bot), "Plant-only target should be ignored when Harvest Plants is disabled.");
 
-        MineResourcesSettings.SetIncludePlantsForTesting(true);
-        MineResourcesCoordinator.StartOrToggle(bot, null);
+        MineResourcesSettings.SetIncludePlantsForTesting(enabled: true);
+        MineResourcesCoordinator.StartOrToggle(bot, issuer: null);
         yield return GameTestWait.Frames(2);
         ctx.Assert(MineResourcesCoordinator.IsBotMining(bot), "Plant-only target should be accepted when Harvest Plants is enabled.");
 
-        MineResourcesCoordinator.StartOrToggle(bot, null, forceCancel: true);
+        MineResourcesCoordinator.StartOrToggle(bot, issuer: null, forceCancel: true);
     }
 
     private static IEnumerable<GameTestWait?> TooHurtPreflight(GameTestContext ctx)
@@ -300,9 +298,9 @@ internal static class MineResourcesScenarios
         ctx.Assert(!bot.IsDead, "Hurt-preflight bot must stay alive.");
         ctx.Assert(
             bot.HealthPercentage < LootCorpsesConfig.MinHealthAbortPercent,
-            $"Bot health {bot.HealthPercentage:0.#}% must be below {LootCorpsesConfig.MinHealthAbortPercent}%.");
+            string.Create(CultureInfo.InvariantCulture, $"Bot health {bot.HealthPercentage:0.#}% must be below {LootCorpsesConfig.MinHealthAbortPercent}%."));
 
-        MineResourcesCoordinator.StartOrToggle(bot, null);
+        MineResourcesCoordinator.StartOrToggle(bot, issuer: null);
         yield return GameTestWait.Frames(5);
 
         ctx.Assert(!MineResourcesCoordinator.IsBotMining(bot), "Hurt bot should refuse outside mining.");
@@ -326,7 +324,7 @@ internal static class MineResourcesScenarios
         Item ore = SpawnOutsideResource(ctx, oreId, outsidePos, bot, includePlants: false);
         ctx.Assert(!(MineableResource.TryFrom(ore, out var oreRes) && oreRes.RequiresPlasmaCutter), "Happy-path ore must be detached (no cutter phase).");
 
-        MineResourcesCoordinator.StartOrToggle(bot, null);
+        MineResourcesCoordinator.StartOrToggle(bot, issuer: null);
         ctx.Assert(MineResourcesCoordinator.IsBotMining(bot), "Bot should begin mining.");
 
         yield return WaitForMiningCompletion(ctx, bot, 140f, "bot finishes mining and returns");
@@ -355,10 +353,10 @@ internal static class MineResourcesScenarios
         SpawnOutsideResource(ctx, oreId, outsidePos, bot, includePlants: false);
 
         var cleanupPrefab = OrderPrefab.Prefabs["cleanupitems".ToIdentifier()];
-        hai.ObjectiveManager.SetOrder(new Order(cleanupPrefab, Identifier.Empty, null, orderGiver: null), speak: false);
+        hai.ObjectiveManager.SetOrder(new Order(cleanupPrefab, Identifier.Empty, target: null, orderGiver: null), speak: false);
         yield return GameTestWait.Frames(2);
 
-        MineResourcesCoordinator.StartOrToggle(bot, null);
+        MineResourcesCoordinator.StartOrToggle(bot, issuer: null);
         ctx.Assert(MineResourcesCoordinator.IsBotMining(bot), "Mine resources should override standing order.");
         yield return GameTestWait.Until(
             () => hai.ObjectiveManager.CurrentObjective is MineResourcesObjective,
@@ -366,7 +364,7 @@ internal static class MineResourcesScenarios
             "MineResourcesObjective becomes CurrentObjective");
 
         var waitPrefab = OrderPrefab.Prefabs["wait".ToIdentifier()];
-        hai.ObjectiveManager.SetOrder(new Order(waitPrefab, Identifier.Empty, null, orderGiver: null), speak: false);
+        hai.ObjectiveManager.SetOrder(new Order(waitPrefab, Identifier.Empty, target: null, orderGiver: null), speak: false);
         yield return GameTestWait.Frames(2);
 
         ctx.Assert(!MineResourcesCoordinator.IsBotMining(bot), "Issuing a new vanilla order should cancel Mine resources.");
@@ -383,7 +381,7 @@ internal static class MineResourcesScenarios
         yield return GameTestWait.Until(() => getBot() != null, 10f, "spawn crew bot");
         var bot = getBot()!;
 
-        Item? cabinet = Item.ItemList.FirstOrDefault(it =>
+        Item? cabinet = Item.ItemList.Find(it =>
             it.Submarine == sub &&
             it.CurrentHull != null &&
             !it.HasTag(Tags.DontTakeItems) &&
@@ -405,17 +403,17 @@ internal static class MineResourcesScenarios
         Vector2 outsidePos = GetOutsideAirlockPosition(sub) + new Vector2(80f, 0f);
         Item ore = SpawnOutsideResource(ctx, oreId, outsidePos, bot, includePlants: false);
 
-        MineResourcesSettings.SetUseScooterForTesting(false);
-        ctx.OnCleanup(() => MineResourcesSettings.SetUseScooterForTesting(null));
+        MineResourcesSettings.SetUseScooterForTesting(enabled: false);
+        ctx.OnCleanup(() => MineResourcesSettings.SetUseScooterForTesting(enabled: null));
 
-        MineResourcesCoordinator.StartOrToggle(bot, null);
+        MineResourcesCoordinator.StartOrToggle(bot, issuer: null);
         yield return GameTestWait.Frames(5);
         ctx.Assert(!DivingScooter.BotHasAny(bot), "Bot must not grab scooter when mining scooter setting is disabled.");
-        MineResourcesCoordinator.StartOrToggle(bot, null, forceCancel: true);
+        MineResourcesCoordinator.StartOrToggle(bot, issuer: null, forceCancel: true);
         yield return GameTestWait.Frames(2);
 
-        MineResourcesSettings.SetUseScooterForTesting(true);
-        MineResourcesCoordinator.StartOrToggle(bot, null);
+        MineResourcesSettings.SetUseScooterForTesting(enabled: true);
+        MineResourcesCoordinator.StartOrToggle(bot, issuer: null);
         ctx.Assert(MineResourcesCoordinator.IsBotMining(bot), "Bot should begin mining with scooter enabled.");
 
         yield return WaitForMiningCompletion(ctx, bot, 140f, "bot finishes mining and returns scooter");
@@ -446,7 +444,7 @@ internal static class MineResourcesScenarios
         Item ore = SpawnAttachedOre(ctx, oreId, outsidePos, bot);
         ctx.Assert((MineableResource.TryFrom(ore, out var oreRes) && oreRes.RequiresPlasmaCutter), "No-cutter ore must require a plasma cutter.");
 
-        MineResourcesCoordinator.StartOrToggle(bot, null);
+        MineResourcesCoordinator.StartOrToggle(bot, issuer: null);
         yield return GameTestWait.Frames(5);
 
         ctx.Assert(!MineResourcesCoordinator.IsBotMining(bot), "Bot should refuse mining when only attached ores are in range and no cutter is available.");
@@ -469,7 +467,7 @@ internal static class MineResourcesScenarios
         // Hide stock cutters so the bot must borrow the one we spawn and return to our cabinet.
         ReserveExistingCutters(ctx, bot);
 
-        Item? cabinet = Item.ItemList.FirstOrDefault(it =>
+        Item? cabinet = Item.ItemList.Find(it =>
             it.Submarine == sub &&
             it.CurrentHull != null &&
             !it.HasTag(Tags.DontTakeItems) &&
@@ -504,7 +502,7 @@ internal static class MineResourcesScenarios
             indexedCutter == cutter.Value,
             $"Preflight must see the spawned cabinet cutter (found={indexedCutter?.Prefab.Identifier.Value ?? "null"}#{indexedCutter?.ID}).");
 
-        MineResourcesCoordinator.StartOrToggle(bot, null);
+        MineResourcesCoordinator.StartOrToggle(bot, issuer: null);
         ctx.Assert(MineResourcesCoordinator.IsBotMining(bot), "Bot should begin mining with a fueled cutter available.");
 
         yield return WaitForMiningCompletion(ctx, bot, 170f, "bot finishes cutting ore and returns cutter");
@@ -521,14 +519,14 @@ internal static class MineResourcesScenarios
 
     private static void DisableScooter(GameTestContext ctx)
     {
-        MineResourcesSettings.SetUseScooterForTesting(false);
-        ctx.OnCleanup(() => MineResourcesSettings.SetUseScooterForTesting(null));
+        MineResourcesSettings.SetUseScooterForTesting(enabled: false);
+        ctx.OnCleanup(() => MineResourcesSettings.SetUseScooterForTesting(enabled: null));
     }
 
     private static void DisablePlants(GameTestContext ctx)
     {
-        MineResourcesSettings.SetIncludePlantsForTesting(false);
-        ctx.OnCleanup(() => MineResourcesSettings.SetIncludePlantsForTesting(null));
+        MineResourcesSettings.SetIncludePlantsForTesting(enabled: false);
+        ctx.OnCleanup(() => MineResourcesSettings.SetIncludePlantsForTesting(enabled: null));
     }
 
     /// <summary>
@@ -549,7 +547,7 @@ internal static class MineResourcesScenarios
         }
 
         Entity.Spawner?.Update();
-        ctx.Info($"Removed {removed} competing outside resource(s).");
+        ctx.Info(string.Create(CultureInfo.InvariantCulture, $"Removed {removed} competing outside resource(s)."));
     }
 
     /// <summary>
@@ -617,7 +615,7 @@ internal static class MineResourcesScenarios
                 nextHeartbeat = now + 15.0;
                 var om = (bot.AIController as HumanAIController)?.ObjectiveManager;
                 string curObj = om?.CurrentObjective?.DebugTag ?? "none";
-                string leafObj = om?.CurrentObjective?.GetSubObjectivesRecursive(true).LastOrDefault()?.DebugTag ?? "none";
+                string leafObj = om?.CurrentObjective?.GetSubObjectivesRecursive(includingSelf: true).LastOrDefault()?.DebugTag ?? "none";
                 ctx.Info($"[{bot.Name}] Phase -> {obj.Phase} (reason={obj.LastTransitionReason}, hull={bot.CurrentHull?.RoomName ?? "outside"}, pos={bot.WorldPosition}, activeObj={curObj}, leaf={leafObj})");
             }
             return !MineResourcesCoordinator.IsBotMining(bot);
@@ -663,7 +661,7 @@ internal static class MineResourcesScenarios
         Character bot,
         bool includePlants)
     {
-        var prefab = ItemPrefab.Find(null, prefabId.ToIdentifier());
+        var prefab = ItemPrefab.Find(name: null, prefabId.ToIdentifier());
         ctx.Assert(prefab != null, $"ItemPrefab '{prefabId}' not found.");
 
         Item? spawned = null;
@@ -715,7 +713,7 @@ internal static class MineResourcesScenarios
 
     private static Hull? FindDryInteriorHull(Submarine sub)
     {
-        Hull? airlock = Hull.HullList.FirstOrDefault(h => h.Submarine == sub && h.IsAirlock);
+        Hull? airlock = Hull.HullList.Find(h => h.Submarine == sub && h.IsAirlock);
         Hull? bestWithSuitLocker = null;
         float bestWithSuitLockerDistSq = float.MaxValue;
         Hull? bestDry = null;
@@ -729,7 +727,7 @@ internal static class MineResourcesScenarios
                 ? Vector2.DistanceSquared(hull.WorldPosition, airlock.WorldPosition)
                 : 0f;
 
-            bool hasSuitLocker = Item.ItemList.Any(it =>
+            bool hasSuitLocker = Item.ItemList.Exists(it =>
                 it.CurrentHull == hull &&
                 it.HasTag("diving".ToIdentifier()) &&
                 it.GetComponent<ItemContainer>() != null);
@@ -775,10 +773,10 @@ internal static class MineResourcesScenarios
     {
         ctx.RequireRunningRound();
         DisableScooter(ctx);
-        MineResourcesSettings.SetIncludePlantsForTesting(false);
-        ctx.OnCleanup(() => MineResourcesSettings.SetIncludePlantsForTesting(null));
+        MineResourcesSettings.SetIncludePlantsForTesting(enabled: false);
+        ctx.OnCleanup(() => MineResourcesSettings.SetIncludePlantsForTesting(enabled: null));
         MineResourcesSettings.SetRangeMetersForTesting(40f);
-        ctx.OnCleanup(() => MineResourcesSettings.SetRangeMetersForTesting(null));
+        ctx.OnCleanup(() => MineResourcesSettings.SetRangeMetersForTesting(meters: null));
 
         var sub = Submarine.MainSub!;
         var spawnHull = FindDryInteriorHull(sub);
@@ -799,7 +797,7 @@ internal static class MineResourcesScenarios
         Item ore = SpawnOutsideResource(ctx, oreId, outsidePos, bot, includePlants: false);
         ctx.Assert(!(MineableResource.TryFrom(ore, out var oreRes) && oreRes.RequiresPlasmaCutter), "Badge recall test ore must be detached.");
 
-        MineResourcesCoordinator.StartOrToggle(bot, null);
+        MineResourcesCoordinator.StartOrToggle(bot, issuer: null);
         ctx.Assert(MineResourcesCoordinator.IsBotMining(bot), "Bot should begin mining.");
         ctx.Assert(!MineResourcesCoordinator.IsBotReturning(bot), "Bot should not be returning immediately after start.");
 
@@ -886,7 +884,7 @@ internal static class MineResourcesScenarios
         yield return GameTestWait.Until(() => rifle.IsSpawned && cutter.IsSpawned && toolbelt.IsSpawned, 10f, "spawn rifle, cutter, and toolbelt");
 
         // Part A: empty Bag -> TryEquipPlasmaCutter should stow assaultrifle into Bag and equip cutter.
-        bool equippedRifleA = tempBot.Inventory.TryPutItem(rifle.Value!, tempBot, new[] { InvSlotType.LeftHand, InvSlotType.RightHand }, createNetworkEvent: true);
+        bool equippedRifleA = tempBot.Inventory.TryPutItem(rifle.Value!, tempBot, [InvSlotType.LeftHand, InvSlotType.RightHand], createNetworkEvent: true);
         ctx.Assert(equippedRifleA, "Part A: failed to equip assaultrifle.");
         bool putCutterA = tempBot.TryPutItemInAnySlot(cutter.Value!);
         ctx.Assert(putCutterA, "Part A: failed to place plasmacutter in pocket.");
@@ -900,9 +898,9 @@ internal static class MineResourcesScenarios
         // Part B: occupied Bag -> TryEquipPlasmaCutter must never drop assaultrifle on the floor.
         bool putCutterB = tempBot.TryPutItemInAnySlot(cutter.Value!);
         ctx.Assert(putCutterB, "Part B: failed to move plasmacutter to pocket.");
-        bool equippedRifleB = tempBot.Inventory.TryPutItem(rifle.Value!, tempBot, new[] { InvSlotType.LeftHand, InvSlotType.RightHand }, createNetworkEvent: true);
+        bool equippedRifleB = tempBot.Inventory.TryPutItem(rifle.Value!, tempBot, [InvSlotType.LeftHand, InvSlotType.RightHand], createNetworkEvent: true);
         ctx.Assert(equippedRifleB, "Part B: failed to re-equip assaultrifle.");
-        bool equippedBelt = tempBot.Inventory.TryPutItem(toolbelt.Value!, tempBot, new[] { InvSlotType.Bag }, createNetworkEvent: true);
+        bool equippedBelt = tempBot.Inventory.TryPutItem(toolbelt.Value!, tempBot, [InvSlotType.Bag], createNetworkEvent: true);
         ctx.Assert(equippedBelt, "Part B: failed to equip toolbelt in Bag.");
 
         if (PlasmaCutter.TryFrom(cutter.Value, out var cutterB)) { cutterB.TryEquip(tempBot); }

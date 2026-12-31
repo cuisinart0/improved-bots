@@ -1,4 +1,5 @@
 #if DEBUG
+using System.Globalization;
 using Barotrauma;
 using Barotrauma.Items.Components;
 using Microsoft.Xna.Framework;
@@ -80,7 +81,7 @@ internal static class SandboxStabilizer
             reactor.AutoTemp = true;
         }
 
-        return $"stabilized '{sub.Info?.Name}' (godmode, position locked, walls repaired, hulls drained, reactor on auto, {fabCount} fabricator(s)/{deconCount} deconstructor(s) @ {TestMachineSpeed:0}x)";
+        return string.Create(CultureInfo.InvariantCulture, $"stabilized '{sub.Info?.Name}' (godmode, position locked, walls repaired, hulls drained, reactor on auto, {fabCount} fabricator(s)/{deconCount} deconstructor(s) @ {TestMachineSpeed:0}x)");
     }
 }
 #endif

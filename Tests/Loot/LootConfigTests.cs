@@ -1,7 +1,5 @@
-using FluentAssertions;
 using ImprovedBots.Core.Loot;
 using ImprovedBots.Core.Spatial;
-using Xunit;
 
 namespace ImprovedBots.Tests.Loot;
 

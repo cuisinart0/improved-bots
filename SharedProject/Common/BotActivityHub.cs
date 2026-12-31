@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using Barotrauma;
 
 namespace ImprovedBots.Common;
@@ -40,7 +38,7 @@ public sealed class BotActivityRegistration
 /// </summary>
 public static class BotActivityHub
 {
-    private static readonly List<BotActivityRegistration> Registrations = new();
+    private static readonly List<BotActivityRegistration> Registrations = [];
 
     public static void Register(BotActivityRegistration registration)
     {

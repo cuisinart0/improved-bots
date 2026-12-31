@@ -1,6 +1,4 @@
-using FluentAssertions;
 using ImprovedBots.Core.AutoBuild;
-using Xunit;
 
 namespace ImprovedBots.Tests.AutoBuildTests;
 

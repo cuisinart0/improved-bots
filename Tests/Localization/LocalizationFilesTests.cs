@@ -1,15 +1,9 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
-using FluentAssertions;
-using Xunit;
 
 namespace ImprovedBots.Tests.LocalizationTests;
 
-public sealed class LocalizationFilesTests
+public sealed partial class LocalizationFilesTests
 {
     private static readonly string[] ExpectedLanguages =
     [
@@ -28,7 +22,7 @@ public sealed class LocalizationFilesTests
         "Turkish"
     ];
 
-    private static readonly Regex PlaceholderRegex = new(@"\[[a-z0-9_]+\]", RegexOptions.Compiled, TimeSpan.FromSeconds(1));
+    private static readonly Regex PlaceholderRegex = PlaceholderRegex_();
 
     private static string FindRepoRoot()
     {
@@ -101,4 +95,7 @@ public sealed class LocalizationFilesTests
             }
         }
     }
+
+    [GeneratedRegex(@"\[[a-z0-9_]+\]", RegexOptions.Compiled, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex PlaceholderRegex_();
 }

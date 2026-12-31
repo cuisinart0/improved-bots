@@ -1,9 +1,6 @@
-using System.Collections.Generic;
-using FluentAssertions;
 using ImprovedBots.Core.Common;
 using ImprovedBots.Core.Loot;
 using ImprovedBots.Core.Spatial;
-using Xunit;
 
 namespace ImprovedBots.Tests.Loot;
 
@@ -18,13 +15,13 @@ public sealed class LootTargetSelectorTests
         reservations.TryReserve(5, botId: 99, now: 10.0);
         var skipped = new HashSet<ushort> { 6 };
 
-        LootTargetSelector.IsEligible(new LootTargetSnapshot(1, 2000f, 0f, IsOnAllowedSub: true, true, true), SubBounds, 5000f, 1, reservations, skipped, 10.0).Should().BeFalse();
-        LootTargetSelector.IsEligible(new LootTargetSnapshot(2, 2000f, 0f, false, HasLootableItems: false, true), SubBounds, 5000f, 1, reservations, skipped, 10.0).Should().BeFalse();
-        LootTargetSelector.IsEligible(new LootTargetSnapshot(3, 2000f, 0f, false, true, CanFitInBotInventory: false), SubBounds, 5000f, 1, reservations, skipped, 10.0).Should().BeFalse();
-        LootTargetSelector.IsEligible(new LootTargetSnapshot(4, 7000f, 0f, false, true, true), SubBounds, 5000f, 1, reservations, skipped, 10.0).Should().BeFalse();
-        LootTargetSelector.IsEligible(new LootTargetSnapshot(5, 2000f, 0f, false, true, true), SubBounds, 5000f, 1, reservations, skipped, 10.0).Should().BeFalse();
-        LootTargetSelector.IsEligible(new LootTargetSnapshot(6, 2000f, 0f, false, true, true), SubBounds, 5000f, 1, reservations, skipped, 10.0).Should().BeFalse();
-        LootTargetSelector.IsEligible(new LootTargetSnapshot(7, 2000f, 0f, false, true, true), SubBounds, 5000f, 1, reservations, skipped, 10.0).Should().BeTrue();
+        LootTargetSelector.IsEligible(new LootTargetSnapshot(1, 2000f, 0f, IsOnAllowedSub: true, HasLootableItems: true, CanFitInBotInventory: true), SubBounds, 5000f, 1, reservations, skipped, 10.0).Should().BeFalse();
+        LootTargetSelector.IsEligible(new LootTargetSnapshot(2, 2000f, 0f, IsOnAllowedSub: false, HasLootableItems: false, CanFitInBotInventory: true), SubBounds, 5000f, 1, reservations, skipped, 10.0).Should().BeFalse();
+        LootTargetSelector.IsEligible(new LootTargetSnapshot(3, 2000f, 0f, IsOnAllowedSub: false, HasLootableItems: true, CanFitInBotInventory: false), SubBounds, 5000f, 1, reservations, skipped, 10.0).Should().BeFalse();
+        LootTargetSelector.IsEligible(new LootTargetSnapshot(4, 7000f, 0f, IsOnAllowedSub: false, HasLootableItems: true, CanFitInBotInventory: true), SubBounds, 5000f, 1, reservations, skipped, 10.0).Should().BeFalse();
+        LootTargetSelector.IsEligible(new LootTargetSnapshot(5, 2000f, 0f, IsOnAllowedSub: false, HasLootableItems: true, CanFitInBotInventory: true), SubBounds, 5000f, 1, reservations, skipped, 10.0).Should().BeFalse();
+        LootTargetSelector.IsEligible(new LootTargetSnapshot(6, 2000f, 0f, IsOnAllowedSub: false, HasLootableItems: true, CanFitInBotInventory: true), SubBounds, 5000f, 1, reservations, skipped, 10.0).Should().BeFalse();
+        LootTargetSelector.IsEligible(new LootTargetSnapshot(7, 2000f, 0f, IsOnAllowedSub: false, HasLootableItems: true, CanFitInBotInventory: true), SubBounds, 5000f, 1, reservations, skipped, 10.0).Should().BeTrue();
     }
 
     [Fact]
@@ -35,8 +32,8 @@ public sealed class LootTargetSelectorTests
 
         var candidates = new[]
         {
-            new LootTargetSnapshot(10, 1200f, 0f, false, true, true, IsSharedContainerFallback: true),
-            new LootTargetSnapshot(11, 2500f, 0f, false, true, true, IsSharedContainerFallback: false),
+            new LootTargetSnapshot(10, 1200f, 0f, IsOnAllowedSub: false, HasLootableItems: true, CanFitInBotInventory: true, IsSharedContainerFallback: true),
+            new LootTargetSnapshot(11, 2500f, 0f, IsOnAllowedSub: false, HasLootableItems: true, CanFitInBotInventory: true, IsSharedContainerFallback: false),
         };
 
         // Unreserved target 11 wins over reserved target 10 even though 10 is closer
@@ -55,9 +52,9 @@ public sealed class LootTargetSelectorTests
     public void IsStillValidActiveTarget_AppliesHysteresis()
     {
         var reservations = new EntityReservationManager();
-        var edge = new LootTargetSnapshot(20, 6800f, 0f, false, true, true); // 5800 display units from SubBounds.MaxX (1000)
+        var edge = new LootTargetSnapshot(20, 6800f, 0f, IsOnAllowedSub: false, HasLootableItems: true, CanFitInBotInventory: true); // 5800 display units from SubBounds.MaxX (1000)
 
-        LootTargetSelector.IsEligible(edge, SubBounds, 5000f, 1, reservations, null, 10.0).Should().BeFalse();
-        LootTargetSelector.IsStillValidActiveTarget(edge, SubBounds, 5000f, 1500f, 1, reservations, 10.0).Should().BeTrue();
+        LootTargetSelector.IsEligible(in edge, SubBounds, 5000f, 1, reservations, skippedIds: null, 10.0).Should().BeFalse();
+        LootTargetSelector.IsStillValidActiveTarget(in edge, SubBounds, 5000f, 1500f, 1, reservations, 10.0).Should().BeTrue();
     }
 }

@@ -1,18 +1,12 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using ImprovedBots.Common;
 using ImprovedBots.Common.Items;
 using ImprovedBots.Core.LootCorpses;
 using ImprovedBots.Core.Looting;
-using ImprovedBots.Core.Spatial;
 using ImprovedBots.AwayTeam;
 using ImprovedBots.Loadout;
-using ImprovedBots.MineResources;
 using ImprovedBots.Navigation;
 using Barotrauma;
 using Barotrauma.Items.Components;
-using FarseerPhysics;
 using Microsoft.Xna.Framework;
 
 namespace ImprovedBots.LootCorpses;
@@ -67,11 +61,11 @@ public sealed class LootCorpsesObjective : AIObjective
     private Submarine? _homeSub;
     private readonly Character? _issuer;
     private Character? _targetCorpse;
-    private readonly HashSet<ushort> _lootedItemIds = new();
-    private readonly HashSet<ushort> _skippedCorpseIds = new();
-    private readonly HashSet<ushort> _unreachableEntryGapIds = new();
-    private readonly Dictionary<ushort, int> _corpseAttempts = new();
-    private readonly HashSet<Submarine> _allowedSubsBuffer = new();
+    private readonly HashSet<ushort> _lootedItemIds = [];
+    private readonly HashSet<ushort> _skippedCorpseIds = [];
+    private readonly HashSet<ushort> _unreachableEntryGapIds = [];
+    private readonly Dictionary<ushort, int> _corpseAttempts = [];
+    private readonly HashSet<Submarine> _allowedSubsBuffer = [];
 
     private Item? _borrowedScooter;
     private Item? _scooterOriginContainer;
@@ -129,7 +123,6 @@ public sealed class LootCorpsesObjective : AIObjective
             return;
         }
 
-        LootCorpsesPhase prev = Phase;
         if (next != LootCorpsesPhase.GoingToCorpse)
         {
             _exitingHomeSub = false;
@@ -346,7 +339,7 @@ public sealed class LootCorpsesObjective : AIObjective
             }
 
             _homeSub = LootCorpsesHelpers.ResolveHomeSub(character, _allowedSubsBuffer);
-            if (_homeSub == null || !LootCorpsesHelpers.IsEligibleCorpseCharacter(_targetCorpse, character, _allowedSubsBuffer))
+            if (_homeSub == null || !LootCorpsesHelpers.IsEligibleCorpseCharacter(_targetCorpse, character))
             {
                 ReleaseCurrentCorpseReservation();
                 RemoveSubObjective(ref _goToObjective);
@@ -631,7 +624,7 @@ public sealed class LootCorpsesObjective : AIObjective
         LootCorpsesCoordinator.Reservations.PruneExpired(now);
 
         var bounds = LootCorpsesHelpers.GetSubWorldBounds(_homeSub);
-        var snapshots = LootCorpsesHelpers.GatherCorpseSnapshots(character, _allowedSubsBuffer, out var corpseById);
+        var snapshots = LootCorpsesHelpers.GatherCorpseSnapshots(character, out var corpseById);
         var chosen = CorpseTargetSelector.SelectNearest(
             snapshots,
             character.WorldPosition.X,
@@ -703,7 +696,7 @@ public sealed class LootCorpsesObjective : AIObjective
             }
 
             _homeSub = LootCorpsesHelpers.ResolveHomeSub(character, _allowedSubsBuffer);
-            if (_homeSub == null || !LootCorpsesHelpers.IsEligibleCorpseCharacter(_targetCorpse, character, _allowedSubsBuffer))
+            if (_homeSub == null || !LootCorpsesHelpers.IsEligibleCorpseCharacter(_targetCorpse, character))
             {
                 ReleaseCurrentCorpseReservation();
                 RemoveSubObjective(ref _goToObjective);
@@ -794,9 +787,9 @@ public sealed class LootCorpsesObjective : AIObjective
 
             // OUTSIDE IN OPEN WATER: unified 2D A* navigator routes smoothly around subs, wrecks, and cave walls.
             _cachedCanBreakTimer = Math.Max(0f, _cachedCanBreakTimer - deltaTime);
-        _cachedReturnExitWpTimer = Math.Max(0f, _cachedReturnExitWpTimer - deltaTime);
+            _cachedReturnExitWpTimer = Math.Max(0f, _cachedReturnExitWpTimer - deltaTime);
 
-        if (character.CurrentHull == null)
+            if (character.CurrentHull == null)
             {
                 if (corpseInForeignSub && corpse.Submarine != null)
                 {
@@ -843,7 +836,7 @@ public sealed class LootCorpsesObjective : AIObjective
                         return;
                     }
 
-                    Vector2 entryApproachPos = OutsideNavigationHelpers.GetExteriorEntryApproachPos(entryTarget, corpse.Submarine);
+                    Vector2 entryApproachPos = OutsideNavigationHelpers.GetExteriorEntryApproachPos(entryTarget);
                     var foreignStatus = _openWaterNav.Step(
                         character,
                         entryApproachPos,

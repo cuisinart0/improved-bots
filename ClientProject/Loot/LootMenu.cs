@@ -1,4 +1,3 @@
-using System;
 using System.Globalization;
 using ImprovedBots.Commands;
 using ImprovedBots.Loot;
@@ -62,7 +61,7 @@ internal static class LootMenu
                 "Assigned as a looter. Click to unassign (will drop off any carried loot first).");
         }
 
-        string range = ((int)MathF.Round(LootSettings.RangeMeters)).ToString(CultureInfo.InvariantCulture);
+        string range = ((int)MathF.Round(LootSettings.RangeMeters, MidpointRounding.ToEven)).ToString(CultureInfo.InvariantCulture);
         string formatted = Localization.GetFormatted(
             "improvedbots.command.loot.description",
             ("[range]", range)).Value;

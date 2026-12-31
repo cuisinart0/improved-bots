@@ -1,4 +1,3 @@
-using System;
 using System.Collections;
 using System.Reflection;
 using ImprovedBots.Client.Commands;
@@ -29,31 +28,33 @@ internal static class LootContextMenuPatch
     private static readonly Color TagNodeColor = new(245, 200, 75, 250);
     private static readonly Color UntagNodeColor = new(245, 130, 120, 250);
 
-    private static readonly FieldInfo? CommandFrameField = AccessTools.Field(typeof(CrewManager), "commandFrame");
-    private static readonly FieldInfo? ItemContextField = AccessTools.Field(typeof(CrewManager), "itemContext");
-    private static readonly FieldInfo? NodeDistanceField = AccessTools.Field(typeof(CrewManager), "nodeDistance");
-    private static readonly FieldInfo? NodeSizeField = AccessTools.Field(typeof(CrewManager), "nodeSize");
-    private static readonly FieldInfo? OptionNodesField = AccessTools.Field(typeof(CrewManager), "optionNodes");
-    private static readonly FieldInfo? SlotIconTooltipField = AccessTools.Field(typeof(Inventory), "slotIconTooltip");
+    private static readonly FieldInfo? CommandFrameField = AccessTools.Field("Barotrauma.CrewManager:commandFrame");
+    private static readonly FieldInfo? ItemContextField = AccessTools.Field("Barotrauma.CrewManager:itemContext");
+    private static readonly FieldInfo? NodeDistanceField = AccessTools.Field("Barotrauma.CrewManager:nodeDistance");
+    private static readonly FieldInfo? NodeSizeField = AccessTools.Field("Barotrauma.CrewManager:nodeSize");
+    private static readonly FieldInfo? OptionNodesField = AccessTools.Field("Barotrauma.CrewManager:optionNodes");
+    private static readonly FieldInfo? SlotIconTooltipField = AccessTools.Field("Barotrauma.Inventory:slotIconTooltip");
 
 #pragma warning disable BHA0001
-    private static readonly Type? OptionNodeType = AccessTools.Inner(typeof(CrewManager), "OptionNode");
+    private static readonly Type? OptionNodeType = AccessTools.TypeByName("Barotrauma.CrewManager") is Type crewManagerType
+        ? AccessTools.Inner(crewManagerType, "OptionNode")
+        : null;
 #pragma warning restore BHA0001
     private static readonly ConstructorInfo? OptionNodeCtor = OptionNodeType != null
-        ? AccessTools.Constructor(OptionNodeType, new[] { typeof(GUIButton), typeof(Keys) })
+        ? AccessTools.Constructor(OptionNodeType, [typeof(GUIButton), typeof(Keys)])
         : null;
     private static readonly FieldInfo? OptionNodeButtonField = OptionNodeType != null
         ? AccessTools.Field(OptionNodeType, "Button")
         : null;
 
     private static readonly MethodInfo? CreateNodeIconMethod = AccessTools.Method(
-        typeof(CrewManager), "CreateNodeIcon", new[] { typeof(Vector2), typeof(RectTransform), typeof(Sprite), typeof(Color), typeof(LocalizedString) });
+        "Barotrauma.CrewManager:CreateNodeIcon", [typeof(Vector2), typeof(RectTransform), typeof(Sprite), typeof(Color), typeof(LocalizedString)]);
     private static readonly MethodInfo? CreateHotkeyIconMethod = AccessTools.Method(
-        typeof(CrewManager), "CreateHotkeyIcon", new[] { typeof(RectTransform), typeof(int), typeof(bool) });
+        "Barotrauma.CrewManager:CreateHotkeyIcon", [typeof(RectTransform), typeof(int), typeof(bool)]);
     private static readonly MethodInfo? CreateBlockIconMethod = AccessTools.Method(
-        typeof(CrewManager), "CreateBlockIcon", new[] { typeof(RectTransform), typeof(LocalizedString) });
+        "Barotrauma.CrewManager:CreateBlockIcon", [typeof(RectTransform), typeof(LocalizedString)]);
     private static readonly MethodInfo? CanCharacterBeHeardMethod = AccessTools.Method(
-        typeof(CrewManager), "CanCharacterBeHeard");
+        "Barotrauma.CrewManager:CanCharacterBeHeard");
 
     private static Harmony? _harmony;
     private static bool _hookRegistered;
@@ -64,7 +65,7 @@ internal static class LootContextMenuPatch
 
         _harmony = new Harmony("ImprovedBots.Client.LootContextMenu");
 
-        var createContextual = AccessTools.Method(typeof(CrewManager), "CreateContextualOrderNodes");
+        var createContextual = AccessTools.Method("Barotrauma.CrewManager:CreateContextualOrderNodes");
         if (createContextual != null)
         {
             _harmony.Patch(
@@ -73,9 +74,7 @@ internal static class LootContextMenuPatch
         }
 
         var hudDraw = AccessTools.Method(
-            typeof(CharacterHUD),
-            nameof(CharacterHUD.Draw),
-            new[] { typeof(SpriteBatch), typeof(Character), typeof(Camera) });
+        "Barotrauma.CharacterHUD:Draw", [typeof(SpriteBatch), typeof(Character), typeof(Camera)]);
         if (hudDraw != null)
         {
             _harmony.Patch(
@@ -113,8 +112,7 @@ internal static class LootContextMenuPatch
     {
         if (!LootSettings.Enabled || __instance == null) { return; }
 
-        var itemContext = ItemContextField?.GetValue(__instance) as Item;
-        if (itemContext != null && !itemContext.Removed && LootHelpers.CanTagForLooting(itemContext, Character.Controlled))
+        if (ItemContextField?.GetValue(__instance) is Item itemContext && !itemContext.Removed && LootHelpers.CanTagForLooting(itemContext, Character.Controlled))
         {
             InjectLootContextNode(__instance, itemContext);
         }
@@ -124,8 +122,7 @@ internal static class LootContextMenuPatch
     {
         if (item == null || item.Removed) { return; }
 
-        var commandFrame = CommandFrameField?.GetValue(crewManager) as GUIFrame;
-        if (commandFrame == null ||
+        if (CommandFrameField?.GetValue(crewManager) is not GUIFrame commandFrame ||
             OptionNodesField?.GetValue(crewManager) is not IList optionNodes ||
             OptionNodeCtor == null ||
             OptionNodeButtonField == null)
@@ -134,7 +131,7 @@ internal static class LootContextMenuPatch
         }
 
         bool isTagged = TaggedLootRegistry.IsTagged(item.ID);
-        bool canBeHeard = CanCharacterBeHeardMethod == null || (bool)CanCharacterBeHeardMethod.Invoke(crewManager, null)!;
+        bool canBeHeard = CanCharacterBeHeardMethod == null || (bool)CanCharacterBeHeardMethod.Invoke(crewManager, parameters: null)!;
         bool disableNode = !canBeHeard;
 
         int nodeDistance = (int)(NodeDistanceField?.GetValue(crewManager) ?? (int)(150 * GUI.Scale));
@@ -188,14 +185,14 @@ internal static class LootContextMenuPatch
         GUIImage? icon = null;
         if (sprite != null && CreateNodeIconMethod != null)
         {
-            icon = CreateNodeIconMethod.Invoke(crewManager, new object[]
-            {
+            icon = CreateNodeIconMethod.Invoke(crewManager,
+            [
                 Vector2.One,
                 node.RectTransform,
                 sprite,
                 nodeColor,
                 tooltip
-            }) as GUIImage;
+            ]) as GUIImage;
         }
 
         var labelWidth = (int)(1.6f * nodeSize.X);
@@ -219,14 +216,14 @@ internal static class LootContextMenuPatch
         {
             node.CanBeFocused = false;
             if (icon != null) { icon.CanBeFocused = false; }
-            CreateBlockIconMethod?.Invoke(crewManager, new object[] { node.RectTransform, TextManager.Get("nocharactercanhear") });
+            CreateBlockIconMethod?.Invoke(crewManager, [node.RectTransform, TextManager.Get("nocharactercanhear")]);
         }
         else
         {
-            CreateHotkeyIconMethod?.Invoke(crewManager, new object[] { node.RectTransform, hotkey, false });
+            CreateHotkeyIconMethod?.Invoke(crewManager, [node.RectTransform, hotkey, false]);
         }
 
-        var optionNode = OptionNodeCtor.Invoke(new object[] { node, !disableNode ? Keys.D0 + hotkey : Keys.None });
+        var optionNode = OptionNodeCtor.Invoke([node, !disableNode ? Keys.D0 + hotkey : Keys.None]);
         optionNodes.Add(optionNode);
     }
 
@@ -241,7 +238,7 @@ internal static class LootContextMenuPatch
         ushort[] taggedIds = TaggedLootRegistry.GetSnapshot();
         for (int i = 0; i < taggedIds.Length; i++)
         {
-            Entity? entity = Entity.FindEntityByID(taggedIds[i]);
+            var entity = Entity.FindEntityByID(taggedIds[i]);
             if (entity is not Item item || item.Removed || item.ParentInventory != null)
             {
                 continue;
@@ -282,11 +279,11 @@ internal static class LootContextMenuPatch
 
         // Match vanilla Inventory.DrawSideIcon (center-origin sprite at bottom-right of InteractRect).
         Rectangle rect = slot.InteractRect;
-        Vector2 iconSize = new Vector2(25f * GUI.Scale);
+        var iconSize = new Vector2(25f * GUI.Scale);
         float margin = 0.2f;
         bool hasVanillaRightSideIcon = item.OrderedToBeIgnored || Item.DeconstructItems.Contains(item);
         float yOffset = hasVanillaRightSideIcon ? iconSize.Y * 2.1f : iconSize.Y * 1.2f;
-        Vector2 pos = new Vector2(rect.Right - iconSize.X * margin, rect.Bottom - yOffset);
+        var pos = new Vector2(rect.Right - iconSize.X * margin, rect.Bottom - yOffset);
 
         bool mouseOn = Vector2.Distance(PlayerInput.MousePosition, pos) < iconSize.X * 0.5f;
         Color color = TagNodeColor;
@@ -302,7 +299,7 @@ internal static class LootContextMenuPatch
             {
                 bool canBeHeard = GameMain.GameSession?.CrewManager is not { } cm ||
                                   CanCharacterBeHeardMethod == null ||
-                                  (bool)CanCharacterBeHeardMethod.Invoke(cm, null)!;
+                                  (bool)CanCharacterBeHeardMethod.Invoke(cm, parameters: null)!;
                 if (canBeHeard)
                 {
                     LootNetworking.RequestSetTag(item, Character.Controlled, tag: false, includeStack: true);

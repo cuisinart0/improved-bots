@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using ImprovedBots.Common;
 using Barotrauma;
 
@@ -13,8 +10,8 @@ namespace ImprovedBots.Loot;
 public static class TaggedLootRegistry
 {
     private static readonly object StateLock = new();
-    private static readonly HashSet<ushort> TaggedIds = new();
-    private static ushort[] _cachedSnapshot = Array.Empty<ushort>();
+    private static readonly HashSet<ushort> TaggedIds = [];
+    private static ushort[] _cachedSnapshot = [];
     private static bool _snapshotDirty;
 
     public static event Action? Changed;
@@ -121,7 +118,7 @@ public static class TaggedLootRegistry
         {
             if (_snapshotDirty)
             {
-                _cachedSnapshot = TaggedIds.Count > 0 ? TaggedIds.ToArray() : Array.Empty<ushort>();
+                _cachedSnapshot = TaggedIds.Count > 0 ? [.. TaggedIds] : [];
                 _snapshotDirty = false;
             }
             return _cachedSnapshot;
@@ -136,11 +133,11 @@ public static class TaggedLootRegistry
         for (int i = 0; i < snapshot.Length; i++)
         {
             ushort id = snapshot[i];
-            Entity? entity = Entity.FindEntityByID(id);
+            var entity = Entity.FindEntityByID(id);
             // Whole corpses / storage containers are never valid tags anymore.
             if (entity is Character)
             {
-                toRemove ??= new List<ushort>();
+                toRemove ??= [];
                 toRemove.Add(id);
                 continue;
             }
@@ -151,7 +148,7 @@ public static class TaggedLootRegistry
                 LootHelpers.IsOwnedByLivingCharacter(item) ||
                 BotLootAndReturnHelpers.IsStorageContainerItem(item, out _))
             {
-                toRemove ??= new List<ushort>();
+                toRemove ??= [];
                 toRemove.Add(id);
             }
         }
@@ -188,7 +185,7 @@ public static class TaggedLootRegistry
         {
             hadItems = TaggedIds.Count > 0;
             TaggedIds.Clear();
-            _cachedSnapshot = Array.Empty<ushort>();
+            _cachedSnapshot = [];
             _snapshotDirty = false;
         }
         if (hadItems)

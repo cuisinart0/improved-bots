@@ -9,8 +9,115 @@ indent_size = 4
 
 [*.cs]
 # Copied from Barotrauma (.editorconfig)
-# IDE0090: Use 'new(...)'
-csharp_style_implicit_object_creation_when_type_is_apparent = false
+# Locals prefer var thing = new Thing(); fields/properties and other non-var
+# contexts use target-typed new() when the type is apparent.
+csharp_style_implicit_object_creation_when_type_is_apparent = true
+dotnet_diagnostic.IDE0090.severity = warning
+
+# Layout and agent-critical style (warnings fail the build)
+dotnet_diagnostic.IDE0055.severity = warning
+dotnet_diagnostic.IDE0011.severity = warning
+dotnet_diagnostic.IDE0161.severity = warning
+dotnet_diagnostic.IDE0065.severity = warning
+dotnet_diagnostic.IDE0005.severity = warning
+dotnet_diagnostic.IDE0007.severity = warning
+dotnet_diagnostic.IDE0017.severity = warning
+dotnet_diagnostic.IDE0019.severity = warning
+dotnet_diagnostic.IDE0028.severity = warning
+dotnet_diagnostic.IDE0031.severity = warning
+dotnet_diagnostic.IDE0042.severity = warning
+dotnet_diagnostic.IDE0059.severity = warning
+dotnet_diagnostic.IDE0060.severity = warning
+dotnet_diagnostic.IDE0074.severity = warning
+dotnet_diagnostic.IDE0130.severity = none
+dotnet_diagnostic.IDE0290.severity = warning
+dotnet_diagnostic.IDE0300.severity = warning
+dotnet_diagnostic.IDE0301.severity = warning
+dotnet_diagnostic.IDE0305.severity = warning
+dotnet_diagnostic.IDE0016.severity = warning
+dotnet_diagnostic.IDE0018.severity = warning
+dotnet_diagnostic.IDE0020.severity = warning
+dotnet_diagnostic.IDE0029.severity = warning
+dotnet_diagnostic.IDE0030.severity = warning
+dotnet_diagnostic.IDE0033.severity = warning
+dotnet_diagnostic.IDE0034.severity = warning
+dotnet_diagnostic.IDE0037.severity = warning
+dotnet_diagnostic.IDE0038.severity = warning
+dotnet_diagnostic.IDE0039.severity = warning
+dotnet_diagnostic.IDE0041.severity = warning
+dotnet_diagnostic.IDE0043.severity = warning
+dotnet_diagnostic.IDE0044.severity = warning
+dotnet_diagnostic.IDE0054.severity = warning
+dotnet_diagnostic.IDE0056.severity = warning
+dotnet_diagnostic.IDE0057.severity = warning
+dotnet_diagnostic.IDE0062.severity = warning
+dotnet_diagnostic.IDE0063.severity = warning
+dotnet_diagnostic.IDE0064.severity = warning
+dotnet_diagnostic.IDE0066.severity = warning
+dotnet_diagnostic.IDE0070.severity = warning
+dotnet_diagnostic.IDE0071.severity = warning
+dotnet_diagnostic.IDE0075.severity = warning
+dotnet_diagnostic.IDE0076.severity = warning
+dotnet_diagnostic.IDE0077.severity = warning
+dotnet_diagnostic.IDE0079.severity = warning
+dotnet_diagnostic.IDE0083.severity = warning
+dotnet_diagnostic.IDE0150.severity = warning
+dotnet_diagnostic.IDE0170.severity = warning
+dotnet_diagnostic.IDE0180.severity = warning
+dotnet_diagnostic.IDE0220.severity = warning
+dotnet_diagnostic.IDE0221.severity = warning
+dotnet_diagnostic.IDE0230.severity = warning
+dotnet_diagnostic.IDE0250.severity = warning
+dotnet_diagnostic.IDE0251.severity = warning
+dotnet_diagnostic.IDE0260.severity = warning
+dotnet_diagnostic.IDE0270.severity = warning
+dotnet_diagnostic.IDE0302.severity = warning
+dotnet_diagnostic.IDE0303.severity = warning
+dotnet_diagnostic.IDE0304.severity = warning
+dotnet_diagnostic.IDE0306.severity = warning
+dotnet_diagnostic.IDE0320.severity = warning
+dotnet_diagnostic.IDE0330.severity = warning
+dotnet_diagnostic.IDE0340.severity = warning
+dotnet_diagnostic.IDE0350.severity = warning
+dotnet_diagnostic.IDE0360.severity = warning
+dotnet_diagnostic.IDE0410.severity = warning
+dotnet_diagnostic.IDE1005.severity = warning
+dotnet_diagnostic.SYSLIB1054.severity = warning
+dotnet_diagnostic.CS0161.severity = error
+csharp_style_pattern_matching_over_as_with_null_check = true
+csharp_style_deconstructed_variable_declaration = true
+csharp_style_unused_value_assignment_preference = discard_variable
+dotnet_code_quality_unused_parameters = all
+dotnet_style_prefer_compound_assignment = true
+dotnet_style_namespace_match_folder = false
+csharp_style_prefer_primary_constructors = true
+dotnet_style_object_initializer = true
+dotnet_style_null_propagation = true
+dotnet_style_collection_initializer = true
+dotnet_style_prefer_collection_expression = when_types_loosely_match
+
+csharp_new_line_before_open_brace = all
+csharp_new_line_before_else = true
+csharp_new_line_before_catch = true
+csharp_new_line_before_finally = true
+csharp_new_line_before_members_in_object_initializers = true
+csharp_new_line_before_members_in_anonymous_types = true
+csharp_new_line_between_query_expression_clauses = true
+
+csharp_indent_block_contents = true
+csharp_indent_braces = false
+csharp_indent_case_contents = true
+csharp_indent_switch_labels = true
+
+csharp_prefer_braces = true
+csharp_preserve_single_line_blocks = true
+csharp_preserve_single_line_statements = true
+csharp_style_namespace_declarations = file_scoped
+csharp_using_directive_placement = outside_namespace
+
+csharp_style_var_when_type_is_apparent = true
+csharp_style_var_for_built_in_types = false
+csharp_style_var_elsewhere = false
 
 dotnet_diagnostic.CA1806.severity = silent
 
@@ -22,6 +129,8 @@ dotnet_diagnostic.MA0016.severity = none # conflicts with CA1859 (prefer concret
 
 # Rules unsuitable or noisy for a Barotrauma game plugin
 dotnet_diagnostic.MA0004.severity = none # ConfigureAwait(false) - plugin runs on game main thread
+dotnet_diagnostic.MA0003.severity = warning # Name the parameter to improve code readability
+dotnet_diagnostic.MA0007.severity = none # Add a comma after the last value
 dotnet_diagnostic.MA0006.severity = none # Allow == / != on strings (already ordinal in C#)
 dotnet_diagnostic.MA0008.severity = none # Don't require StructLayoutAttribute on managed structs
 dotnet_diagnostic.MA0026.severity = none # Fix TODO comments
@@ -30,9 +139,97 @@ dotnet_diagnostic.MA0048.severity = none # File name must match type name
 dotnet_diagnostic.MA0049.severity = none # Allow type name matching namespace (e.g., ImprovedBots.Core.Loadout.Loadout)
 dotnet_diagnostic.MA0051.severity = none # Method is too long (UI layout / Harmony patches)
 
+# Meziantou rules that default to suggestion fail the build unless already disabled above
+dotnet_diagnostic.MA0001.severity = warning # StringComparison is missing
+dotnet_diagnostic.MA0018.severity = warning # Do not declare static members on generic types (deprecated; use CA1000 instead)
+dotnet_diagnostic.MA0020.severity = warning # Use direct methods instead of LINQ methods
+dotnet_diagnostic.MA0028.severity = warning # Optimize StringBuilder usage
+dotnet_diagnostic.MA0029.severity = warning # Combine LINQ methods
+dotnet_diagnostic.MA0031.severity = warning # Optimize Enumerable.Count() usage
+dotnet_diagnostic.MA0036.severity = warning # Make class static
+dotnet_diagnostic.MA0040.severity = warning # Forward the CancellationToken parameter to methods that take one
+dotnet_diagnostic.MA0041.severity = warning # Make property static (deprecated, use CA1822 instead)
+dotnet_diagnostic.MA0042.severity = warning # Do not use blocking calls when the calling method is async
+dotnet_diagnostic.MA0043.severity = warning # Use nameof operator in ArgumentException
+dotnet_diagnostic.MA0044.severity = warning # Remove useless ToString call
+dotnet_diagnostic.MA0050.severity = warning # Validate arguments correctly in iterator methods
+dotnet_diagnostic.MA0052.severity = warning # Replace constant Enum.ToString with nameof
+dotnet_diagnostic.MA0053.severity = warning # Make class or record sealed
+dotnet_diagnostic.MA0057.severity = warning # Class name should end with 'Attribute'
+dotnet_diagnostic.MA0058.severity = warning # Class name should end with 'Exception'
+dotnet_diagnostic.MA0059.severity = warning # Class name should end with 'EventArgs'
+dotnet_diagnostic.MA0063.severity = warning # Use Where before OrderBy
+dotnet_diagnostic.MA0067.severity = warning # Use Guid.Empty
+dotnet_diagnostic.MA0071.severity = warning # Avoid using redundant else
+dotnet_diagnostic.MA0073.severity = warning # Avoid comparison with bool constant
+dotnet_diagnostic.MA0075.severity = warning # Do not use implicit culture-sensitive ToString
+dotnet_diagnostic.MA0076.severity = warning # Do not use implicit culture-sensitive ToString in interpolated strings
+dotnet_diagnostic.MA0078.severity = warning # Use 'Cast' instead of 'Select' to cast
+dotnet_diagnostic.MA0079.severity = warning # Forward the CancellationToken using .WithCancellation()
+dotnet_diagnostic.MA0089.severity = warning # Optimize string method usage
+dotnet_diagnostic.MA0090.severity = warning # Remove empty else/finally block
+dotnet_diagnostic.MA0098.severity = warning # Use indexer instead of LINQ methods
+dotnet_diagnostic.MA0102.severity = warning # Make member readonly
+dotnet_diagnostic.MA0105.severity = warning # Use the lambda parameters instead of using a closure
+dotnet_diagnostic.MA0106.severity = warning # Avoid closure by using an overload with the 'factoryArgument' parameter
+dotnet_diagnostic.MA0108.severity = warning # Remove redundant argument value
+dotnet_diagnostic.MA0110.severity = warning # Use the Regex source generator
+dotnet_diagnostic.MA0111.severity = warning # Use string.Create instead of FormattableString
+dotnet_diagnostic.MA0113.severity = warning # Use DateTime.UnixEpoch
+dotnet_diagnostic.MA0114.severity = warning # Use DateTimeOffset.UnixEpoch
+dotnet_diagnostic.MA0120.severity = warning # Use InvokeVoidAsync when the returned value is not used
+dotnet_diagnostic.MA0122.severity = warning # Parameters with [SupplyParameterFromQuery] attributes are only valid in routable components (@page)
+dotnet_diagnostic.MA0128.severity = warning # Use 'is' operator instead of SequenceEqual
+dotnet_diagnostic.MA0133.severity = warning # Use DateTimeOffset instead of relying on the implicit conversion
+dotnet_diagnostic.MA0152.severity = warning # Use Unwrap instead of using await twice
+dotnet_diagnostic.MA0154.severity = warning # Use langword in XML comment
+dotnet_diagnostic.MA0159.severity = warning # Use 'Order' instead of 'OrderBy'
+dotnet_diagnostic.MA0160.severity = warning # Use ContainsKey instead of TryGetValue
+dotnet_diagnostic.MA0166.severity = warning # Forward the TimeProvider to methods that take one
+dotnet_diagnostic.MA0173.severity = warning # Use LazyInitializer.EnsureInitialize
+dotnet_diagnostic.MA0176.severity = warning # Optimize guid creation
+dotnet_diagnostic.MA0178.severity = warning # Use TimeSpan.Zero instead of TimeSpan.FromXXX(0)
+dotnet_diagnostic.MA0179.severity = warning # Use Attribute.IsDefined instead of GetCustomAttribute(s)
+dotnet_diagnostic.MA0182.severity = warning # Avoid unused internal types
+dotnet_diagnostic.MA0185.severity = warning # Simplify string.Create when all parameters are culture invariant
+dotnet_diagnostic.MA0188.severity = warning # Use System.TimeProvider instead of a custom time abstraction
+dotnet_diagnostic.MA0189.severity = warning # Use InlineArray instead of fixed-size buffers
+dotnet_diagnostic.MA0190.severity = warning # Use partial property instead of partial method for GeneratedRegex
+dotnet_diagnostic.MA0192.severity = warning # Use HasFlag instead of bitwise checks
+dotnet_diagnostic.MA0193.severity = warning # Use an overload with a MidpointRounding argument
+dotnet_diagnostic.MA0194.severity = warning # Merge is expressions on the same value
+dotnet_diagnostic.MA0197.severity = warning # Add dedicated documentation on types
+dotnet_diagnostic.MA0200.severity = warning # Do not use empty property patterns with non-nullable value types
+dotnet_diagnostic.MA0204.severity = warning # Remove unnecessary partial modifier
+dotnet_diagnostic.MA0205.severity = warning # Use exclusive or operator
+dotnet_diagnostic.MA0206.severity = warning # Remove unnecessary braces in type declaration
+dotnet_diagnostic.MA0216.severity = warning # Remove unnecessary closed modifier
+dotnet_diagnostic.MA0218.severity = warning # The language attribute is empty
+dotnet_diagnostic.MA0242.severity = warning # Use a value factory to compute the value only when the key is not in the ConcurrentDictionary
+
+# Harmony AccessTools: require string type names so missing types fail the build
+dotnet_diagnostic.BHA0011.severity = error # Convert TypeOf to string
+dotnet_diagnostic.BHA0012.severity = warning # Use text based representation instead of SymbolExtensions
+
+# ErrorProne.NET.Structs: pass `in` arguments explicitly so structs are not copied
+dotnet_diagnostic.EPS09.severity = warning # An argument for a parameter may be passed explicitly
+dotnet_diagnostic.EPS05.severity = warning # Use in-modifier for a readonly struct
+
 [Tests/**.cs]
 dotnet_diagnostic.CA1707.severity = none # Allow underscores in xUnit test names
 dotnet_diagnostic.CA1822.severity = none # xUnit test methods are instance methods by convention
+dotnet_diagnostic.xUnit1004.severity = warning # Test methods should not be skipped
+dotnet_diagnostic.xUnit1033.severity = warning # Class fixtures should take a constructor argument
+dotnet_diagnostic.xUnit1042.severity = warning # MemberData returns untyped data rows
+dotnet_diagnostic.xUnit1044.severity = warning # TheoryData type arguments that are not serializable
+dotnet_diagnostic.xUnit1045.severity = warning # TheoryData type arguments that might not be serializable
+dotnet_diagnostic.xUnit1046.severity = warning # TheoryDataRow arguments that are not serializable
+dotnet_diagnostic.xUnit1047.severity = warning # TheoryDataRow arguments that might not be serializable
+dotnet_diagnostic.xUnit1050.severity = warning # ClassData returns untyped data rows
+dotnet_diagnostic.xUnit2022.severity = warning # Boolean assertions should not be negated
+dotnet_diagnostic.xUnit2023.severity = warning # Do not use collection methods for single-item collections
+dotnet_diagnostic.xUnit2024.severity = warning # Do not use boolean asserts for simple equality tests
+dotnet_diagnostic.xUnit2025.severity = warning # Boolean assertion can be simplified
 
 [*.xml]
 indent_size = 2

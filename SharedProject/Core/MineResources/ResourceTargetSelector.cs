@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-using ImprovedBots.Core.LootCorpses;
 using ImprovedBots.Core.Spatial;
 
 namespace ImprovedBots.Core.MineResources;

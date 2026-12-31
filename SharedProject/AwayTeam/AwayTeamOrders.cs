@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using Barotrauma;
 
 namespace ImprovedBots.AwayTeam;
@@ -55,7 +53,7 @@ internal static class AwayTeamOrders
         if (leader == null || leader.Removed || leader.IsDead) { return; }
         if (!OrderPrefab.Prefabs.TryGet(FollowOrderId, out var followPrefab)) { return; }
 
-        int priority = member.Info?.GetManualOrderPriority(null) ?? CharacterInfo.HighestManualOrderPriority;
+        int priority = member.Info?.GetManualOrderPriority(order: null) ?? CharacterInfo.HighestManualOrderPriority;
         var order = new Order(followPrefab, targetEntity: null, targetItem: null, orderGiver: leader)
             .WithManualPriority(priority);
 
@@ -67,7 +65,7 @@ internal static class AwayTeamOrders
         if (member == null || member.Removed || member.IsDead || anchorTarget == null) { return; }
         if (!OrderPrefab.Prefabs.TryGet(WaitOrderId, out var waitPrefab)) { return; }
 
-        int priority = member.Info?.GetManualOrderPriority(null) ?? CharacterInfo.HighestManualOrderPriority;
+        int priority = member.Info?.GetManualOrderPriority(order: null) ?? CharacterInfo.HighestManualOrderPriority;
         var order = new Order(waitPrefab, anchorTarget, orderGiver: member)
             .WithManualPriority(priority);
 

@@ -1,9 +1,5 @@
-using System;
 using System.Diagnostics;
-using System.IO;
 using System.Xml.Linq;
-using FluentAssertions;
-using Xunit;
 
 namespace ImprovedBots.Tests.Packaging;
 
@@ -104,12 +100,12 @@ public sealed class StampContentPackageTests
         Directory.CreateDirectory(destination);
         foreach (string dir in Directory.EnumerateDirectories(source, "*", SearchOption.AllDirectories))
         {
-            Directory.CreateDirectory(dir.Replace(source, destination));
+            Directory.CreateDirectory(dir.Replace(source, destination, StringComparison.Ordinal));
         }
 
         foreach (string file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
         {
-            string dest = file.Replace(source, destination);
+            string dest = file.Replace(source, destination, StringComparison.Ordinal);
             Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
             File.Copy(file, dest, overwrite: true);
         }

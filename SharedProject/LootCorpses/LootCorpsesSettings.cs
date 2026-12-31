@@ -1,10 +1,9 @@
-using System;
 using ImprovedBots.Core.LootCorpses;
 using ImprovedBots.Loot;
 using ImprovedBots.Settings;
 using Barotrauma;
 using Barotrauma.Plugins;
-using Microsoft.Xna.Framework;
+using System.Globalization;
 
 namespace ImprovedBots.LootCorpses;
 
@@ -59,7 +58,7 @@ public static class LootCorpsesSettings
             LootCorpsesConfig.MinRangeMeters,
             LootCorpsesConfig.MaxRangeMeters,
             LootCorpsesConfig.RangeStepMeters,
-            static x => $"{MathF.Round(x)} m",
+            static x => string.Create(CultureInfo.InvariantCulture, $"{MathF.Round(x, MidpointRounding.ToEven)} m"),
             uiEnabledGate: static () => LootSettings.IsMasterUiEnabled);
 
         _useScooterSetting = SettingsRegistration.RegisterBool(

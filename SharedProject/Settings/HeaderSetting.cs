@@ -3,7 +3,9 @@
 using Barotrauma;
 using Barotrauma.Networking;
 using Barotrauma.Plugins;
+#if CLIENT
 using Microsoft.Xna.Framework;
+#endif
 using System.Xml.Linq;
 
 namespace ImprovedBots.Settings;
@@ -11,10 +13,10 @@ namespace ImprovedBots.Settings;
 /// <summary>
 /// Non-editable, non-persisted Mod Settings row that draws a section header.
 /// </summary>
-public sealed class HeaderSetting : ISetting
+public sealed class HeaderSetting(Identifier identifier, LocalizedString label) : ISetting
 {
-    public Identifier Identifier { get; }
-    public LocalizedString Label { get; }
+    public Identifier Identifier { get; } = identifier;
+    public LocalizedString Label { get; } = label;
     public SettingSyncMode SyncMode => SettingSyncMode.NoSync;
     public SettingIsAllowedToSetDelegate IsAllowedToSet { get; } = static (_, _) => false;
     public bool HasPendingChanges => false;
@@ -23,13 +25,8 @@ public sealed class HeaderSetting : ISetting
 
 #if CLIENT
     private GUIFrame? _mainUi;
-#endif
 
-    public HeaderSetting(Identifier identifier, LocalizedString label)
-    {
-        Identifier = identifier;
-        Label = label;
-    }
+#endif
 
     public static void Register(ISettingsService settingsService, Identifier identifier, LocalizedString label)
     {
@@ -73,7 +70,7 @@ public sealed class HeaderSetting : ISetting
 
     private void CreateUI()
     {
-        _mainUi = new GUIFrame(new RectTransform((1.0f, 0.07f), null), style: null);
+        _mainUi = new GUIFrame(new RectTransform((1.0f, 0.07f), parent: null), style: null);
 
         new GUITextBlock(
             new RectTransform(Vector2.One, _mainUi.RectTransform),

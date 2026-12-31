@@ -1,11 +1,12 @@
 #nullable enable
 
-using System;
 using System.Xml.Linq;
 using Barotrauma;
 using Barotrauma.Networking;
 using Barotrauma.Plugins;
+#if CLIENT
 using Microsoft.Xna.Framework;
+#endif
 using Microsoft.Xna.Framework.Input;
 
 namespace ImprovedBots.Settings;
@@ -142,7 +143,7 @@ public sealed class KeyBindSetting : BaseSetting<string>
 #if CLIENT
     public override void CreateUI()
     {
-        MainUI = new GUIFrame(new RectTransform((1.0f, 0.07f), null), style: null);
+        MainUI = new GUIFrame(new RectTransform((1.0f, 0.07f), parent: null), style: null);
 
         var row = new GUILayoutGroup(
             new RectTransform(Vector2.One, MainUI.RectTransform),

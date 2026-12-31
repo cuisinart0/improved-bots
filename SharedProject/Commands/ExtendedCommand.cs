@@ -68,18 +68,11 @@ public readonly record struct ExtendedCommandIcon(
 /// <summary>
 /// Execution context passed to an <see cref="ExtendedCommand"/> when invoked for a specific bot (or null for bot-independent actions).
 /// </summary>
-public sealed class ExtendedCommandContext
+public sealed class ExtendedCommandContext(Character? targetBot, Character? issuer, CrewManager? crewManager)
 {
-    public Character? TargetBot { get; }
-    public Character? Issuer { get; }
-    public CrewManager? CrewManager { get; }
-
-    public ExtendedCommandContext(Character? targetBot, Character? issuer, CrewManager? crewManager)
-    {
-        TargetBot = targetBot;
-        Issuer = issuer;
-        CrewManager = crewManager;
-    }
+    public Character? TargetBot { get; } = targetBot;
+    public Character? Issuer { get; } = issuer;
+    public CrewManager? CrewManager { get; } = crewManager;
 }
 
 /// <summary>

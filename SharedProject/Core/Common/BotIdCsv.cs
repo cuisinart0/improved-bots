@@ -1,7 +1,4 @@
-using System;
-using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 
 namespace ImprovedBots.Core.Common;
 
@@ -17,11 +14,11 @@ public static class BotIdCsv
     {
         if (botIds == null) { return string.Empty; }
         return string.Join(
-            ",",
+',',
             botIds
                 .Where(id => id != 0)
                 .Distinct()
-                .OrderBy(id => id)
+                .Order()
                 .Select(id => id.ToString(CultureInfo.InvariantCulture)));
     }
 
@@ -44,7 +41,7 @@ public static class BotIdCsv
     {
         if (states == null || states.Count == 0) { return string.Empty; }
         return string.Join(
-            ",",
+',',
             states.Select(s => s.IsReturning
                 ? $"{s.BotId.ToString(CultureInfo.InvariantCulture)}{ReturningSuffix}"
                 : s.BotId.ToString(CultureInfo.InvariantCulture)));

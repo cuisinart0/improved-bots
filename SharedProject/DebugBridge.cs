@@ -23,17 +23,17 @@ internal sealed class DebugBridge : IDisposable
     private static readonly System.Reflection.FieldInfo? WaitForKeyHitField =
         typeof(GameMain).GetField("waitForKeyHit", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
     private static readonly System.Reflection.FieldInfo? CommandFrameField =
-        AccessTools.Field(typeof(CrewManager), "commandFrame");
+        AccessTools.Field("Barotrauma.CrewManager:commandFrame");
     private static readonly System.Reflection.FieldInfo? CharacterContextField =
-        AccessTools.Field(typeof(CrewManager), "characterContext");
+        AccessTools.Field("Barotrauma.CrewManager:characterContext");
     private static readonly System.Reflection.FieldInfo? OptionNodesField =
-        AccessTools.Field(typeof(CrewManager), "optionNodes");
+        AccessTools.Field("Barotrauma.CrewManager:optionNodes");
     private static readonly System.Reflection.FieldInfo? ReturnNodeField =
-        AccessTools.Field(typeof(CrewManager), "returnNode");
+        AccessTools.Field("Barotrauma.CrewManager:returnNode");
     private static readonly System.Reflection.FieldInfo? ReturnNodeHotkeyField =
-        AccessTools.Field(typeof(CrewManager), "returnNodeHotkey");
+        AccessTools.Field("Barotrauma.CrewManager:returnNodeHotkey");
     private static readonly System.Reflection.FieldInfo? ChatBoxListField =
-        AccessTools.Field(typeof(ChatBox), "chatBox");
+        AccessTools.Field("Barotrauma.ChatBox:chatBox");
 #else
     public const int DefaultPort = 17778;
     private const string TargetName = "Server";
@@ -58,7 +58,7 @@ internal sealed class DebugBridge : IDisposable
     private static Action<string>? CreateConsoleCommandInvoker()
     {
         var type = typeof(GameMain).Assembly.GetType("Barotrauma.DebugConsole");
-        var method = type?.GetMethod("ExecuteCommand", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static, null, new[] { typeof(string) }, null);
+        var method = type?.GetMethod("ExecuteCommand", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static, binder: null, [typeof(string)], modifiers: null);
         return method != null ? (Action<string>)Delegate.CreateDelegate(typeof(Action<string>), method) : null;
     }
 
@@ -91,7 +91,7 @@ internal sealed class DebugBridge : IDisposable
             Testing.Scenarios.AutoRefillReactorScenarios.Register();
 #if CLIENT
             _harmony = new Harmony($"ImprovedBots.DebugBridge.{TargetName}");
-            var updateMethod = AccessTools.Method(typeof(GameMain), "Update", new[] { typeof(GameTime) });
+            var updateMethod = AccessTools.Method("Barotrauma.GameMain:Update", [typeof(GameTime)]);
             if (updateMethod != null)
             {
                 _harmony.Patch(updateMethod, postfix: new HarmonyMethod(typeof(DebugBridge), nameof(OnGameUpdate)));
@@ -103,7 +103,7 @@ internal sealed class DebugBridge : IDisposable
 
             _listener.Prefixes.Add(BaseUrl);
             _listener.Start();
-            _listenTask = Task.Run(() => ListenLoopAsync(_cts.Token));
+            _listenTask = Task.Run(() => ListenLoopAsync(_cts.Token), _cts.Token);
             Plugin.DebugConsole.NewMessage($"[ImprovedBots] DebugBridge listening on {BaseUrl}", Color.Cyan);
         }
         catch (Exception ex)
@@ -121,7 +121,7 @@ internal sealed class DebugBridge : IDisposable
 #if CLIENT
         if (GameMain.Instance?.LoadingScreenOpen == true)
         {
-            WaitForKeyHitField?.SetValue(null, false);
+            WaitForKeyHitField?.SetValue(null, value: false);
         }
 #endif
         while (MainThreadQueue.TryDequeue(out var action))
@@ -158,7 +158,10 @@ internal sealed class DebugBridge : IDisposable
         var req = context.Request;
         var res = context.Response;
         var path = req.Url?.AbsolutePath.TrimEnd('/').ToLowerInvariant() ?? string.Empty;
-        if (string.IsNullOrEmpty(path)) path = "/";
+        if (string.IsNullOrEmpty(path))
+        {
+            path = "/";
+        }
 
         try
         {
@@ -312,7 +315,11 @@ internal sealed class DebugBridge : IDisposable
     private static string? ExtractCommand(string body)
     {
         var trimmed = body.Trim();
-        if (string.IsNullOrEmpty(trimmed)) return null;
+        if (string.IsNullOrEmpty(trimmed))
+        {
+            return null;
+        }
+
         if (trimmed.StartsWith('{'))
         {
             using var doc = JsonDocument.Parse(trimmed);
@@ -377,8 +384,7 @@ internal sealed class DebugBridge : IDisposable
             return new { isOpen = false, error = "No active CrewManager." };
         }
 
-        var commandFrame = CommandFrameField?.GetValue(crewManager) as GUIFrame;
-        if (commandFrame == null)
+        if (CommandFrameField?.GetValue(crewManager) is not GUIFrame)
         {
             return new { isOpen = false };
         }
@@ -462,18 +468,18 @@ internal sealed class DebugBridge : IDisposable
             }
             if (!openWithoutCharacter && target == null && root.TryGetProperty("id", out var idProp) && idProp.TryGetUInt16(out var id))
             {
-                target = Character.CharacterList.FirstOrDefault(c => !c.Removed && c.ID == id);
+                target = Character.CharacterList.Find(c => !c.Removed && c.ID == id);
             }
             if (!openWithoutCharacter && target == null && root.TryGetProperty("name", out var nameProp) && nameProp.ValueKind == JsonValueKind.String)
             {
                 var name = nameProp.GetString();
-                target = Character.CharacterList.FirstOrDefault(c => !c.Removed && string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase));
+                target = Character.CharacterList.Find(c => !c.Removed && string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase));
             }
         }
 
         if (!openWithoutCharacter && target == null)
         {
-            target = Character.CharacterList.FirstOrDefault(c => !c.Removed && !c.IsDead && c.IsBot);
+            target = Character.CharacterList.Find(c => !c.Removed && !c.IsDead && c.IsBot);
         }
 
         crewManager.OpenCommandUI(openWithoutCharacter ? null : target);
@@ -485,8 +491,7 @@ internal sealed class DebugBridge : IDisposable
         var crewManager = GameMain.GameSession?.CrewManager
             ?? throw new InvalidOperationException("No active CrewManager.");
 
-        var commandFrame = CommandFrameField?.GetValue(crewManager) as GUIFrame;
-        if (commandFrame == null)
+        if (CommandFrameField?.GetValue(crewManager) is not GUIFrame commandFrame)
         {
             throw new InvalidOperationException("Command menu is not open.");
         }
@@ -566,7 +571,7 @@ internal sealed class DebugBridge : IDisposable
                 var parts = child.GetAllChildren<GUITextBlock>()
                     .Select(tb => tb.Text?.SanitizedValue?.Trim())
                     .Where(t => !string.IsNullOrEmpty(t));
-                var line = string.Join(" ", parts);
+                var line = string.Join(' ', parts);
                 if (!string.IsNullOrWhiteSpace(line))
                 {
                     messages.Add(line);
@@ -603,7 +608,11 @@ internal sealed class DebugBridge : IDisposable
         var list = new List<object>(Character.CharacterList.Count);
         foreach (var c in Character.CharacterList)
         {
-            if (c.Removed) continue;
+            if (c.Removed)
+            {
+                continue;
+            }
+
             var humanAi = c.AIController as HumanAIController;
             list.Add(new
             {
@@ -684,7 +693,7 @@ internal sealed class DebugBridge : IDisposable
     {
         var (names, prefixes) = ParseTestSelectionArgs(body);
 
-        var selection = await RunOnMainThreadAsync(() =>
+        var (status, error, task) = await RunOnMainThreadAsync(() =>
         {
             if (Testing.GameTestRunner.IsRunning)
             {
@@ -705,12 +714,12 @@ internal sealed class DebugBridge : IDisposable
             return (status: 200, error: null!, task: Testing.GameTestRunner.Start(selected));
         }, ct, LongMainThreadTimeoutSeconds).ConfigureAwait(false);
 
-        if (selection.task == null)
+        if (task == null)
         {
-            return (selection.status, selection.error);
+            return (status, error);
         }
 
-        return await WaitForRunAsync(selection.task, waitSeconds, ct).ConfigureAwait(false);
+        return await WaitForRunAsync(task, waitSeconds, ct).ConfigureAwait(false);
     }
 
     private static (List<string> names, List<string> prefixes) ParseTestSelectionArgs(string body)
@@ -768,7 +777,7 @@ internal sealed class DebugBridge : IDisposable
         var tcs = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
         using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeoutCts.CancelAfter(TimeSpan.FromSeconds(timeoutSeconds));
-        using var reg = timeoutCts.Token.Register(() => tcs.TrySetCanceled(timeoutCts.Token));
+        await using var reg = timeoutCts.Token.Register(() => tcs.TrySetCanceled(timeoutCts.Token));
 
         MainThreadQueue.Enqueue(() =>
         {

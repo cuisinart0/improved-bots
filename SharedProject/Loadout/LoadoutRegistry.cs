@@ -1,11 +1,8 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using System.Xml.Linq;
 using ImprovedBots.Core.Loadout;
 using Barotrauma;
 using Microsoft.Xna.Framework;
+using System.Globalization;
 
 namespace ImprovedBots.Loadout;
 
@@ -15,7 +12,7 @@ namespace ImprovedBots.Loadout;
 public static class LoadoutRegistry
 {
     private static readonly object SyncRoot = new();
-    private static readonly List<Core.Loadout.Loadout> Loadouts = new();
+    private static readonly List<Core.Loadout.Loadout> Loadouts = [];
     private static bool _initialized;
 
     public static event Action? Changed;
@@ -67,7 +64,7 @@ public static class LoadoutRegistry
         lock (SyncRoot)
         {
             EnsureInitializedLocked();
-            return Loadouts.Select(l => l.Clone()).ToList();
+            return [.. Loadouts.Select(l => l.Clone())];
         }
     }
 
@@ -77,7 +74,7 @@ public static class LoadoutRegistry
         lock (SyncRoot)
         {
             EnsureInitializedLocked();
-            return Loadouts.FirstOrDefault(l => string.Equals(l.Id, id, StringComparison.OrdinalIgnoreCase))?.Clone();
+            return Loadouts.Find(l => string.Equals(l.Id, id, StringComparison.OrdinalIgnoreCase))?.Clone();
         }
     }
 
@@ -189,11 +186,10 @@ public static class LoadoutRegistry
 
     public static string CreateUniqueId(string baseName)
     {
-        string slug = new string((baseName ?? "loadout")
+        string slug = new([.. (baseName ?? "loadout")
             .Trim()
             .ToLowerInvariant()
-            .Where(c => char.IsLetterOrDigit(c) || c == '_' || c == '-')
-            .ToArray());
+            .Where(c => char.IsLetterOrDigit(c) || c == '_' || c == '-')]);
 
         if (string.IsNullOrEmpty(slug))
         {
@@ -205,9 +201,9 @@ public static class LoadoutRegistry
             EnsureInitializedLocked();
             string candidate = slug;
             int suffix = 2;
-            while (Loadouts.Any(l => string.Equals(l.Id, candidate, StringComparison.OrdinalIgnoreCase)))
+            while (Loadouts.Exists(l => string.Equals(l.Id, candidate, StringComparison.OrdinalIgnoreCase)))
             {
-                candidate = $"{slug}_{suffix++}";
+                candidate = string.Create(CultureInfo.InvariantCulture, $"{slug}_{suffix++}");
             }
             return candidate;
         }

@@ -1,15 +1,11 @@
-using System;
-using System.Collections.Generic;
 using ImprovedBots.Common;
 using ImprovedBots.Common.Items;
-using ImprovedBots.Core.LootCorpses;
 using ImprovedBots.Core.Looting;
 using ImprovedBots.Core.MineResources;
 using ImprovedBots.Loadout;
 using ImprovedBots.LootCorpses;
 using ImprovedBots.Scheduling;
 using Barotrauma;
-using Barotrauma.Items.Components;
 using Microsoft.Xna.Framework;
 
 namespace ImprovedBots.MineResources;
@@ -32,7 +28,7 @@ public static class MineResourcesHelpers
         out Dictionary<ushort, Item> itemById)
     {
         var snapshots = new List<ResourceCandidateSnapshot>();
-        itemById = new Dictionary<ushort, Item>();
+        itemById = [];
         GatherResourceSnapshots(bot, includePlants, snapshots, itemById);
         return snapshots;
     }

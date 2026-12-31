@@ -1,11 +1,8 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using System.Xml.Linq;
 using ImprovedBots.Core.AutoBuild;
 using Barotrauma;
 using Microsoft.Xna.Framework;
+using System.Globalization;
 
 namespace ImprovedBots.AutoBuild;
 
@@ -16,7 +13,7 @@ namespace ImprovedBots.AutoBuild;
 public static class AutoBuildRegistry
 {
     private static readonly object SyncRoot = new();
-    private static readonly List<AutoBuildPreset> Presets = new();
+    private static readonly List<AutoBuildPreset> Presets = [];
     private static AutoBuildConfig _activeConfig = new();
     private static bool _initialized;
 
@@ -125,7 +122,7 @@ public static class AutoBuildRegistry
         lock (SyncRoot)
         {
             EnsureInitializedLocked();
-            return Presets.Select(p => p.Clone()).ToList();
+            return [.. Presets.Select(p => p.Clone())];
         }
     }
 
@@ -135,7 +132,7 @@ public static class AutoBuildRegistry
         lock (SyncRoot)
         {
             EnsureInitializedLocked();
-            return Presets.FirstOrDefault(p => string.Equals(p.Id, id, StringComparison.OrdinalIgnoreCase))?.Clone();
+            return Presets.Find(p => string.Equals(p.Id, id, StringComparison.OrdinalIgnoreCase))?.Clone();
         }
     }
 
@@ -224,7 +221,7 @@ public static class AutoBuildRegistry
         lock (SyncRoot)
         {
             EnsureInitializedLocked();
-            var preset = Presets.FirstOrDefault(p => string.Equals(p.Id, presetId, StringComparison.OrdinalIgnoreCase));
+            var preset = Presets.Find(p => string.Equals(p.Id, presetId, StringComparison.OrdinalIgnoreCase));
             if (preset == null) { return false; }
 
             loaded = preset.ToConfig(enabled: _activeConfig.Enabled);
@@ -237,11 +234,10 @@ public static class AutoBuildRegistry
 
     public static string CreateUniquePresetId(string baseName)
     {
-        string slug = new string((baseName ?? "preset")
+        string slug = new([.. (baseName ?? "preset")
             .Trim()
             .ToLowerInvariant()
-            .Where(c => char.IsLetterOrDigit(c) || c == '_' || c == '-')
-            .ToArray());
+            .Where(c => char.IsLetterOrDigit(c) || c == '_' || c == '-')]);
 
         if (string.IsNullOrEmpty(slug))
         {
@@ -253,9 +249,9 @@ public static class AutoBuildRegistry
             EnsureInitializedLocked();
             string candidate = slug;
             int suffix = 2;
-            while (Presets.Any(p => string.Equals(p.Id, candidate, StringComparison.OrdinalIgnoreCase)))
+            while (Presets.Exists(p => string.Equals(p.Id, candidate, StringComparison.OrdinalIgnoreCase)))
             {
-                candidate = $"{slug}_{suffix++}";
+                candidate = string.Create(CultureInfo.InvariantCulture, $"{slug}_{suffix++}");
             }
             return candidate;
         }

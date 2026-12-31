@@ -1,7 +1,4 @@
-using System;
-using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 
 namespace ImprovedBots.Core.AutoBuild;
 
@@ -92,12 +89,12 @@ public sealed class EntryEvaluationInput
     public uint SelectedRecipeHash { get; init; }
     public int StorageCount { get; init; }
     public int EquippedCount { get; init; }
-    public IReadOnlyList<StorageItemSnapshot> StorageItems { get; init; } = Array.Empty<StorageItemSnapshot>();
-    public IReadOnlyList<RecipeRequirementSnapshot> Requirements { get; init; } = Array.Empty<RecipeRequirementSnapshot>();
-    public IReadOnlyList<ushort> CandidateFabricatorIds { get; init; } = Array.Empty<ushort>();
-    public IReadOnlyList<BuilderBotSnapshot> BuilderBots { get; init; } = Array.Empty<BuilderBotSnapshot>();
-    public IReadOnlyList<DeconstructorBotSnapshot> DeconstructorBots { get; init; } = Array.Empty<DeconstructorBotSnapshot>();
-    public IReadOnlyList<IngredientCandidateSnapshot> IngredientPool { get; init; } = Array.Empty<IngredientCandidateSnapshot>();
+    public IReadOnlyList<StorageItemSnapshot> StorageItems { get; init; } = [];
+    public IReadOnlyList<RecipeRequirementSnapshot> Requirements { get; init; } = [];
+    public IReadOnlyList<ushort> CandidateFabricatorIds { get; init; } = [];
+    public IReadOnlyList<BuilderBotSnapshot> BuilderBots { get; init; } = [];
+    public IReadOnlyList<DeconstructorBotSnapshot> DeconstructorBots { get; init; } = [];
+    public IReadOnlyList<IngredientCandidateSnapshot> IngredientPool { get; init; } = [];
 
     /// <summary>
     /// When true, Build/QualityReplace must wait for <see cref="PreferredBestBuilderName"/>
@@ -137,17 +134,17 @@ public sealed class AutoBuildPlanInput
     public required AutoBuildConfig Config { get; init; }
     public bool EnemiesAboard { get; init; }
     public double NowSeconds { get; init; }
-    public IReadOnlyList<EntryEvaluationInput> Entries { get; init; } = Array.Empty<EntryEvaluationInput>();
-    public IReadOnlyList<MachineSnapshot> Machines { get; init; } = Array.Empty<MachineSnapshot>();
-    public IReadOnlyList<ActiveJobSnapshot> ActiveJobs { get; init; } = Array.Empty<ActiveJobSnapshot>();
+    public IReadOnlyList<EntryEvaluationInput> Entries { get; init; } = [];
+    public IReadOnlyList<MachineSnapshot> Machines { get; init; } = [];
+    public IReadOnlyList<ActiveJobSnapshot> ActiveJobs { get; init; } = [];
     public QualityRetryTracker? RetryTracker { get; init; }
 }
 
 public sealed class AutoBuildPlanResult
 {
-    public List<PlannedAutoBuildAction> Actions { get; } = new();
-    public List<Guid> JobIdsToCancel { get; } = new();
-    public List<AutoBuildEntryStatus> Statuses { get; } = new();
+    public List<PlannedAutoBuildAction> Actions { get; } = [];
+    public List<Guid> JobIdsToCancel { get; } = [];
+    public List<AutoBuildEntryStatus> Statuses { get; } = [];
 }
 
 /// <summary>
@@ -341,7 +338,7 @@ public static class AutoBuildPlanner
                 result.Statuses.Add(new AutoBuildEntryStatus(
                     prefabId, eval.StorageCount, eval.EquippedCount,
                     bestBuilderName, bestBuilderQuality, bestDeconName,
-                    AutoBuildStatusCode.Suspended, null, eval.RecipeBatchAmount, recipeHash));
+                    AutoBuildStatusCode.Suspended, StatusArg: null, eval.RecipeBatchAmount, recipeHash));
                 continue;
             }
 
@@ -350,7 +347,7 @@ public static class AutoBuildPlanner
                 result.Statuses.Add(new AutoBuildEntryStatus(
                     prefabId, eval.StorageCount, eval.EquippedCount,
                     bestBuilderName, bestBuilderQuality, bestDeconName,
-                    AutoBuildStatusCode.Paused, null, eval.RecipeBatchAmount, recipeHash));
+                    AutoBuildStatusCode.Paused, StatusArg: null, eval.RecipeBatchAmount, recipeHash));
                 continue;
             }
 
@@ -359,7 +356,7 @@ public static class AutoBuildPlanner
                 result.Statuses.Add(new AutoBuildEntryStatus(
                     prefabId, eval.StorageCount, eval.EquippedCount,
                     bestBuilderName, bestBuilderQuality, bestDeconName,
-                    AutoBuildStatusCode.EnemiesAboard, null, eval.RecipeBatchAmount, recipeHash));
+                    AutoBuildStatusCode.EnemiesAboard, StatusArg: null, eval.RecipeBatchAmount, recipeHash));
                 continue;
             }
 
@@ -511,7 +508,7 @@ public static class AutoBuildPlanner
                     result.Statuses.Add(new AutoBuildEntryStatus(
                         prefabId, eval.StorageCount, eval.EquippedCount,
                         bestBuilderName, bestBuilderQuality, bestDeconName,
-                        AutoBuildStatusCode.RecipeLocked, null, eval.RecipeBatchAmount, recipeHash));
+                        AutoBuildStatusCode.RecipeLocked, StatusArg: null, eval.RecipeBatchAmount, recipeHash));
                     continue;
                 }
 
@@ -554,7 +551,8 @@ public static class AutoBuildPlanner
                             statusCode, statusArg, eval.RecipeBatchAmount, recipeHash));
                         continue;
                     }
-                    else if (maxRemainingCooldown > 0.0)
+
+                    if (maxRemainingCooldown > 0.0)
                     {
                         result.Statuses.Add(new AutoBuildEntryStatus(
                             prefabId, eval.StorageCount, eval.EquippedCount,
@@ -587,7 +585,7 @@ public static class AutoBuildPlanner
                 result.Statuses.Add(new AutoBuildEntryStatus(
                     prefabId, eval.StorageCount, eval.EquippedCount,
                     bestBuilderName, bestBuilderQuality, bestDeconName,
-                    AutoBuildStatusCode.Stocked, null, eval.RecipeBatchAmount, recipeHash));
+                    AutoBuildStatusCode.Stocked, StatusArg: null, eval.RecipeBatchAmount, recipeHash));
             }
         }
 
@@ -643,7 +641,7 @@ public static class AutoBuildPlanner
                 prefabId, eval.StorageCount, eval.EquippedCount,
                 bestBuilderName, bestBuilderQuality, bestDeconName,
                 hasAnyDeconstructor ? AutoBuildStatusCode.DeconstructorBusy : AutoBuildStatusCode.NoDeconstructor,
-                null, eval.RecipeBatchAmount, entryRecipeHash));
+StatusArg: null, eval.RecipeBatchAmount, entryRecipeHash));
             return true;
         }
 
@@ -666,7 +664,7 @@ public static class AutoBuildPlanner
             PrefabId: prefabId,
             BotId: availDeconBot.Value.BotId,
             MachineItemId: freeDecon.Value,
-            IngredientItemIds: Array.Empty<ushort>(),
+            IngredientItemIds: [],
             TargetOldItemId: null,
             TargetOldItemQuality: 0,
             TargetDeconstructItemId: target.Value.ItemId,
@@ -801,7 +799,7 @@ public static class AutoBuildPlanner
         out List<ushort> selectedIds,
         out string? missingSummary)
     {
-        selectedIds = new List<ushort>();
+        selectedIds = [];
         missingSummary = null;
 
         var usedInRecipe = new HashSet<ushort>();
@@ -879,7 +877,7 @@ public static class AutoBuildPlanner
             if (found < needed)
             {
                 int shortCount = needed - found;
-                missingParts.Add(shortCount > 1 ? $"{req.DisplayLabel} x{shortCount}" : req.DisplayLabel);
+                missingParts.Add(shortCount > 1 ? string.Create(CultureInfo.InvariantCulture, $"{req.DisplayLabel} x{shortCount}") : req.DisplayLabel);
             }
         }
 

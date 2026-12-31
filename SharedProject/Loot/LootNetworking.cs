@@ -1,10 +1,11 @@
-using System;
-using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using Barotrauma;
+#if SERVER
 using Barotrauma.Networking;
+#endif
+#if CLIENT
 using Microsoft.Xna.Framework;
+#endif
 
 namespace ImprovedBots.Loot;
 
@@ -217,7 +218,7 @@ public static class LootNetworking
     {
         string csv = taggedIds.Count == 0
             ? string.Empty
-            : string.Join(",", taggedIds.Select(id => id.ToString(CultureInfo.InvariantCulture)));
+            : string.Join(',', taggedIds.Select(id => id.ToString(CultureInfo.InvariantCulture)));
         return new NetLootSyncTaggedItems(csv);
     }
 
@@ -225,7 +226,7 @@ public static class LootNetworking
     {
         string csv = crewKeys.Count == 0
             ? string.Empty
-            : string.Join(",", crewKeys);
+            : string.Join(',', crewKeys);
         return new NetLootSyncLooters(csv);
     }
 
@@ -233,7 +234,7 @@ public static class LootNetworking
     {
         if (!LootSettings.Enabled) { return; }
         if (!BotPermissions.CanIssueBotOrder(sender)) { return; }
-        Entity? entity = Entity.FindEntityByID(data.ItemEntityId);
+        var entity = Entity.FindEntityByID(data.ItemEntityId);
         if (entity == null || entity.Removed) { return; }
         if (entity is not Item and not Character) { return; }
 

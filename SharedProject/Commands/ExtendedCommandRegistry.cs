@@ -9,7 +9,7 @@ namespace ImprovedBots.Commands;
 public static class ExtendedCommandRegistry
 {
     private static readonly object SyncRoot = new();
-    private static readonly Dictionary<Identifier, ExtendedCommand> CommandsById = new();
+    private static readonly Dictionary<Identifier, ExtendedCommand> CommandsById = [];
 
     public static void Register(ExtendedCommand command)
     {
@@ -46,32 +46,30 @@ public static class ExtendedCommandRegistry
         List<ExtendedCommand> snapshot;
         lock (SyncRoot)
         {
-            snapshot = new List<ExtendedCommand>(CommandsById.Values);
+            snapshot = [.. CommandsById.Values];
         }
 
-        return snapshot
+        return [.. snapshot
             .Where(c => c.IsVisible == null || c.IsVisible(targetBot, issuer))
             .OrderBy(c => c.Order)
-            .ThenBy(c => c.Id.Value, StringComparer.OrdinalIgnoreCase)
-            .ToList();
+            .ThenBy(c => c.Id.Value, StringComparer.OrdinalIgnoreCase)];
     }
 
     public static IReadOnlyList<ExtendedCommand> GetVisibleCommandsForAnyBot(IEnumerable<Character> bots, Character? issuer)
     {
-        var botList = bots as IReadOnlyList<Character> ?? bots.ToList();
-        if (botList.Count == 0) { return Array.Empty<ExtendedCommand>(); }
+        var botList = bots as IReadOnlyList<Character> ?? [.. bots];
+        if (botList.Count == 0) { return []; }
 
         List<ExtendedCommand> snapshot;
         lock (SyncRoot)
         {
-            snapshot = new List<ExtendedCommand>(CommandsById.Values);
+            snapshot = [.. CommandsById.Values];
         }
 
-        return snapshot
+        return [.. snapshot
             .Where(c => c.IsVisible == null || botList.Any(b => c.IsVisible(b, issuer)))
             .OrderBy(c => c.Order)
-            .ThenBy(c => c.Id.Value, StringComparer.OrdinalIgnoreCase)
-            .ToList();
+            .ThenBy(c => c.Id.Value, StringComparer.OrdinalIgnoreCase)];
     }
 
     public static IReadOnlyList<ExtendedCommand> GetBotIndependentCommands(Character? issuer)
@@ -79,14 +77,13 @@ public static class ExtendedCommandRegistry
         List<ExtendedCommand> snapshot;
         lock (SyncRoot)
         {
-            snapshot = new List<ExtendedCommand>(CommandsById.Values);
+            snapshot = [.. CommandsById.Values];
         }
 
-        return snapshot
+        return [.. snapshot
             .Where(c => !c.RequiresTargetBot && (c.IsVisible == null || c.IsVisible(null!, issuer)))
             .OrderBy(c => c.Order)
-            .ThenBy(c => c.Id.Value, StringComparer.OrdinalIgnoreCase)
-            .ToList();
+            .ThenBy(c => c.Id.Value, StringComparer.OrdinalIgnoreCase)];
     }
 
     public static void Clear()

@@ -1,13 +1,6 @@
-using System;
-using System.Collections.Generic;
-using System.Globalization;
-using System.Linq;
-using ImprovedBots.AutoBuild;
 using ImprovedBots.Common;
 using ImprovedBots.Core.Common;
 using ImprovedBots.Core.Loot;
-using ImprovedBots.LootCorpses;
-using ImprovedBots.MineResources;
 using ImprovedBots.Scheduling;
 using Barotrauma;
 
@@ -25,9 +18,9 @@ public static class LootCoordinator
 
     private static readonly LootRoster Roster = new();
     private static readonly object StateLock = new();
-    private static readonly Dictionary<ushort, LootObjective> ObjectivesByBotId = new();
-    private static readonly HashSet<ushort> TrackedLootItemIds = new();
-    private static readonly HashSet<Submarine> TickAllowedSubsBuffer = new();
+    private static readonly Dictionary<ushort, LootObjective> ObjectivesByBotId = [];
+    private static readonly HashSet<ushort> TrackedLootItemIds = [];
+    private static readonly HashSet<Submarine> TickAllowedSubsBuffer = [];
 
     private static IDisposable? _tickHandle;
     private static bool _initialized;
@@ -226,7 +219,7 @@ public static class LootCoordinator
     }
 
     /// <summary>Whole-corpse tagging is disabled; only items inside a corpse inventory can be tagged.</summary>
-    public static bool SetCorpseTagged(Character corpse, Character? issuer, bool tag)
+    public static bool SetCorpseTagged(Character corpse, bool tag)
     {
         if (!UpdateScheduler.IsScopeActive(TaskScope.InRound | TaskScope.Authority)) { return false; }
         if (corpse == null || corpse.Removed) { return false; }
@@ -253,7 +246,7 @@ public static class LootCoordinator
 
         if (entity is Character corpse)
         {
-            return SetCorpseTagged(corpse, issuer, tag);
+            return SetCorpseTagged(corpse, tag);
         }
 
         return false;
@@ -325,7 +318,7 @@ public static class LootCoordinator
             RosterChanged?.Invoke();
             return true;
         }
-        else
+
         {
             bool removed = Roster.Unassign(crewKey);
             LootObjective? existing;
@@ -464,7 +457,7 @@ public static class LootCoordinator
         lock (StateLock)
         {
             if (ObjectivesByBotId.Count == 0) { return; }
-            objectives = ObjectivesByBotId.Values.ToList();
+            objectives = [.. ObjectivesByBotId.Values];
         }
 
         for (int i = 0; i < objectives.Count; i++)
@@ -487,7 +480,7 @@ public static class LootCoordinator
 
         if (TaggedLootRegistry.Count > 0)
         {
-            LootHelpers.FillPlayerAllowedSubmarines(null, TickAllowedSubsBuffer);
+            LootHelpers.FillPlayerAllowedSubmarines(actor: null, TickAllowedSubsBuffer);
             if (TaggedLootRegistry.PruneInvalid(TickAllowedSubsBuffer))
             {
                 BroadcastTaggedItemsIfServer();
@@ -521,7 +514,7 @@ public static class LootCoordinator
             if (obj == null || obj.Phase == LootPhase.Completed || obj.Abandon)
             {
                 Submarine? homeSub = BotLootAndReturnHelpers.ResolveHomeSub(bot, TickAllowedSubsBuffer);
-                obj = new LootObjective(bot, null, homeSub, hai.ObjectiveManager);
+                obj = new LootObjective(bot, issuer: null, homeSub, hai.ObjectiveManager);
                 lock (StateLock)
                 {
                     ObjectivesByBotId[bot.ID] = obj;
@@ -557,7 +550,7 @@ public static class LootCoordinator
         List<LootObjective> toCancel;
         lock (StateLock)
         {
-            toCancel = ObjectivesByBotId.Values.ToList();
+            toCancel = [.. ObjectivesByBotId.Values];
             ObjectivesByBotId.Clear();
             TrackedLootItemIds.Clear();
         }

@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-
 namespace ImprovedBots.Core.AutoRefillReactor;
 
 public readonly record struct ReactorFuelState(

@@ -1,11 +1,6 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using ImprovedBots.AwayTeam;
 using ImprovedBots.Common;
 using ImprovedBots.Core.AutoBuild;
 using ImprovedBots.Core.Settings;
-using ImprovedBots.Loot;
 using ImprovedBots.Loadout;
 using ImprovedBots.Scheduling;
 using Barotrauma;
@@ -33,14 +28,14 @@ public static class AutoBuildCoordinator
     public static readonly BestBotIneligibilityGraceTracker BestBotGraceTracker = new();
 
     private static readonly object JobsLock = new();
-    private static readonly Dictionary<Guid, AutoBuildJob> ActiveJobs = new();
-    private static readonly Dictionary<(ushort BotId, ushort EntityId), double> UnreachableUntil = new();
+    private static readonly Dictionary<Guid, AutoBuildJob> ActiveJobs = [];
+    private static readonly Dictionary<(ushort BotId, ushort EntityId), double> UnreachableUntil = [];
 #if SERVER
     private static string _lastBroadcastActiveBotsCsv = string.Empty;
 #endif
-    private static readonly Dictionary<Identifier, int> EquippedCountsBuffer = new();
-    private static readonly HashSet<Hull> EnemyHullsBuffer = new();
-    private static readonly HashSet<Submarine> ThreatScanSubsBuffer = new();
+    private static readonly Dictionary<Identifier, int> EquippedCountsBuffer = [];
+    private static readonly HashSet<Hull> EnemyHullsBuffer = [];
+    private static readonly HashSet<Submarine> ThreatScanSubsBuffer = [];
 
     private sealed class ScanContext
     {
@@ -181,9 +176,9 @@ public static class AutoBuildCoordinator
         Reservations.IsMachineReserved(containerItemId, nowSeconds);
 
     /// <summary>
-    /// Builds a per-scan predicate that returns <c>true</c> for spent (0% condition) items
+    /// Builds a per-scan predicate that returns <see langword="true"/> for spent (0% condition) items
     /// matching an active, non-suspended Auto-Build entry with a stock shortfall and an unlocked
-    /// recycle recipe accepting that item. Returns <c>null</c> when no entries require protection.
+    /// recycle recipe accepting that item. Returns <see langword="null"/> when no entries require protection.
     /// </summary>
     public static Func<Item, bool>? CreateSpentRecycleProtector(HashSet<Submarine> allowedSubs)
     {
@@ -240,8 +235,8 @@ public static class AutoBuildCoordinator
                         var req = recipe.RequiredItems[reqIdx];
                         if (req.MaxCondition >= 1f - 1e-4f || req.MinCondition > 1e-4f) { continue; }
 
-                        bool isMultiChoice = req.ItemPrefabs.Count() > 1;
-                        protectedPrefabs ??= new HashSet<Identifier>();
+                        bool isMultiChoice = req.ItemPrefabs.Skip(1).Any();
+                        protectedPrefabs ??= [];
                         foreach (var reqPrefab in req.ItemPrefabs)
                         {
                             if (isMultiChoice && entry.IsIngredientExcluded(reqPrefab.Identifier.Value))
@@ -407,7 +402,9 @@ public static class AutoBuildCoordinator
         if (fab == null || job == null) { return; }
         UnhookFabricatorOutput(job);
 
-        Action<Item, Character> handler = (spawnedItem, _) =>
+        Action<Item, Character> handler = OnItemFabricated;
+
+        void OnItemFabricated(Item spawnedItem, Character _)
         {
             if (spawnedItem == null || spawnedItem.Removed) { return; }
             if (!string.Equals(spawnedItem.Prefab.Identifier.Value, job.PrefabId, StringComparison.OrdinalIgnoreCase))
@@ -424,7 +421,7 @@ public static class AutoBuildCoordinator
             }
             Reservations.TryReserveItem(spawnedItem.ID, job.Id, job.AssignedBotId, Timing.TotalTimeUnpaused);
             UpdateScheduler.Wake(ScanTaskId);
-        };
+        }
 
         job.HookedFabricator = fab;
         job.OnItemFabricatedHandler = handler;
@@ -538,7 +535,7 @@ public static class AutoBuildCoordinator
         List<AutoBuildJob> botJobs;
         lock (JobsLock)
         {
-            botJobs = ActiveJobs.Values.Where(j => j.AssignedBotId == bot.ID).ToList();
+            botJobs = [.. ActiveJobs.Values.Where(j => j.AssignedBotId == bot.ID)];
         }
 
         foreach (var job in botJobs)
@@ -632,7 +629,7 @@ public static class AutoBuildCoordinator
         List<AutoBuildJob> allJobs;
         lock (JobsLock)
         {
-            allJobs = ActiveJobs.Values.ToList();
+            allJobs = [.. ActiveJobs.Values];
             ActiveJobs.Clear();
             UnreachableUntil.Clear();
         }
@@ -699,7 +696,7 @@ public static class AutoBuildCoordinator
         bool hasActiveJobs = HasActiveJobs();
         if (!hasEntries && !hasActiveJobs)
         {
-            AutoBuildNetworking.PublishStatusSnapshots(Array.Empty<AutoBuildEntryStatus>());
+            AutoBuildNetworking.PublishStatusSnapshots([]);
             return;
         }
 
@@ -758,7 +755,7 @@ public static class AutoBuildCoordinator
         for (int i = 0; i < onSubBots.Count; i++)
         {
             var bot = onSubBots[i];
-            float bonus = AutoBuildHelpers.ComputeDeconstructorBonusScore(prefab: null, bot);
+            float bonus = AutoBuildHelpers.ComputeDeconstructorBonusScore(bot);
             float speed = 1f + bot.GetStatValue(StatTypes.DeconstructorSpeedMultiplier);
             bool busy = botBusyById[bot.ID];
             float dist = deconstructors.Count > 0
@@ -836,7 +833,7 @@ public static class AutoBuildCoordinator
         List<AutoBuildJob> liveJobs;
         lock (JobsLock)
         {
-            liveJobs = ActiveJobs.Values.ToList();
+            liveJobs = [.. ActiveJobs.Values];
         }
 
         var activeJobSnapshots = liveJobs.Select(j => new ActiveJobSnapshot(
@@ -905,7 +902,7 @@ public static class AutoBuildCoordinator
         List<AutoBuildJob> jobs;
         lock (JobsLock)
         {
-            jobs = ActiveJobs.Values.ToList();
+            jobs = [.. ActiveJobs.Values];
         }
 
         for (int i = 0; i < jobs.Count; i++)
@@ -929,7 +926,7 @@ public static class AutoBuildCoordinator
                 job.Kind != AutoBuildActionKind.DeconstructExcess &&
                 !string.IsNullOrEmpty(job.SourceEntryKey))
             {
-                var matchingEntry = config.Entries.FirstOrDefault(e =>
+                var matchingEntry = config.Entries.Find(e =>
                     string.Equals(e.EntryKey, job.SourceEntryKey, StringComparison.OrdinalIgnoreCase));
                 if (matchingEntry != null && matchingEntry.ExcludedIngredientIds.Count > 0)
                 {
@@ -1198,7 +1195,7 @@ public static class AutoBuildCoordinator
                         unlockedByHash[recipe.RecipeHash] = recipe;
                         if (!fabsSupportingHash.TryGetValue(recipe.RecipeHash, out var fabIds))
                         {
-                            fabIds = new List<ushort>();
+                            fabIds = [];
                             fabsSupportingHash[recipe.RecipeHash] = fabIds;
                         }
                         if (!fabIds.Contains(fab.Item.ID))
@@ -1235,7 +1232,7 @@ public static class AutoBuildCoordinator
                         unlockedByHash[recipe.RecipeHash] = recipe;
                         if (!fabsSupportingHash.TryGetValue(recipe.RecipeHash, out var fabIds))
                         {
-                            fabIds = new List<ushort>();
+                            fabIds = [];
                             fabsSupportingHash[recipe.RecipeHash] = fabIds;
                         }
                         if (!fabIds.Contains(fab.Item.ID))
@@ -1283,7 +1280,7 @@ public static class AutoBuildCoordinator
             if (needsIngredients)
             {
                 // Union ingredient pool across all candidate recipes so recycle vs from-scratch can compete.
-                allReqPrefabs = new HashSet<Identifier>();
+                allReqPrefabs = [];
                 foreach (var recipe in unlockedByHash.Values)
                 {
                     foreach (var req in recipe.RequiredItems)
@@ -1305,7 +1302,7 @@ public static class AutoBuildCoordinator
                         ctx);
                 }
 
-                emptyClaims = new HashSet<ushort>();
+                emptyClaims = [];
                 primaryRecipe = AutoBuildHelpers.SelectPreferredRecipe(
                     unlockedList,
                     recipe =>
@@ -1413,7 +1410,7 @@ public static class AutoBuildCoordinator
                 }
                 else
                 {
-                    BestBotGraceTracker.Update(entry.EntryKey, null, absoluteBestEligible: true, now);
+                    BestBotGraceTracker.Update(entry.EntryKey, absoluteBestBotId: null, absoluteBestEligible: true, now);
                 }
             }
 
@@ -1428,7 +1425,7 @@ public static class AutoBuildCoordinator
                     targetFab,
                     ctx);
 
-                emptyClaims ??= new HashSet<ushort>();
+                emptyClaims ??= [];
                 var refined = AutoBuildHelpers.SelectPreferredRecipe(
                     unlockedList,
                     recipe =>
@@ -1770,7 +1767,7 @@ public static class AutoBuildCoordinator
         if (action.Kind is AutoBuildActionKind.Build or AutoBuildActionKind.QualityReplace &&
             !string.IsNullOrEmpty(action.SourceEntryKey))
         {
-            var entry = config.Entries.FirstOrDefault(e =>
+            var entry = config.Entries.Find(e =>
                 string.Equals(e.EntryKey, action.SourceEntryKey, StringComparison.OrdinalIgnoreCase));
             if (entry != null && entry.ExcludedIngredientIds.Count > 0)
             {

@@ -1,12 +1,11 @@
-using System;
-using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using System.Xml.Linq;
 using ImprovedBots.Core.AutoBuild;
 using ImprovedBots.Core.Common;
 using Barotrauma;
+#if SERVER
 using Barotrauma.Networking;
+#endif
 using Microsoft.Xna.Framework;
 
 namespace ImprovedBots.AutoBuild;
@@ -55,9 +54,9 @@ public static class AutoBuildNetworking
     private const int MaxXmlPayloadLength = 128 * 1024;
 
     private static readonly object StatusLock = new();
-    private static readonly List<AutoBuildEntryStatusSnapshot> LatestStatuses = new();
+    private static readonly List<AutoBuildEntryStatusSnapshot> LatestStatuses = [];
     private static readonly object ClientActiveBotsLock = new();
-    private static readonly HashSet<ushort> ClientActiveBotIds = new();
+    private static readonly HashSet<ushort> ClientActiveBotIds = [];
     private static string _lastStatusXml = string.Empty;
     private static bool _initialized;
 
@@ -166,7 +165,7 @@ public static class AutoBuildNetworking
     {
         lock (StatusLock)
         {
-            return LatestStatuses.ToArray();
+            return [.. LatestStatuses];
         }
     }
 
@@ -493,8 +492,7 @@ public static class AutoBuildNetworking
     {
         if (!AutoBuildSettings.Enabled) { return; }
         if (!BotPermissions.CanIssueBotOrder(client)) { return; }
-        var bot = Entity.FindEntityByID(data.CharacterEntityId) as Character;
-        if (bot == null || bot.Removed || bot.IsDead || !bot.IsBot) { return; }
+        if (Entity.FindEntityByID(data.CharacterEntityId) is not Character bot || bot.Removed || bot.IsDead || !bot.IsBot) { return; }
         AutoBuildCoordinator.CancelJobForBot(bot);
     }
 #endif

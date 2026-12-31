@@ -12,45 +12,28 @@ namespace ImprovedBots.Client.Commands;
 /// Marker userdata placed on the Extended Command Menu category node (or a nested submenu node).
 /// <see cref="TargetBot"/> is null when opened from the general (non-character-specific) command menu.
 /// </summary>
-internal sealed class ExtendedMenuNodeData
+internal sealed class ExtendedMenuNodeData(Character? targetBot, ExtendedCommand? parentCommand = null)
 {
-    public Character? TargetBot { get; }
-    public ExtendedCommand? ParentCommand { get; }
-
-    public ExtendedMenuNodeData(Character? targetBot, ExtendedCommand? parentCommand = null)
-    {
-        TargetBot = targetBot;
-        ParentCommand = parentCommand;
-    }
+    public Character? TargetBot { get; } = targetBot;
+    public ExtendedCommand? ParentCommand { get; } = parentCommand;
 }
 
 /// <summary>
 /// Marker userdata placed on an individual extended subcommand node.
 /// </summary>
-internal sealed class ExtendedCommandNodeData
+internal sealed class ExtendedCommandNodeData(Character? targetBot, ExtendedCommand command)
 {
-    public Character? TargetBot { get; }
-    public ExtendedCommand Command { get; }
-
-    public ExtendedCommandNodeData(Character? targetBot, ExtendedCommand command)
-    {
-        TargetBot = targetBot;
-        Command = command;
-    }
+    public Character? TargetBot { get; } = targetBot;
+    public ExtendedCommand Command { get; } = command;
 }
 
 /// <summary>
 /// Marker userdata used when navigating from an extended subcommand to the bot-selection ring
 /// (when the menu was opened without a pre-selected character context).
 /// </summary>
-internal sealed class ExtendedBotAssignmentNodeData
+internal sealed class ExtendedBotAssignmentNodeData(ExtendedCommand command)
 {
-    public ExtendedCommand Command { get; }
-
-    public ExtendedBotAssignmentNodeData(ExtendedCommand command)
-    {
-        Command = command;
-    }
+    public ExtendedCommand Command { get; } = command;
 }
 
 /// <summary>
@@ -64,42 +47,44 @@ internal static class ExtendedCommandMenuPatch
     private static Harmony? _harmony;
 
     // Reflected private members of CrewManager
-    private static readonly FieldInfo? CommandFrameField = AccessTools.Field(typeof(CrewManager), "commandFrame");
-    private static readonly FieldInfo? CharacterContextField = AccessTools.Field(typeof(CrewManager), "characterContext");
-    private static readonly FieldInfo? AvailableCategoriesField = AccessTools.Field(typeof(CrewManager), "availableCategories");
-    private static readonly FieldInfo? NodeDistanceField = AccessTools.Field(typeof(CrewManager), "nodeDistance");
-    private static readonly FieldInfo? NodeSizeField = AccessTools.Field(typeof(CrewManager), "nodeSize");
-    private static readonly FieldInfo? AssignmentNodeSizeField = AccessTools.Field(typeof(CrewManager), "assignmentNodeSize");
-    private static readonly FieldInfo? OptionNodesField = AccessTools.Field(typeof(CrewManager), "optionNodes");
-    private static readonly FieldInfo? CharactersField = AccessTools.Field(typeof(CrewManager), "characters");
+    private static readonly FieldInfo? CommandFrameField = AccessTools.Field("Barotrauma.CrewManager:commandFrame");
+    private static readonly FieldInfo? CharacterContextField = AccessTools.Field("Barotrauma.CrewManager:characterContext");
+    private static readonly FieldInfo? AvailableCategoriesField = AccessTools.Field("Barotrauma.CrewManager:availableCategories");
+    private static readonly FieldInfo? NodeDistanceField = AccessTools.Field("Barotrauma.CrewManager:nodeDistance");
+    private static readonly FieldInfo? NodeSizeField = AccessTools.Field("Barotrauma.CrewManager:nodeSize");
+    private static readonly FieldInfo? AssignmentNodeSizeField = AccessTools.Field("Barotrauma.CrewManager:assignmentNodeSize");
+    private static readonly FieldInfo? OptionNodesField = AccessTools.Field("Barotrauma.CrewManager:optionNodes");
+    private static readonly FieldInfo? CharactersField = AccessTools.Field("Barotrauma.CrewManager:characters");
 
 #pragma warning disable BHA0001 // CrewManager.OptionNode is a private nested class stripped from non-publicized reference assemblies.
-    private static readonly Type? OptionNodeType = AccessTools.Inner(typeof(CrewManager), "OptionNode");
+    private static readonly Type? OptionNodeType = AccessTools.TypeByName("Barotrauma.CrewManager") is Type crewManagerType
+        ? AccessTools.Inner(crewManagerType, "OptionNode")
+        : null;
 #pragma warning restore BHA0001
     private static readonly ConstructorInfo? OptionNodeCtor = OptionNodeType != null
-        ? AccessTools.Constructor(OptionNodeType, new[] { typeof(GUIButton), typeof(Keys) })
+        ? AccessTools.Constructor(OptionNodeType, [typeof(GUIButton), typeof(Keys)])
         : null;
 
     private static readonly MethodInfo? CreateOrderCategoryNodeMethod = AccessTools.Method(
-        typeof(CrewManager), "CreateOrderCategoryNode", new[] { typeof(OrderCategory), typeof(Point), typeof(int) });
+        "Barotrauma.CrewManager:CreateOrderCategoryNode", [typeof(OrderCategory), typeof(Point), typeof(int)]);
     private static readonly MethodInfo? CreateNodeIconMethod = AccessTools.Method(
-        typeof(CrewManager), "CreateNodeIcon", new[] { typeof(Vector2), typeof(RectTransform), typeof(Sprite), typeof(Color), typeof(LocalizedString) });
+        "Barotrauma.CrewManager:CreateNodeIcon", [typeof(Vector2), typeof(RectTransform), typeof(Sprite), typeof(Color), typeof(LocalizedString)]);
     private static readonly MethodInfo? CreateHotkeyIconMethod = AccessTools.Method(
-        typeof(CrewManager), "CreateHotkeyIcon", new[] { typeof(RectTransform), typeof(int), typeof(bool) });
+        "Barotrauma.CrewManager:CreateHotkeyIcon", [typeof(RectTransform), typeof(int), typeof(bool)]);
     private static readonly MethodInfo? CreateBlockIconMethod = AccessTools.Method(
-        typeof(CrewManager), "CreateBlockIcon", new[] { typeof(RectTransform), typeof(LocalizedString) });
+        "Barotrauma.CrewManager:CreateBlockIcon", [typeof(RectTransform), typeof(LocalizedString)]);
     private static readonly MethodInfo? NavigateForwardMethod = AccessTools.Method(
-        typeof(CrewManager), "NavigateForward", new[] { typeof(GUIButton), typeof(object) });
+        "Barotrauma.CrewManager:NavigateForward", [typeof(GUIButton), typeof(object)]);
     private static readonly MethodInfo? CanCharacterBeHeardMethod = AccessTools.Method(
-        typeof(CrewManager), "CanCharacterBeHeard");
+        "Barotrauma.CrewManager:CanCharacterBeHeard");
     private static readonly MethodInfo? GetCircumferencePointCountMethod = AccessTools.Method(
-        typeof(CrewManager), "GetCircumferencePointCount", new[] { typeof(int) });
+        "Barotrauma.CrewManager:GetCircumferencePointCount", [typeof(int)]);
     private static readonly MethodInfo? GetFirstNodeAngleMethod = AccessTools.Method(
-        typeof(CrewManager), "GetFirstNodeAngle", new[] { typeof(int) });
+        "Barotrauma.CrewManager:GetFirstNodeAngle", [typeof(int)]);
     private static readonly MethodInfo? GetAssignmentNodeOffsetsMethod = AccessTools.Method(
-        typeof(CrewManager), "GetAssignmentNodeOffsets", new[] { typeof(int), typeof(bool) });
+        "Barotrauma.CrewManager:GetAssignmentNodeOffsets", [typeof(int), typeof(bool)]);
     private static readonly MethodInfo? GetOrderableFriendlyNPCsMethod = AccessTools.Method(
-        typeof(CrewManager), "GetOrderableFriendlyNPCs");
+        "Barotrauma.CrewManager:GetOrderableFriendlyNPCs");
 
     public static void Apply()
     {
@@ -107,8 +92,8 @@ internal static class ExtendedCommandMenuPatch
 
         _harmony = new Harmony("ImprovedBots.Client.ExtendedCommandMenu");
 
-        var createCategoryNodes = AccessTools.Method(typeof(CrewManager), "CreateOrderCategoryNodes");
-        var createNodes = AccessTools.Method(typeof(CrewManager), "CreateNodes", new[] { typeof(object) });
+        var createCategoryNodes = AccessTools.Method("Barotrauma.CrewManager:CreateOrderCategoryNodes");
+        var createNodes = AccessTools.Method("Barotrauma.CrewManager:CreateNodes", [typeof(object)]);
 
         if (createCategoryNodes == null || createNodes == null)
         {
@@ -158,10 +143,8 @@ internal static class ExtendedCommandMenuPatch
                 return true;
             }
         }
-
-        var availableCategories = AvailableCategoriesField?.GetValue(__instance) as List<OrderCategory>;
-        var commandFrame = CommandFrameField?.GetValue(__instance) as GUIFrame;
-        if (availableCategories == null || commandFrame == null ||
+        if (AvailableCategoriesField?.GetValue(__instance) is not List<OrderCategory> availableCategories ||
+            CommandFrameField?.GetValue(__instance) is not GUIFrame commandFrame ||
             CreateOrderCategoryNodeMethod == null ||
             GetCircumferencePointCountMethod == null ||
             GetFirstNodeAngleMethod == null)
@@ -172,20 +155,20 @@ internal static class ExtendedCommandMenuPatch
         int nodeDistance = (int)(NodeDistanceField?.GetValue(__instance) ?? (int)(150 * GUI.Scale));
         int totalCount = availableCategories.Count + 1;
 
-        int pointCount = (int)GetCircumferencePointCountMethod.Invoke(__instance, new object[] { totalCount })!;
-        float firstAngle = (float)GetFirstNodeAngleMethod.Invoke(__instance, new object[] { totalCount })!;
+        int pointCount = (int)GetCircumferencePointCountMethod.Invoke(__instance, [totalCount])!;
+        float firstAngle = (float)GetFirstNodeAngleMethod.Invoke(__instance, [totalCount])!;
 
         var offsets = MathUtils.GetPointsOnCircumference(Vector2.Zero, nodeDistance, pointCount, firstAngle);
 
         int offsetIndex = 0;
         foreach (var category in availableCategories)
         {
-            CreateOrderCategoryNodeMethod.Invoke(__instance, new object[]
-            {
+            CreateOrderCategoryNodeMethod.Invoke(__instance,
+            [
                 category,
                 offsets[offsetIndex++].ToPoint(),
                 offsetIndex
-            });
+            ]);
         }
 
         CreateExtendedMenuCategoryNode(__instance, commandFrame, targetBot, offsets[offsetIndex++].ToPoint(), offsetIndex);
@@ -238,25 +221,24 @@ internal static class ExtendedCommandMenuPatch
 
         if (sprite != null && CreateNodeIconMethod != null)
         {
-            CreateNodeIconMethod.Invoke(crewManager, new object[]
-            {
+            CreateNodeIconMethod.Invoke(crewManager,
+            [
                 Vector2.One,
                 node.RectTransform,
                 sprite,
                 ExtendedCommandDefaults.MenuColor,
                 tooltip
-            });
+            ]);
         }
 
         int keyDigit = hotkey % 10;
-        CreateHotkeyIconMethod?.Invoke(crewManager, new object[] { node.RectTransform, keyDigit, false });
+        CreateHotkeyIconMethod?.Invoke(crewManager, [node.RectTransform, keyDigit, false]);
         AddOptionNode(crewManager, node, Keys.D0 + keyDigit);
     }
 
     private static void CreateExtendedSubCommandNodes(CrewManager crewManager, ExtendedMenuNodeData menuData)
     {
-        var commandFrame = CommandFrameField?.GetValue(crewManager) as GUIFrame;
-        if (commandFrame == null ||
+        if (CommandFrameField?.GetValue(crewManager) is not GUIFrame commandFrame ||
             GetCircumferencePointCountMethod == null ||
             GetFirstNodeAngleMethod == null)
         {
@@ -282,12 +264,11 @@ internal static class ExtendedCommandMenuPatch
                     .OrderBy(c => c.Order)
                     .ThenBy(c => c.Id.Value, StringComparer.OrdinalIgnoreCase)
                     .ToList()
-                : ExtendedCommandRegistry.GetVisibleCommandsForAnyBot(bots, issuer)
+                : [.. ExtendedCommandRegistry.GetVisibleCommandsForAnyBot(bots, issuer)
                     .Concat(ExtendedCommandRegistry.GetBotIndependentCommands(issuer))
                     .DistinctBy(c => c.Id)
                     .OrderBy(c => c.Order)
-                    .ThenBy(c => c.Id.Value, StringComparer.OrdinalIgnoreCase)
-                    .ToList();
+                    .ThenBy(c => c.Id.Value, StringComparer.OrdinalIgnoreCase)];
         }
 
         if (commands.Count == 0) { return; }
@@ -295,11 +276,11 @@ internal static class ExtendedCommandMenuPatch
         int nodeDistance = (int)(NodeDistanceField?.GetValue(crewManager) ?? (int)(150 * GUI.Scale));
         var nodeSize = (Point)(NodeSizeField?.GetValue(crewManager) ?? new Point((int)(100 * GUI.Scale)));
 
-        int pointCount = (int)GetCircumferencePointCountMethod.Invoke(crewManager, new object[] { commands.Count })!;
-        float firstAngle = (float)GetFirstNodeAngleMethod.Invoke(crewManager, new object[] { commands.Count })!;
+        int pointCount = (int)GetCircumferencePointCountMethod.Invoke(crewManager, [commands.Count])!;
+        float firstAngle = (float)GetFirstNodeAngleMethod.Invoke(crewManager, [commands.Count])!;
         var offsets = MathUtils.GetPointsOnCircumference(Vector2.Zero, nodeDistance, pointCount, firstAngle);
 
-        bool canBeHeard = CanCharacterBeHeardMethod == null || (bool)CanCharacterBeHeardMethod.Invoke(crewManager, null)!;
+        bool canBeHeard = CanCharacterBeHeardMethod == null || (bool)CanCharacterBeHeardMethod.Invoke(crewManager, parameters: null)!;
 
         for (int i = 0; i < commands.Count; i++)
         {
@@ -358,7 +339,7 @@ internal static class ExtendedCommandMenuPatch
             {
                 if (!command.RequiresTargetBot)
                 {
-                    ExecuteCommandForBot(crewManager, null, command);
+                    ExecuteCommandForBot(crewManager, targetBot: null, command);
                     return true;
                 }
                 return InvokeNavigateForward(crewManager, button, new ExtendedBotAssignmentNodeData(command));
@@ -381,14 +362,14 @@ internal static class ExtendedCommandMenuPatch
         var sprite = ExtendedCommandIconCache.GetSprite(resolvedIcon);
         if (sprite != null && CreateNodeIconMethod != null)
         {
-            icon = CreateNodeIconMethod.Invoke(crewManager, new object[]
-            {
+            icon = CreateNodeIconMethod.Invoke(crewManager,
+            [
                 Vector2.One,
                 node.RectTransform,
                 sprite,
                 nodeColor,
                 tooltip
-            }) as GUIImage;
+            ]) as GUIImage;
 
             if (isChecked && icon != null)
             {
@@ -435,11 +416,11 @@ internal static class ExtendedCommandMenuPatch
                 reason = TextManager.Get(targetBot == null ? "nocharactercanhear" : "thischaractercanthear");
             }
 
-            CreateBlockIconMethod?.Invoke(crewManager, new object[] { node.RectTransform, reason });
+            CreateBlockIconMethod?.Invoke(crewManager, [node.RectTransform, reason]);
         }
         else if (hotkey >= 0)
         {
-            CreateHotkeyIconMethod?.Invoke(crewManager, new object[] { node.RectTransform, hotkey, false });
+            CreateHotkeyIconMethod?.Invoke(crewManager, [node.RectTransform, hotkey, false]);
         }
 
         return node;
@@ -447,8 +428,7 @@ internal static class ExtendedCommandMenuPatch
 
     private static void CreateExtendedBotAssignmentNodes(CrewManager crewManager, ExtendedBotAssignmentNodeData assignmentData)
     {
-        var commandFrame = CommandFrameField?.GetValue(crewManager) as GUIFrame;
-        if (commandFrame == null) { return; }
+        if (CommandFrameField?.GetValue(crewManager) is not GUIFrame commandFrame) { return; }
 
         var issuer = Character.Controlled;
         var command = assignmentData.Command;
@@ -465,13 +445,13 @@ internal static class ExtendedCommandMenuPatch
         Vector2[] offsets;
         if (GetAssignmentNodeOffsetsMethod != null && maxDirect <= 5)
         {
-            offsets = (Vector2[])GetAssignmentNodeOffsetsMethod.Invoke(crewManager, new object[] { maxDirect, true })!;
+            offsets = (Vector2[])GetAssignmentNodeOffsetsMethod.Invoke(crewManager, [maxDirect, true])!;
         }
         else if (GetCircumferencePointCountMethod != null && GetFirstNodeAngleMethod != null)
         {
             int nodeDistance = (int)(NodeDistanceField?.GetValue(crewManager) ?? (int)(150 * GUI.Scale));
-            int pointCount = (int)GetCircumferencePointCountMethod.Invoke(crewManager, new object[] { maxDirect })!;
-            float firstAngle = (float)GetFirstNodeAngleMethod.Invoke(crewManager, new object[] { maxDirect })!;
+            int pointCount = (int)GetCircumferencePointCountMethod.Invoke(crewManager, [maxDirect])!;
+            float firstAngle = (float)GetFirstNodeAngleMethod.Invoke(crewManager, [maxDirect])!;
             offsets = MathUtils.GetPointsOnCircumference(Vector2.Zero, (int)(1.25f * nodeDistance), pointCount, firstAngle);
         }
         else
@@ -608,11 +588,11 @@ internal static class ExtendedCommandMenuPatch
             LocalizedString reason = customDisabled
                 ? TextManager.Get(command.GetDisabledReasonKey?.Invoke(bot, issuer) ?? "commandui.novalidtargets")
                 : TextManager.Get("thischaractercanthear");
-            CreateBlockIconMethod?.Invoke(crewManager, new object[] { node.RectTransform, reason });
+            CreateBlockIconMethod?.Invoke(crewManager, [node.RectTransform, reason]);
         }
         else if (hotkey >= 0)
         {
-            CreateHotkeyIconMethod?.Invoke(crewManager, new object[] { node.RectTransform, hotkey, false });
+            CreateHotkeyIconMethod?.Invoke(crewManager, [node.RectTransform, hotkey, false]);
         }
 
         AddOptionNode(crewManager, node, !disableNode && hotkey >= 0 ? Keys.D0 + hotkey : Keys.None);
@@ -647,7 +627,7 @@ internal static class ExtendedCommandMenuPatch
             }
         }
 
-        if (GetOrderableFriendlyNPCsMethod?.Invoke(crewManager, null) is IEnumerable<Character> friendlyNpcs)
+        if (GetOrderableFriendlyNPCsMethod?.Invoke(crewManager, parameters: null) is IEnumerable<Character> friendlyNpcs)
         {
             foreach (var c in friendlyNpcs)
             {
@@ -664,7 +644,7 @@ internal static class ExtendedCommandMenuPatch
     private static bool InvokeNavigateForward(CrewManager crewManager, GUIButton button, object userData)
     {
         if (NavigateForwardMethod == null) { return false; }
-        return (bool)NavigateForwardMethod.Invoke(crewManager, new object[] { button, userData })!;
+        return (bool)NavigateForwardMethod.Invoke(crewManager, [button, userData])!;
     }
 
     private static void AddOptionNode(CrewManager crewManager, GUIButton button, Keys key)
@@ -674,7 +654,7 @@ internal static class ExtendedCommandMenuPatch
             return;
         }
 
-        var optionNode = OptionNodeCtor.Invoke(new object[] { button, key });
+        var optionNode = OptionNodeCtor.Invoke([button, key]);
         optionNodes.Add(optionNode);
     }
 }

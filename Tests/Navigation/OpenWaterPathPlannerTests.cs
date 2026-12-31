@@ -1,7 +1,4 @@
-using System;
-using FluentAssertions;
 using ImprovedBots.Core.Navigation;
-using Xunit;
 
 namespace ImprovedBots.Tests.Navigation;
 
@@ -59,7 +56,7 @@ public sealed class OpenWaterPathPlannerTests
         plan.Waypoints.Count.Should().BeLessThanOrEqualTo(6);
 
         // Verify every smoothed segment stays completely clear of the obstacle.
-        NavPoint prev = new(0f, 350f);
+        var prev = new NavPoint(0f, 350f);
         foreach (var wp in plan.Waypoints)
         {
             IsSegmentClear(prev.X, prev.Y, wp.X, wp.Y).Should().BeTrue();
@@ -104,7 +101,7 @@ public sealed class OpenWaterPathPlannerTests
     public void Plan_ReturnsNull_WhenCompletelyWalledOff()
     {
         // Bot sealed inside a small closed box [-100..100, -100..100].
-        bool IsClear(float x, float y) => MathF.Abs(x) <= 100f && MathF.Abs(y) <= 100f;
+        static bool IsClear(float x, float y) => MathF.Abs(x) <= 100f && MathF.Abs(y) <= 100f;
 
         var plan = OpenWaterPathPlanner.Plan(
             new NavPoint(0f, 0f),
@@ -155,7 +152,7 @@ public sealed class OpenWaterPathPlannerTests
     [Fact]
     public void Plan_ReturnsNull_WhenSearchExhausted()
     {
-        bool IsClear(float x, float y) => x >= -150f && x <= 150f && y >= -150f && y <= 150f;
+        static bool IsClear(float x, float y) => x >= -150f && x <= 150f && y >= -150f && y <= 150f;
 
         var plan = OpenWaterPathPlanner.Plan(
             new NavPoint(0f, 0f),
@@ -203,7 +200,7 @@ public sealed class OpenWaterPathPlannerTests
         plan.Outcome.Should().Be(OpenWaterPlanOutcome.ReachedGoal);
         plan.IsDirect.Should().BeFalse();
 
-        NavPoint prev = new(0f, 0f);
+        var prev = new NavPoint(0f, 0f);
         foreach (var wp in plan.Waypoints)
         {
             IsSegmentClear(prev.X, prev.Y, wp.X, wp.Y).Should().BeTrue();

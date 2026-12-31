@@ -1,9 +1,6 @@
-using System;
-using System.Collections.Generic;
 using Barotrauma;
 using Barotrauma.Items.Components;
 using ImprovedBots.AutoBuild;
-using ImprovedBots.AwayTeam;
 using ImprovedBots.Common;
 using ImprovedBots.Common.Items;
 using ImprovedBots.Core.AutoRefillReactor;
@@ -26,14 +23,14 @@ public static class AutoRefillReactorCoordinator
     public static readonly EntityReservationManager ReactorReservations = new(AutoRefillReactorConfig.ReservationTtlSeconds);
 
     private static readonly object StateLock = new();
-    private static readonly Dictionary<ushort, AutoRefillReactorObjective> ObjectivesByBotId = new();
-    private static readonly HashSet<Submarine> AllowedSubsBuffer = new();
-    private static readonly List<ReactorRefillBotCandidate> BotCandidatesBuffer = new();
-    private static readonly Dictionary<ushort, Character> CandidateBotMapBuffer = new();
-    private static readonly List<FuelRodCandidate> RodCandidatesBuffer = new();
-    private static readonly Dictionary<ushort, Item> CandidateRodMapBuffer = new();
-    private static readonly List<ushort> PruneBotIdsBuffer = new();
-    private static readonly HashSet<Identifier> ExistingReactorRodPrefabsBuffer = new();
+    private static readonly Dictionary<ushort, AutoRefillReactorObjective> ObjectivesByBotId = [];
+    private static readonly HashSet<Submarine> AllowedSubsBuffer = [];
+    private static readonly List<ReactorRefillBotCandidate> BotCandidatesBuffer = [];
+    private static readonly Dictionary<ushort, Character> CandidateBotMapBuffer = [];
+    private static readonly List<FuelRodCandidate> RodCandidatesBuffer = [];
+    private static readonly Dictionary<ushort, Item> CandidateRodMapBuffer = [];
+    private static readonly List<ushort> PruneBotIdsBuffer = [];
+    private static readonly HashSet<Identifier> ExistingReactorRodPrefabsBuffer = [];
 
     private static IDisposable? _tickHandle;
     private static bool _initialized;

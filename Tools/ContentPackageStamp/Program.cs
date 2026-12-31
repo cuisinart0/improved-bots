@@ -67,11 +67,11 @@ internal static class Program
     private static void NormalizeAllXml(string modDir)
     {
         foreach (string path in Directory.EnumerateFiles(modDir, "*.xml", SearchOption.AllDirectories)
-                     .OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
+                     .Order(StringComparer.OrdinalIgnoreCase))
         {
             string relative = Path.GetRelativePath(modDir, path);
             if (relative.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
-                .Any(part => part.StartsWith(".", StringComparison.Ordinal)))
+                .Any(part => part.StartsWith('.')))
             {
                 continue;
             }
@@ -94,7 +94,7 @@ internal static class Program
             throw new FileNotFoundException($"Missing filelist.xml in {modDir}", fileListPath);
         }
 
-        XDocument src = XDocument.Load(fileListPath);
+        var src = XDocument.Load(fileListPath);
         XElement srcRoot = src.Root ?? throw new InvalidOperationException("filelist.xml root is null");
 
         string name = ((string?)srcRoot.Attribute("name") ?? string.Empty).Trim();
@@ -167,7 +167,7 @@ internal static class Program
         string name,
         string modVersion)
     {
-        using IncrementalHash incrementalHash = IncrementalHash.CreateHash(HashAlgorithmName.MD5);
+        using var incrementalHash = IncrementalHash.CreateHash(HashAlgorithmName.MD5);
         foreach ((_, string fileAttr) in entries)
         {
             string path = ResolveModPath(modDir, fileAttr);

@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-
 namespace ImprovedBots.Core.Loadout;
 
 /// <summary>
@@ -10,9 +7,9 @@ public sealed class MissingItemBackoffTracker
 {
     public const double DefaultBackoffSeconds = 30.0;
 
-    private readonly Dictionary<(ushort BotId, string PrefabId), double> _backoffUntil = new();
-    private readonly Dictionary<(ushort BotId, string PrefabId), int> _reportedMissingCount = new();
-    private readonly Dictionary<(ushort BotId, ushort ItemId), double> _failedItemUntil = new();
+    private readonly Dictionary<(ushort BotId, string PrefabId), double> _backoffUntil = [];
+    private readonly Dictionary<(ushort BotId, string PrefabId), int> _reportedMissingCount = [];
+    private readonly Dictionary<(ushort BotId, ushort ItemId), double> _failedItemUntil = [];
 
     public bool IsInBackoff(ushort botId, string prefabId, double nowSeconds)
     {

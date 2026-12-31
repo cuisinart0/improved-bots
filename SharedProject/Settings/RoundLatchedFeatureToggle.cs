@@ -1,4 +1,3 @@
-using System;
 using Barotrauma;
 using ImprovedBots.Core.Settings;
 
@@ -8,16 +7,11 @@ namespace ImprovedBots.Settings;
 /// Wraps a <see cref="FeatureEnableLatch"/> together with Barotrauma round-start/round-end
 /// hook registration so master-toggle settings take effect on the next round.
 /// </summary>
-public sealed class RoundLatchedFeatureToggle
+public sealed class RoundLatchedFeatureToggle(bool defaultEnabled)
 {
-    private readonly bool _defaultEnabled;
+    private readonly bool _defaultEnabled = defaultEnabled;
     private FeatureEnableLatch? _latch;
     private bool _hooksRegistered;
-
-    public RoundLatchedFeatureToggle(bool defaultEnabled)
-    {
-        _defaultEnabled = defaultEnabled;
-    }
 
     public bool Enabled => _latch?.Enabled ?? _defaultEnabled;
 

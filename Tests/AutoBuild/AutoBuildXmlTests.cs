@@ -1,7 +1,4 @@
-using System.Collections.Generic;
 using ImprovedBots.Core.AutoBuild;
-using FluentAssertions;
-using Xunit;
 
 namespace ImprovedBots.Tests.AutoBuildTests;
 
@@ -59,7 +56,7 @@ public sealed class AutoBuildXmlTests
         var p2 = new AutoBuildPreset("tools", "Masterwork Tools", 50);
         p2.Entries.Add(new AutoBuildEntry("wrench", 2, 3, includeEquipped: false, replaceLowerQuality: true, suspended: true));
 
-        var xml = AutoBuildXmlSerializer.PresetsToXml(new List<AutoBuildPreset> { p1, p2 });
+        var xml = AutoBuildXmlSerializer.PresetsToXml([p1, p2]);
         var restored = AutoBuildXmlSerializer.PresetsFromXml(xml);
 
         restored.Should().HaveCount(2);
@@ -74,8 +71,8 @@ public sealed class AutoBuildXmlTests
         restored[1].Entries[0].Suspended.Should().BeTrue();
     }
 
-    private static readonly string[] RawExcludedIds = { "  CoilgunAmmoBoxPiercing ", "coilgunammoboxpiercing", "", "coilgunammoboxexplosive" };
-    private static readonly string[] ExpectedExcludedIds = { "coilgunammoboxpiercing", "coilgunammoboxexplosive" };
+    private static readonly string[] RawExcludedIds = ["  CoilgunAmmoBoxPiercing ", "coilgunammoboxpiercing", "", "coilgunammoboxexplosive"];
+    private static readonly string[] ExpectedExcludedIds = ["coilgunammoboxpiercing", "coilgunammoboxexplosive"];
 
     [Fact]
     public void ExcludedIngredients_RoundTripInConfigAndPresets_NormalizesAndDeduplicates()
@@ -95,7 +92,7 @@ public sealed class AutoBuildXmlTests
         restoredConfig.Entries[0].ExcludedIngredientIds.Should().BeEquivalentTo(ExpectedExcludedIds);
 
         var preset = AutoBuildPreset.FromConfig("ammo", "Ammo", config);
-        var presetsXml = AutoBuildXmlSerializer.PresetsToXml(new[] { preset });
+        var presetsXml = AutoBuildXmlSerializer.PresetsToXml([preset]);
         var restoredPresets = AutoBuildXmlSerializer.PresetsFromXml(presetsXml);
 
         restoredPresets.Should().ContainSingle();

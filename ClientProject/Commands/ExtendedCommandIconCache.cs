@@ -10,7 +10,7 @@ namespace ImprovedBots.Client.Commands;
 /// </summary>
 internal static class ExtendedCommandIconCache
 {
-    private static readonly Dictionary<ExtendedCommandIcon, Sprite?> Cache = new();
+    private static readonly Dictionary<ExtendedCommandIcon, Sprite?> Cache = [];
     private static string? _modRootDir;
 
     public static Sprite? GetSprite(ExtendedCommandIcon icon)

@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using ImprovedBots.Common;
 using ImprovedBots.Core.Loot;
 using ImprovedBots.Core.Looting;
@@ -62,7 +59,7 @@ public static class LootHelpers
     /// <summary>
     /// Whole corpses cannot be tagged — open the corpse inventory and tag individual items instead.
     /// </summary>
-    public static bool CanTagCorpseForLooting(Character? corpse, Character? actor) => false;
+    public static bool CanTagCorpseForLooting() => false;
 
     public static bool IsItemOnAllowedSub(Item? item, HashSet<Submarine> allowedSubs)
     {
@@ -335,9 +332,9 @@ public static class LootHelpers
         out HashSet<ushort> taggedContainerTargetIds)
     {
         var snapshots = new List<LootTargetSnapshot>();
-        approachEntityById = new Dictionary<ushort, Entity>();
-        lootItemsByTargetId = new Dictionary<ushort, List<Item>>();
-        taggedContainerTargetIds = new HashSet<ushort>();
+        approachEntityById = [];
+        lootItemsByTargetId = [];
+        taggedContainerTargetIds = [];
 
         ushort[] taggedIds = TaggedLootRegistry.GetSnapshot();
         if (taggedIds.Length == 0 || bot == null || bot.Removed)
@@ -351,7 +348,7 @@ public static class LootHelpers
         for (int i = 0; i < taggedIds.Length; i++)
         {
             ushort id = taggedIds[i];
-            Entity? entity = Entity.FindEntityByID(id);
+            var entity = Entity.FindEntityByID(id);
             if (entity == null) { continue; }
 
             // Stale whole-corpse tags (no longer supported) — drop them.
@@ -384,8 +381,8 @@ public static class LootHelpers
                 if (!approachEntityById.ContainsKey(owningCorpse.ID))
                 {
                     approachEntityById[owningCorpse.ID] = owningCorpse;
-                    lootItemsByTargetId[owningCorpse.ID] = new List<Item>();
-                    seenItemsByTarget[owningCorpse.ID] = new HashSet<ushort>();
+                    lootItemsByTargetId[owningCorpse.ID] = [];
+                    seenItemsByTarget[owningCorpse.ID] = [];
                 }
 
                 if (seenItemsByTarget[owningCorpse.ID].Add(item.ID))
@@ -399,8 +396,8 @@ public static class LootHelpers
             if (!approachEntityById.ContainsKey(approach.ID))
             {
                 approachEntityById[approach.ID] = approach;
-                lootItemsByTargetId[approach.ID] = new List<Item>();
-                seenItemsByTarget[approach.ID] = new HashSet<ushort>();
+                lootItemsByTargetId[approach.ID] = [];
+                seenItemsByTarget[approach.ID] = [];
             }
 
             if (seenItemsByTarget[approach.ID].Add(item.ID))

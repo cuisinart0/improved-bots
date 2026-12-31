@@ -1,9 +1,6 @@
 #if CLIENT
 #nullable enable
 
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using Barotrauma;
 using ImprovedBots.Core.Common;
 using Microsoft.Xna.Framework;
@@ -58,7 +55,7 @@ public static class ItemFilterModal
         var modal = new GUIMessageBox(
             title,
             string.Empty,
-            Array.Empty<LocalizedString>(),
+            [],
             relativeSize: new Vector2(0.46f, 0.62f),
             minSize: new Point(520, 420))
         {
@@ -316,20 +313,20 @@ public static class ItemFilterModal
                     new RectTransform(new Vector2(0.85f, 1.0f), row.RectTransform),
                     prefab.Name.Value)
                 {
-                    Selected = !workingExcluded.Contains(prefabId)
-                };
-                tb.OnSelected = box =>
-                {
-                    if (box.Selected)
-                    {
-                        workingExcluded.Remove(prefabId);
-                    }
-                    else
-                    {
-                        workingExcluded.Add(prefabId);
-                    }
-                    RefreshTickBoxes();
-                    return true;
+                    Selected = !workingExcluded.Contains(prefabId),
+                    OnSelected = box =>
+                        {
+                            if (box.Selected)
+                            {
+                                workingExcluded.Remove(prefabId);
+                            }
+                            else
+                            {
+                                workingExcluded.Add(prefabId);
+                            }
+                            RefreshTickBoxes();
+                            return true;
+                        }
                 };
 
                 tickBoxes.Add((prefabId, tb));

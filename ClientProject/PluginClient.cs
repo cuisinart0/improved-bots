@@ -7,8 +7,6 @@ using ImprovedBots.Client.LootCorpses;
 using ImprovedBots.Client.MineResources;
 using ImprovedBots.Client.Sonar;
 using ImprovedBots.Client.UI;
-using Barotrauma;
-using Barotrauma.Plugins;
 using Microsoft.Xna.Framework;
 
 namespace ImprovedBots;

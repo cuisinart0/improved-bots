@@ -1,11 +1,9 @@
-using System;
 using ImprovedBots.Core.AutoBuild;
-using ImprovedBots.Core.Settings;
 using ImprovedBots.Settings;
 using Barotrauma;
 using Barotrauma.Plugins;
-using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
+using System.Globalization;
 
 namespace ImprovedBots.AutoBuild;
 
@@ -73,7 +71,7 @@ public static class AutoBuildSettings
             AutoBuildRuntimeDefaults.MinBestBotIneligibilityGraceSeconds,
             AutoBuildRuntimeDefaults.MaxBestBotIneligibilityGraceSeconds,
             AutoBuildRuntimeDefaults.BestBotIneligibilityGraceStepSeconds,
-            static x => $"{MathF.Round(x)} s");
+            static x => string.Create(CultureInfo.InvariantCulture, $"{MathF.Round(x, MidpointRounding.ToEven)} s"));
 
         _menuHotkeySetting = SettingsRegistration.RegisterKeyBind(
             _settingsService,

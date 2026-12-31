@@ -446,6 +446,17 @@ if ($installedAny) {
     Write-Host 'Note: Restart your terminal if newly installed tools are not yet on PATH.' -ForegroundColor Cyan
 }
 
+$gitCheck = $checks | Where-Object { $_.Id -eq 'git' } | Select-Object -First 1
+if ($gitCheck -and $gitCheck.Ok) {
+    & $gitCheck.ExePath -C $repoRoot config --local core.hooksPath .githooks
+    if ($LASTEXITCODE -eq 0) {
+        Write-Host 'Configured git core.hooksPath to .githooks.' -ForegroundColor Green
+    }
+    else {
+        Write-Warning "Failed to set git core.hooksPath (exit $LASTEXITCODE)."
+    }
+}
+
 $finalFailed = @($checks | Where-Object { -not $_.InfoOnly -and -not $_.Ok })
 if ($finalFailed.Count -eq 0) {
     Write-Host 'All required dev tools are ready.' -ForegroundColor Green

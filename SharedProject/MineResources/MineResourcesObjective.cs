@@ -1,12 +1,7 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using ImprovedBots.Common;
 using ImprovedBots.Common.Items;
-using ImprovedBots.Core.LootCorpses;
 using ImprovedBots.Core.Looting;
 using ImprovedBots.Core.MineResources;
-using ImprovedBots.Core.Spatial;
 using ImprovedBots.AwayTeam;
 using ImprovedBots.Loadout;
 using ImprovedBots.LootCorpses;
@@ -85,12 +80,12 @@ public sealed class MineResourcesObjective : AIObjective
     private readonly Character? _issuer;
     private readonly bool _needsCutterAtStart;
     private Item? _targetResource;
-    private readonly HashSet<ushort> _minedItemIds = new();
-    private readonly HashSet<ushort> _skippedResourceIds = new();
-    private readonly HashSet<Submarine> _allowedSubsBuffer = new();
-    private readonly List<ResourceCandidateSnapshot> _resourceSnapshotsBuffer = new();
-    private readonly Dictionary<ushort, Item> _resourceItemsByIdBuffer = new();
-    private readonly List<Item> _candidateItemsBuffer = new();
+    private readonly HashSet<ushort> _minedItemIds = [];
+    private readonly HashSet<ushort> _skippedResourceIds = [];
+    private readonly HashSet<Submarine> _allowedSubsBuffer = [];
+    private readonly List<ResourceCandidateSnapshot> _resourceSnapshotsBuffer = [];
+    private readonly Dictionary<ushort, Item> _resourceItemsByIdBuffer = [];
+    private readonly List<Item> _candidateItemsBuffer = [];
 
     private Item? _borrowedCutter;
     private Item? _cutterOriginContainer;
@@ -137,7 +132,7 @@ public sealed class MineResourcesObjective : AIObjective
     private Vector2? _cutRepositionTarget;
     private float _cutRepositionTimer;
     private int _cutRepositionCount;
-    private readonly List<Vector2> _failedCutPositions = new();
+    private readonly List<Vector2> _failedCutPositions = [];
     private bool _plantPickInitiated;
     private int _dryHullAttempts;
     private int _returnGearAttempts;
@@ -175,7 +170,6 @@ public sealed class MineResourcesObjective : AIObjective
             return;
         }
 
-        MineResourcesPhase prev = Phase;
         if (next != MineResourcesPhase.GoingToResource)
         {
             _exitingHomeSub = false;
@@ -1606,18 +1600,17 @@ public sealed class MineResourcesObjective : AIObjective
             }
         }
 
-        float cosAngle = -1f;
         float barrelDist = fromBarrel.Length();
         if (dist <= maxReach && cutter.body != null && cutter.body.Enabled && alongBeam >= 20f && barrelDist <= toolRange * 1.05f)
         {
             float fromLenSq = fromBarrel.LengthSquared();
             if (fromLenSq > 0.0001f)
             {
-                cosAngle = alongBeam / MathF.Sqrt(fromLenSq);
+                float cosAngle = alongBeam / MathF.Sqrt(fromLenSq);
                 if (cosAngle > 0.5f) // within 60 degrees
                 {
                     bool friendlyInWay = false;
-                    var hits = Submarine.PickBodies(cutter.SimPosition, _targetResource.SimPosition, null, Category.Cat2);
+                    var hits = Submarine.PickBodies(cutter.SimPosition, _targetResource.SimPosition, ignoredBodies: null, Category.Cat2);
                     foreach (var hit in hits)
                     {
                         if (hit.UserData is Character c &&
@@ -1651,11 +1644,6 @@ public sealed class MineResourcesObjective : AIObjective
         if (_cutNoProgressTimer >= CutStallBeforeRepositionSeconds)
         {
             _failedCutPositions.Add(character.WorldPosition);
-            bool losBlocked = Submarine.PickBody(
-                ConvertUnits.ToSimUnits(barrelWorldPos),
-                ConvertUnits.ToSimUnits(targetWorldPos),
-                null,
-                Physics.CollisionLevel | Physics.CollisionWall) != null;
 
             if (_cutRepositionCount < MaxCutRepositions)
             {
@@ -1698,8 +1686,8 @@ public sealed class MineResourcesObjective : AIObjective
         Vector2 toTarget = targetWorldPos - aimSource;
         if (toTarget.LengthSquared() > 1f)
         {
-            Vector2 perpTarget = Vector2.Normalize(new Vector2(-toTarget.Y, toTarget.X));
-            Vector2 perpBeam = new Vector2(-beamDir.Y, beamDir.X);
+            var perpTarget = Vector2.Normalize(new Vector2(-toTarget.Y, toTarget.X));
+            var perpBeam = new Vector2(-beamDir.Y, beamDir.X);
 
             // Compensate for the plasma cutter's barrelpos perpendicular offset from AimSourceWorldPos.
             float rawOffset = Math.Clamp(Vector2.Dot(barrelWorldPos - aimSource, perpBeam), -26f, 26f);
@@ -1734,16 +1722,16 @@ public sealed class MineResourcesObjective : AIObjective
         Vector2 fromOre = botPos - oreWorldPos;
         Vector2 baseDir = fromOre.LengthSquared() > 1f ? Vector2.Normalize(fromOre) : Vector2.UnitY;
 
-        ReadOnlySpan<float> angles = stackalloc float[]
-        {
+        ReadOnlySpan<float> angles =
+        [
             0.0f, 0.55f, -0.55f, 1.05f, -1.05f, 1.57f, -1.57f, 2.25f, -2.25f, MathF.PI
-        };
-        ReadOnlySpan<float> distances = stackalloc float[]
-        {
+        ];
+        ReadOnlySpan<float> distances =
+        [
             idealDist,
             idealDist * 0.86f,
             idealDist * 1.12f
-        };
+        ];
 
         const Category obstacleMask = Physics.CollisionLevel | Physics.CollisionWall;
         Vector2 botSim = ConvertUnits.ToSimUnits(botPos);
@@ -1756,7 +1744,7 @@ public sealed class MineResourcesObjective : AIObjective
         {
             float c = MathF.Cos(angles[i]);
             float s = MathF.Sin(angles[i]);
-            Vector2 dir = new Vector2(baseDir.X * c - baseDir.Y * s, baseDir.X * s + baseDir.Y * c);
+            var dir = new Vector2(baseDir.X * c - baseDir.Y * s, baseDir.X * s + baseDir.Y * c);
 
             for (int j = 0; j < distances.Length; j++)
             {
@@ -1783,8 +1771,8 @@ public sealed class MineResourcesObjective : AIObjective
 
                 Vector2 candSim = ConvertUnits.ToSimUnits(candidate);
                 // Clear swim line from bot to candidate, and clear beam line from candidate to ore.
-                if (Submarine.PickBody(botSim, candSim, null, obstacleMask) != null) { continue; }
-                if (Submarine.PickBody(candSim, oreSim, null, obstacleMask) != null) { continue; }
+                if (Submarine.PickBody(botSim, candSim, ignoredBodies: null, obstacleMask) != null) { continue; }
+                if (Submarine.PickBody(candSim, oreSim, ignoredBodies: null, obstacleMask) != null) { continue; }
 
                 bestDistSq = distToBotSq;
                 bestCandidate = candidate;

@@ -6,7 +6,7 @@ internal static class GameTestRegistry
 {
     private static readonly Dictionary<string, GameTest> Tests = new(StringComparer.OrdinalIgnoreCase);
 
-    public static IReadOnlyCollection<GameTest> All => Tests.Values.OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase).ToList();
+    public static IReadOnlyCollection<GameTest> All => [.. Tests.Values.OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase)];
 
     public static void Register(GameTest test) => Tests[test.Name] = test;
 
@@ -17,10 +17,10 @@ internal static class GameTestRegistry
     /// <summary>Selects tests by exact names and/or name prefixes. No filters selects everything.</summary>
     public static List<GameTest> Select(IReadOnlyCollection<string> names, IReadOnlyCollection<string> prefixes, out List<string> unknownNames)
     {
-        unknownNames = new List<string>();
+        unknownNames = [];
         if (names.Count == 0 && prefixes.Count == 0)
         {
-            return All.ToList();
+            return [.. All];
         }
 
         var selected = new List<GameTest>();

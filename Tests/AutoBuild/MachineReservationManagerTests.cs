@@ -1,7 +1,4 @@
-using System;
 using ImprovedBots.Core.AutoBuild;
-using FluentAssertions;
-using Xunit;
 
 namespace ImprovedBots.Tests.AutoBuildTests;
 
@@ -36,7 +33,7 @@ public sealed class MachineReservationManagerTests
         mgr.TryReserveItem(50, job1, botId: 1, nowSeconds: 10.0).Should().BeTrue();
 
         // job2 wants [51, 50] -> fails atomically and must not hold 51
-        mgr.TryReserveItems(new ushort[] { 51, 50 }, job2, botId: 2, nowSeconds: 10.0).Should().BeFalse();
+        mgr.TryReserveItems([51, 50], job2, botId: 2, nowSeconds: 10.0).Should().BeFalse();
         mgr.IsItemReservedByAnyJob(51, 10.0).Should().BeFalse();
 
         // Bot 2 sees 50 as reserved by other; Bot 1 does not

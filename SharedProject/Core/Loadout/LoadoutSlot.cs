@@ -1,5 +1,3 @@
-using System;
-
 namespace ImprovedBots.Core.Loadout;
 
 /// <summary>
@@ -23,25 +21,25 @@ public static class LoadoutSlots
     /// Fetch evaluation order: Backpack/Toolbelt first so carrying capacity is secured before other items.
     /// </summary>
     public static readonly LoadoutSlot[] FetchOrder =
-    {
+    [
         LoadoutSlot.Backpack,
         LoadoutSlot.Headgear,
         LoadoutSlot.Outer,
         LoadoutSlot.Inner,
         LoadoutSlot.Headset
-    };
+    ];
 
     /// <summary>
     /// Display order in the UI editor.
     /// </summary>
     public static readonly LoadoutSlot[] DisplayOrder =
-    {
+    [
         LoadoutSlot.Headgear,
         LoadoutSlot.Outer,
         LoadoutSlot.Inner,
         LoadoutSlot.Headset,
         LoadoutSlot.Backpack
-    };
+    ];
 
     public static bool TryParse(string? raw, out LoadoutSlot slot) =>
         Enum.TryParse(raw, ignoreCase: true, out slot);

@@ -1,8 +1,4 @@
-using System;
-using System.Collections.Generic;
 using ImprovedBots.Core.AutoBuild;
-using FluentAssertions;
-using Xunit;
 
 namespace ImprovedBots.Tests.AutoBuildTests;
 
@@ -26,11 +22,11 @@ public sealed class AutoBuildPlannerTests
         config.Entries.Add(new AutoBuildEntry("weldingtool", minCount: 1));
         config.Entries.Add(new AutoBuildEntry("plasmacutter", minCount: 1));
 
-        var sharedSteel = new IngredientCandidateSnapshot(101, "steel", 0, 100f, false, true, 5f, true);
+        var sharedSteel = new IngredientCandidateSnapshot(101, "steel", 0, 100f, IsInTargetFabricatorOrLinked: false, IsEmptyContainer: true, 5f, IsAvailable: true);
         var fab = new MachineSnapshot(200, IsFree: true, IsDeconstructor: false);
         var bestBot = MakeBot(1, "Arthur", 80f);
 
-        var req = new RecipeRequirementSnapshot(["steel"], 1, 0f, 1f, false, "Steel Bar");
+        var req = new RecipeRequirementSnapshot(["steel"], 1, 0f, 1f, UseCondition: false, "Steel Bar");
 
         var result = AutoBuildPlanner.Evaluate(new AutoBuildPlanInput
         {
@@ -86,10 +82,10 @@ public sealed class AutoBuildPlannerTests
                 {
                     Entry = config.Entries[0],
                     IsCraftable = true,
-                    Requirements = [new RecipeRequirementSnapshot(["steel"], 1, 0f, 1f, false, "Steel Bar")],
+                    Requirements = [new RecipeRequirementSnapshot(["steel"], 1, 0f, 1f, UseCondition: false, "Steel Bar")],
                     CandidateFabricatorIds = [200],
                     BuilderBots = [weakerFree, bestBusy],
-                    IngredientPool = [new IngredientCandidateSnapshot(101, "steel", 0, 100f, false, true, 5f, true)]
+                    IngredientPool = [new IngredientCandidateSnapshot(101, "steel", 0, 100f, IsInTargetFabricatorOrLinked: false, IsEmptyContainer: true, 5f, IsAvailable: true)]
                 }
             ]
         });
@@ -120,10 +116,10 @@ public sealed class AutoBuildPlannerTests
                     IsCraftable = true,
                     PreferWaitForPreferredBest = true,
                     PreferredBestBuilderName = "Engineer",
-                    Requirements = [new RecipeRequirementSnapshot(["uranium"], 1, 0f, 1f, false, "Uranium")],
+                    Requirements = [new RecipeRequirementSnapshot(["uranium"], 1, 0f, 1f, UseCondition: false, "Uranium")],
                     CandidateFabricatorIds = [200],
                     BuilderBots = [weakerFree],
-                    IngredientPool = [new IngredientCandidateSnapshot(101, "uranium", 0, 100f, false, true, 5f, true)]
+                    IngredientPool = [new IngredientCandidateSnapshot(101, "uranium", 0, 100f, IsInTargetFabricatorOrLinked: false, IsEmptyContainer: true, 5f, IsAvailable: true)]
                 }
             ]
         });
@@ -153,10 +149,10 @@ public sealed class AutoBuildPlannerTests
                 {
                     Entry = config.Entries[0],
                     IsCraftable = true,
-                    Requirements = [new RecipeRequirementSnapshot(["steel"], 1, 0f, 1f, false, "Steel Bar")],
+                    Requirements = [new RecipeRequirementSnapshot(["steel"], 1, 0f, 1f, UseCondition: false, "Steel Bar")],
                     CandidateFabricatorIds = [200],
                     BuilderBots = [pinnedWeaker],
-                    IngredientPool = [new IngredientCandidateSnapshot(101, "steel", 0, 100f, false, true, 5f, true)]
+                    IngredientPool = [new IngredientCandidateSnapshot(101, "steel", 0, 100f, IsInTargetFabricatorOrLinked: false, IsEmptyContainer: true, 5f, IsAvailable: true)]
                 }
             ]
         });
@@ -186,10 +182,10 @@ public sealed class AutoBuildPlannerTests
                 {
                     Entry = config.Entries[0],
                     IsCraftable = true,
-                    Requirements = [new RecipeRequirementSnapshot(["steel"], 1, 0f, 1f, false, "Steel Bar")],
+                    Requirements = [new RecipeRequirementSnapshot(["steel"], 1, 0f, 1f, UseCondition: false, "Steel Bar")],
                     CandidateFabricatorIds = [200],
                     BuilderBots = [pinnedBusy],
-                    IngredientPool = [new IngredientCandidateSnapshot(101, "steel", 0, 100f, false, true, 5f, true)]
+                    IngredientPool = [new IngredientCandidateSnapshot(101, "steel", 0, 100f, IsInTargetFabricatorOrLinked: false, IsEmptyContainer: true, 5f, IsAvailable: true)]
                 }
             ]
         });
@@ -216,10 +212,10 @@ public sealed class AutoBuildPlannerTests
                 {
                     Entry = config.Entries[0],
                     IsCraftable = true,
-                    Requirements = [new RecipeRequirementSnapshot(["steel"], 1, 0f, 1f, false, "Steel Bar")],
+                    Requirements = [new RecipeRequirementSnapshot(["steel"], 1, 0f, 1f, UseCondition: false, "Steel Bar")],
                     CandidateFabricatorIds = [200],
                     BuilderBots = [],
-                    IngredientPool = [new IngredientCandidateSnapshot(101, "steel", 0, 100f, false, true, 5f, true)],
+                    IngredientPool = [new IngredientCandidateSnapshot(101, "steel", 0, 100f, IsInTargetFabricatorOrLinked: false, IsEmptyContainer: true, 5f, IsAvailable: true)],
                     PreferWaitForPreferredBest = true,
                     PreferredBestBuilderName = "Gunner"
                 }
@@ -239,8 +235,8 @@ public sealed class AutoBuildPlannerTests
         config.Entries.Add(new AutoBuildEntry("weldingtool", minCount: 1));
 
         // 2 steel bars in storage (at steel Min), plus a weldingtool in pool (must never self-consume)
-        var linkedSteel = new IngredientCandidateSnapshot(101, "steel", 1, 100f, IsInTargetFabricatorOrLinked: true, true, 50f, true);
-        var looseQ0Steel = new IngredientCandidateSnapshot(102, "steel", 0, 50f, IsInTargetFabricatorOrLinked: false, true, 5f, true);
+        var linkedSteel = new IngredientCandidateSnapshot(101, "steel", 1, 100f, IsInTargetFabricatorOrLinked: true, IsEmptyContainer: true, 50f, IsAvailable: true);
+        var looseQ0Steel = new IngredientCandidateSnapshot(102, "steel", 0, 50f, IsInTargetFabricatorOrLinked: false, IsEmptyContainer: true, 5f, IsAvailable: true);
 
         var result = AutoBuildPlanner.Evaluate(new AutoBuildPlanInput
         {
@@ -261,7 +257,7 @@ public sealed class AutoBuildPlannerTests
                     Entry = config.Entries[1],
                     IsCraftable = true,
                     StorageCount = 0,
-                    Requirements = [new RecipeRequirementSnapshot(["steel"], 1, 0f, 1f, false, "Steel Bar")],
+                    Requirements = [new RecipeRequirementSnapshot(["steel"], 1, 0f, 1f, UseCondition: false, "Steel Bar")],
                     CandidateFabricatorIds = [200],
                     BuilderBots = [MakeBot(1, "Arthur", 80f)],
                     IngredientPool = [looseQ0Steel, linkedSteel]
@@ -302,8 +298,8 @@ public sealed class AutoBuildPlannerTests
                     ],
                     DeconstructorBots =
                     [
-                        new DeconstructorBotSnapshot(1, "BotA", 0f, 1.0f, false, 10f),
-                        new DeconstructorBotSnapshot(2, "BotB", 1f, 1.2f, false, 20f)
+                        new DeconstructorBotSnapshot(1, "BotA", 0f, 1.0f, IsBusy: false, 10f),
+                        new DeconstructorBotSnapshot(2, "BotB", 1f, 1.2f, IsBusy: false, 20f)
                     ]
                 }
             ]
@@ -343,7 +339,7 @@ public sealed class AutoBuildPlannerTests
                     ],
                     DeconstructorBots =
                     [
-                        new DeconstructorBotSnapshot(1, "BotA", 0f, 1.0f, false, 10f)
+                        new DeconstructorBotSnapshot(1, "BotA", 0f, 1.0f, IsBusy: false, 10f)
                     ]
                 }
             ]
@@ -378,7 +374,7 @@ public sealed class AutoBuildPlannerTests
                     ],
                     DeconstructorBots =
                     [
-                        new DeconstructorBotSnapshot(1, "BotA", 0f, 1.0f, false, 10f)
+                        new DeconstructorBotSnapshot(1, "BotA", 0f, 1.0f, IsBusy: false, 10f)
                     ]
                 }
             ]
@@ -416,10 +412,10 @@ public sealed class AutoBuildPlannerTests
                     ],
                     CandidateFabricatorIds = [200],
                     BuilderBots = [bot],
-                    Requirements = [new RecipeRequirementSnapshot(["zinc"], 1, 0f, 1f, false, "Zinc")],
+                    Requirements = [new RecipeRequirementSnapshot(["zinc"], 1, 0f, 1f, UseCondition: false, "Zinc")],
                     IngredientPool =
                     [
-                        new IngredientCandidateSnapshot(101, "zinc", 0, 100f, false, true, 5f, true)
+                        new IngredientCandidateSnapshot(101, "zinc", 0, 100f, IsInTargetFabricatorOrLinked: false, IsEmptyContainer: true, 5f, IsAvailable: true)
                     ]
                 }
             ]
@@ -446,7 +442,7 @@ public sealed class AutoBuildPlannerTests
             NowSeconds = 100.0,
             ActiveJobs =
             [
-                new ActiveJobSnapshot(jobId, AutoBuildActionKind.Build, "weldingtool", 200, 1, null, null, 1, FabricationStarted: true)
+                new ActiveJobSnapshot(jobId, AutoBuildActionKind.Build, "weldingtool", 200, 1, TargetOldItemId: null, TargetDeconstructItemId: null, 1, FabricationStarted: true)
             ],
             Entries =
             [
@@ -476,7 +472,7 @@ public sealed class AutoBuildPlannerTests
             NowSeconds = 100.0,
             ActiveJobs =
             [
-                new ActiveJobSnapshot(jobId, AutoBuildActionKind.Build, "weldingtool", 200, 1, null, null, 1, FabricationStarted: true, IsPostFabrication: true)
+                new ActiveJobSnapshot(jobId, AutoBuildActionKind.Build, "weldingtool", 200, 1, TargetOldItemId: null, TargetDeconstructItemId: null, 1, FabricationStarted: true, IsPostFabrication: true)
             ],
             Entries =
             [
@@ -535,21 +531,21 @@ public sealed class AutoBuildPlannerTests
         AutoBuildPlanner.AllowsRecycleSelfConsume(recycleReq, "fuelrod").Should().BeTrue();
         AutoBuildPlanner.AllowsRecycleSelfConsume(fromScratchSteel, "fuelrod").Should().BeFalse();
         AutoBuildPlanner.AllowsRecycleSelfConsume(
-            new RecipeRequirementSnapshot(["fuelrod"], 1, 0f, 1f, false, "Fuel Rod"),
+            new RecipeRequirementSnapshot(["fuelrod"], 1, 0f, 1f, UseCondition: false, "Fuel Rod"),
             "fuelrod").Should().BeFalse();
 
-        var spent = new IngredientCandidateSnapshot(10, "fuelrod", 0, 0f, false, true, 1f, true);
-        var fullSelf = new IngredientCandidateSnapshot(11, "fuelrod", 0, 100f, false, true, 1f, true);
-        var uranium = new IngredientCandidateSnapshot(12, "uranium", 0, 100f, false, true, 1f, true);
+        var spent = new IngredientCandidateSnapshot(10, "fuelrod", 0, 0f, IsInTargetFabricatorOrLinked: false, IsEmptyContainer: true, 1f, IsAvailable: true);
+        var fullSelf = new IngredientCandidateSnapshot(11, "fuelrod", 0, 100f, IsInTargetFabricatorOrLinked: false, IsEmptyContainer: true, 1f, IsAvailable: true);
+        var uranium = new IngredientCandidateSnapshot(12, "uranium", 0, 100f, IsInTargetFabricatorOrLinked: false, IsEmptyContainer: true, 1f, IsAvailable: true);
 
         AutoBuildPlanner.TrySelectIngredients(
             "fuelrod",
             [
-                new RecipeRequirementSnapshot(["uranium"], 1, 0f, 1f, false, "Uranium"),
+                new RecipeRequirementSnapshot(["uranium"], 1, 0f, 1f, UseCondition: false, "Uranium"),
                 recycleReq
             ],
             [spent, fullSelf, uranium],
-            new HashSet<ushort>(),
+            [],
             excludedItemId: null,
             out var selected,
             out _).Should().BeTrue();
@@ -559,12 +555,12 @@ public sealed class AutoBuildPlannerTests
         AutoBuildPlanner.TrySelectIngredients(
             "fuelrod",
             [
-                new RecipeRequirementSnapshot(["uranium"], 1, 0f, 1f, false, "Uranium"),
-                new RecipeRequirementSnapshot(["steel"], 1, 0f, 1f, false, "Steel"),
-                new RecipeRequirementSnapshot(["lead"], 1, 0f, 1f, false, "Lead")
+                new RecipeRequirementSnapshot(["uranium"], 1, 0f, 1f, UseCondition: false, "Uranium"),
+                new RecipeRequirementSnapshot(["steel"], 1, 0f, 1f, UseCondition: false, "Steel"),
+                new RecipeRequirementSnapshot(["lead"], 1, 0f, 1f, UseCondition: false, "Lead")
             ],
             [spent, fullSelf, uranium],
-            new HashSet<ushort>(),
+            [],
             excludedItemId: null,
             out _,
             out _).Should().BeFalse();
@@ -591,15 +587,15 @@ public sealed class AutoBuildPlannerTests
                     SelectedRecipeHash = 42,
                     Requirements =
                     [
-                        new RecipeRequirementSnapshot(["uranium"], 1, 0f, 1f, false, "Uranium"),
-                        new RecipeRequirementSnapshot(["fuelrod"], 1, 0f, 0.1f, false, "Fuel Rod")
+                        new RecipeRequirementSnapshot(["uranium"], 1, 0f, 1f, UseCondition: false, "Uranium"),
+                        new RecipeRequirementSnapshot(["fuelrod"], 1, 0f, 0.1f, UseCondition: false, "Fuel Rod")
                     ],
                     CandidateFabricatorIds = [200],
                     BuilderBots = [MakeBot(1, "Arthur", 80f)],
                     IngredientPool =
                     [
-                        new IngredientCandidateSnapshot(10, "fuelrod", 0, 0f, false, true, 2f, true),
-                        new IngredientCandidateSnapshot(11, "uranium", 0, 100f, false, true, 2f, true)
+                        new IngredientCandidateSnapshot(10, "fuelrod", 0, 0f, IsInTargetFabricatorOrLinked: false, IsEmptyContainer: true, 2f, IsAvailable: true),
+                        new IngredientCandidateSnapshot(11, "uranium", 0, 100f, IsInTargetFabricatorOrLinked: false, IsEmptyContainer: true, 2f, IsAvailable: true)
                     ]
                 }
             ]
@@ -637,9 +633,9 @@ public sealed class AutoBuildPlannerTests
                     StorageCount = 0,
                     CandidateFabricatorIds = [200],
                     BuilderBots = [MakeBot(1, "Arthur", 80f)],
-                    DeconstructorBots = [new DeconstructorBotSnapshot(1, "Arthur", 0f, 1.0f, false, 10f)],
-                    Requirements = [new RecipeRequirementSnapshot(["steel"], 1, 0f, 1f, false, "Steel")],
-                    IngredientPool = [new IngredientCandidateSnapshot(101, "steel", 0, 100f, false, true, 5f, true)]
+                    DeconstructorBots = [new DeconstructorBotSnapshot(1, "Arthur", 0f, 1.0f, IsBusy: false, 10f)],
+                    Requirements = [new RecipeRequirementSnapshot(["steel"], 1, 0f, 1f, UseCondition: false, "Steel")],
+                    IngredientPool = [new IngredientCandidateSnapshot(101, "steel", 0, 100f, IsInTargetFabricatorOrLinked: false, IsEmptyContainer: true, 5f, IsAvailable: true)]
                 }
             ]
         });
@@ -663,8 +659,8 @@ public sealed class AutoBuildPlannerTests
             NowSeconds = 100.0,
             ActiveJobs =
             [
-                new ActiveJobSnapshot(activeJobId, AutoBuildActionKind.Build, "weldingtool", 200, 1, null, null, 1, FabricationStarted: true, IsPostFabrication: false),
-                new ActiveJobSnapshot(postFabJobId, AutoBuildActionKind.Build, "weldingtool", 201, 2, null, null, 1, FabricationStarted: true, IsPostFabrication: true)
+                new ActiveJobSnapshot(activeJobId, AutoBuildActionKind.Build, "weldingtool", 200, 1, TargetOldItemId: null, TargetDeconstructItemId: null, 1, FabricationStarted: true, IsPostFabrication: false),
+                new ActiveJobSnapshot(postFabJobId, AutoBuildActionKind.Build, "weldingtool", 201, 2, TargetOldItemId: null, TargetDeconstructItemId: null, 1, FabricationStarted: true, IsPostFabrication: true)
             ],
             Entries =
             [
@@ -707,8 +703,8 @@ public sealed class AutoBuildPlannerTests
                     StorageCount = 0,
                     CandidateFabricatorIds = [200],
                     BuilderBots = [MakeBot(1, "Arthur", 80f)],
-                    Requirements = [new RecipeRequirementSnapshot(["steel"], 1, 0f, 1f, false, "Steel Bar")],
-                    IngredientPool = [new IngredientCandidateSnapshot(10, "steel", 0, 100f, false, true, 50f, true)]
+                    Requirements = [new RecipeRequirementSnapshot(["steel"], 1, 0f, 1f, UseCondition: false, "Steel Bar")],
+                    IngredientPool = [new IngredientCandidateSnapshot(10, "steel", 0, 100f, IsInTargetFabricatorOrLinked: false, IsEmptyContainer: true, 50f, IsAvailable: true)]
                 },
                 new EntryEvaluationInput
                 {
@@ -717,8 +713,8 @@ public sealed class AutoBuildPlannerTests
                     StorageCount = 2,
                     StorageItems =
                     [
-                        new StorageItemSnapshot(20, 0, 100f, false, true),
-                        new StorageItemSnapshot(21, 0, 100f, false, true)
+                        new StorageItemSnapshot(20, 0, 100f, IsReserved: false, CanSafelyDeconstruct: true),
+                        new StorageItemSnapshot(21, 0, 100f, IsReserved: false, CanSafelyDeconstruct: true)
                     ],
                     DeconstructorBots = [new DeconstructorBotSnapshot(1, "Arthur", 0f, 1f, IsBusy: false, 50f)]
                 }
@@ -757,7 +753,7 @@ public sealed class AutoBuildPlannerTests
                     Entry = config.Entries[1],
                     CanDeconstruct = true,
                     StorageCount = 1,
-                    StorageItems = [new StorageItemSnapshot(20, 0, 100f, false, true)]
+                    StorageItems = [new StorageItemSnapshot(20, 0, 100f, IsReserved: false, CanSafelyDeconstruct: true)]
                 }
             ]
         });
@@ -892,7 +888,7 @@ public sealed class AutoBuildPlannerTests
                     "wrench",
                     300,
                     1,
-                    null,
+TargetOldItemId: null,
                     10,
                     1,
                     FabricationStarted: false,
@@ -905,7 +901,7 @@ public sealed class AutoBuildPlannerTests
                     Entry = config.Entries[0],
                     CanDeconstruct = true,
                     StorageCount = 2,
-                    StorageItems = [new StorageItemSnapshot(10, 0, 100f, true, true)]
+                    StorageItems = [new StorageItemSnapshot(10, 0, 100f, IsReserved: true, CanSafelyDeconstruct: true)]
                 }
             ]
         });
@@ -934,7 +930,7 @@ public sealed class AutoBuildPlannerTests
                     "wrench",
                     300,
                     1,
-                    null,
+TargetOldItemId: null,
                     10,
                     1,
                     FabricationStarted: false,
@@ -947,7 +943,7 @@ public sealed class AutoBuildPlannerTests
                     Entry = config.Entries[0],
                     CanDeconstruct = true,
                     StorageCount = 2,
-                    StorageItems = [new StorageItemSnapshot(10, 0, 100f, true, true)]
+                    StorageItems = [new StorageItemSnapshot(10, 0, 100f, IsReserved: true, CanSafelyDeconstruct: true)]
                 }
             ]
         });
@@ -972,7 +968,7 @@ public sealed class AutoBuildPlannerTests
             ActiveJobs =
             [
                 new ActiveJobSnapshot(
-                    inStorageJobId, AutoBuildActionKind.DeconstructExcess, "wrench", 300, 1, null, 10, 1,
+                    inStorageJobId, AutoBuildActionKind.DeconstructExcess, "wrench", 300, 1, TargetOldItemId: null, 10, 1,
                     FabricationStarted: false, IsPostFabrication: false)
             ],
             Entries =
@@ -984,8 +980,8 @@ public sealed class AutoBuildPlannerTests
                     StorageCount = 2,
                     StorageItems =
                     [
-                        new StorageItemSnapshot(10, 0, 100f, true, true),
-                        new StorageItemSnapshot(11, 1, 100f, false, true)
+                        new StorageItemSnapshot(10, 0, 100f, IsReserved: true, CanSafelyDeconstruct: true),
+                        new StorageItemSnapshot(11, 1, 100f, IsReserved: false, CanSafelyDeconstruct: true)
                     ]
                 }
             ]
@@ -1002,7 +998,7 @@ public sealed class AutoBuildPlannerTests
             ActiveJobs =
             [
                 new ActiveJobSnapshot(
-                    carriedJobId, AutoBuildActionKind.DeconstructExcess, "wrench", 300, 1, null, 10, 1,
+                    carriedJobId, AutoBuildActionKind.DeconstructExcess, "wrench", 300, 1, TargetOldItemId: null, 10, 1,
                     FabricationStarted: false, IsPostFabrication: false)
             ],
             Entries =
@@ -1012,7 +1008,7 @@ public sealed class AutoBuildPlannerTests
                     Entry = config.Entries[0],
                     CanDeconstruct = true,
                     StorageCount = 1,
-                    StorageItems = [new StorageItemSnapshot(11, 1, 100f, false, true)]
+                    StorageItems = [new StorageItemSnapshot(11, 1, 100f, IsReserved: false, CanSafelyDeconstruct: true)]
                 }
             ]
         });
@@ -1035,10 +1031,10 @@ public sealed class AutoBuildPlannerTests
             ActiveJobs =
             [
                 new ActiveJobSnapshot(
-                    spentInStorageJobId, AutoBuildActionKind.DeconstructExcess, "fuelrod", 300, 1, null, 11, 1,
+                    spentInStorageJobId, AutoBuildActionKind.DeconstructExcess, "fuelrod", 300, 1, TargetOldItemId: null, 11, 1,
                     FabricationStarted: false, IsPostFabrication: false, TargetDeconstructIsSpent: false),
                 new ActiveJobSnapshot(
-                    spentCarriedJobId, AutoBuildActionKind.DeconstructExcess, "fuelrod", 301, 2, null, 12, 1,
+                    spentCarriedJobId, AutoBuildActionKind.DeconstructExcess, "fuelrod", 301, 2, TargetOldItemId: null, 12, 1,
                     FabricationStarted: false, IsPostFabrication: false, TargetDeconstructIsSpent: true)
             ],
             Entries =
@@ -1081,7 +1077,7 @@ public sealed class AutoBuildPlannerTests
             ActiveJobs =
             [
                 new ActiveJobSnapshot(
-                    activeDeconId, AutoBuildActionKind.DeconstructExcess, "wrench", 300, 1, null, 10, 1,
+                    activeDeconId, AutoBuildActionKind.DeconstructExcess, "wrench", 300, 1, TargetOldItemId: null, 10, 1,
                     FabricationStarted: false, IsPostFabrication: false)
             ],
             Entries =
@@ -1131,7 +1127,7 @@ public sealed class AutoBuildPlannerTests
             ActiveJobs =
             [
                 new ActiveJobSnapshot(
-                    activeSpentId, AutoBuildActionKind.DeconstructExcess, "fuelrod", 300, 1, null, 10, 1,
+                    activeSpentId, AutoBuildActionKind.DeconstructExcess, "fuelrod", 300, 1, TargetOldItemId: null, 10, 1,
                     FabricationStarted: false, IsPostFabrication: false, TargetDeconstructIsSpent: true)
             ],
             Entries =
@@ -1297,14 +1293,14 @@ public sealed class AutoBuildPlannerTests
         // Without most-restrictive-first ordering, Req 1 consumes steel and Req 2 fails with MissingMaterials.
         var requirements = new List<RecipeRequirementSnapshot>
         {
-            new(["steel", "iron"], 1, 0f, 1f, false, "Steel or Iron"),
-            new(["steel"], 1, 0f, 1f, false, "Steel Bar")
+            new(["steel", "iron"], 1, 0f, 1f, UseCondition: false, "Steel or Iron"),
+            new(["steel"], 1, 0f, 1f, UseCondition: false, "Steel Bar")
         };
 
         var pool = new List<IngredientCandidateSnapshot>
         {
-            new(101, "steel", 0, 100f, false, true, 0f, true),
-            new(102, "iron", 0, 100f, false, false, 100f, true)
+            new(101, "steel", 0, 100f, IsInTargetFabricatorOrLinked: false, IsEmptyContainer: true, 0f, IsAvailable: true),
+            new(102, "iron", 0, 100f, IsInTargetFabricatorOrLinked: false, IsEmptyContainer: false, 100f, IsAvailable: true)
         };
 
         bool ok = AutoBuildPlanner.TrySelectIngredients(
@@ -1327,14 +1323,14 @@ public sealed class AutoBuildPlannerTests
         // Pool has one 0% spent rod (ranked first by distance) and one 100% rod.
         var requirements = new List<RecipeRequirementSnapshot>
         {
-            new(["fuelrod"], 1, 0f, 1f, false, "Any Fuel Rod"),
-            new(["fuelrod"], 1, 0f, 0f, false, "Spent Fuel Rod")
+            new(["fuelrod"], 1, 0f, 1f, UseCondition: false, "Any Fuel Rod"),
+            new(["fuelrod"], 1, 0f, 0f, UseCondition: false, "Spent Fuel Rod")
         };
 
         var pool = new List<IngredientCandidateSnapshot>
         {
-            new(201, "fuelrod", 0, 0f, false, true, 0f, true),
-            new(202, "fuelrod", 0, 100f, false, false, 50f, true)
+            new(201, "fuelrod", 0, 0f, IsInTargetFabricatorOrLinked: false, IsEmptyContainer: true, 0f, IsAvailable: true),
+            new(202, "fuelrod", 0, 100f, IsInTargetFabricatorOrLinked: false, IsEmptyContainer: false, 50f, IsAvailable: true)
         };
 
         bool ok = AutoBuildPlanner.TrySelectIngredients(
@@ -1362,10 +1358,10 @@ public sealed class AutoBuildPlannerTests
             ProbQ1: 0.5f,
             ProbQ2: 0f,
             ProbQ3: 0f);
-        var bot = new BuilderBotSnapshot(1, "Arthur", botDist, 1, 10f, false, 42, 50f);
+        var bot = new BuilderBotSnapshot(1, "Arthur", botDist, 1, 10f, IsBusy: false, 42, 50f);
         var fab = new MachineSnapshot(200, IsFree: true, IsDeconstructor: false);
-        var req = new RecipeRequirementSnapshot(["steel"], 1, 0f, 1f, false, "Steel Bar");
-        var steel = new IngredientCandidateSnapshot(101, "steel", 0, 100f, false, true, 5f, true);
+        var req = new RecipeRequirementSnapshot(["steel"], 1, 0f, 1f, UseCondition: false, "Steel Bar");
+        var steel = new IngredientCandidateSnapshot(101, "steel", 0, 100f, IsInTargetFabricatorOrLinked: false, IsEmptyContainer: true, 5f, IsAvailable: true);
         var storage = new List<StorageItemSnapshot>
         {
             new(50, Quality: 0, ConditionPercentage: 100f, IsReserved: false, CanSafelyDeconstruct: true)
@@ -1441,8 +1437,8 @@ public sealed class AutoBuildPlannerTests
     {
         var bot = MakeBot(1, "Arthur", 80f);
         var fab = new MachineSnapshot(200, IsFree: true, IsDeconstructor: false);
-        var req = new RecipeRequirementSnapshot(["steel"], 1, 0f, 1f, false, "Steel Bar");
-        var steel = new IngredientCandidateSnapshot(101, "steel", 0, 100f, false, true, 5f, true);
+        var req = new RecipeRequirementSnapshot(["steel"], 1, 0f, 1f, UseCondition: false, "Steel Bar");
+        var steel = new IngredientCandidateSnapshot(101, "steel", 0, 100f, IsInTargetFabricatorOrLinked: false, IsEmptyContainer: true, 5f, IsAvailable: true);
         var retryTracker = new QualityRetryTracker();
         // Record 5 failures to trigger cooldown.
         for (int i = 0; i < QualityRetryTracker.MaxConsecutiveFailures; i++)
@@ -1560,8 +1556,8 @@ public sealed class AutoBuildPlannerTests
 
         var fab2 = new MachineSnapshot(201, IsFree: true, IsDeconstructor: false);
         var bot2 = MakeBot(2, "Bella", 80f);
-        var req = new RecipeRequirementSnapshot(["organicfiber"], 1, 0f, 1f, false, "Organic Fiber");
-        var fiber = new IngredientCandidateSnapshot(101, "organicfiber", 0, 100f, false, true, 5f, true);
+        var req = new RecipeRequirementSnapshot(["organicfiber"], 1, 0f, 1f, UseCondition: false, "Organic Fiber");
+        var fiber = new IngredientCandidateSnapshot(101, "organicfiber", 0, 100f, IsInTargetFabricatorOrLinked: false, IsEmptyContainer: true, 5f, IsAvailable: true);
 
         // Shortfall == 2, one in-flight Build job produces batch of 2 -> covered, no 2nd job.
         var result = AutoBuildPlanner.Evaluate(new AutoBuildPlanInput
@@ -1572,7 +1568,7 @@ public sealed class AutoBuildPlannerTests
             ActiveJobs =
             [
                 new ActiveJobSnapshot(
-                    Guid.NewGuid(), AutoBuildActionKind.Build, "bandages", 200, 1, null, null,
+                    Guid.NewGuid(), AutoBuildActionKind.Build, "bandages", 200, 1, TargetOldItemId: null, TargetDeconstructItemId: null,
                     BatchOutputAmount: 2, FabricationStarted: true)
             ],
             Entries =
@@ -1605,8 +1601,8 @@ public sealed class AutoBuildPlannerTests
 
         var fab2 = new MachineSnapshot(201, IsFree: true, IsDeconstructor: false);
         var bot2 = MakeBot(2, "Bella", 80f);
-        var req = new RecipeRequirementSnapshot(["organicfiber"], 1, 0f, 1f, false, "Organic Fiber");
-        var fiber = new IngredientCandidateSnapshot(101, "organicfiber", 0, 100f, false, true, 5f, true);
+        var req = new RecipeRequirementSnapshot(["organicfiber"], 1, 0f, 1f, UseCondition: false, "Organic Fiber");
+        var fiber = new IngredientCandidateSnapshot(101, "organicfiber", 0, 100f, IsInTargetFabricatorOrLinked: false, IsEmptyContainer: true, 5f, IsAvailable: true);
 
         // Shortfall == 3, one in-flight Build job produces batch of 2 -> 1 still needed, dispatches 2nd job.
         var result = AutoBuildPlanner.Evaluate(new AutoBuildPlanInput
@@ -1617,7 +1613,7 @@ public sealed class AutoBuildPlannerTests
             ActiveJobs =
             [
                 new ActiveJobSnapshot(
-                    Guid.NewGuid(), AutoBuildActionKind.Build, "bandages", 200, 1, null, null,
+                    Guid.NewGuid(), AutoBuildActionKind.Build, "bandages", 200, 1, TargetOldItemId: null, TargetDeconstructItemId: null,
                     BatchOutputAmount: 2, FabricationStarted: true)
             ],
             Entries =
@@ -1647,26 +1643,26 @@ public sealed class AutoBuildPlannerTests
         // 0.99995 * 100 = 99.995% is within 1e-4f of MinCondition = 1f.
         var minReq = new List<RecipeRequirementSnapshot>
         {
-            new(["batterycell"], 1, 1f, 1f, false, "Full Battery")
+            new(["batterycell"], 1, 1f, 1f, UseCondition: false, "Full Battery")
         };
         var nearMinPool = new List<IngredientCandidateSnapshot>
         {
-            new(1, "batterycell", 0, 99.995f, false, true, 0f, true)
+            new(1, "batterycell", 0, 99.995f, IsInTargetFabricatorOrLinked: false, IsEmptyContainer: true, 0f, IsAvailable: true)
         };
-        AutoBuildPlanner.TrySelectIngredients("target", minReq, nearMinPool, [], null, out var minIds, out _)
+        AutoBuildPlanner.TrySelectIngredients("target", minReq, nearMinPool, [], excludedItemId: null, out var minIds, out _)
             .Should().BeTrue();
         minIds.Should().Equal([1]);
 
         // 0.00005 * 100 = 0.005% is within 1e-4f of MaxCondition = 0f.
         var maxReq = new List<RecipeRequirementSnapshot>
         {
-            new(["fuelrod"], 1, 0f, 0f, false, "Empty Fuel Rod")
+            new(["fuelrod"], 1, 0f, 0f, UseCondition: false, "Empty Fuel Rod")
         };
         var nearMaxPool = new List<IngredientCandidateSnapshot>
         {
-            new(2, "fuelrod", 0, 0.005f, false, true, 0f, true)
+            new(2, "fuelrod", 0, 0.005f, IsInTargetFabricatorOrLinked: false, IsEmptyContainer: true, 0f, IsAvailable: true)
         };
-        AutoBuildPlanner.TrySelectIngredients("target", maxReq, nearMaxPool, [], null, out var maxIds, out _)
+        AutoBuildPlanner.TrySelectIngredients("target", maxReq, nearMaxPool, [], excludedItemId: null, out var maxIds, out _)
             .Should().BeTrue();
         maxIds.Should().Equal([2]);
     }
@@ -1681,17 +1677,17 @@ public sealed class AutoBuildPlannerTests
 
         var sufficientPool = new List<IngredientCandidateSnapshot>
         {
-            new(10, "weldingfueltank", 0, 60f, false, true, 0f, true)
+            new(10, "weldingfueltank", 0, 60f, IsInTargetFabricatorOrLinked: false, IsEmptyContainer: true, 0f, IsAvailable: true)
         };
-        AutoBuildPlanner.TrySelectIngredients("target", req, sufficientPool, [], null, out var okIds, out _)
+        AutoBuildPlanner.TrySelectIngredients("target", req, sufficientPool, [], excludedItemId: null, out var okIds, out _)
             .Should().BeTrue();
         okIds.Should().Equal([10]);
 
         var insufficientPool = new List<IngredientCandidateSnapshot>
         {
-            new(11, "weldingfueltank", 0, 40f, false, true, 0f, true)
+            new(11, "weldingfueltank", 0, 40f, IsInTargetFabricatorOrLinked: false, IsEmptyContainer: true, 0f, IsAvailable: true)
         };
-        AutoBuildPlanner.TrySelectIngredients("target", req, insufficientPool, [], null, out _, out var missing)
+        AutoBuildPlanner.TrySelectIngredients("target", req, insufficientPool, [], excludedItemId: null, out _, out var missing)
             .Should().BeFalse();
         missing.Should().Be("Half+ Fuel Tank");
     }
@@ -1702,28 +1698,28 @@ public sealed class AutoBuildPlannerTests
         // Simulates BuildRequirementSnapshots having filtered out "coilgunammoboxpiercing".
         var req = new List<RecipeRequirementSnapshot>
         {
-            new(["coilgunammobox"], 1, 0f, 0f, false, "Coilgun Ammunition Box"),
-            new(["lead"], 1, 0f, 1f, false, "Lead")
+            new(["coilgunammobox"], 1, 0f, 0f, UseCondition: false, "Coilgun Ammunition Box"),
+            new(["lead"], 1, 0f, 1f, UseCondition: false, "Lead")
         };
 
         // Only excluded box + lead available -> MissingMaterials.
         var onlyExcludedPool = new List<IngredientCandidateSnapshot>
         {
-            new(1, "coilgunammoboxpiercing", 0, 0f, false, true, 1f, true),
-            new(2, "lead", 0, 100f, false, true, 1f, true)
+            new(1, "coilgunammoboxpiercing", 0, 0f, IsInTargetFabricatorOrLinked: false, IsEmptyContainer: true, 1f, IsAvailable: true),
+            new(2, "lead", 0, 100f, IsInTargetFabricatorOrLinked: false, IsEmptyContainer: true, 1f, IsAvailable: true)
         };
-        AutoBuildPlanner.TrySelectIngredients("coilgunammobox", req, onlyExcludedPool, [], null, out _, out var missing)
+        AutoBuildPlanner.TrySelectIngredients("coilgunammobox", req, onlyExcludedPool, [], excludedItemId: null, out _, out var missing)
             .Should().BeFalse();
         missing.Should().Be("Coilgun Ammunition Box");
 
         // Both excluded (closer / in fab) and allowed available -> picks allowed only.
         var mixedPool = new List<IngredientCandidateSnapshot>
         {
-            new(1, "coilgunammoboxpiercing", 0, 0f, true, true, 0f, true),
-            new(2, "coilgunammobox", 0, 0f, false, true, 5f, true),
-            new(3, "lead", 0, 100f, false, true, 1f, true)
+            new(1, "coilgunammoboxpiercing", 0, 0f, IsInTargetFabricatorOrLinked: true, IsEmptyContainer: true, 0f, IsAvailable: true),
+            new(2, "coilgunammobox", 0, 0f, IsInTargetFabricatorOrLinked: false, IsEmptyContainer: true, 5f, IsAvailable: true),
+            new(3, "lead", 0, 100f, IsInTargetFabricatorOrLinked: false, IsEmptyContainer: true, 1f, IsAvailable: true)
         };
-        AutoBuildPlanner.TrySelectIngredients("coilgunammobox", req, mixedPool, [], null, out var selected, out _)
+        AutoBuildPlanner.TrySelectIngredients("coilgunammobox", req, mixedPool, [], excludedItemId: null, out var selected, out _)
             .Should().BeTrue();
         selected.Should().Contain(2).And.Contain(3).And.NotContain(1);
     }

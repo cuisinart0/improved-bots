@@ -1,11 +1,12 @@
 #if DEBUG
 using System.Diagnostics;
+using System.Globalization;
 
 namespace ImprovedBots.Testing;
 
 /// <summary>
 /// A named in-game scenario test. <see cref="Run"/> is a coroutine executed on the main thread:
-/// yield a <see cref="GameTestWait"/> to wait (or <c>null</c> for one frame) and use
+/// yield a <see cref="GameTestWait"/> to wait (or <see langword="null"/> for one frame) and use
 /// <see cref="GameTestContext"/> for assertions, spawning, and cleanup.
 /// </summary>
 internal sealed class GameTest
@@ -25,10 +26,7 @@ internal sealed class GameTest
 }
 
 /// <summary>Thrown by <see cref="GameTestContext.Assert"/> to fail the current scenario.</summary>
-internal sealed class GameTestFailure : Exception
-{
-    public GameTestFailure(string message) : base(message) { }
-}
+internal sealed class GameTestFailureException(string message) : Exception(message);
 
 internal enum GameTestWaitStatus { Pending, Done, TimedOut }
 
@@ -43,12 +41,12 @@ internal abstract class GameTestWait
     public static GameTestWait Until(Func<bool> condition, float timeoutSeconds, string description) =>
         new UntilWait(condition, timeoutSeconds, description);
 
-    private sealed class SecondsWait : GameTestWait
+    private sealed class SecondsWait(float seconds) : GameTestWait
     {
-        private readonly float _seconds;
+        private readonly float _seconds = seconds;
         private Stopwatch? _sw;
-        public SecondsWait(float seconds) => _seconds = seconds;
-        public override string Description => $"wait {_seconds:0.##}s";
+
+        public override string Description => string.Create(CultureInfo.InvariantCulture, $"wait {_seconds:0.##}s");
         public override GameTestWaitStatus Poll()
         {
             _sw ??= Stopwatch.StartNew();
@@ -56,30 +54,23 @@ internal abstract class GameTestWait
         }
     }
 
-    private sealed class FramesWait : GameTestWait
+    private sealed class FramesWait(int frames) : GameTestWait
     {
-        private int _remaining;
-        public FramesWait(int frames) => _remaining = frames;
+        private int _remaining = frames;
+
         public override string Description => "wait frames";
         public override GameTestWaitStatus Poll() =>
             --_remaining <= 0 ? GameTestWaitStatus.Done : GameTestWaitStatus.Pending;
     }
 
-    private sealed class UntilWait : GameTestWait
+    private sealed class UntilWait(Func<bool> condition, float timeout, string description) : GameTestWait
     {
-        private readonly Func<bool> _condition;
-        private readonly float _timeout;
-        private readonly string _description;
+        private readonly Func<bool> _condition = condition;
+        private readonly float _timeout = timeout;
+        private readonly string _description = description;
         private Stopwatch? _sw;
 
-        public UntilWait(Func<bool> condition, float timeout, string description)
-        {
-            _condition = condition;
-            _timeout = timeout;
-            _description = description;
-        }
-
-        public override string Description => $"until {_description} (timeout {_timeout:0.##}s)";
+        public override string Description => string.Create(CultureInfo.InvariantCulture, $"until {_description} (timeout {_timeout:0.##}s)");
 
         public override GameTestWaitStatus Poll()
         {

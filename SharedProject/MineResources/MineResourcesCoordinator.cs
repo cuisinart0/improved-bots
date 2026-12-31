@@ -1,7 +1,4 @@
-using System;
-using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using ImprovedBots.Common;
 using ImprovedBots.Core.LootCorpses;
 using ImprovedBots.Common.Items;
@@ -9,7 +6,9 @@ using ImprovedBots.Core.MineResources;
 using ImprovedBots.Loadout;
 using ImprovedBots.Loot;
 using ImprovedBots.LootCorpses;
+#if CLIENT
 using ImprovedBots.Navigation;
+#endif
 using ImprovedBots.Scheduling;
 using Barotrauma;
 
@@ -24,9 +23,9 @@ public static class MineResourcesCoordinator
     public static readonly ResourceReservationManager Reservations = new();
 
     private static readonly object StateLock = new();
-    private static readonly Dictionary<ushort, MineResourcesObjective> ActiveMissions = new();
-    private static readonly HashSet<ushort> ActiveBotIds = new();
-    private static readonly HashSet<ushort> TrackedMinedItemIds = new();
+    private static readonly Dictionary<ushort, MineResourcesObjective> ActiveMissions = [];
+    private static readonly HashSet<ushort> ActiveBotIds = [];
+    private static readonly HashSet<ushort> TrackedMinedItemIds = [];
     private static volatile int _activeBotCount;
     private static volatile int _trackedMinedItemCount;
     private static bool _initialized;
@@ -182,7 +181,7 @@ public static class MineResourcesCoordinator
     {
         lock (StateLock)
         {
-            return ActiveBotIds.ToArray();
+            return [.. ActiveBotIds];
         }
     }
 
@@ -192,7 +191,7 @@ public static class MineResourcesCoordinator
         {
             if (ActiveMissions.Count == 0)
             {
-                return Array.Empty<(ushort, bool)>();
+                return [];
             }
 
             var result = new (ushort BotId, bool IsReturning)[ActiveMissions.Count];
@@ -370,10 +369,10 @@ public static class MineResourcesCoordinator
 
         if (LootCoordinator.IsLooter(bot))
         {
-            LootCoordinator.SetLooter(bot, null, assign: false, speak: false);
+            LootCoordinator.SetLooter(bot, issuer: null, assign: false, speak: false);
         }
 
-        bool needsCutter = eligible.Any(static e => e.RequiresPlasmaCutter);
+        bool needsCutter = eligible.Exists(static e => e.RequiresPlasmaCutter);
         var objective = new MineResourcesObjective(bot, issuer, homeSub, hai.ObjectiveManager, needsCutter);
         lock (StateLock)
         {
@@ -498,10 +497,10 @@ public static class MineResourcesCoordinator
     {
         string msg = Localization.GetFormatted(
             "improvedbots.mineresources.chat.noresources",
-            ("[range]", ((int)MathF.Round(rangeMeters)).ToString(CultureInfo.InvariantCulture))).Value;
+            ("[range]", ((int)MathF.Round(rangeMeters, MidpointRounding.ToEven)).ToString(CultureInfo.InvariantCulture))).Value;
         if (string.IsNullOrEmpty(msg))
         {
-            msg = $"No resources to gather within {(int)MathF.Round(rangeMeters)} m of the sub.";
+            msg = string.Create(CultureInfo.InvariantCulture, $"No resources to gather within {(int)MathF.Round(rangeMeters, MidpointRounding.ToEven)} m of the sub.");
         }
         bot.Speak(msg, delay: 1f, identifier: "improvedbots.mineresources.noresources".ToIdentifier(), minDurationBetweenSimilar: 5f);
     }
