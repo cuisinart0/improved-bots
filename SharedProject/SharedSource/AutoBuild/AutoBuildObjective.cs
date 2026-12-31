@@ -996,7 +996,8 @@ public sealed class AutoBuildObjective : AIObjective
             return true;
         }
 
-        var bag = character.Inventory.GetItemInLimbSlot(InvSlotType.Bag);
+        var botInv = new BotInventory(character.Inventory);
+        var bag = botInv.Bag;
         if (bag?.OwnInventory != null && bag.OwnInventory.TryPutItem(item, character, createNetworkEvent: true))
         {
             return true;
@@ -1015,19 +1016,11 @@ public sealed class AutoBuildObjective : AIObjective
 
     private void StowOrDropNonProtectedHeldItems()
     {
-        var inv = character.Inventory;
-        if (inv == null) { return; }
+        if (!BotInventory.TryFrom(character, out var inv)) { return; }
 
-        var right = inv.GetItemInLimbSlot(InvSlotType.RightHand);
-        if (right != null)
+        foreach (Item held in inv.HeldItems())
         {
-            StowOrDropHeldItem(right);
-        }
-
-        var left = inv.GetItemInLimbSlot(InvSlotType.LeftHand);
-        if (left != null && left != right)
-        {
-            StowOrDropHeldItem(left);
+            StowOrDropHeldItem(held);
         }
     }
 
@@ -1039,7 +1032,7 @@ public sealed class AutoBuildObjective : AIObjective
             return;
         }
 
-        var bag = character.Inventory.GetItemInLimbSlot(InvSlotType.Bag);
+        var bag = new BotInventory(character.Inventory).Bag;
         if (bag?.OwnInventory != null && bag.OwnInventory.TryPutItem(held, character, createNetworkEvent: true))
         {
             return;

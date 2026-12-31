@@ -632,22 +632,15 @@ internal sealed class OpenWaterNavigator
 
         PlasmaCutter cutterWrapper = default;
         bool hasCutter = false;
-        var inv = bot.Inventory;
-        if (inv != null)
+        if (BotInventory.TryFrom(bot, out var botInv))
         {
-            Item? right = inv.GetItemInLimbSlot(InvSlotType.RightHand);
-            if (PlasmaCutter.TryFrom(right, out var rightCutter) && rightCutter.IsFueled)
+            foreach (Item held in botInv.HeldItems())
             {
-                cutterWrapper = rightCutter;
-                hasCutter = true;
-            }
-            else
-            {
-                Item? left = inv.GetItemInLimbSlot(InvSlotType.LeftHand);
-                if (PlasmaCutter.TryFrom(left, out var leftCutter) && leftCutter.IsFueled)
+                if (PlasmaCutter.TryFrom(held, out var heldCutter) && heldCutter.IsFueled)
                 {
-                    cutterWrapper = leftCutter;
+                    cutterWrapper = heldCutter;
                     hasCutter = true;
+                    break;
                 }
             }
         }
@@ -1340,14 +1333,13 @@ internal sealed class OpenWaterNavigator
 
     private Item? FindOrEquipChargedScooter(Character bot)
     {
-        var inv = bot.Inventory;
-        if (inv == null) { return null; }
+        if (!BotInventory.TryFrom(bot, out var botInv)) { return null; }
+        var inv = botInv.Inventory;
 
-        Item? right = inv.GetItemInLimbSlot(InvSlotType.RightHand);
-        if (IsChargedScooter(right)) { return right; }
-
-        Item? left = inv.GetItemInLimbSlot(InvSlotType.LeftHand);
-        if (IsChargedScooter(left)) { return left; }
+        foreach (Item held in botInv.HeldItems())
+        {
+            if (IsChargedScooter(held)) { return held; }
+        }
 
         if (_pocketScooterLookupCooldown > 0f)
         {
@@ -1355,10 +1347,12 @@ internal sealed class OpenWaterNavigator
         }
         _pocketScooterLookupCooldown = 0.75f;
 
-        if ((right != null && !right.AllowedSlots.Contains(InvSlotType.Any)) ||
-            (left != null && !left.AllowedSlots.Contains(InvSlotType.Any)))
+        foreach (Item held in botInv.HeldItems())
         {
-            return null;
+            if (!held.AllowedSlots.Contains(InvSlotType.Any))
+            {
+                return null;
+            }
         }
 
         Item? pocketScooter = null;
@@ -1408,18 +1402,15 @@ internal sealed class OpenWaterNavigator
 
     private static void StowPocketableScooter(Character bot)
     {
-        var inv = bot.Inventory;
-        if (inv == null) { return; }
+        if (!BotInventory.TryFrom(bot, out var botInv)) { return; }
 
-        TryStowScooterSlot(bot, inv, InvSlotType.RightHand);
-        TryStowScooterSlot(bot, inv, InvSlotType.LeftHand);
-    }
-
-    private static void TryStowScooterSlot(Character bot, CharacterInventory inv, InvSlotType slot)
-    {
-        Item? item = inv.GetItemInLimbSlot(slot);
-        if (!DivingScooter.TryFrom(item, out var scooter)) { return; }
-        scooter.TryStowIfPocketable(bot);
+        foreach (Item held in botInv.HeldItems())
+        {
+            if (DivingScooter.TryFrom(held, out var scooter))
+            {
+                scooter.TryStowIfPocketable(bot);
+            }
+        }
     }
 
     private bool IsCellClear(

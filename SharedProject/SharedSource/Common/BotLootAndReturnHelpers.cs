@@ -343,8 +343,7 @@ public static class BotLootAndReturnHelpers
     {
         if (RequiresBothHands(candidate))
         {
-            return charInv.GetItemInLimbSlot(InvSlotType.LeftHand) == null &&
-                   charInv.GetItemInLimbSlot(InvSlotType.RightHand) == null &&
+            return new BotInventory(charInv).AreBothHandsEmpty &&
                    charInv.CanBePutInSlot(candidate, slotIndex);
         }
 
@@ -364,8 +363,7 @@ public static class BotLootAndReturnHelpers
 
         if (plan.UsesBothHands)
         {
-            if (bot.Inventory.GetItemInLimbSlot(InvSlotType.LeftHand) != null ||
-                bot.Inventory.GetItemInLimbSlot(InvSlotType.RightHand) != null)
+            if (!new BotInventory(bot.Inventory).AreBothHandsEmpty)
             {
                 return false;
             }
@@ -422,8 +420,7 @@ public static class BotLootAndReturnHelpers
         {
             if (RequiresBothHands(item))
             {
-                if (bot.Inventory.GetItemInLimbSlot(InvSlotType.LeftHand) == null &&
-                    bot.Inventory.GetItemInLimbSlot(InvSlotType.RightHand) == null)
+                if (new BotInventory(bot.Inventory).AreBothHandsEmpty)
                 {
                     return bot.Inventory.TryPutItem(item, bot, new[] { CharacterInventory.HandSlots }, createNetworkEvent: true);
                 }

@@ -393,11 +393,12 @@ public sealed class LoadoutObjective : AIObjective
         // vacating the primary wearable slot so failure is non-destructive.
         Item? extraRight = null;
         Item? extraLeft = null;
+        var inv = new BotInventory(character.Inventory);
         if (targetCombo != invSlot)
         {
             if (targetCombo.HasFlag(InvSlotType.RightHand) && invSlot != InvSlotType.RightHand)
             {
-                var right = character.Inventory.GetItemInLimbSlot(InvSlotType.RightHand);
+                var right = inv.RightHand;
                 if (right != null && right != item)
                 {
                     if (!CanClearHeldItem(right, desiredIds)) { return false; }
@@ -406,7 +407,7 @@ public sealed class LoadoutObjective : AIObjective
             }
             if (targetCombo.HasFlag(InvSlotType.LeftHand) && invSlot != InvSlotType.LeftHand)
             {
-                var left = character.Inventory.GetItemInLimbSlot(InvSlotType.LeftHand);
+                var left = inv.LeftHand;
                 if (left != null && left != item && left != extraRight)
                 {
                     if (!CanClearHeldItem(left, desiredIds)) { return false; }
@@ -425,7 +426,7 @@ public sealed class LoadoutObjective : AIObjective
         }
 
         // Vacate existing item in that wearable slot if needed.
-        var existing = character.Inventory.GetItemInLimbSlot(invSlot);
+        var existing = inv.GetSlot(invSlot);
         bool droppedExisting = false;
         if (existing != null && existing != item)
         {
@@ -527,7 +528,7 @@ public sealed class LoadoutObjective : AIObjective
         if (item.AllowedSlots.Contains(InvSlotType.Bag) &&
             !effective.Slots.ContainsKey(LoadoutSlot.Backpack))
         {
-            var existingBag = character.Inventory.GetItemInLimbSlot(InvSlotType.Bag);
+            var existingBag = new BotInventory(character.Inventory).Bag;
             if (existingBag == null)
             {
                 if (character.Inventory.TryPutItem(item, character, new[] { InvSlotType.Bag }, createNetworkEvent: true))
@@ -622,8 +623,9 @@ public sealed class LoadoutObjective : AIObjective
             !item.AllowedSlots.Contains(InvSlotType.RightHand) &&
             !item.AllowedSlots.Contains(InvSlotType.LeftHand);
 
-        var right = inv.GetItemInLimbSlot(InvSlotType.RightHand);
-        var left = inv.GetItemInLimbSlot(InvSlotType.LeftHand);
+        var botInv = new BotInventory(inv);
+        var right = botInv.RightHand;
+        var left = botInv.LeftHand;
 
         if (requiresBothHands)
         {
@@ -681,7 +683,7 @@ public sealed class LoadoutObjective : AIObjective
         }
 
         if (held.AllowedSlots.Contains(InvSlotType.Bag) &&
-            character.Inventory.GetItemInLimbSlot(InvSlotType.Bag) == null)
+            new BotInventory(character.Inventory).IsBagEmpty)
         {
             return true;
         }
@@ -698,7 +700,7 @@ public sealed class LoadoutObjective : AIObjective
 
     private bool CanPutInAnyOwnedContainer(Item item)
     {
-        var bag = character.Inventory.GetItemInLimbSlot(InvSlotType.Bag);
+        var bag = new BotInventory(character.Inventory).Bag;
         if (bag?.OwnInventory?.CanBePut(item) == true)
         {
             return true;
@@ -737,7 +739,7 @@ public sealed class LoadoutObjective : AIObjective
             }
         }
 
-        var bag = character.Inventory.GetItemInLimbSlot(InvSlotType.Bag);
+        var bag = new BotInventory(character.Inventory).Bag;
         if (bag?.OwnInventory != null)
         {
             foreach (var item in bag.OwnInventory.AllItemsMod)
@@ -760,7 +762,7 @@ public sealed class LoadoutObjective : AIObjective
         }
 
         if (held.AllowedSlots.Contains(InvSlotType.Bag) &&
-            character.Inventory.GetItemInLimbSlot(InvSlotType.Bag) == null &&
+            new BotInventory(character.Inventory).IsBagEmpty &&
             character.Inventory.TryPutItem(held, character, new[] { InvSlotType.Bag }, createNetworkEvent: true))
         {
             return;
@@ -795,7 +797,7 @@ public sealed class LoadoutObjective : AIObjective
 
     private bool TryPutInOwnedContainerExcluding(Item item, Item? excluded)
     {
-        var bag = character.Inventory.GetItemInLimbSlot(InvSlotType.Bag);
+        var bag = new BotInventory(character.Inventory).Bag;
         if (bag != excluded && bag?.OwnInventory != null &&
             bag.OwnInventory.TryPutItem(item, character, createNetworkEvent: true))
         {
@@ -842,7 +844,7 @@ public sealed class LoadoutObjective : AIObjective
             }
         }
 
-        var bag = character.Inventory.GetItemInLimbSlot(InvSlotType.Bag);
+        var bag = new BotInventory(character.Inventory).Bag;
         if (bag?.OwnInventory != null)
         {
             foreach (var item in bag.OwnInventory.AllItemsMod)

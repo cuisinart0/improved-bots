@@ -466,11 +466,11 @@ public static class LoadoutCoordinator
 
     public static bool IsWearingLoadoutDivingGear(Character bot)
     {
-        if (bot?.Inventory == null || bot.Info == null) { return false; }
+        if (!BotInventory.TryFrom(bot, out var inv) || bot.Info == null) { return false; }
         var effective = LoadoutAssignments.ResolveFor(bot);
         if (effective.IsEmpty) { return false; }
 
-        var suit = bot.Inventory.GetItemInLimbSlot(InvSlotType.OuterClothes);
+        var suit = inv.OuterClothes;
         if (suit != null &&
             DivingSuit.IsAnyDivingGear(suit) &&
             effective.Slots.TryGetValue(LoadoutSlot.Outer, out var wantedOuter) &&
@@ -479,7 +479,7 @@ public static class LoadoutCoordinator
             return true;
         }
 
-        var mask = bot.Inventory.GetItemInLimbSlot(InvSlotType.Head);
+        var mask = inv.Head;
         if (mask != null &&
             (mask.HasTag(Tags.LightDivingGear) || mask.HasTag(Tags.DivingGear)) &&
             effective.Slots.TryGetValue(LoadoutSlot.Headgear, out var wantedHead) &&
@@ -493,16 +493,17 @@ public static class LoadoutCoordinator
 
     public static bool IsHoldingLoadoutItem(Character bot)
     {
-        if (bot?.Inventory == null || bot.Info == null) { return false; }
+        if (!BotInventory.TryFrom(bot, out var inv) || bot.Info == null) { return false; }
 
-        var right = bot.Inventory.GetItemInLimbSlot(InvSlotType.RightHand);
-        if (IsHoldingUnstowableNonWeaponLoadoutItem(bot, right))
+        foreach (Item held in inv.HeldItems())
         {
-            return true;
+            if (IsHoldingUnstowableNonWeaponLoadoutItem(bot, held))
+            {
+                return true;
+            }
         }
 
-        var left = bot.Inventory.GetItemInLimbSlot(InvSlotType.LeftHand);
-        return left != right && IsHoldingUnstowableNonWeaponLoadoutItem(bot, left);
+        return false;
     }
 
     private static bool IsHoldingUnstowableNonWeaponLoadoutItem(Character bot, Item? held)
@@ -519,7 +520,7 @@ public static class LoadoutCoordinator
             return false;
         }
 
-        if ((allowed & InvSlotType.Bag) != InvSlotType.None && bot.Inventory.GetItemInLimbSlot(InvSlotType.Bag) == null)
+        if ((allowed & InvSlotType.Bag) != InvSlotType.None && new BotInventory(bot.Inventory).IsBagEmpty)
         {
             return false;
         }

@@ -262,21 +262,15 @@ internal static class LoadoutVanillaPatches
             return;
         }
 
-        if (bot.Inventory.GetItemInLimbSlot(InvSlotType.Bag) != null)
+        if (!BotInventory.TryFrom(bot, out var inv) || !inv.IsBagEmpty)
         {
             return;
         }
 
-        var right = bot.Inventory.GetItemInLimbSlot(InvSlotType.RightHand);
-        TryStowBagEligibleHeld(bot, right, item);
-
-        if (bot.Inventory.GetItemInLimbSlot(InvSlotType.Bag) == null)
+        foreach (Item held in inv.HeldItems())
         {
-            var left = bot.Inventory.GetItemInLimbSlot(InvSlotType.LeftHand);
-            if (left != right)
-            {
-                TryStowBagEligibleHeld(bot, left, item);
-            }
+            TryStowBagEligibleHeld(bot, held, item);
+            if (!inv.IsBagEmpty) { break; }
         }
     }
 

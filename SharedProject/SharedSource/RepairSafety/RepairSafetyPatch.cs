@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using ImprovedBots.Core.RepairSafety;
+using ImprovedBots.Common;
 using Barotrauma;
 using Barotrauma.Items.Components;
 using Barotrauma.Plugins;
@@ -348,23 +349,16 @@ internal static class RepairSafetyPatch
 
     private static Item? FindBestRepairTool(Character bot, Repairable repairable)
     {
-        var inv = bot.Inventory;
-        if (inv == null) { return null; }
+        if (!BotInventory.TryFrom(bot, out var botInv)) { return null; }
+        var inv = botInv.Inventory;
 
         Item? best = null;
         // Prefer currently held tools (exact match to Repairable.GetBestRepairItem), fall back to inventory
-        Item? right = inv.GetItemInLimbSlot(InvSlotType.RightHand);
-        if (right != null && !right.Removed && MatchesRequiredRepairItem(repairable, right))
+        foreach (Item held in botInv.HeldItems())
         {
-            best = right;
-        }
-
-        Item? left = inv.GetItemInLimbSlot(InvSlotType.LeftHand);
-        if (left != null && !left.Removed && left != right && MatchesRequiredRepairItem(repairable, left))
-        {
-            if (best == null || left.Quality > best.Quality)
+            if (MatchesRequiredRepairItem(repairable, held) && (best == null || held.Quality > best.Quality))
             {
-                best = left;
+                best = held;
             }
         }
 

@@ -488,10 +488,13 @@ public static class LoadoutHelpers
     private static HashSet<ushort> GetActiveOrderProtectedItemIds(Character bot, List<Item> allOwned)
     {
         var protectedIds = new HashSet<ushort>();
-        var right = bot.Inventory?.GetItemInLimbSlot(InvSlotType.RightHand);
-        if (right != null) { protectedIds.Add(right.ID); }
-        var left = bot.Inventory?.GetItemInLimbSlot(InvSlotType.LeftHand);
-        if (left != null) { protectedIds.Add(left.ID); }
+        if (BotInventory.TryFrom(bot, out var inv))
+        {
+            foreach (Item held in inv.HeldItems())
+            {
+                protectedIds.Add(held.ID);
+            }
+        }
 
         if (bot.AIController is not HumanAIController hai) { return protectedIds; }
 

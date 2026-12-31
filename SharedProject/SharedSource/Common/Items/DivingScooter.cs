@@ -123,21 +123,15 @@ public readonly struct DivingScooter
     public static bool TryFindEquippedNonPocketable(Character? bot, out DivingScooter scooter)
     {
         scooter = default;
-        var inv = bot?.Inventory;
-        if (inv == null) { return false; }
+        if (!BotInventory.TryFrom(bot, out var inv)) { return false; }
 
-        Item? right = inv.GetItemInLimbSlot(InvSlotType.RightHand);
-        if (TryFrom(right, out var candidate) && candidate.IsNonPocketable)
+        foreach (Item held in inv.HeldItems())
         {
-            scooter = candidate;
-            return true;
-        }
-
-        Item? left = inv.GetItemInLimbSlot(InvSlotType.LeftHand);
-        if (TryFrom(left, out candidate) && candidate.IsNonPocketable)
-        {
-            scooter = candidate;
-            return true;
+            if (TryFrom(held, out var candidate) && candidate.IsNonPocketable)
+            {
+                scooter = candidate;
+                return true;
+            }
         }
 
         return false;
