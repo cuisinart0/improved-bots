@@ -6,6 +6,7 @@ using ImprovedBots.Common;
 using ImprovedBots.Core.AutoBuild;
 using ImprovedBots.Core.Common;
 using ImprovedBots.Loadout;
+using ImprovedBots.Scheduling;
 using Barotrauma;
 using Barotrauma.Abilities;
 using Barotrauma.Items.Components;
@@ -1011,12 +1012,11 @@ public static class AutoBuildHelpers
         var list = new List<Fabricator>();
         if (allowedSubs.Count == 0) { return list; }
 
-        // Fabricators always have OwnInventories (InputContainer/OutputContainer), so Item.ContainerItems
-        // avoids scanning thousands of wires, lights, walls, tools, and consumables in Item.ItemList.
-        var containers = Item.ContainerItems;
-        for (int i = 0; i < containers.Count; i++)
+        ItemIndex.EnsureFresh(2.0);
+        var fabricatorItems = ItemIndex.FindFabricators();
+        for (int i = 0; i < fabricatorItems.Count; i++)
         {
-            var item = containers[i];
+            var item = fabricatorItems[i];
             if (item == null || item.Removed || item.Condition <= 0f || item.IsClaimedByBallastFlora) { continue; }
             if (item.Submarine == null || !allowedSubs.Contains(item.Submarine)) { continue; }
             var fab = item.GetComponent<Fabricator>();
@@ -1033,11 +1033,11 @@ public static class AutoBuildHelpers
         var list = new List<Deconstructor>();
         if (allowedSubs.Count == 0) { return list; }
 
-        // Deconstructors always have OwnInventories, so scan Item.ContainerItems instead of Item.ItemList.
-        var containers = Item.ContainerItems;
-        for (int i = 0; i < containers.Count; i++)
+        ItemIndex.EnsureFresh(2.0);
+        var deconItems = ItemIndex.FindDeconstructors();
+        for (int i = 0; i < deconItems.Count; i++)
         {
-            var item = containers[i];
+            var item = deconItems[i];
             if (item == null || item.Removed || item.Condition <= 0f || item.IsClaimedByBallastFlora) { continue; }
             if (item.Submarine == null || !allowedSubs.Contains(item.Submarine)) { continue; }
             var decon = item.GetComponent<Deconstructor>();
@@ -1234,10 +1234,11 @@ public static class AutoBuildHelpers
                     CachedTurretSubs.Add(sub);
                 }
 
-                var items = Item.ItemList;
-                for (int i = 0; i < items.Count; i++)
+                ItemIndex.EnsureFresh(2.0);
+                var turretItems = ItemIndex.FindTurrets();
+                for (int i = 0; i < turretItems.Count; i++)
                 {
-                    var item = items[i];
+                    var item = turretItems[i];
                     if (item == null || item.Removed || item.Submarine == null || !allowedSubs.Contains(item.Submarine)) { continue; }
                     var turret = item.GetComponent<Turret>();
                     if (turret != null)

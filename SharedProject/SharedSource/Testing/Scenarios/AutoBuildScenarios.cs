@@ -3255,6 +3255,7 @@ internal static class AutoBuildScenarios
             $"Spawned Fab #2 must support recipe hash {steelRecipe.RecipeHash} for '{targetPrefabId}'.");
 
         // Verify Fab #1 precedes Fab #2 in FindOnboardFabricators (matching real multi-fab subs).
+        ItemIndex.Rebuild();
         var fabs = AutoBuildHelpers.FindOnboardFabricators(allowedSubs);
         int idx1 = fabs.IndexOf(fab1);
         int idx2 = fabs.IndexOf(fab2);

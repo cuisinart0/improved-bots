@@ -30,6 +30,9 @@ public static class ItemIndex
         public readonly Dictionary<Identifier, List<IndexedItem>> ByPrefab = new();
         public readonly Dictionary<Identifier, List<IndexedItem>> ByTag = new();
         public readonly List<Item> Reactors = new();
+        public readonly List<Item> Fabricators = new();
+        public readonly List<Item> Deconstructors = new();
+        public readonly List<Item> Turrets = new();
 
         public void ClearContentsRetainingBuckets()
         {
@@ -42,6 +45,9 @@ public static class ItemIndex
                 list.Clear();
             }
             Reactors.Clear();
+            Fabricators.Clear();
+            Deconstructors.Clear();
+            Turrets.Clear();
         }
 
         public void ResetAll()
@@ -49,6 +55,9 @@ public static class ItemIndex
             ByPrefab.Clear();
             ByTag.Clear();
             Reactors.Clear();
+            Fabricators.Clear();
+            Deconstructors.Clear();
+            Turrets.Clear();
         }
     }
 
@@ -143,10 +152,33 @@ public static class ItemIndex
 
                 if (item.Prefab == null || item.Prefab.Identifier.IsEmpty) { continue; }
 
-                // Record reactors before the Pickable skip since reactors are non-pickable fixtures.
-                if (item.GetComponent<ReactorBase>() != null)
+                // Record onboard machine/turret fixtures before the Pickable skip since they are non-pickable.
+                var itemComps = item.Components;
+                bool addedReactor = false;
+                bool addedFabricator = false;
+                bool addedDeconstructor = false;
+                bool addedTurret = false;
+                for (int c = 0; c < itemComps.Count; c++)
                 {
-                    _back.Reactors.Add(item);
+                    switch (itemComps[c])
+                    {
+                        case ReactorBase when !addedReactor:
+                            _back.Reactors.Add(item);
+                            addedReactor = true;
+                            break;
+                        case Fabricator when !addedFabricator:
+                            _back.Fabricators.Add(item);
+                            addedFabricator = true;
+                            break;
+                        case Deconstructor when !addedDeconstructor:
+                            _back.Deconstructors.Add(item);
+                            addedDeconstructor = true;
+                            break;
+                        case Turret when !addedTurret:
+                            _back.Turrets.Add(item);
+                            addedTurret = true;
+                            break;
+                    }
                 }
 
                 // Skip structural/non-pickable fixtures from the general pickable item index.
@@ -230,6 +262,30 @@ public static class ItemIndex
         lock (SyncRoot)
         {
             return _front.Reactors.Count > 0 ? _front.Reactors : Array.Empty<Item>();
+        }
+    }
+
+    public static IReadOnlyList<Item> FindFabricators()
+    {
+        lock (SyncRoot)
+        {
+            return _front.Fabricators.Count > 0 ? _front.Fabricators : Array.Empty<Item>();
+        }
+    }
+
+    public static IReadOnlyList<Item> FindDeconstructors()
+    {
+        lock (SyncRoot)
+        {
+            return _front.Deconstructors.Count > 0 ? _front.Deconstructors : Array.Empty<Item>();
+        }
+    }
+
+    public static IReadOnlyList<Item> FindTurrets()
+    {
+        lock (SyncRoot)
+        {
+            return _front.Turrets.Count > 0 ? _front.Turrets : Array.Empty<Item>();
         }
     }
 
