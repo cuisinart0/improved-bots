@@ -703,29 +703,15 @@ public static class AutoBuildHelpers
     /// </param>
     public static bool IsAllowedStorageItem(Item item, HashSet<Submarine> allowedSubs, bool allowZeroCondition = false)
     {
-        if (item == null || item.Removed || item.Prefab == null) { return false; }
+        if (item?.Prefab == null) { return false; }
         if (!allowZeroCondition && item.ConditionPercentage <= 0f) { return false; }
-        if (item.Submarine == null || !allowedSubs.Contains(item.Submarine)) { return false; }
-        if (item.Illegitimate || item.HasBallastFloraInHull) { return false; }
         if (AutoBuildEntry.IsForbiddenPrefabId(item.Prefab.Identifier.Value)) { return false; }
-        if (Item.DeconstructItems.Contains(item)) { return false; }
-        if (!LoadoutHelpers.HasUnattachedPickable(item)) { return false; }
-
-        Entity? rootOwner = item.GetRootInventoryOwner();
-        if (rootOwner is Character) { return false; }
-
-        if (rootOwner is Item rootItem)
-        {
-            if (rootItem.Removed || rootItem.Submarine == null || !allowedSubs.Contains(rootItem.Submarine))
-            {
-                return false;
-            }
-        }
+        if (!ItemSourceHelpers.IsOnboardStorageCandidate(item, allowedSubs, out _)) { return false; }
 
         for (Item? container = item.Container; container != null; container = container.Container)
         {
             if (container.IsClaimedByBallastFlora) { return false; }
-            if (IsDisallowedStorageContainer(container)) { return false; }
+            if (ItemSourceHelpers.IsDisallowedContainerDevice(container)) { return false; }
         }
 
         return true;
@@ -755,19 +741,13 @@ public static class AutoBuildHelpers
         HashSet<Hull>? enemyHulls,
         bool allowZeroCondition = false)
     {
-        if (item == null || item.Removed || item.Prefab == null) { return false; }
         // Allow 0% items: recycle recipes require spent/near-spent inputs (fuel rods, tanks, ammo).
         // Condition ranges are enforced later via RecipeRequirementSnapshot / IsConditionSuitable.
-        if (item.Submarine == null || !allowedSubs.Contains(item.Submarine)) { return false; }
-        if (item.Illegitimate || item.HasBallastFloraInHull) { return false; }
+        if (item?.Prefab == null) { return false; }
         if (AutoBuildEntry.IsForbiddenPrefabId(item.Prefab.Identifier.Value)) { return false; }
-        if (Item.DeconstructItems.Contains(item)) { return false; }
-        if (!LoadoutHelpers.HasUnattachedPickable(item)) { return false; }
+        if (!ItemSourceHelpers.IsOnboardStorageCandidate(item, allowedSubs, out Entity? rootOwner)) { return false; }
         if (!item.HasAccess(bot)) { return false; }
         if (item.ParentInventory?.Locked == true) { return false; }
-
-        Entity? rootOwner = item.GetRootInventoryOwner();
-        if (rootOwner is Character) { return false; }
 
         Hull? hull = (rootOwner as Item)?.CurrentHull ?? item.CurrentHull;
         if (enemyHulls != null)
@@ -1461,5 +1441,5 @@ public static class AutoBuildHelpers
     }
 
     public static bool IsDisallowedStorageContainer(Item container) =>
-        LoadoutHelpers.IsDisallowedContainerDevice(container);
+        ItemSourceHelpers.IsDisallowedContainerDevice(container);
 }

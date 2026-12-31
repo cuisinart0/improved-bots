@@ -184,7 +184,7 @@ public static class AutoRefillReactorCoordinator
             foreach (var item in bot.Inventory.AllItems)
             {
                 if (!IsUsableFuelRod(item)) { continue; }
-                if (IsInsideDivingSuit(item)) { continue; }
+                if (ItemSourceHelpers.IsInsideWearableOrDivingGear(item)) { continue; }
                 if (LoadoutCoordinator.Reservations.IsReservedByOther(item.ID, bot.ID, now)) { continue; }
                 if (AutoBuildCoordinator.IsItemReservedByAnyJob(item.ID, now)) { continue; }
                 if (CandidateRodMapBuffer.ContainsKey(item.ID)) { continue; }
@@ -210,10 +210,7 @@ public static class AutoRefillReactorCoordinator
                 var item = entry.Item;
                 if (!IsUsableFuelRod(item)) { continue; }
                 if (entry.RootOwner is Character) { continue; }
-                if (entry.Container != null &&
-                    (entry.Container.GetComponent<ReactorBase>() != null ||
-                     entry.Container.GetComponent<Fabricator>() != null ||
-                     entry.Container.GetComponent<Deconstructor>() != null))
+                if (entry.Container != null && ItemSourceHelpers.IsDisallowedContainerDevice(entry.Container))
                 {
                     continue;
                 }
@@ -403,7 +400,7 @@ public static class AutoRefillReactorCoordinator
         foreach (var item in bot.Inventory.AllItems)
         {
             if (!IsUsableFuelRod(item)) { continue; }
-            if (IsInsideDivingSuit(item)) { continue; }
+            if (ItemSourceHelpers.IsInsideWearableOrDivingGear(item)) { continue; }
             if (LoadoutCoordinator.Reservations.IsReservedByOther(item.ID, bot.ID, now)) { continue; }
             if (AutoBuildCoordinator.IsItemReservedByAnyJob(item.ID, now)) { continue; }
             return true;
@@ -486,21 +483,4 @@ public static class AutoRefillReactorCoordinator
         !item.NonInteractable &&
         !item.NonPlayerTeamInteractable &&
         !item.IsHidden;
-
-    private static bool IsInsideDivingSuit(Item item)
-    {
-        Item? parent = item.Container;
-        while (parent != null)
-        {
-            if (parent.HasTag(Tags.DivingGear) ||
-                parent.HasTag(Tags.HeavyDivingGear) ||
-                parent.HasTag(Tags.LightDivingGear) ||
-                parent.GetComponent<Wearable>() != null)
-            {
-                return true;
-            }
-            parent = parent.Container;
-        }
-        return false;
-    }
 }

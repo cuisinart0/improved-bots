@@ -445,7 +445,7 @@ public static class LootCorpsesHelpers
             var entry = indexed[i];
             var item = entry.Item;
             if (blockBulkyScooter && IsUnstorableOrBulky(item)) { continue; }
-            if (!LoadoutHelpers.IsAllowedSource(item, bot, allowedSubs)) { continue; }
+            if (!ItemSourceHelpers.IsAllowedBotSource(item, bot, allowedSubs)) { continue; }
             if (HullSafetyHelpers.IsHullUnsafeForBot(entry.Hull, bot)) { continue; }
 
             float batteryPercent = GetScooterBestBatteryPercent(item);

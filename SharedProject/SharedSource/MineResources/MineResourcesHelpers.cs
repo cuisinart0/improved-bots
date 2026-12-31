@@ -594,7 +594,7 @@ public static class MineResourcesHelpers
             var item = entry.Item;
             if (item == null || item.Removed || item.Condition < 10f) { continue; }
             if (item.HasTag(WeldingToolFuelTag)) { continue; }
-            if (!LoadoutHelpers.IsAllowedSource(item, bot, allowedSubs)) { continue; }
+            if (!ItemSourceHelpers.IsAllowedBotSource(item, bot, allowedSubs)) { continue; }
             if (HullSafetyHelpers.IsHullUnsafeForBot(entry.Hull, bot)) { continue; }
             if (LoadoutCoordinator.Reservations.IsReservedByOther(item.ID, bot.ID, now)) { continue; }
 
@@ -640,7 +640,7 @@ public static class MineResourcesHelpers
             var entry = indexed[i];
             var item = entry.Item;
             if (!IsPlasmaCutterItem(item)) { continue; }
-            if (!LoadoutHelpers.IsAllowedSource(item, bot, allowedSubs)) { continue; }
+            if (!ItemSourceHelpers.IsAllowedBotSource(item, bot, allowedSubs)) { continue; }
             if (HullSafetyHelpers.IsHullUnsafeForBot(entry.Hull, bot)) { continue; }
             if (LoadoutCoordinator.Reservations.IsReservedByOther(item.ID, bot.ID, now)) { continue; }
 
