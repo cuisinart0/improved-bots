@@ -248,7 +248,7 @@ internal static class LoadoutVanillaPatches
             return;
         }
 
-        if (wear && (LoadoutHelpers.GetPrefabAllowedSlots(item.Prefab) & InvSlotType.Bag) != InvSlotType.None)
+        if (wear && (BotInventoryHelpers.GetPrefabAllowedSlots(item.Prefab) & InvSlotType.Bag) != InvSlotType.None)
         {
             return;
         }
@@ -291,10 +291,10 @@ internal static class LoadoutVanillaPatches
 
         if (!held.HasTag(Tags.Weapon) && !isProtectedLoadoutItem) { return; }
 
-        var allowed = LoadoutHelpers.GetPrefabAllowedSlots(held.Prefab);
+        var allowed = BotInventoryHelpers.GetPrefabAllowedSlots(held.Prefab);
         if ((allowed & InvSlotType.Any) == InvSlotType.None)
         {
-            LoadoutHelpers.TrySlingToEmptyBagSlot(bot, held);
+            BotInventoryHelpers.TrySlingToEmptyBagSlot(bot, held);
         }
     }
 }

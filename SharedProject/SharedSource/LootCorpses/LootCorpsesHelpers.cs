@@ -30,7 +30,7 @@ public static class LootCorpsesHelpers
         BotLootAndReturnHelpers.GetSubWorldBounds(sub);
 
     public static bool IsUnstorableOrBulky(Item item) =>
-        BotLootAndReturnHelpers.IsUnstorableOrBulky(item);
+        BotInventoryHelpers.IsUnstorableOrBulky(item);
 
     public static List<BotLootAndReturnHelpers.StorageContainerInfo> GetBotStorageContainers(Character bot) =>
         BotLootAndReturnHelpers.GetBotStorageContainers(bot);

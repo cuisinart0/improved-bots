@@ -512,7 +512,7 @@ public static class LoadoutCoordinator
         // allows stowing two-handed weapons into an empty Bag slot.
         if (held.HasTag(Tags.Weapon)) { return false; }
 
-        var allowed = LoadoutHelpers.GetPrefabAllowedSlots(held.Prefab);
+        var allowed = BotInventoryHelpers.GetPrefabAllowedSlots(held.Prefab);
         if ((allowed & InvSlotType.Any) != InvSlotType.None && bot.Inventory.IsAnySlotAvailable(held))
         {
             return false;

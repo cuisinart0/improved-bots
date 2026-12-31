@@ -6,6 +6,7 @@ using Barotrauma;
 using Barotrauma.Items.Components;
 using FarseerPhysics;
 using FarseerPhysics.Dynamics;
+using ImprovedBots.Common;
 using ImprovedBots.Core.Navigation;
 using ImprovedBots.LootCorpses;
 using ImprovedBots.MineResources;
@@ -1381,14 +1382,7 @@ internal sealed class OpenWaterNavigator
         }
         if (pocketScooter == null) { return null; }
 
-        if (right != null && !bot.TryPutItemInAnySlot(right) && inv.GetItemInLimbSlot(InvSlotType.Bag) == null)
-        {
-            bot.TryPutItemInBag(right);
-        }
-        if (left != null && left != right && !bot.TryPutItemInAnySlot(left) && inv.GetItemInLimbSlot(InvSlotType.Bag) == null)
-        {
-            bot.TryPutItemInBag(left);
-        }
+        BotInventoryHelpers.TryStowHandItems(bot);
 
         if (inv.TryPutItem(pocketScooter, bot, HandSlots, createNetworkEvent: true))
         {

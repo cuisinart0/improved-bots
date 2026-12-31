@@ -683,43 +683,8 @@ public static class MineResourcesHelpers
         item.HasTag(Tags.Scooter) &&
         !item.AllowedSlots.Contains(InvSlotType.Any);
 
-    public static void TryStowPocketableHandItems(Character bot, Item? fallbackContainerItem = null)
-    {
-        if (bot == null || bot.Inventory == null) { return; }
-        var inv = bot.Inventory;
-
-        TryStowHandSlot(bot, inv, InvSlotType.RightHand, fallbackContainerItem);
-        TryStowHandSlot(bot, inv, InvSlotType.LeftHand, fallbackContainerItem);
-    }
-
-    private static void TryStowHandSlot(Character bot, CharacterInventory inv, InvSlotType slotType, Item? fallbackContainerItem)
-    {
-        Item? held = inv.GetItemInLimbSlot(slotType);
-        if (held == null || held.Removed)
-        {
-            return;
-        }
-
-        if (held.AllowedSlots.Contains(InvSlotType.Any) && bot.TryPutItemInAnySlot(held))
-        {
-            return;
-        }
-
-        if (held.AllowedSlots.Contains(InvSlotType.Bag) &&
-            inv.GetItemInLimbSlot(InvSlotType.Bag) == null &&
-            bot.TryPutItemInBag(held))
-        {
-            return;
-        }
-
-        if (held.AllowedSlots.Contains(InvSlotType.Any) &&
-            fallbackContainerItem?.OwnInventory != null &&
-            fallbackContainerItem != held &&
-            !fallbackContainerItem.Removed)
-        {
-            fallbackContainerItem.OwnInventory.TryPutItem(held, bot, createNetworkEvent: true);
-        }
-    }
+    public static void TryStowPocketableHandItems(Character bot, Item? fallbackContainerItem = null) =>
+        BotInventoryHelpers.TryStowHandItems(bot, fallbackContainerItem);
 
     public static bool TryEquipPlasmaCutter(Character bot, Item cutter)
     {

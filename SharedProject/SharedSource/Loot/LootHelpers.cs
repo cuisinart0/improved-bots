@@ -195,9 +195,9 @@ public static class LootHelpers
                 }
 
                 // Un-storable wearables (e.g. diving suits) cannot fit in pockets/hands; extract their usable contents instead.
-                if (BotLootAndReturnHelpers.IsUnstorableOrBulky(child) &&
-                    !BotLootAndReturnHelpers.FitsInSingleHand(child) &&
-                    !BotLootAndReturnHelpers.RequiresBothHands(child))
+                if (BotInventoryHelpers.IsUnstorableOrBulky(child) &&
+                    !BotInventoryHelpers.FitsInSingleHand(child) &&
+                    !BotInventoryHelpers.RequiresBothHands(child))
                 {
                     if (child.OwnInventory?.Container is { DrawInventory: true } wearableContainer)
                     {
@@ -289,9 +289,9 @@ public static class LootHelpers
             return;
         }
 
-        if (BotLootAndReturnHelpers.IsUnstorableOrBulky(item) &&
-            !BotLootAndReturnHelpers.FitsInSingleHand(item) &&
-            !BotLootAndReturnHelpers.RequiresBothHands(item))
+        if (BotInventoryHelpers.IsUnstorableOrBulky(item) &&
+            !BotInventoryHelpers.FitsInSingleHand(item) &&
+            !BotInventoryHelpers.RequiresBothHands(item))
         {
             if (item.OwnInventory?.Container is { DrawInventory: true } wearableContainer)
             {

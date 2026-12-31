@@ -1048,7 +1048,7 @@ public sealed class AutoBuildObjective : AIObjective
         // Sling bag-eligible 2H weapons (e.g. shotgun, assault rifle) onto an empty back slot
         // before considering dropping them — including Loadout-protected weapons, since slinging
         // keeps the item equipped on the bot instead of dropping it on the floor.
-        if (bag == null && LoadoutHelpers.TrySlingToEmptyBagSlot(character, held))
+        if (bag == null && BotInventoryHelpers.TrySlingToEmptyBagSlot(character, held))
         {
             return;
         }

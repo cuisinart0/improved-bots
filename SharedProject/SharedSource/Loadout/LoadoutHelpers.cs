@@ -16,7 +16,6 @@ namespace ImprovedBots.Loadout;
 public static class LoadoutHelpers
 {
     private static readonly object CacheLock = new();
-    private static readonly Dictionary<Identifier, InvSlotType> PrefabSlotCache = new();
     private static readonly Dictionary<Identifier, bool> TwoHandedWeaponCache = new();
     private static readonly Dictionary<Identifier, bool> NonPocketableTwoHandedCache = new();
     private static readonly Identifier MobileBatteryTag = "mobilebattery".ToIdentifier();
@@ -51,9 +50,9 @@ public static class LoadoutHelpers
 
     public static void ClearCaches()
     {
+        BotInventoryHelpers.ClearCaches();
         lock (CacheLock)
         {
-            PrefabSlotCache.Clear();
             TwoHandedWeaponCache.Clear();
             NonPocketableTwoHandedCache.Clear();
         }
@@ -139,17 +138,9 @@ public static class LoadoutHelpers
         return isNonPocketableTwoHanded;
     }
 
-    public static bool CanUseBagSlot(string? prefabId)
-    {
-        if (string.IsNullOrWhiteSpace(prefabId)) { return false; }
-        return ItemPrefab.Prefabs.TryGet(prefabId.ToIdentifier(), out var prefab) && CanUseBagSlot(prefab);
-    }
+    public static bool CanUseBagSlot(string? prefabId) => BotInventoryHelpers.CanUseBagSlot(prefabId);
 
-    public static bool CanUseBagSlot(ItemPrefab? prefab)
-    {
-        if (prefab == null) { return false; }
-        return (GetPrefabAllowedSlots(prefab) & InvSlotType.Bag) != InvSlotType.None;
-    }
+    public static bool CanUseBagSlot(ItemPrefab? prefab) => BotInventoryHelpers.CanUseBagSlot(prefab);
 
     private static bool HasTwoHandedSlotCombo(ItemPrefab prefab, int depth)
     {
@@ -242,99 +233,11 @@ public static class LoadoutHelpers
         return false;
     }
 
-    private static readonly InvSlotType[] BagSlotOnly = [InvSlotType.Bag];
+    public static bool TrySlingToEmptyBagSlot(Character character, Item item) =>
+        BotInventoryHelpers.TrySlingToEmptyBagSlot(character, item);
 
-    /// <summary>
-    /// Slings a bag-eligible held item (e.g., shotgun, assault rifle) into the character's empty
-    /// <see cref="InvSlotType.Bag"/> slot to free hands without dropping the item on the floor.
-    /// </summary>
-    public static bool TrySlingToEmptyBagSlot(Character character, Item item)
-    {
-        var inv = character?.Inventory;
-        if (inv == null || item == null || item.Removed || item.Prefab == null) { return false; }
-        if (inv.GetItemInLimbSlot(InvSlotType.Bag) != null) { return false; }
-        if ((GetPrefabAllowedSlots(item.Prefab) & InvSlotType.Bag) == InvSlotType.None) { return false; }
-        return inv.TryPutItem(item, character, BagSlotOnly, createNetworkEvent: true);
-    }
-
-    public static InvSlotType GetPrefabAllowedSlots(ItemPrefab? prefab)
-    {
-        if (prefab == null || prefab.Identifier.IsEmpty) { return InvSlotType.None; }
-
-        lock (CacheLock)
-        {
-            if (PrefabSlotCache.TryGetValue(prefab.Identifier, out var cached))
-            {
-                return cached;
-            }
-        }
-
-        InvSlotType slots = ExtractSlotsUncached(prefab, depth: 0);
-        lock (CacheLock)
-        {
-            PrefabSlotCache[prefab.Identifier] = slots;
-        }
-        return slots;
-    }
-
-    private static InvSlotType ExtractSlotsUncached(ItemPrefab prefab, int depth)
-    {
-        if (depth > 4) { return InvSlotType.None; }
-
-        InvSlotType combined = InvSlotType.None;
-        var config = prefab.ConfigElement;
-        if (config != null)
-        {
-            foreach (var child in config.Elements())
-            {
-                string elemName = child.Name.LocalName.ToLowerInvariant();
-                bool isHoldOrWear = elemName is "pickable" or "holdable" or "wearable" or "meleeweapon" or "idcard";
-                string? slotsAttr = child.GetAttributeString("slots", null);
-
-                if (!isHoldOrWear && string.IsNullOrEmpty(slotsAttr))
-                {
-                    continue;
-                }
-
-                if (child.GetAttributeBool("canbepicked", true) == false || child.GetAttributeBool("pickable", true) == false)
-                {
-                    continue;
-                }
-
-                if (string.IsNullOrWhiteSpace(slotsAttr))
-                {
-                    if (isHoldOrWear)
-                    {
-                        combined |= InvSlotType.Any;
-                    }
-                    continue;
-                }
-
-                foreach (string combo in slotsAttr.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-                {
-                    foreach (string part in combo.Split('+', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-                    {
-                        if (string.Equals(part, "bothhands", StringComparison.OrdinalIgnoreCase))
-                        {
-                            combined |= InvSlotType.LeftHand | InvSlotType.RightHand;
-                        }
-                        else if (Enum.TryParse<InvSlotType>(part, ignoreCase: true, out var parsed))
-                        {
-                            combined |= parsed;
-                        }
-                    }
-                }
-            }
-        }
-
-        if (combined == InvSlotType.None && !prefab.VariantOf.IsEmpty &&
-            ItemPrefab.Prefabs.TryGet(prefab.VariantOf, out var parent))
-        {
-            combined = ExtractSlotsUncached(parent, depth + 1);
-        }
-
-        return combined;
-    }
+    public static InvSlotType GetPrefabAllowedSlots(ItemPrefab? prefab) =>
+        BotInventoryHelpers.GetPrefabAllowedSlots(prefab);
 
     /// <summary>
     /// Allocation-free check used by <see cref="LoadoutObjective.GetPriority"/>.
