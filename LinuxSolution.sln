@@ -7,8 +7,6 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LinuxClient", "ClientProjec
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LinuxServer", "ServerProject\LinuxServer.csproj", "{4027FC86-07D6-43A1-B429-49F0AA7BFAC0}"
 EndProject
-Project("{D954291E-2A0B-460D-934E-DC6B0785DB48}") = "SharedProject", "SharedProject\SharedProject.shproj", "{7C1C5D04-3108-447B-8CE6-9F5EFFA614EC}"
-EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PluginToolbox", "PluginToolbox\PluginToolbox.csproj", "{8055E3C4-D392-457F-8C3C-0977351F378C}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ContentPackageBuilder", "ContentPackageBuilder\ContentPackageBuilder.csproj", "{865A7165-545C-42B3-D141-B69E5497EB3C}"
@@ -93,10 +91,5 @@ Global
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{0C3ABABC-615A-487D-ACFB-326A998EC65A} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
-	EndGlobalSection
-	GlobalSection(SharedMSBuildProjectFiles) = preSolution
-		SharedProject\SharedProject.projitems*{30cd80ea-6ac6-4281-8eb2-609fe79af1c7}*SharedItemsImports = 5
-		SharedProject\SharedProject.projitems*{4027fc86-07d6-43a1-b429-49f0aa7bfac0}*SharedItemsImports = 5
-		SharedProject\SharedProject.projitems*{7c1c5d04-3108-447b-8ce6-9f5effa614ec}*SharedItemsImports = 13
 	EndGlobalSection
 EndGlobal
