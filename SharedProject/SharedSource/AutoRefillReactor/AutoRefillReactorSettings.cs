@@ -35,26 +35,12 @@ public static class AutoRefillReactorSettings
             HeaderSettingId,
             TextManager.Get("improvedbots.settings.header.reactor"));
 
-        var existing = _settingsService.RetrieveSetting<BooleanSetting>(EnabledSettingId);
-        if (existing != null)
-        {
-            _enabledSetting = existing;
-        }
-        else
-        {
-            _enabledSetting = new BooleanSetting(
-                EnabledSettingId,
-                AutoRefillReactorConfig.DefaultEnabled,
-                TextManager.Get("improvedbots.autorefillreactor.settings.enabled"))
-            {
-                ShowInUI = true,
-                ToolTip = TextManager.Get("improvedbots.autorefillreactor.settings.enabled.tooltip"),
-                SyncMode = SettingSyncMode.ServerAuthority,
-                IsAllowedToSet = static (_, client) => client == null || BotPermissions.CanManageBots(client)
-            };
-
-            _settingsService.RegisterSetting(_enabledSetting);
-        }
+        _enabledSetting = SettingsRegistration.RegisterBool(
+            _settingsService,
+            EnabledSettingId,
+            AutoRefillReactorConfig.DefaultEnabled,
+            "improvedbots.autorefillreactor.settings.enabled",
+            "improvedbots.autorefillreactor.settings.enabled.tooltip");
     }
 
     public static void SetEnabledForTesting(bool? enabled)

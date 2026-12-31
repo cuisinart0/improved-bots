@@ -29,13 +29,12 @@ public static class AutoBuildSettings
     private static FloatSetting? _graceSetting;
     private static KeyBindSetting? _menuHotkeySetting;
     private static float? _testOverrideGraceSeconds;
-    private static FeatureEnableLatch? _enabledLatch;
-    private static bool _hooksRegistered;
+    private static readonly RoundLatchedFeatureToggle Toggle = new(DefaultEnabled);
     private static bool _initialized;
 
-    public static bool Enabled => _enabledLatch?.Enabled ?? DefaultEnabled;
+    public static bool Enabled => Toggle.Enabled;
 
-    public static bool PendingEnabled => _enabledLatch?.Pending ?? DefaultEnabled;
+    public static bool PendingEnabled => Toggle.Pending;
 
     public static float BestBotIneligibilityGraceSeconds =>
         AutoBuildRuntimeDefaults.ClampGraceSeconds(
@@ -58,84 +57,36 @@ public static class AutoBuildSettings
             HeaderSettingId,
             TextManager.Get("improvedbots.settings.header.autobuild"));
 
-        var existingEnabled = _settingsService.RetrieveSetting<BooleanSetting>(EnabledSettingId);
-        if (existingEnabled != null)
-        {
-            _enabledSetting = existingEnabled;
-        }
-        else
-        {
-            _enabledSetting = new BooleanSetting(
-                EnabledSettingId,
-                DefaultEnabled,
-                TextManager.Get("improvedbots.autobuild.settings.enabled"))
-            {
-                ShowInUI = true,
-                ToolTip = TextManager.Get("improvedbots.autobuild.settings.enabled.tooltip"),
-                SyncMode = SettingSyncMode.ServerAuthority,
-                IsAllowedToSet = static (_, client) => client == null || BotPermissions.CanManageBots(client)
-            };
+        _enabledSetting = SettingsRegistration.RegisterBool(
+            _settingsService,
+            EnabledSettingId,
+            DefaultEnabled,
+            "improvedbots.autobuild.settings.enabled",
+            "improvedbots.autobuild.settings.enabled.tooltip");
 
-            _settingsService.RegisterSetting(_enabledSetting);
-        }
+        _graceSetting = SettingsRegistration.RegisterFloat(
+            _settingsService,
+            BestBotGraceSettingId,
+            AutoBuildRuntimeDefaults.DefaultBestBotIneligibilityGraceSeconds,
+            "improvedbots.autobuild.settings.bestbotgrace",
+            "improvedbots.autobuild.settings.bestbotgrace.tooltip",
+            AutoBuildRuntimeDefaults.MinBestBotIneligibilityGraceSeconds,
+            AutoBuildRuntimeDefaults.MaxBestBotIneligibilityGraceSeconds,
+            AutoBuildRuntimeDefaults.BestBotIneligibilityGraceStepSeconds,
+            static x => $"{MathF.Round(x)} s");
 
-        var existingGrace = _settingsService.RetrieveSetting<FloatSetting>(BestBotGraceSettingId);
-        if (existingGrace != null)
-        {
-            _graceSetting = existingGrace;
-        }
-        else
-        {
-            _graceSetting = new FloatSetting(
-                BestBotGraceSettingId,
-                AutoBuildRuntimeDefaults.DefaultBestBotIneligibilityGraceSeconds,
-                TextManager.Get("improvedbots.autobuild.settings.bestbotgrace"))
-            {
-                ShowInUI = true,
-                ToolTip = TextManager.Get("improvedbots.autobuild.settings.bestbotgrace.tooltip"),
-                Range = new Vector2(
-                    AutoBuildRuntimeDefaults.MinBestBotIneligibilityGraceSeconds,
-                    AutoBuildRuntimeDefaults.MaxBestBotIneligibilityGraceSeconds),
-                StepValue = AutoBuildRuntimeDefaults.BestBotIneligibilityGraceStepSeconds,
-                UseSlider = true,
-                LabelFunc = static x => $"{MathF.Round(x)} s",
-                SyncMode = SettingSyncMode.ServerAuthority,
-                IsAllowedToSet = static (_, client) => client == null || BotPermissions.CanManageBots(client)
-            };
+        _menuHotkeySetting = SettingsRegistration.RegisterKeyBind(
+            _settingsService,
+            MenuHotkeySettingId,
+            DefaultMenuHotkey,
+            "improvedbots.autobuild.settings.hotkey",
+            "improvedbots.autobuild.settings.hotkey.tooltip");
 
-            _settingsService.RegisterSetting(_graceSetting);
-        }
-
-        var existingHotkey = _settingsService.RetrieveSetting<KeyBindSetting>(MenuHotkeySettingId);
-        if (existingHotkey != null)
-        {
-            _menuHotkeySetting = existingHotkey;
-        }
-        else
-        {
-            _menuHotkeySetting = new KeyBindSetting(
-                MenuHotkeySettingId,
-                DefaultMenuHotkey,
-                TextManager.Get("improvedbots.autobuild.settings.hotkey"))
-            {
-                ShowInUI = true,
-                ToolTip = TextManager.Get("improvedbots.autobuild.settings.hotkey.tooltip")
-            };
-
-            _settingsService.RegisterSetting(_menuHotkeySetting);
-        }
-
-        _enabledLatch = new FeatureEnableLatch(() => _enabledSetting?.Value ?? DefaultEnabled);
-        RegisterRoundHooks();
-
-        if (GameMain.GameSession?.IsRunning == true)
-        {
-            _enabledLatch.LatchForRound();
-        }
+        Toggle.Attach(() => _enabledSetting?.Value ?? DefaultEnabled);
     }
 
     public static void SetEnabledForTesting(bool? enabled) =>
-        _enabledLatch?.SetOverrideForTesting(enabled);
+        Toggle.SetOverrideForTesting(enabled);
 
     public static void SetBestBotIneligibilityGraceSecondsForTesting(float? seconds)
     {
@@ -146,12 +97,10 @@ public static class AutoBuildSettings
 
     public static void Dispose()
     {
-        DeregisterRoundHooks();
+        Toggle.Dispose();
 #if CLIENT
         _menuHotkeySetting?.StopListening();
 #endif
-        _enabledLatch?.Reset();
-        _enabledLatch = null;
         _initialized = false;
         _testOverrideGraceSeconds = null;
         _enabledSetting = null;
@@ -159,31 +108,4 @@ public static class AutoBuildSettings
         _menuHotkeySetting = null;
         _settingsService = null;
     }
-
-    private static void RegisterRoundHooks()
-    {
-        if (_hooksRegistered) { return; }
-        _hooksRegistered = true;
-        Plugin.HookService.RegisterHook<PluginRoundStartedDelegate>(OnRoundStarted);
-        Plugin.HookService.RegisterHook<PluginRoundEndedDelegate>(OnRoundEnded);
-    }
-
-    private static void DeregisterRoundHooks()
-    {
-        if (!_hooksRegistered) { return; }
-        _hooksRegistered = false;
-        try
-        {
-            Plugin.HookService.DeregisterHook<PluginRoundStartedDelegate>(OnRoundStarted);
-            Plugin.HookService.DeregisterHook<PluginRoundEndedDelegate>(OnRoundEnded);
-        }
-        catch
-        {
-            // Ignore during shutdown.
-        }
-    }
-
-    private static void OnRoundStarted(GameSession _) => _enabledLatch?.LatchForRound();
-
-    private static void OnRoundEnded(GameSession _) => _enabledLatch?.ClearRoundLatch();
 }

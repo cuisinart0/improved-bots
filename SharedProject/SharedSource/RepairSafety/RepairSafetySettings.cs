@@ -50,55 +50,24 @@ public static class RepairSafetySettings
             HeaderSettingId,
             TextManager.Get("improvedbots.settings.header.repairsafety"));
 
-        var existingEnabled = _settingsService.RetrieveSetting<BooleanSetting>(EnabledSettingId);
-        if (existingEnabled != null)
-        {
-            _enabledSetting = existingEnabled;
-        }
-        else
-        {
-            _enabledSetting = new BooleanSetting(
-                EnabledSettingId,
-                RepairSafetyConfig.DefaultEnabled,
-                TextManager.Get("improvedbots.repairsafety.settings.enabled"))
-            {
-                ShowInUI = true,
-                ToolTip = TextManager.Get("improvedbots.repairsafety.settings.enabled.tooltip"),
-                SyncMode = SettingSyncMode.ServerAuthority,
-                IsAllowedToSet = static (_, client) => client == null || BotPermissions.CanManageBots(client)
-            };
+        _enabledSetting = SettingsRegistration.RegisterBool(
+            _settingsService,
+            EnabledSettingId,
+            RepairSafetyConfig.DefaultEnabled,
+            "improvedbots.repairsafety.settings.enabled",
+            "improvedbots.repairsafety.settings.enabled.tooltip");
 
-            _settingsService.RegisterSetting(_enabledSetting);
-        }
-
-        var existingMargin = _settingsService.RetrieveSetting<FloatSetting>(MinHpMarginSettingId);
-        if (existingMargin != null)
-        {
-            _minHpMarginSetting = existingMargin;
-        }
-        else
-        {
-            _minHpMarginSetting = new FloatSetting(
-                MinHpMarginSettingId,
-                RepairSafetyConfig.DefaultMinPostFailureHealthPercent,
-                TextManager.Get("improvedbots.repairsafety.settings.minhpmargin"))
-            {
-                ShowInUI = true,
-                ToolTip = TextManager.Get("improvedbots.repairsafety.settings.minhpmargin.tooltip"),
-                Range = new Vector2(
-                    RepairSafetyConfig.MinPostFailureHealthPercentSlider,
-                    RepairSafetyConfig.MaxPostFailureHealthPercentSlider),
-                StepValue = RepairSafetyConfig.PostFailureHealthPercentStep,
-                UseSlider = true,
-                LabelFunc = static x => $"{MathF.Round(x)}%",
-                SyncMode = SettingSyncMode.ServerAuthority
-            };
-
-            _settingsService.RegisterSetting(_minHpMarginSetting);
-        }
-
-        _minHpMarginSetting.IsAllowedToSet = static (_, client) =>
-            (client == null || BotPermissions.CanManageBots(client)) && IsMasterUiEnabled;
+        _minHpMarginSetting = SettingsRegistration.RegisterFloat(
+            _settingsService,
+            MinHpMarginSettingId,
+            RepairSafetyConfig.DefaultMinPostFailureHealthPercent,
+            "improvedbots.repairsafety.settings.minhpmargin",
+            "improvedbots.repairsafety.settings.minhpmargin.tooltip",
+            RepairSafetyConfig.MinPostFailureHealthPercentSlider,
+            RepairSafetyConfig.MaxPostFailureHealthPercentSlider,
+            RepairSafetyConfig.PostFailureHealthPercentStep,
+            static x => $"{MathF.Round(x)}%",
+            uiEnabledGate: static () => IsMasterUiEnabled);
     }
 
     public static void SetEnabledForTesting(bool? enabled)

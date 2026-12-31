@@ -22,14 +22,13 @@ public static class AwayTeamSettings
     private static ISettingsService? _settingsService;
     private static BooleanSetting? _enabledSetting;
     private static FloatSetting? _followDistanceSetting;
-    private static FeatureEnableLatch? _enabledLatch;
+    private static readonly RoundLatchedFeatureToggle Toggle = new(DefaultEnabled);
     private static float? _testOverrideFollowDistanceMeters;
-    private static bool _hooksRegistered;
     private static bool _initialized;
 
-    public static bool Enabled => _enabledLatch?.Enabled ?? DefaultEnabled;
+    public static bool Enabled => Toggle.Enabled;
 
-    public static bool PendingEnabled => _enabledLatch?.Pending ?? DefaultEnabled;
+    public static bool PendingEnabled => Toggle.Pending;
 
     /// <summary>
     /// Live Mod Settings checkbox state (including unapplied edits) used to grey out child controls.
@@ -48,7 +47,7 @@ public static class AwayTeamSettings
         if (_initialized) { return; }
         _initialized = true;
 
-        _settingsService = PluginServiceProvider.GetService<ISettingsService>();
+        _settingsService = Plugin.GetPluginService<ISettingsService>();
         if (_settingsService == null) { return; }
 
         HeaderSetting.Register(
@@ -56,67 +55,35 @@ public static class AwayTeamSettings
             HeaderSettingId,
             TextManager.Get("improvedbots.settings.header.awayteam"));
 
-        var existingEnabled = _settingsService.RetrieveSetting<BooleanSetting>(EnabledSettingId);
-        if (existingEnabled != null)
-        {
-            _enabledSetting = existingEnabled;
-        }
-        else
-        {
-            _enabledSetting = new BooleanSetting(
-                EnabledSettingId,
-                DefaultEnabled,
-                TextManager.Get("improvedbots.awayteam.settings.enabled"))
-            {
-                // Away Team is singleplayer-only; hide the toggle in multiplayer sessions.
-                ShowInUI = !GameMain.IsMultiplayer,
-                ToolTip = TextManager.Get("improvedbots.awayteam.settings.enabled.tooltip"),
-                SyncMode = SettingSyncMode.ServerAuthority,
-                IsAllowedToSet = static (_, client) => client == null || BotPermissions.CanManageBots(client)
-            };
+        // Away Team is singleplayer-only; hide controls in multiplayer sessions.
+        bool showInUi = !GameMain.IsMultiplayer;
 
-            _settingsService.RegisterSetting(_enabledSetting);
-        }
+        _enabledSetting = SettingsRegistration.RegisterBool(
+            _settingsService,
+            EnabledSettingId,
+            DefaultEnabled,
+            "improvedbots.awayteam.settings.enabled",
+            "improvedbots.awayteam.settings.enabled.tooltip",
+            showInUi: showInUi);
 
-        _enabledLatch = new FeatureEnableLatch(() => _enabledSetting?.Value ?? DefaultEnabled);
-        RegisterRoundHooks();
+        Toggle.Attach(() => _enabledSetting?.Value ?? DefaultEnabled);
 
-        if (GameMain.GameSession?.IsRunning == true)
-        {
-            _enabledLatch.LatchForRound();
-        }
-
-        var existingFollowDistance = _settingsService.RetrieveSetting<FloatSetting>(FollowDistanceSettingId);
-        if (existingFollowDistance != null)
-        {
-            _followDistanceSetting = existingFollowDistance;
-        }
-        else
-        {
-            _followDistanceSetting = new FloatSetting(
-                FollowDistanceSettingId,
-                AwayTeamConfig.DefaultFollowDistanceMeters,
-                TextManager.Get("improvedbots.awayteam.settings.followdistance"))
-            {
-                // Away Team is singleplayer-only; hide the slider in multiplayer sessions.
-                ShowInUI = !GameMain.IsMultiplayer,
-                ToolTip = TextManager.Get("improvedbots.awayteam.settings.followdistance.tooltip"),
-                Range = new Vector2(AwayTeamConfig.MinFollowDistanceMeters, AwayTeamConfig.MaxFollowDistanceMeters),
-                StepValue = AwayTeamConfig.FollowDistanceStepMeters,
-                UseSlider = true,
-                LabelFunc = static x => $"{x:0.#} m",
-                SyncMode = SettingSyncMode.ServerAuthority
-            };
-
-            _settingsService.RegisterSetting(_followDistanceSetting);
-        }
-
-        _followDistanceSetting.IsAllowedToSet = static (_, client) =>
-            (client == null || BotPermissions.CanManageBots(client)) && IsMasterUiEnabled;
+        _followDistanceSetting = SettingsRegistration.RegisterFloat(
+            _settingsService,
+            FollowDistanceSettingId,
+            AwayTeamConfig.DefaultFollowDistanceMeters,
+            "improvedbots.awayteam.settings.followdistance",
+            "improvedbots.awayteam.settings.followdistance.tooltip",
+            AwayTeamConfig.MinFollowDistanceMeters,
+            AwayTeamConfig.MaxFollowDistanceMeters,
+            AwayTeamConfig.FollowDistanceStepMeters,
+            static x => $"{x:0.#} m",
+            showInUi: showInUi,
+            uiEnabledGate: static () => IsMasterUiEnabled);
     }
 
     public static void SetEnabledForTesting(bool? enabled) =>
-        _enabledLatch?.SetOverrideForTesting(enabled);
+        Toggle.SetOverrideForTesting(enabled);
 
     public static void SetFollowDistanceMetersForTesting(float? meters)
     {
@@ -125,40 +92,11 @@ public static class AwayTeamSettings
 
     public static void Dispose()
     {
-        DeregisterRoundHooks();
-        _enabledLatch?.Reset();
-        _enabledLatch = null;
+        Toggle.Dispose();
         _initialized = false;
         _testOverrideFollowDistanceMeters = null;
         _enabledSetting = null;
         _followDistanceSetting = null;
         _settingsService = null;
     }
-
-    private static void RegisterRoundHooks()
-    {
-        if (_hooksRegistered) { return; }
-        _hooksRegistered = true;
-        Plugin.HookService.RegisterHook<PluginRoundStartedDelegate>(OnRoundStarted);
-        Plugin.HookService.RegisterHook<PluginRoundEndedDelegate>(OnRoundEnded);
-    }
-
-    private static void DeregisterRoundHooks()
-    {
-        if (!_hooksRegistered) { return; }
-        _hooksRegistered = false;
-        try
-        {
-            Plugin.HookService.DeregisterHook<PluginRoundStartedDelegate>(OnRoundStarted);
-            Plugin.HookService.DeregisterHook<PluginRoundEndedDelegate>(OnRoundEnded);
-        }
-        catch
-        {
-            // Ignore during shutdown.
-        }
-    }
-
-    private static void OnRoundStarted(GameSession _) => _enabledLatch?.LatchForRound();
-
-    private static void OnRoundEnded(GameSession _) => _enabledLatch?.ClearRoundLatch();
 }

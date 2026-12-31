@@ -136,91 +136,39 @@ public static class AutoDeconstructSettings
             HeaderSettingId,
             TextManager.Get("improvedbots.settings.header.autodeconstruct"));
 
-        var existingAmmo = _settingsService.RetrieveSetting<BooleanSetting>(EmptyAmmoBoxesSettingId);
-        if (existingAmmo != null)
-        {
-            _emptyAmmoBoxesSetting = existingAmmo;
-        }
-        else
-        {
-            _emptyAmmoBoxesSetting = new BooleanSetting(
-                EmptyAmmoBoxesSettingId,
-                AutoDeconstructConfig.DefaultDeconstructEmptyAmmoBoxes,
-                TextManager.Get("improvedbots.autodeconstruct.settings.emptyammoboxes"))
-            {
-                ShowInUI = true,
-                ToolTip = TextManager.Get("improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip"),
-                SyncMode = SettingSyncMode.ServerAuthority,
-                IsAllowedToSet = static (_, client) => client == null || BotPermissions.CanManageBots(client)
-            };
+        _emptyAmmoBoxesSetting = SettingsRegistration.RegisterBool(
+            _settingsService,
+            EmptyAmmoBoxesSettingId,
+            AutoDeconstructConfig.DefaultDeconstructEmptyAmmoBoxes,
+            "improvedbots.autodeconstruct.settings.emptyammoboxes",
+            "improvedbots.autodeconstruct.settings.emptyammoboxes.tooltip");
 
-            _settingsService.RegisterSetting(_emptyAmmoBoxesSetting);
-        }
+        _excludedAmmoBoxesSetting = SettingsRegistration.RegisterExcludedItems(
+            _settingsService,
+            ExcludedAmmoBoxesSettingId,
+            "improvedbots.autodeconstruct.settings.excludedammoboxes",
+            "improvedbots.autodeconstruct.settings.excludedammoboxes.tooltip",
+            GetEligibleAmmoBoxPrefabs,
+            "improvedbots.autodeconstruct.ammoboxes.title",
+            "improvedbots.autodeconstruct.ammoboxes.hint",
+            "improvedbots.autodeconstruct.ammoboxes.grouplabel");
 
-        var existingExcludedAmmo = _settingsService.RetrieveSetting<ExcludedItemsSetting>(ExcludedAmmoBoxesSettingId);
-        if (existingExcludedAmmo != null)
-        {
-            _excludedAmmoBoxesSetting = existingExcludedAmmo;
-        }
-        else
-        {
-            _excludedAmmoBoxesSetting = new ExcludedItemsSetting(
-                ExcludedAmmoBoxesSettingId,
-                TextManager.Get("improvedbots.autodeconstruct.settings.excludedammoboxes"),
-                GetEligibleAmmoBoxPrefabs,
-                TextManager.Get("improvedbots.autodeconstruct.ammoboxes.title"),
-                TextManager.Get("improvedbots.autodeconstruct.ammoboxes.hint"),
-                TextManager.Get("improvedbots.autodeconstruct.ammoboxes.grouplabel"))
-            {
-                ShowInUI = true,
-                ToolTip = TextManager.Get("improvedbots.autodeconstruct.settings.excludedammoboxes.tooltip")
-            };
+        _deliveryCratesSetting = SettingsRegistration.RegisterBool(
+            _settingsService,
+            DeliveryCratesSettingId,
+            AutoDeconstructConfig.DefaultDeconstructDeliveryCrates,
+            "improvedbots.autodeconstruct.settings.deliverycrates",
+            "improvedbots.autodeconstruct.settings.deliverycrates.tooltip");
 
-            _settingsService.RegisterSetting(_excludedAmmoBoxesSetting);
-        }
-
-        var existingCrates = _settingsService.RetrieveSetting<BooleanSetting>(DeliveryCratesSettingId);
-        if (existingCrates != null)
-        {
-            _deliveryCratesSetting = existingCrates;
-        }
-        else
-        {
-            _deliveryCratesSetting = new BooleanSetting(
-                DeliveryCratesSettingId,
-                AutoDeconstructConfig.DefaultDeconstructDeliveryCrates,
-                TextManager.Get("improvedbots.autodeconstruct.settings.deliverycrates"))
-            {
-                ShowInUI = true,
-                ToolTip = TextManager.Get("improvedbots.autodeconstruct.settings.deliverycrates.tooltip"),
-                SyncMode = SettingSyncMode.ServerAuthority,
-                IsAllowedToSet = static (_, client) => client == null || BotPermissions.CanManageBots(client)
-            };
-
-            _settingsService.RegisterSetting(_deliveryCratesSetting);
-        }
-
-        var existingExcludedCrates = _settingsService.RetrieveSetting<ExcludedItemsSetting>(ExcludedCratesSettingId);
-        if (existingExcludedCrates != null)
-        {
-            _excludedCratesSetting = existingExcludedCrates;
-        }
-        else
-        {
-            _excludedCratesSetting = new ExcludedItemsSetting(
-                ExcludedCratesSettingId,
-                TextManager.Get("improvedbots.autodeconstruct.settings.excludedcrates"),
-                GetEligibleCratePrefabs,
-                TextManager.Get("improvedbots.autodeconstruct.crates.title"),
-                TextManager.Get("improvedbots.autodeconstruct.crates.hint"),
-                TextManager.Get("improvedbots.autodeconstruct.crates.grouplabel"))
-            {
-                ShowInUI = true,
-                ToolTip = TextManager.Get("improvedbots.autodeconstruct.settings.excludedcrates.tooltip")
-            };
-
-            _settingsService.RegisterSetting(_excludedCratesSetting);
-        }
+        _excludedCratesSetting = SettingsRegistration.RegisterExcludedItems(
+            _settingsService,
+            ExcludedCratesSettingId,
+            "improvedbots.autodeconstruct.settings.excludedcrates",
+            "improvedbots.autodeconstruct.settings.excludedcrates.tooltip",
+            GetEligibleCratePrefabs,
+            "improvedbots.autodeconstruct.crates.title",
+            "improvedbots.autodeconstruct.crates.hint",
+            "improvedbots.autodeconstruct.crates.grouplabel");
     }
 
     public static void SetDeconstructEmptyAmmoBoxesForTesting(bool? enabled)

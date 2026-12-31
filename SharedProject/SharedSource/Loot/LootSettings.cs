@@ -23,17 +23,16 @@ public static class LootSettings
     private static ISettingsService? _settingsService;
     private static BooleanSetting? _enabledSetting;
     private static FloatSetting? _rangeSetting;
-    private static FeatureEnableLatch? _enabledLatch;
+    private static readonly RoundLatchedFeatureToggle Toggle = new(DefaultEnabled);
     private static float? _testOverrideMeters;
-    private static bool _hooksRegistered;
     private static bool _initialized;
 
     /// <summary>
     /// Shared master gate for Loot and Loot Corpses (takes effect next round).
     /// </summary>
-    public static bool Enabled => _enabledLatch?.Enabled ?? DefaultEnabled;
+    public static bool Enabled => Toggle.Enabled;
 
-    public static bool PendingEnabled => _enabledLatch?.Pending ?? DefaultEnabled;
+    public static bool PendingEnabled => Toggle.Pending;
 
     /// <summary>
     /// Live Mod Settings checkbox state (including unapplied edits) used to grey out child controls.
@@ -59,65 +58,30 @@ public static class LootSettings
             HeaderSettingId,
             TextManager.Get("improvedbots.settings.header.loot"));
 
-        var existingEnabled = _settingsService.RetrieveSetting<BooleanSetting>(EnabledSettingId);
-        if (existingEnabled != null)
-        {
-            _enabledSetting = existingEnabled;
-        }
-        else
-        {
-            _enabledSetting = new BooleanSetting(
-                EnabledSettingId,
-                DefaultEnabled,
-                TextManager.Get("improvedbots.loot.settings.enabled"))
-            {
-                ShowInUI = true,
-                ToolTip = TextManager.Get("improvedbots.loot.settings.enabled.tooltip"),
-                SyncMode = SettingSyncMode.ServerAuthority,
-                IsAllowedToSet = static (_, client) => client == null || BotPermissions.CanManageBots(client)
-            };
+        _enabledSetting = SettingsRegistration.RegisterBool(
+            _settingsService,
+            EnabledSettingId,
+            DefaultEnabled,
+            "improvedbots.loot.settings.enabled",
+            "improvedbots.loot.settings.enabled.tooltip");
 
-            _settingsService.RegisterSetting(_enabledSetting);
-        }
+        Toggle.Attach(() => _enabledSetting?.Value ?? DefaultEnabled);
 
-        _enabledLatch = new FeatureEnableLatch(() => _enabledSetting?.Value ?? DefaultEnabled);
-        RegisterRoundHooks();
-
-        if (GameMain.GameSession?.IsRunning == true)
-        {
-            _enabledLatch.LatchForRound();
-        }
-
-        var existing = _settingsService.RetrieveSetting<FloatSetting>(RangeSettingId);
-        if (existing != null)
-        {
-            _rangeSetting = existing;
-        }
-        else
-        {
-            _rangeSetting = new FloatSetting(
-                RangeSettingId,
-                LootConfig.DefaultRangeMeters,
-                TextManager.Get("improvedbots.loot.settings.range"))
-            {
-                ShowInUI = true,
-                ToolTip = TextManager.Get("improvedbots.loot.settings.range.tooltip"),
-                Range = new Vector2(LootConfig.MinRangeMeters, LootConfig.MaxRangeMeters),
-                StepValue = LootConfig.RangeStepMeters,
-                UseSlider = true,
-                LabelFunc = static x => $"{MathF.Round(x)} m",
-                SyncMode = SettingSyncMode.ServerAuthority
-            };
-
-            _settingsService.RegisterSetting(_rangeSetting);
-        }
-
-        _rangeSetting.IsAllowedToSet = static (_, client) =>
-            (client == null || BotPermissions.CanManageBots(client)) && IsMasterUiEnabled;
+        _rangeSetting = SettingsRegistration.RegisterFloat(
+            _settingsService,
+            RangeSettingId,
+            LootConfig.DefaultRangeMeters,
+            "improvedbots.loot.settings.range",
+            "improvedbots.loot.settings.range.tooltip",
+            LootConfig.MinRangeMeters,
+            LootConfig.MaxRangeMeters,
+            LootConfig.RangeStepMeters,
+            static x => $"{MathF.Round(x)} m",
+            uiEnabledGate: static () => IsMasterUiEnabled);
     }
 
     public static void SetEnabledForTesting(bool? enabled) =>
-        _enabledLatch?.SetOverrideForTesting(enabled);
+        Toggle.SetOverrideForTesting(enabled);
 
     public static void SetRangeMetersForTesting(float? meters)
     {
@@ -126,40 +90,11 @@ public static class LootSettings
 
     public static void Dispose()
     {
-        DeregisterRoundHooks();
-        _enabledLatch?.Reset();
-        _enabledLatch = null;
+        Toggle.Dispose();
         _initialized = false;
         _testOverrideMeters = null;
         _enabledSetting = null;
         _rangeSetting = null;
         _settingsService = null;
     }
-
-    private static void RegisterRoundHooks()
-    {
-        if (_hooksRegistered) { return; }
-        _hooksRegistered = true;
-        Plugin.HookService.RegisterHook<PluginRoundStartedDelegate>(OnRoundStarted);
-        Plugin.HookService.RegisterHook<PluginRoundEndedDelegate>(OnRoundEnded);
-    }
-
-    private static void DeregisterRoundHooks()
-    {
-        if (!_hooksRegistered) { return; }
-        _hooksRegistered = false;
-        try
-        {
-            Plugin.HookService.DeregisterHook<PluginRoundStartedDelegate>(OnRoundStarted);
-            Plugin.HookService.DeregisterHook<PluginRoundEndedDelegate>(OnRoundEnded);
-        }
-        catch
-        {
-            // Ignore during shutdown.
-        }
-    }
-
-    private static void OnRoundStarted(GameSession _) => _enabledLatch?.LatchForRound();
-
-    private static void OnRoundEnded(GameSession _) => _enabledLatch?.ClearRoundLatch();
 }

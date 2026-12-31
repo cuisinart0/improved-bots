@@ -50,55 +50,25 @@ public static class LootCorpsesSettings
             HeaderSettingId,
             TextManager.Get("improvedbots.settings.header.lootcorpses"));
 
-        var existing = _settingsService.RetrieveSetting<FloatSetting>(RangeSettingId);
-        if (existing != null)
-        {
-            _rangeSetting = existing;
-        }
-        else
-        {
-            _rangeSetting = new FloatSetting(
-                RangeSettingId,
-                LootCorpsesConfig.DefaultRangeMeters,
-                TextManager.Get("improvedbots.lootcorpses.settings.range"))
-            {
-                ShowInUI = true,
-                ToolTip = TextManager.Get("improvedbots.lootcorpses.settings.range.tooltip"),
-                Range = new Vector2(LootCorpsesConfig.MinRangeMeters, LootCorpsesConfig.MaxRangeMeters),
-                StepValue = LootCorpsesConfig.RangeStepMeters,
-                UseSlider = true,
-                LabelFunc = static x => $"{MathF.Round(x)} m",
-                SyncMode = SettingSyncMode.ServerAuthority
-            };
+        _rangeSetting = SettingsRegistration.RegisterFloat(
+            _settingsService,
+            RangeSettingId,
+            LootCorpsesConfig.DefaultRangeMeters,
+            "improvedbots.lootcorpses.settings.range",
+            "improvedbots.lootcorpses.settings.range.tooltip",
+            LootCorpsesConfig.MinRangeMeters,
+            LootCorpsesConfig.MaxRangeMeters,
+            LootCorpsesConfig.RangeStepMeters,
+            static x => $"{MathF.Round(x)} m",
+            uiEnabledGate: static () => LootSettings.IsMasterUiEnabled);
 
-            _settingsService.RegisterSetting(_rangeSetting);
-        }
-
-        var existingUseScooter = _settingsService.RetrieveSetting<BooleanSetting>(UseScooterSettingId);
-        if (existingUseScooter != null)
-        {
-            _useScooterSetting = existingUseScooter;
-        }
-        else
-        {
-            _useScooterSetting = new BooleanSetting(
-                UseScooterSettingId,
-                LootCorpsesConfig.DefaultUseDivingScooter,
-                TextManager.Get("improvedbots.lootcorpses.settings.usescooter"))
-            {
-                ShowInUI = true,
-                ToolTip = TextManager.Get("improvedbots.lootcorpses.settings.usescooter.tooltip"),
-                SyncMode = SettingSyncMode.ServerAuthority
-            };
-
-            _settingsService.RegisterSetting(_useScooterSetting);
-        }
-
-        // Shared with Loot master enable — greys out while that checkbox is unchecked in the UI.
-        _rangeSetting.IsAllowedToSet = static (_, client) =>
-            (client == null || BotPermissions.CanManageBots(client)) && LootSettings.IsMasterUiEnabled;
-        _useScooterSetting.IsAllowedToSet = static (_, client) =>
-            (client == null || BotPermissions.CanManageBots(client)) && LootSettings.IsMasterUiEnabled;
+        _useScooterSetting = SettingsRegistration.RegisterBool(
+            _settingsService,
+            UseScooterSettingId,
+            LootCorpsesConfig.DefaultUseDivingScooter,
+            "improvedbots.lootcorpses.settings.usescooter",
+            "improvedbots.lootcorpses.settings.usescooter.tooltip",
+            uiEnabledGate: static () => LootSettings.IsMasterUiEnabled);
     }
 
     public static void SetRangeMetersForTesting(float? meters)

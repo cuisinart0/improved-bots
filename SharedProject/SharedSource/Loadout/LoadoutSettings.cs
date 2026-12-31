@@ -22,13 +22,12 @@ public static class LoadoutSettings
     private static ISettingsService? _settingsService;
     private static BooleanSetting? _enabledSetting;
     private static KeyBindSetting? _menuHotkeySetting;
-    private static FeatureEnableLatch? _enabledLatch;
-    private static bool _hooksRegistered;
+    private static readonly RoundLatchedFeatureToggle Toggle = new(DefaultEnabled);
     private static bool _initialized;
 
-    public static bool Enabled => _enabledLatch?.Enabled ?? DefaultEnabled;
+    public static bool Enabled => Toggle.Enabled;
 
-    public static bool PendingEnabled => _enabledLatch?.Pending ?? DefaultEnabled;
+    public static bool PendingEnabled => Toggle.Pending;
 
     public static Keys MenuHotkey => _menuHotkeySetting?.Key ?? DefaultMenuHotkey;
 
@@ -45,96 +44,35 @@ public static class LoadoutSettings
             HeaderSettingId,
             TextManager.Get("improvedbots.settings.header.loadout"));
 
-        var existingEnabled = _settingsService.RetrieveSetting<BooleanSetting>(EnabledSettingId);
-        if (existingEnabled != null)
-        {
-            _enabledSetting = existingEnabled;
-        }
-        else
-        {
-            _enabledSetting = new BooleanSetting(
-                EnabledSettingId,
-                DefaultEnabled,
-                TextManager.Get("improvedbots.loadout.settings.enabled"))
-            {
-                ShowInUI = true,
-                ToolTip = TextManager.Get("improvedbots.loadout.settings.enabled.tooltip"),
-                SyncMode = SettingSyncMode.ServerAuthority,
-                IsAllowedToSet = static (_, client) => client == null || BotPermissions.CanManageBots(client)
-            };
+        _enabledSetting = SettingsRegistration.RegisterBool(
+            _settingsService,
+            EnabledSettingId,
+            DefaultEnabled,
+            "improvedbots.loadout.settings.enabled",
+            "improvedbots.loadout.settings.enabled.tooltip");
 
-            _settingsService.RegisterSetting(_enabledSetting);
-        }
+        _menuHotkeySetting = SettingsRegistration.RegisterKeyBind(
+            _settingsService,
+            MenuHotkeySettingId,
+            DefaultMenuHotkey,
+            "improvedbots.loadout.settings.hotkey",
+            "improvedbots.loadout.settings.hotkey.tooltip");
 
-        var existingHotkey = _settingsService.RetrieveSetting<KeyBindSetting>(MenuHotkeySettingId);
-        if (existingHotkey != null)
-        {
-            _menuHotkeySetting = existingHotkey;
-        }
-        else
-        {
-            _menuHotkeySetting = new KeyBindSetting(
-                MenuHotkeySettingId,
-                DefaultMenuHotkey,
-                TextManager.Get("improvedbots.loadout.settings.hotkey"))
-            {
-                ShowInUI = true,
-                ToolTip = TextManager.Get("improvedbots.loadout.settings.hotkey.tooltip")
-            };
-
-            _settingsService.RegisterSetting(_menuHotkeySetting);
-        }
-
-        _enabledLatch = new FeatureEnableLatch(() => _enabledSetting?.Value ?? DefaultEnabled);
-        RegisterRoundHooks();
-
-        if (GameMain.GameSession?.IsRunning == true)
-        {
-            _enabledLatch.LatchForRound();
-        }
+        Toggle.Attach(() => _enabledSetting?.Value ?? DefaultEnabled);
     }
 
     public static void SetEnabledForTesting(bool? enabled) =>
-        _enabledLatch?.SetOverrideForTesting(enabled);
+        Toggle.SetOverrideForTesting(enabled);
 
     public static void Dispose()
     {
-        DeregisterRoundHooks();
+        Toggle.Dispose();
 #if CLIENT
         _menuHotkeySetting?.StopListening();
 #endif
-        _enabledLatch?.Reset();
-        _enabledLatch = null;
         _initialized = false;
         _enabledSetting = null;
         _menuHotkeySetting = null;
         _settingsService = null;
     }
-
-    private static void RegisterRoundHooks()
-    {
-        if (_hooksRegistered) { return; }
-        _hooksRegistered = true;
-        Plugin.HookService.RegisterHook<PluginRoundStartedDelegate>(OnRoundStarted);
-        Plugin.HookService.RegisterHook<PluginRoundEndedDelegate>(OnRoundEnded);
-    }
-
-    private static void DeregisterRoundHooks()
-    {
-        if (!_hooksRegistered) { return; }
-        _hooksRegistered = false;
-        try
-        {
-            Plugin.HookService.DeregisterHook<PluginRoundStartedDelegate>(OnRoundStarted);
-            Plugin.HookService.DeregisterHook<PluginRoundEndedDelegate>(OnRoundEnded);
-        }
-        catch
-        {
-            // Ignore during shutdown.
-        }
-    }
-
-    private static void OnRoundStarted(GameSession _) => _enabledLatch?.LatchForRound();
-
-    private static void OnRoundEnded(GameSession _) => _enabledLatch?.ClearRoundLatch();
 }
