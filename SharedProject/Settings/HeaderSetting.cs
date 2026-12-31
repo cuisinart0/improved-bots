@@ -1,5 +1,3 @@
-#nullable enable
-
 using Barotrauma;
 using Barotrauma.Networking;
 using Barotrauma.Plugins;

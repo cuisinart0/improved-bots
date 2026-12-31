@@ -419,7 +419,7 @@ public static class AutoBuildHelpers
                         "improvedbots.autobuild.ingredients.recycleslotlabel",
                         ("[pct]", maxPct.ToString(CultureInfo.InvariantCulture))).Value;
                 }
-                else if (req.MinCondition > 1e-4f && req.MinCondition < 1f - 1e-4f)
+                else if (req.MinCondition is > 1e-4f and < 1f - 1e-4f)
                 {
                     int minPct = (int)Math.Round(req.MinCondition * 100f, MidpointRounding.ToEven);
                     label = Localization.GetFormatted(
@@ -1278,7 +1278,7 @@ public static class AutoBuildHelpers
             return false;
         }
 
-        if (objective.Option == "shutdown" || objective.Option == "blowup")
+        if (objective.Option.Value is "shutdown" or "blowup")
         {
             return false;
         }
@@ -1389,7 +1389,7 @@ public static class AutoBuildHelpers
         if (BotObjectiveQueries.IsCurrentOrderOperating(
                 bot,
                 reactor,
-                static op => op.Option != "shutdown" && op.Option != "blowup"))
+                static op => op.Option.Value is not ("shutdown" or "blowup")))
         {
             reactor.AutoTemp = false;
         }

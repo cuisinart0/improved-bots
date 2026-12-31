@@ -589,7 +589,7 @@ internal static class AutoBuildScenarios
         ItemContainer? linked = fab.Item.linkedTo
             .OfType<Item>()
             .Select(i => i.GetComponent<ItemContainer>())
-            .FirstOrDefault(c => c != null && !c.Item.Removed && c.Item.HasAccess(bot!) &&
+            .FirstOrDefault(c => c != null && !c.Item.Removed && c.Item.HasAccess(bot) &&
                                  CountFreeSlots(c.Inventory) >= 4 && c.Inventory.CanProbablyBePut(steelPrefab));
 
         linked ??= fab.InputContainer;
@@ -4203,7 +4203,7 @@ internal static class AutoBuildScenarios
 
         string csv = AutoBuildNetworking.FormatBotIdsCsv([tempBot.ID, 42, 42, 0]);
         var parsed = AutoBuildNetworking.ParseBotIdsCsv(csv);
-        ctx.Assert(parsed.Count == 2 && parsed.Contains(tempBot.ID) && parsed.Contains((ushort)42),
+        ctx.Assert(parsed.Count == 2 && parsed.Contains(tempBot.ID) && parsed.Contains(42),
             $"Expected CSV round-trip to preserve [{tempBot.ID}, 42], got '{csv}' -> [{string.Join(',', parsed)}].");
 
         AutoBuildNetworking.ResetClientSession();

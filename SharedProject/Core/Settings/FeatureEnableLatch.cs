@@ -1,5 +1,3 @@
-#nullable enable
-
 namespace ImprovedBots.Core.Settings;
 
 /// <summary>

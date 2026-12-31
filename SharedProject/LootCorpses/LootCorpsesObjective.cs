@@ -96,7 +96,6 @@ public sealed class LootCorpsesObjective : AIObjective
     private bool _enteringForeignSub;
     private bool _returnUseAirlockFallback;
     private float _returnStuckTimer;
-    private float _outsideDuration;
     private Vector2 _returnLastProgressPos;
     private bool _cachedCanBreak;
     private float _cachedCanBreakTimer;
@@ -265,7 +264,6 @@ public sealed class LootCorpsesObjective : AIObjective
 
         if (character.CurrentHull == null)
         {
-            _outsideDuration += deltaTime;
             // Once the bot exits our airlock into open water, hand off immediately to OpenWaterNavigator.
             if (Phase == LootCorpsesPhase.GoingToCorpse && _exitingHomeSub && _goToObjective != null)
             {
@@ -276,7 +274,6 @@ public sealed class LootCorpsesObjective : AIObjective
         }
         else
         {
-            _outsideDuration = 0f;
             _openWaterNav.Reset();
             if (_enteringForeignSub && _goToObjective != null)
             {
@@ -649,7 +646,7 @@ public sealed class LootCorpsesObjective : AIObjective
             return;
         }
 
-        if (character.CurrentHull != null && _allowedSubsBuffer.Contains(character.Submarine!))
+        if (character.CurrentHull != null && _allowedSubsBuffer.Contains(character.Submarine))
         {
             if (_lootedItemIds.Count > 0 ||
                 DivingSuit.BotHasRemovable(character) ||

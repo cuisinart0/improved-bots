@@ -25,7 +25,7 @@ internal static class AutoBuildBotActivity
         for (int i = 0; i < orders.Count; i++)
         {
             var ord = orders[i].Objective;
-            if (ord == null || ord is AutoBuildObjective) { continue; }
+            if (ord is null or AutoBuildObjective) { continue; }
             scan.Consider(Classify(ord, manager), ord.Priority);
         }
 
@@ -33,7 +33,7 @@ internal static class AutoBuildBotActivity
         for (int i = 0; i < objs.Count; i++)
         {
             var objective = objs[i];
-            if (objective == null || objective is AutoBuildObjective) { continue; }
+            if (objective is null or AutoBuildObjective) { continue; }
             scan.Consider(Classify(objective, manager), objective.Priority);
         }
 

@@ -213,7 +213,7 @@ public sealed class OpenWaterPathPlannerTests
     {
         // Narrow corridor |y| <= 80; soft hazard covers x in [300..600].
         static bool IsTunnelClear(float x, float y) => MathF.Abs(y) <= 80f;
-        static bool InSoftZone(float x, float y) => x >= 300f && x <= 600f;
+        static bool InSoftZone(float x, float y) => x is >= 300f and <= 600f;
 
         static bool IsSegmentClear(float x0, float y0, float x1, float y1)
         {

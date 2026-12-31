@@ -71,7 +71,6 @@ internal sealed class DebugBridge : IDisposable
 #else
     private bool _serverHookRegistered;
 #endif
-    private Task? _listenTask;
 
     public string BaseUrl { get; } = $"http://127.0.0.1:{DefaultPort}/";
 
@@ -103,7 +102,7 @@ internal sealed class DebugBridge : IDisposable
 
             _listener.Prefixes.Add(BaseUrl);
             _listener.Start();
-            _listenTask = Task.Run(() => ListenLoopAsync(_cts.Token), _cts.Token);
+            _ = Task.Run(() => ListenLoopAsync(_cts.Token), _cts.Token);
             Plugin.DebugConsole.NewMessage($"[ImprovedBots] DebugBridge listening on {BaseUrl}", Color.Cyan);
         }
         catch (Exception ex)
@@ -697,18 +696,21 @@ internal sealed class DebugBridge : IDisposable
         {
             if (Testing.GameTestRunner.IsRunning)
             {
-                return (status: 409, error: (object)new { error = "A test run is already in progress. Poll GET /test?wait=N." }, task: (Task<Testing.GameTestReport>?)null);
+                object alreadyRunning = new { error = "A test run is already in progress. Poll GET /test?wait=N." };
+                return (status: 409, error: alreadyRunning, task: (Task<Testing.GameTestReport>?)null);
             }
 
             var selected = Testing.GameTestRegistry.Select(names, prefixes, out var unknownNames);
             if (unknownNames.Count > 0)
             {
-                return (status: 400, error: (object)new { error = "Unknown test name(s).", unknownNames }, task: null);
+                object unknown = new { error = "Unknown test name(s).", unknownNames };
+                return (status: 400, error: unknown, task: null);
             }
 
             if (selected.Count == 0)
             {
-                return (status: 404, error: (object)new { error = "No matching tests found." }, task: null);
+                object noneFound = new { error = "No matching tests found." };
+                return (status: 404, error: noneFound, task: null);
             }
 
             return (status: 200, error: null!, task: Testing.GameTestRunner.Start(selected));

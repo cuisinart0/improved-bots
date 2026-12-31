@@ -563,7 +563,7 @@ internal static class LoadoutScenarios
         var preset = new Core.Loadout.Loadout(testId, "Test Collect Keep");
         preset.SetSlot(LoadoutSlot.Headgear, "clownmask");
 
-        int charId = LoadoutAssignments.GetCharacterKey(bot.Info!);
+        int charId = LoadoutAssignments.GetCharacterKey(bot.Info);
         ctx.OnCleanup(() =>
         {
             LoadoutAssignments.SetAssigned(charId, testId, assign: false);
@@ -704,7 +704,7 @@ internal static class LoadoutScenarios
         var preset = new Core.Loadout.Loadout(testId, "Test Quality Pref");
         preset.AddOrUpdateItem("divingknife", 1);
 
-        int charId = LoadoutAssignments.GetCharacterKey(bot.Info!);
+        int charId = LoadoutAssignments.GetCharacterKey(bot.Info);
         ctx.OnCleanup(() =>
         {
             LoadoutAssignments.SetAssigned(charId, testId, assign: false);
@@ -722,7 +722,7 @@ internal static class LoadoutScenarios
         LoadoutCoordinator.TriggerGearUp(bot);
 
         yield return GameTestWait.Until(
-            () => bot.Inventory.Contains(highQ.Value!),
+            () => bot.Inventory.Contains(highQ.Value),
             15f,
             "bot picked quality 3 knife over quality 0 knife");
     }
@@ -833,7 +833,7 @@ internal static class LoadoutScenarios
             c.TeamID == CharacterTeamType.Team1;
 
         static bool IsArmoryPrivilegedJob(Identifier jobId) =>
-            jobId == "securityofficer" || jobId == "captain";
+            jobId.Value is "securityofficer" or "captain";
 
         var secBot = Character.CharacterList.Find(c =>
             IsCrewBot(c) && c.Info?.Job?.Prefab.Identifier == "securityofficer");
@@ -926,7 +926,7 @@ internal static class LoadoutScenarios
         var preset = new Core.Loadout.Loadout(testId, "Test Diving Suit");
         preset.SetSlot(LoadoutSlot.Outer, "divingsuit");
 
-        int charId = LoadoutAssignments.GetCharacterKey(bot.Info!);
+        int charId = LoadoutAssignments.GetCharacterKey(bot.Info);
         ctx.OnCleanup(() =>
         {
             LoadoutAssignments.SetAssigned(charId, testId, assign: false);
@@ -966,7 +966,7 @@ internal static class LoadoutScenarios
         var fixLeaksPrefab = OrderPrefab.Prefabs["fixleaks".ToIdentifier()];
         var hai = tempBot!.AIController as HumanAIController;
         ctx.Assert(hai != null, "Temp bot has no HumanAIController.");
-        hai!.ObjectiveManager.SetOrder(new Order(fixLeaksPrefab, (Entity?)null, (ItemComponent?)null, tempBot), speak: false);
+        hai!.ObjectiveManager.SetOrder(new Order(fixLeaksPrefab, targetEntity: null, targetItem: null, tempBot), speak: false);
         hai.ObjectiveManager.SortObjectives();
 
         var orderTool = ctx.SpawnItem("weldingtool", tempBot.Inventory);
@@ -1909,7 +1909,7 @@ internal static class LoadoutScenarios
 
         // Part A: active-order weldingtool in RightHand + junk screwdriver in LeftHand.
         var fixLeaksPrefab = OrderPrefab.Prefabs["fixleaks".ToIdentifier()];
-        hai.ObjectiveManager.SetOrder(new Order(fixLeaksPrefab, (Entity?)null, (ItemComponent?)null, tempBot), speak: false);
+        hai.ObjectiveManager.SetOrder(new Order(fixLeaksPrefab, targetEntity: null, targetItem: null, tempBot), speak: false);
         hai.ObjectiveManager.SortObjectives();
 
         ctx.Assert(

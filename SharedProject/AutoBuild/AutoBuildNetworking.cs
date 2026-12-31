@@ -51,13 +51,17 @@ public sealed record AutoBuildEntryStatusSnapshot(
 /// </summary>
 public static class AutoBuildNetworking
 {
+#if SERVER
     private const int MaxXmlPayloadLength = 128 * 1024;
+#endif
 
     private static readonly object StatusLock = new();
     private static readonly List<AutoBuildEntryStatusSnapshot> LatestStatuses = [];
     private static readonly object ClientActiveBotsLock = new();
     private static readonly HashSet<ushort> ClientActiveBotIds = [];
+#if SERVER
     private static string _lastStatusXml = string.Empty;
+#endif
     private static bool _initialized;
 
     public static event Action? AuthorityConfigChanged;
@@ -103,7 +107,9 @@ public static class AutoBuildNetworking
         lock (StatusLock)
         {
             LatestStatuses.Clear();
+#if SERVER
             _lastStatusXml = string.Empty;
+#endif
         }
         lock (ClientActiveBotsLock)
         {
@@ -174,7 +180,9 @@ public static class AutoBuildNetworking
         lock (StatusLock)
         {
             LatestStatuses.Clear();
+#if SERVER
             _lastStatusXml = string.Empty;
+#endif
         }
         lock (ClientActiveBotsLock)
         {
@@ -376,7 +384,6 @@ public static class AutoBuildNetworking
             {
                 LatestStatuses.Clear();
                 LatestStatuses.AddRange(parsed);
-                _lastStatusXml = data.StatusXml;
             }
             StatusUpdated?.Invoke();
         }

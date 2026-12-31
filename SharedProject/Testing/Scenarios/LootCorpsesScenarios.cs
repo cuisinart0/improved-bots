@@ -484,7 +484,7 @@ internal static class LootCorpsesScenarios
         var info = new CharacterInfo("human".ToIdentifier(), name);
         Character? spawned = null;
 
-        Entity.Spawner!.AddCharacterToSpawnQueue("human".ToIdentifier(), worldPos, info, c =>
+        Entity.Spawner.AddCharacterToSpawnQueue("human".ToIdentifier(), worldPos, info, c =>
         {
             if (c != null && !c.Removed)
             {

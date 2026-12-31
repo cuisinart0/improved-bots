@@ -63,7 +63,7 @@ internal sealed class GameTestContext(Action<string>? onInfo = null)
     {
         var prefab = RequireItemPrefab(identifier);
         var handle = new SpawnHandle<Item>();
-        Entity.Spawner!.AddItemToSpawnQueue(prefab, inventory, condition, quality, onSpawned: item => handle.Value = item);
+        Entity.Spawner.AddItemToSpawnQueue(prefab, inventory, condition, quality, onSpawned: item => handle.Value = item);
         OnCleanup(() => RemoveIfSpawned(handle));
         Info($"Queued spawn of '{identifier}' into inventory of {inventory.Owner}.");
         return handle;
@@ -78,11 +78,11 @@ internal sealed class GameTestContext(Action<string>? onInfo = null)
         Submarine? sub = hull?.Submarine;
         if (sub != null)
         {
-            Entity.Spawner!.AddItemToSpawnQueue(prefab, worldPosition - sub.Position, sub, condition, quality, onSpawned: item => handle.Value = item);
+            Entity.Spawner.AddItemToSpawnQueue(prefab, worldPosition - sub.Position, sub, condition, quality, onSpawned: item => handle.Value = item);
         }
         else
         {
-            Entity.Spawner!.AddItemToSpawnQueue(prefab, worldPosition, condition, quality, onSpawned: item => handle.Value = item);
+            Entity.Spawner.AddItemToSpawnQueue(prefab, worldPosition, condition, quality, onSpawned: item => handle.Value = item);
         }
         OnCleanup(() => RemoveIfSpawned(handle));
         Info($"Queued spawn of '{identifier}' at {worldPosition}.");
@@ -103,7 +103,7 @@ internal sealed class GameTestContext(Action<string>? onInfo = null)
         Character? spawned = null;
         var idCard = new SpawnHandle<Item>();
 
-        Entity.Spawner!.AddCharacterToSpawnQueue("human".ToIdentifier(), worldPos, info, c =>
+        Entity.Spawner.AddCharacterToSpawnQueue("human".ToIdentifier(), worldPos, info, c =>
         {
             if (c != null && !c.Removed)
             {
@@ -112,7 +112,7 @@ internal sealed class GameTestContext(Action<string>? onInfo = null)
                 GameMain.GameSession?.CrewManager?.AddCharacterInfo(info);
                 GameMain.GameSession?.CrewManager?.AddCharacter(c);
 
-                Entity.Spawner!.AddItemToSpawnQueue(idCardPrefab, c.Inventory, onSpawned: item =>
+                Entity.Spawner.AddItemToSpawnQueue(idCardPrefab, c.Inventory, onSpawned: item =>
                 {
                     idCard.Value = item;
                     int cardSlot = c.Inventory.FindLimbSlot(InvSlotType.Card);

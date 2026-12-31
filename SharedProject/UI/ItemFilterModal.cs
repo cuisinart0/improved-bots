@@ -1,6 +1,4 @@
 #if CLIENT
-#nullable enable
-
 using Barotrauma;
 using ImprovedBots.Core.Common;
 using Microsoft.Xna.Framework;

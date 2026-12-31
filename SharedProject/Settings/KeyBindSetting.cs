@@ -1,5 +1,3 @@
-#nullable enable
-
 using System.Xml.Linq;
 using Barotrauma;
 using Barotrauma.Networking;
@@ -78,7 +76,7 @@ public sealed class KeyBindSetting : BaseSetting<string>
             return Localization.Get("improvedbots.settings.hotkey.none", "None");
         }
 
-        if (key >= Keys.D0 && key <= Keys.D9)
+        if (key is >= Keys.D0 and <= Keys.D9)
         {
             return ((char)('0' + (key - Keys.D0))).ToString();
         }

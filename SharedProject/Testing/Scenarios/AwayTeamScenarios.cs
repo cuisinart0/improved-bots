@@ -300,7 +300,7 @@ internal static class AwayTeamScenarios
             5f,
             "followers re-target to B");
 
-        ctx.Assert(!b.CurrentOrders.Exists(o => o.Identifier == "follow" || o.Identifier == "wait"),
+        ctx.Assert(!b.CurrentOrders.Exists(o => o.Identifier.Value is "follow" or "wait"),
             "Controlled leader B should not keep away-team movement orders.");
     }
 
@@ -809,7 +809,7 @@ internal static class AwayTeamScenarios
         ctx.Assert(MineResourcesCoordinator.IsBotMining(miner),
             "Away-team Follow rewrite must not cancel the mining mission.");
         ctx.Assert(HasFollowOrderTargeting(miner, escort), "Miner should have a follow order targeting escort.");
-        ctx.Assert(!escort.CurrentOrders.Exists(o => o.Identifier == "follow" || o.Identifier == "wait"),
+        ctx.Assert(!escort.CurrentOrders.Exists(o => o.Identifier.Value is "follow" or "wait"),
             "Controlled escort should not keep away-team movement orders.");
     }
 
@@ -1360,12 +1360,14 @@ internal static class AwayTeamScenarios
             !h.IsWetRoom &&
             h.CeilingHeight > 100f);
 
+#if CLIENT
     private static Hull? FindAirlockOrDryHull(Submarine sub) =>
         Hull.HullList.Find(h =>
             h != null &&
             !h.Removed &&
             h.Submarine == sub &&
             h.IsAirlock) ?? FindDryInteriorHull(sub);
+#endif
 
     private static string ResolveOrePrefabId(GameTestContext ctx)
     {

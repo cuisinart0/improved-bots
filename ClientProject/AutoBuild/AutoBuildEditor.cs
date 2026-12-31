@@ -1624,26 +1624,6 @@ internal static class AutoBuildEditor
         return Localization.Get("improvedbots.autobuild.editor.autobot", "Auto");
     }
 
-    private static string FormatBestBotSummary(AutoBuildEntryStatusSnapshot? status)
-    {
-        if (status == null || string.IsNullOrEmpty(status.BestBuilderName))
-        {
-            return status?.BestDeconstructorName ?? "-";
-        }
-
-        if (status.BestBuilderQuality is not { SupportsQuality: true } q)
-        {
-            return status.BestBuilderName;
-        }
-
-        if (q.IsDeterministic)
-        {
-            return $"{status.BestBuilderName} ({GetQualityShortName(q.MinQuality)})";
-        }
-
-        return $"{status.BestBuilderName} ({GetQualityShortName(q.MinQuality)}..{GetQualityShortName(q.MaxQuality)})";
-    }
-
     private static string FormatBestBotTooltip(AutoBuildEntryStatusSnapshot status)
     {
         var lines = new List<string>();
@@ -1706,14 +1686,6 @@ internal static class AutoBuildEditor
         1 => Localization.Get("improvedbots.autobuild.quality.good", "Good"),
         2 => Localization.Get("improvedbots.autobuild.quality.excellent", "Excellent"),
         _ => Localization.Get("improvedbots.autobuild.quality.masterwork", "Masterwork")
-    };
-
-    private static string GetQualityShortName(int q) => q switch
-    {
-        0 => "Q0",
-        1 => "Q1",
-        2 => "Q2",
-        _ => "Q3"
     };
 
     private static void CommitConfig()
@@ -2004,7 +1976,7 @@ internal static class AutoBuildEditor
 
         var recipe = AutoBuildHelpers.FindRecipeByHash(prefab, entry.RecipeHash);
         string itemName = !string.IsNullOrWhiteSpace(recipe?.DisplayName.Value)
-            ? recipe!.DisplayName.Value
+            ? recipe.DisplayName.Value
             : prefab.Name.Value;
 
         var groups = new List<ItemFilterGroup>(slots.Count);

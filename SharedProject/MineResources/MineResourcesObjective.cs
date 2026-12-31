@@ -26,7 +26,6 @@ public sealed class MineResourcesObjective : AIObjective
     private const float StuckTimeoutSeconds = 8.0f;
     private const float StuckProgressThreshold = 40.0f;
     private const float ReturnStuckTimeoutSeconds = 8.0f;
-    private const int MaxResourceGoToAttempts = 3;
     private const int MaxDryHullAttempts = 3;
     private const float GrabGearTimeoutSeconds = 15f;
     private const float ReturnGearTimeoutSeconds = 20f;
@@ -141,7 +140,6 @@ public sealed class MineResourcesObjective : AIObjective
     private float _airlockNudgeCooldown;
     private bool _returnUseAirlockFallback;
     private float _returnStuckTimer;
-    private float _outsideDuration;
     private Vector2 _returnLastProgressPos;
     private bool _cachedHasUsableCutter;
     private float _cachedCutterCheckTimer;
@@ -328,7 +326,6 @@ public sealed class MineResourcesObjective : AIObjective
 
         if (character.CurrentHull == null)
         {
-            _outsideDuration += deltaTime;
             // Once the bot exits our airlock into open water, hand off immediately to OpenWaterNavigator.
             if (Phase == MineResourcesPhase.GoingToResource && _exitingHomeSub && _goToObjective != null)
             {
@@ -339,7 +336,6 @@ public sealed class MineResourcesObjective : AIObjective
         }
         else
         {
-            _outsideDuration = 0f;
             _openWaterNav.Reset();
         }
 
@@ -1046,7 +1042,7 @@ public sealed class MineResourcesObjective : AIObjective
                 minDurationBetweenSimilar: 5f);
         }
 
-        if (character.CurrentHull != null && _allowedSubsBuffer.Contains(character.Submarine!))
+        if (character.CurrentHull != null && _allowedSubsBuffer.Contains(character.Submarine))
         {
             if (_minedItemIds.Count > 0 ||
                 DivingSuit.BotHasRemovable(character) ||

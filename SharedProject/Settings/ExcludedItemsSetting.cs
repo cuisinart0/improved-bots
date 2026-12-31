@@ -1,5 +1,3 @@
-#nullable enable
-
 #if CLIENT
 using System.Globalization;
 #endif
@@ -25,10 +23,12 @@ public sealed class ExcludedItemsSetting : BaseSetting<string>
 {
     private const int MaxSerializedLength = 16384;
 
+#if CLIENT
     private readonly Func<List<ItemPrefab>> _getEligiblePrefabs;
     private readonly LocalizedString _modalTitle;
     private readonly LocalizedString _modalHint;
     private readonly LocalizedString _groupLabel;
+#endif
 
     public LocalizedString Label { get; set; }
     public LocalizedString? ToolTip { get; set; }
@@ -51,10 +51,17 @@ public sealed class ExcludedItemsSetting : BaseSetting<string>
         : base(identifier, ItemExclusionList.DefaultSentinel)
     {
         Label = label;
+#if CLIENT
         _getEligiblePrefabs = getEligiblePrefabs ?? throw new ArgumentNullException(nameof(getEligiblePrefabs));
         _modalTitle = modalTitle;
         _modalHint = modalHint;
         _groupLabel = groupLabel;
+#else
+        _ = getEligiblePrefabs ?? throw new ArgumentNullException(nameof(getEligiblePrefabs));
+        _ = modalTitle;
+        _ = modalHint;
+        _ = groupLabel;
+#endif
         SyncMode = SettingSyncMode.ServerAuthority;
         IsAllowedToSet = static (_, client) => client == null || BotPermissions.CanManageBots(client);
     }

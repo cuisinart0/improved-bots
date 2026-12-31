@@ -36,7 +36,9 @@ public readonly record struct NetGearUpSyncActive(string ActiveBotIdsCsv) : INet
 /// </summary>
 public static class LoadoutNetworking
 {
+#if SERVER
     private const int MaxXmlPayloadLength = 128 * 1024;
+#endif
 
     private static readonly object ClientGearUpLock = new();
     private static readonly HashSet<ushort> ClientGearUpBots = [];
