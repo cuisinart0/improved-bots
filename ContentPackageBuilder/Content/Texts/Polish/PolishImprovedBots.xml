@@ -246,4 +246,7 @@
   <improvedbots.autodeconstruct.ammoboxes.title>Dozwolone puste skrzynie amunicji</improvedbots.autodeconstruct.ammoboxes.title>
   <improvedbots.autodeconstruct.ammoboxes.hint>Odznacz typy skrzyń amunicji, których boty mają nie dekonstruować automatycznie.</improvedbots.autodeconstruct.ammoboxes.hint>
   <improvedbots.autodeconstruct.ammoboxes.grouplabel>Skrzynie amunicji</improvedbots.autodeconstruct.ammoboxes.grouplabel>
+  <improvedbots.settings.header.reactor>Reaktor</improvedbots.settings.header.reactor>
+  <improvedbots.autorefillreactor.settings.enabled>Automatyczne uzupełnianie reaktora</improvedbots.autorefillreactor.settings.enabled>
+  <improvedbots.autorefillreactor.settings.enabled.tooltip>Po włączeniu bezczynne boty automatycznie przyniosą zapasowy pręt paliwowy i uzupełnią każdy włączony reaktor, w którym brakuje paliwa lub jest go krytycznie mało, nawet jeśli żaden bot nie ma przydzielonej jego obsługi.</improvedbots.autorefillreactor.settings.enabled.tooltip>
 </infotexts>

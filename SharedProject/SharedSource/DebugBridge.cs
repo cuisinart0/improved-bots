@@ -88,6 +88,7 @@ internal sealed class DebugBridge : IDisposable
             Testing.Scenarios.OutsideNavScenarios.Register();
             Testing.Scenarios.AwayTeamScenarios.Register();
             Testing.Scenarios.AutoDeconstructScenarios.Register();
+            Testing.Scenarios.AutoRefillReactorScenarios.Register();
 #if CLIENT
             _harmony = new Harmony($"ImprovedBots.DebugBridge.{TargetName}");
             var updateMethod = AccessTools.Method(typeof(GameMain), "Update", new[] { typeof(GameTime) });

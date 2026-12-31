@@ -246,4 +246,7 @@
   <improvedbots.autodeconstruct.ammoboxes.title>許可する空の弾薬箱</improvedbots.autodeconstruct.ammoboxes.title>
   <improvedbots.autodeconstruct.ammoboxes.hint>ボットに自動分解させたくない弾薬箱の種類のチェックを外してください。</improvedbots.autodeconstruct.ammoboxes.hint>
   <improvedbots.autodeconstruct.ammoboxes.grouplabel>弾薬箱</improvedbots.autodeconstruct.ammoboxes.grouplabel>
+  <improvedbots.settings.header.reactor>原子炉</improvedbots.settings.header.reactor>
+  <improvedbots.autorefillreactor.settings.enabled>原子炉を自動補充</improvedbots.autorefillreactor.settings.enabled>
+  <improvedbots.autorefillreactor.settings.enabled.tooltip>有効にすると、操作担当のボットが割り当てられていなくても、待機中のボットが予備の燃料棒を取りに行き、燃料切れまたは残量が極めて少ない稼働中の原子炉を自動で補充します。</improvedbots.autorefillreactor.settings.enabled.tooltip>
 </infotexts>

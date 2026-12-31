@@ -246,4 +246,7 @@
   <improvedbots.autodeconstruct.ammoboxes.title>İzin Verilen Boş Mühimmat Kutuları</improvedbots.autodeconstruct.ammoboxes.title>
   <improvedbots.autodeconstruct.ammoboxes.hint>Botların otomatik olarak parçalamasını istemediğiniz mühimmat kutusu türlerinin işaretini kaldırın.</improvedbots.autodeconstruct.ammoboxes.hint>
   <improvedbots.autodeconstruct.ammoboxes.grouplabel>Mühimmat Kutuları</improvedbots.autodeconstruct.ammoboxes.grouplabel>
+  <improvedbots.settings.header.reactor>Reaktör</improvedbots.settings.header.reactor>
+  <improvedbots.autorefillreactor.settings.enabled>Reaktörü Otomatik Doldur</improvedbots.autorefillreactor.settings.enabled>
+  <improvedbots.autorefillreactor.settings.enabled.tooltip>Etkinleştirildiğinde, reaktörü çalıştırmak üzere atanmış bir bot olmasa bile boşta duran botlar otomatik olarak yedek yakıt çubuğu getirir ve yakıtı bitmiş veya kritik düzeyde düşük olan açık reaktörleri doldurur.</improvedbots.autorefillreactor.settings.enabled.tooltip>
 </infotexts>

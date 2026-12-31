@@ -3,6 +3,7 @@ using System.Collections;
 using System.Reflection;
 using ImprovedBots.AutoBuild;
 using ImprovedBots.AutoDeconstruct;
+using ImprovedBots.AutoRefillReactor;
 using ImprovedBots.AwayTeam;
 using ImprovedBots.Commands;
 using ImprovedBots.Loadout;
@@ -128,6 +129,8 @@ public partial class Plugin : IBarotraumaPlugin
         BotSpeechPacingPatch.Apply();
         AutoDeconstructSettings.Init();
         AutoDeconstructCoordinator.Init();
+        AutoRefillReactorSettings.Init();
+        AutoRefillReactorCoordinator.Init();
         AwayTeamSettings.Init();
         AwayTeamCoordinator.Init();
 
@@ -150,6 +153,8 @@ public partial class Plugin : IBarotraumaPlugin
         DisposeProjectSpecific();
         AwayTeamCoordinator.Dispose();
         AwayTeamSettings.Dispose();
+        AutoRefillReactorCoordinator.Dispose();
+        AutoRefillReactorSettings.Dispose();
         LootCoordinator.Dispose();
         LootNetworking.Dispose();
         LootSettings.Dispose();

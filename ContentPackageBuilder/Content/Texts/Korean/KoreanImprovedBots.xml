@@ -246,4 +246,7 @@
   <improvedbots.autodeconstruct.ammoboxes.title>허용된 빈 탄약 상자</improvedbots.autodeconstruct.ammoboxes.title>
   <improvedbots.autodeconstruct.ammoboxes.hint>봇이 자동으로 분해하지 않기를 원하는 탄약 상자 유형의 선택을 해제하세요.</improvedbots.autodeconstruct.ammoboxes.hint>
   <improvedbots.autodeconstruct.ammoboxes.grouplabel>탄약 상자</improvedbots.autodeconstruct.ammoboxes.grouplabel>
+  <improvedbots.settings.header.reactor>원자로</improvedbots.settings.header.reactor>
+  <improvedbots.autorefillreactor.settings.enabled>원자로 자동 연료 보충</improvedbots.autorefillreactor.settings.enabled>
+  <improvedbots.autorefillreactor.settings.enabled.tooltip>활성화하면 원자로 조작에 배정된 봇이 없더라도 대기 중인 봇이 자동으로 예비 연료봉을 가져와 연료가 없거나 매우 부족한 가동 중인 원자로를 보충합니다.</improvedbots.autorefillreactor.settings.enabled.tooltip>
 </infotexts>

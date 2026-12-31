@@ -246,4 +246,7 @@
   <improvedbots.autodeconstruct.ammoboxes.title>Разрешённые пустые ящики с боеприпасами</improvedbots.autodeconstruct.ammoboxes.title>
   <improvedbots.autodeconstruct.ammoboxes.hint>Снимите флажки с типов ящиков с боеприпасами, которые боты не должны автоматически разбирать.</improvedbots.autodeconstruct.ammoboxes.hint>
   <improvedbots.autodeconstruct.ammoboxes.grouplabel>Ящики с боеприпасами</improvedbots.autodeconstruct.ammoboxes.grouplabel>
+  <improvedbots.settings.header.reactor>Реактор</improvedbots.settings.header.reactor>
+  <improvedbots.autorefillreactor.settings.enabled>Автодозаправка реактора</improvedbots.autorefillreactor.settings.enabled>
+  <improvedbots.autorefillreactor.settings.enabled.tooltip>Если включено, свободные боты автоматически принесут запасной топливный стержень и дозаправят любой включённый реактор без топлива или с критически низким его запасом, даже если никто не назначен на его обслуживание.</improvedbots.autorefillreactor.settings.enabled.tooltip>
 </infotexts>

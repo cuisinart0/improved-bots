@@ -246,4 +246,7 @@
   <improvedbots.autodeconstruct.ammoboxes.title>允許拆解的空彈藥箱</improvedbots.autodeconstruct.ammoboxes.title>
   <improvedbots.autodeconstruct.ammoboxes.hint>取消勾選不希望機器人自動拆解的彈藥箱類型。</improvedbots.autodeconstruct.ammoboxes.hint>
   <improvedbots.autodeconstruct.ammoboxes.grouplabel>彈藥箱</improvedbots.autodeconstruct.ammoboxes.grouplabel>
+  <improvedbots.settings.header.reactor>反應爐</improvedbots.settings.header.reactor>
+  <improvedbots.autorefillreactor.settings.enabled>自動補充反應爐燃料</improvedbots.autorefillreactor.settings.enabled>
+  <improvedbots.autorefillreactor.settings.enabled.tooltip>啟用後，即使沒有機器人被指派操作反應爐，閒置的機器人也會自動取來備用燃料棒，為任何已開啟且燃料耗盡或嚴重不足的反應爐補充燃料。</improvedbots.autorefillreactor.settings.enabled.tooltip>
 </infotexts>

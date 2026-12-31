@@ -29,6 +29,7 @@ public static class ItemIndex
     {
         public readonly Dictionary<Identifier, List<IndexedItem>> ByPrefab = new();
         public readonly Dictionary<Identifier, List<IndexedItem>> ByTag = new();
+        public readonly List<Item> Reactors = new();
 
         public void ClearContentsRetainingBuckets()
         {
@@ -40,12 +41,14 @@ public static class ItemIndex
             {
                 list.Clear();
             }
+            Reactors.Clear();
         }
 
         public void ResetAll()
         {
             ByPrefab.Clear();
             ByTag.Clear();
+            Reactors.Clear();
         }
     }
 
@@ -61,7 +64,8 @@ public static class ItemIndex
         Tags.Crate,
         Tags.Scooter,
         Tags.OxygenSource,
-        CuttingEquipmentTag
+        CuttingEquipmentTag,
+        Tags.ReactorFuel
     };
 
     /// <summary>Monotonically incremented each time <see cref="Rebuild"/> completes.</summary>
@@ -139,6 +143,12 @@ public static class ItemIndex
 
                 if (item.Prefab == null || item.Prefab.Identifier.IsEmpty) { continue; }
 
+                // Record reactors before the Pickable skip since reactors are non-pickable fixtures.
+                if (item.GetComponent<ReactorBase>() != null)
+                {
+                    _back.Reactors.Add(item);
+                }
+
                 // Skip structural/non-pickable fixtures from the general pickable item index.
                 var pickable = item.GetComponent<Pickable>();
                 if (pickable == null || !pickable.CanBePicked || pickable.IsAttached) { continue; }
@@ -212,6 +222,14 @@ public static class ItemIndex
             return _front.ByTag.TryGetValue(tag, out var list) && list.Count > 0
                 ? list
                 : Array.Empty<IndexedItem>();
+        }
+    }
+
+    public static IReadOnlyList<Item> FindReactors()
+    {
+        lock (SyncRoot)
+        {
+            return _front.Reactors.Count > 0 ? _front.Reactors : Array.Empty<Item>();
         }
     }
 

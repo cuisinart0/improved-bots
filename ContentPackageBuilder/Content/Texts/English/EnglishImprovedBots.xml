@@ -247,4 +247,7 @@
   <improvedbots.autodeconstruct.ammoboxes.title>Allowed Empty Ammo Boxes</improvedbots.autodeconstruct.ammoboxes.title>
   <improvedbots.autodeconstruct.ammoboxes.hint>Uncheck ammo box types you do not want bots to auto-deconstruct.</improvedbots.autodeconstruct.ammoboxes.hint>
   <improvedbots.autodeconstruct.ammoboxes.grouplabel>Ammo Boxes</improvedbots.autodeconstruct.ammoboxes.grouplabel>
+  <improvedbots.settings.header.reactor>Reactor</improvedbots.settings.header.reactor>
+  <improvedbots.autorefillreactor.settings.enabled>Auto-Refill Reactor</improvedbots.autorefillreactor.settings.enabled>
+  <improvedbots.autorefillreactor.settings.enabled.tooltip>When enabled, idle bots will automatically fetch a spare fuel rod and refill any powered-on reactor that is out of or critically low on fuel, even if no bot is assigned to operate it.</improvedbots.autorefillreactor.settings.enabled.tooltip>
 </infotexts>

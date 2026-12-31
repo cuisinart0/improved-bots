@@ -246,4 +246,7 @@
   <improvedbots.autodeconstruct.ammoboxes.title>Erlaubte leere Munitionskisten</improvedbots.autodeconstruct.ammoboxes.title>
   <improvedbots.autodeconstruct.ammoboxes.hint>Deaktiviere Munitionskistentypen, die Bots nicht automatisch zerlegen sollen.</improvedbots.autodeconstruct.ammoboxes.hint>
   <improvedbots.autodeconstruct.ammoboxes.grouplabel>Munitionskisten</improvedbots.autodeconstruct.ammoboxes.grouplabel>
+  <improvedbots.settings.header.reactor>Reaktor</improvedbots.settings.header.reactor>
+  <improvedbots.autorefillreactor.settings.enabled>Reaktor automatisch nachfüllen</improvedbots.autorefillreactor.settings.enabled>
+  <improvedbots.autorefillreactor.settings.enabled.tooltip>Wenn aktiviert, holen untätige Bots automatisch einen Ersatz-Brennstab und füllen jeden eingeschalteten Reaktor nach, der leer oder kritisch niedrig ist – auch wenn kein Bot für die Bedienung zugewiesen ist.</improvedbots.autorefillreactor.settings.enabled.tooltip>
 </infotexts>

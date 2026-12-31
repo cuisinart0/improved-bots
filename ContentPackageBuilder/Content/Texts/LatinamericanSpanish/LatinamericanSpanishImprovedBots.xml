@@ -247,4 +247,7 @@
   <improvedbots.autodeconstruct.ammoboxes.title>Cajas de munición vacías permitidas</improvedbots.autodeconstruct.ammoboxes.title>
   <improvedbots.autodeconstruct.ammoboxes.hint>Desmarca los tipos de cajas de munición que no quieras que los bots deconstruyan automáticamente.</improvedbots.autodeconstruct.ammoboxes.hint>
   <improvedbots.autodeconstruct.ammoboxes.grouplabel>Cajas de munición</improvedbots.autodeconstruct.ammoboxes.grouplabel>
+  <improvedbots.settings.header.reactor>Reactor</improvedbots.settings.header.reactor>
+  <improvedbots.autorefillreactor.settings.enabled>Rellenar reactor automáticamente</improvedbots.autorefillreactor.settings.enabled>
+  <improvedbots.autorefillreactor.settings.enabled.tooltip>Cuando está activado, los bots inactivos buscarán automáticamente una barra de combustible de repuesto y rellenarán cualquier reactor encendido que esté sin combustible o críticamente bajo, incluso si ningún bot está asignado para operarlo.</improvedbots.autorefillreactor.settings.enabled.tooltip>
 </infotexts>

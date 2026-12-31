@@ -246,4 +246,7 @@
   <improvedbots.autodeconstruct.ammoboxes.title>允许拆解的空弹药箱</improvedbots.autodeconstruct.ammoboxes.title>
   <improvedbots.autodeconstruct.ammoboxes.hint>取消勾选不希望机器人自动拆解的弹药箱类型。</improvedbots.autodeconstruct.ammoboxes.hint>
   <improvedbots.autodeconstruct.ammoboxes.grouplabel>弹药箱</improvedbots.autodeconstruct.ammoboxes.grouplabel>
+  <improvedbots.settings.header.reactor>反应堆</improvedbots.settings.header.reactor>
+  <improvedbots.autorefillreactor.settings.enabled>自动补充反应堆燃料</improvedbots.autorefillreactor.settings.enabled>
+  <improvedbots.autorefillreactor.settings.enabled.tooltip>启用后，即使没有机器人被指派操作反应堆，空闲的机器人也会自动取来备用燃料棒，为任何已开启且燃料耗尽或严重不足的反应堆补充燃料。</improvedbots.autorefillreactor.settings.enabled.tooltip>
 </infotexts>
