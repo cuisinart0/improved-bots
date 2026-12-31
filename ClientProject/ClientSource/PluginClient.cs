@@ -22,6 +22,7 @@ public partial class Plugin
         CrewListMissionBadgeManager.Apply();
         CrewListMissionBadges.Apply();
         SonarPlantScannerPatch.Apply();
+        SonarOreMineralPatch.Apply();
         LoadoutAssignMenu.Register();
         HudEditorButtons.Apply();
         LootCorpsesMenu.Register();
@@ -47,6 +48,7 @@ public partial class Plugin
         LoadoutAssignMenu.Unregister();
         CrewListMissionBadges.Remove();
         CrewListMissionBadgeManager.Remove();
+        SonarOreMineralPatch.Remove();
         SonarPlantScannerPatch.Remove();
         CrewListBadgeManager.Remove();
         ExtendedCommandMenuPatch.Remove();

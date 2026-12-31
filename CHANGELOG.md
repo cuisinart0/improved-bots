@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Ore Contents on Mineral Scanner Hover**: Hovering over an ore marker on either a ship sonar or handheld sonar while the Mineral Scanner is active now also lists the minerals it deconstructs into (with amounts when more than one is produced). Toggleable under **Gather Resources** in Mod Settings via **Show Ore Contents on Mineral Scanner** (enabled by default).
+
 ## [0.5.0] - 2026-12-29
 
 ### Added

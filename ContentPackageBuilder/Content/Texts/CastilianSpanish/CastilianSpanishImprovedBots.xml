@@ -161,6 +161,8 @@
   <improvedbots.mineresources.settings.includeplants.tooltip>Si está activado, los bots con orden de recolectar recursos también cosecharán plantas acuáticas silvestres cercanas.</improvedbots.mineresources.settings.includeplants.tooltip>
   <improvedbots.mineresources.settings.showplantsonsonar>Mostrar plantas en el escáner de minerales</improvedbots.mineresources.settings.showplantsonsonar>
   <improvedbots.mineresources.settings.showplantsonsonar.tooltip>Muestra en verde las plantas silvestres recolectables en el sonar cuando la mejora de Escáner de Minerales está activa.</improvedbots.mineresources.settings.showplantsonsonar.tooltip>
+  <improvedbots.mineresources.settings.showoremineralsonsonar>Mostrar Contenido de Minerales en el Escáner</improvedbots.mineresources.settings.showoremineralsonsonar>
+  <improvedbots.mineresources.settings.showoremineralsonsonar.tooltip>Muestra los minerales que se obtienen al deconstruir menas al pasar el cursor sobre ellas en el sonar del submarino o portátil cuando el Escáner de Minerales está activo.</improvedbots.mineresources.settings.showoremineralsonsonar.tooltip>
   <improvedbots.mineresources.chat.order>¡[bot], ve a recolectar recursos cercanos!</improvedbots.mineresources.chat.order>
   <improvedbots.mineresources.chat.starting>Saliendo a recolectar recursos cercanos.</improvedbots.mineresources.chat.starting>
   <improvedbots.mineresources.chat.startingscooter>Saliendo a recolectar recursos cercanos, cojo un escúter.</improvedbots.mineresources.chat.startingscooter>

@@ -15,11 +15,14 @@ Order a crew bot to gear up, swim outside the submarine, gather nearby mineral o
 - **Grab Diving Scooter (Gathering)** (default `true`): Borrow a charged diving scooter before swimming out and return it afterward.
 - **Harvest Plants While Gathering** (default `true`): Also collect nearby wild aquatic plants alongside ores.
 - **Show Plants on Mineral Scanner** (default `true`): Client-side sonar overlay (`SonarPlantScannerPatch`) that displays harvestable wild plant clusters in green whenever a sonar's Mineral Scanner upgrade is active.
+- **Show Ore Contents on Mineral Scanner** (default `true`): Client-side sonar hover enhancement (`SonarOreMineralPatch`) that displays the deconstructed mineral outputs of an ore when hovering over its mineral-scanner blip on ship-built or handheld sonar.
 
 ## Architecture
 - `SharedProject/SharedSource/Core/MineResources/` — pure C# configuration, TTL reservation table (`ResourceReservationManager`), and nearest-target selector (`ResourceTargetSelector`).
 - `SharedProject/SharedSource/MineResources/` — `MineResourcesSettings`, `MineResourcesNetworking`, `MineResourcesHelpers`, `MineResourcesCoordinator`, `MineResourcesObjective`, `MineResourcesVanillaPatches`.
 - `ClientProject/ClientSource/MineResources/MineResourcesMenu.cs` — extended radial command menu registration and dynamic tooltip.
+- `SharedProject/SharedSource/Core/Sonar/OreMineralFormatter.cs` — pure C# aggregation and formatting for mineral-scanner ore output labels.
+- `ClientProject/ClientSource/Sonar/SonarOreMineralPatch.cs` — client-side `Sonar.DrawMarker` Harmony patch enriching mineral hover labels on ship-built and handheld sonars with deconstructed mineral outputs.
 - `ClientProject/ClientSource/Sonar/SonarPlantScannerPatch.cs` — client-side `Sonar.DrawSonar` Harmony patch rendering green mineral-scanner markers for harvestable wild plant clusters.
 - Shared crew-list mission badge via `CrewListMissionBadgeManager` / `CrewListMissionBadges` (`ClientSource/UI/`), using `ExtendedCommandDefaults.MissionIcon`.
 - Reuses `LootCorpsesHelpers`, `LootItemSelector`, `BotLootAndReturnHelpers`, `OutsideNavigationHelpers`, and `OpenWaterNavigator` for sub bounds, stack-preferring inventory placement, diving suit stowing, dry-hull selection, airlock exit/return, and exterior A* swimming.

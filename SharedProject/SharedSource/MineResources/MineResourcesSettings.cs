@@ -16,6 +16,7 @@ public static class MineResourcesSettings
 {
     public const bool DefaultEnabled = true;
     public const bool DefaultShowPlantsOnSonar = true;
+    public const bool DefaultShowOreMineralsOnSonar = true;
 
     public static readonly Identifier HeaderSettingId = "improvedbots.header.mineresources".ToIdentifier();
     public static readonly Identifier EnabledSettingId = "improvedbots.mineresources.enabled".ToIdentifier();
@@ -23,6 +24,7 @@ public static class MineResourcesSettings
     public static readonly Identifier UseScooterSettingId = "improvedbots.mineresources.usescooter".ToIdentifier();
     public static readonly Identifier IncludePlantsSettingId = "improvedbots.mineresources.includeplants".ToIdentifier();
     public static readonly Identifier ShowPlantsOnSonarSettingId = "improvedbots.mineresources.showplantsonsonar".ToIdentifier();
+    public static readonly Identifier ShowOreMineralsOnSonarSettingId = "improvedbots.mineresources.showoremineralsonsonar".ToIdentifier();
 
     private static ISettingsService? _settingsService;
     private static BooleanSetting? _enabledSetting;
@@ -30,11 +32,13 @@ public static class MineResourcesSettings
     private static BooleanSetting? _useScooterSetting;
     private static BooleanSetting? _includePlantsSetting;
     private static BooleanSetting? _showPlantsOnSonarSetting;
+    private static BooleanSetting? _showOreMineralsOnSonarSetting;
     private static FeatureEnableLatch? _enabledLatch;
     private static float? _testOverrideMeters;
     private static bool? _testOverrideUseScooter;
     private static bool? _testOverrideIncludePlants;
     private static bool? _testOverrideShowPlantsOnSonar;
+    private static bool? _testOverrideShowOreMineralsOnSonar;
     private static bool _hooksRegistered;
     private static bool _initialized;
 
@@ -61,6 +65,9 @@ public static class MineResourcesSettings
 
     public static bool ShowPlantsOnSonar =>
         _testOverrideShowPlantsOnSonar ?? _showPlantsOnSonarSetting?.Value ?? DefaultShowPlantsOnSonar;
+
+    public static bool ShowOreMineralsOnSonar =>
+        _testOverrideShowOreMineralsOnSonar ?? _showOreMineralsOnSonarSetting?.Value ?? DefaultShowOreMineralsOnSonar;
 
     public static void Init()
     {
@@ -194,6 +201,26 @@ public static class MineResourcesSettings
 
             _settingsService.RegisterSetting(_showPlantsOnSonarSetting);
         }
+
+        var existingShowOreMineralsOnSonar = _settingsService.RetrieveSetting<BooleanSetting>(ShowOreMineralsOnSonarSettingId);
+        if (existingShowOreMineralsOnSonar != null)
+        {
+            _showOreMineralsOnSonarSetting = existingShowOreMineralsOnSonar;
+        }
+        else
+        {
+            _showOreMineralsOnSonarSetting = new BooleanSetting(
+                ShowOreMineralsOnSonarSettingId,
+                DefaultShowOreMineralsOnSonar,
+                TextManager.Get("improvedbots.mineresources.settings.showoremineralsonsonar"))
+            {
+                ShowInUI = true,
+                ToolTip = TextManager.Get("improvedbots.mineresources.settings.showoremineralsonsonar.tooltip"),
+                SyncMode = SettingSyncMode.NoSync
+            };
+
+            _settingsService.RegisterSetting(_showOreMineralsOnSonarSetting);
+        }
     }
 
     public static void SetEnabledForTesting(bool? enabled) =>
@@ -219,6 +246,11 @@ public static class MineResourcesSettings
         _testOverrideShowPlantsOnSonar = enabled;
     }
 
+    public static void SetShowOreMineralsOnSonarForTesting(bool? enabled)
+    {
+        _testOverrideShowOreMineralsOnSonar = enabled;
+    }
+
     public static void Dispose()
     {
         DeregisterRoundHooks();
@@ -229,11 +261,13 @@ public static class MineResourcesSettings
         _testOverrideUseScooter = null;
         _testOverrideIncludePlants = null;
         _testOverrideShowPlantsOnSonar = null;
+        _testOverrideShowOreMineralsOnSonar = null;
         _enabledSetting = null;
         _rangeSetting = null;
         _useScooterSetting = null;
         _includePlantsSetting = null;
         _showPlantsOnSonarSetting = null;
+        _showOreMineralsOnSonarSetting = null;
         _settingsService = null;
     }
 

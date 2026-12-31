@@ -160,6 +160,8 @@
   <improvedbots.mineresources.settings.includeplants.tooltip>Если включено, боты с приказом сбора ресурсов также будут собирать ближайшие дикие водные растения.</improvedbots.mineresources.settings.includeplants.tooltip>
   <improvedbots.mineresources.settings.showplantsonsonar>Показывать растения на сканере минералов</improvedbots.mineresources.settings.showplantsonsonar>
   <improvedbots.mineresources.settings.showplantsonsonar.tooltip>Отображает собираемые дикие растения на сонаре зелёным цветом, пока активно улучшение «Сканер минералов».</improvedbots.mineresources.settings.showplantsonsonar.tooltip>
+  <improvedbots.mineresources.settings.showoremineralsonsonar>Показывать состав руд на сканере минералов</improvedbots.mineresources.settings.showoremineralsonsonar>
+  <improvedbots.mineresources.settings.showoremineralsonsonar.tooltip>Показывает минералы, получаемые при разборке руды, при наведении на неё на корабельном или переносном сонаре, пока активен Сканер минералов.</improvedbots.mineresources.settings.showoremineralsonsonar.tooltip>
   <improvedbots.mineresources.chat.order>[bot], выплывай и собери ближайшие ресурсы!</improvedbots.mineresources.chat.order>
   <improvedbots.mineresources.chat.starting>Выплываю собирать ближайшие ресурсы.</improvedbots.mineresources.chat.starting>
   <improvedbots.mineresources.chat.startingscooter>Выплываю собирать ближайшие ресурсы, беру скутер.</improvedbots.mineresources.chat.startingscooter>

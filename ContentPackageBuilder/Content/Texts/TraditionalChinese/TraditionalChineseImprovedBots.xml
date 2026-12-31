@@ -160,6 +160,8 @@
   <improvedbots.mineresources.settings.includeplants.tooltip>啟用後，接到採集資源命令的機器人也會收穫附近的野生水生植物。</improvedbots.mineresources.settings.includeplants.tooltip>
   <improvedbots.mineresources.settings.showplantsonsonar>在礦物掃描儀上顯示植物</improvedbots.mineresources.settings.showplantsonsonar>
   <improvedbots.mineresources.settings.showplantsonsonar.tooltip>啟用礦物掃描儀升級時，在聲納上以綠色顯示可採摘的野生植物。</improvedbots.mineresources.settings.showplantsonsonar.tooltip>
+  <improvedbots.mineresources.settings.showoremineralsonsonar>在礦物掃描儀上顯示礦石成分</improvedbots.mineresources.settings.showoremineralsonsonar>
+  <improvedbots.mineresources.settings.showoremineralsonsonar.tooltip>啟用礦物掃描儀時，在潛艇或手持聲納上將滑鼠懸停在礦石上可顯示其分解後獲得的礦物。</improvedbots.mineresources.settings.showoremineralsonsonar.tooltip>
   <improvedbots.mineresources.chat.order>[bot]，去採集附近的資源！</improvedbots.mineresources.chat.order>
   <improvedbots.mineresources.chat.starting>正在出發採集附近的資源。</improvedbots.mineresources.chat.starting>
   <improvedbots.mineresources.chat.startingscooter>正在拿取推進器出發採集附近的資源。</improvedbots.mineresources.chat.startingscooter>

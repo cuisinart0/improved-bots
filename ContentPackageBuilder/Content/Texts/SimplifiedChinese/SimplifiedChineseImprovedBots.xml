@@ -160,6 +160,8 @@
   <improvedbots.mineresources.settings.includeplants.tooltip>启用后，接到采集资源命令的机器人也会收获附近的野生水生植物。</improvedbots.mineresources.settings.includeplants.tooltip>
   <improvedbots.mineresources.settings.showplantsonsonar>在矿物扫描仪上显示植物</improvedbots.mineresources.settings.showplantsonsonar>
   <improvedbots.mineresources.settings.showplantsonsonar.tooltip>启用矿物扫描仪升级时，在声呐上以绿色显示可采摘的野生植物。</improvedbots.mineresources.settings.showplantsonsonar.tooltip>
+  <improvedbots.mineresources.settings.showoremineralsonsonar>在矿物扫描仪上显示矿石成分</improvedbots.mineresources.settings.showoremineralsonsonar>
+  <improvedbots.mineresources.settings.showoremineralsonsonar.tooltip>启用矿物扫描仪时，在潜艇或手持声呐上将鼠标悬停在矿石上可显示其分解后获得的矿物。</improvedbots.mineresources.settings.showoremineralsonsonar.tooltip>
   <improvedbots.mineresources.chat.order>[bot]，去采集附近的资源！</improvedbots.mineresources.chat.order>
   <improvedbots.mineresources.chat.starting>正在出发采集附近的资源。</improvedbots.mineresources.chat.starting>
   <improvedbots.mineresources.chat.startingscooter>正在拿取推进器出发采集附近的资源。</improvedbots.mineresources.chat.startingscooter>

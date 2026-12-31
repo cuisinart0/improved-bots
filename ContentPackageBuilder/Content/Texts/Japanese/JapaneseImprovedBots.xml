@@ -160,6 +160,8 @@
   <improvedbots.mineresources.settings.includeplants.tooltip>有効にすると、資源収集を命じられたボットは近くの野生の水生植物も採取します。</improvedbots.mineresources.settings.includeplants.tooltip>
   <improvedbots.mineresources.settings.showplantsonsonar>鉱物スキャナーに植物を表示</improvedbots.mineresources.settings.showplantsonsonar>
   <improvedbots.mineresources.settings.showplantsonsonar.tooltip>鉱物スキャナーのアップグレードが有効な間、採取可能な野生植物をソナーに緑色で表示します。</improvedbots.mineresources.settings.showplantsonsonar.tooltip>
+  <improvedbots.mineresources.settings.showoremineralsonsonar>鉱物スキャナーに鉱石の成分を表示</improvedbots.mineresources.settings.showoremineralsonsonar>
+  <improvedbots.mineresources.settings.showoremineralsonsonar.tooltip>鉱物スキャナーが有効な間、艦載ソナーまたは携帯ソナーで鉱石にカーソルを合わせると、分解して得られる鉱物を表示します。</improvedbots.mineresources.settings.showoremineralsonsonar.tooltip>
   <improvedbots.mineresources.chat.order>[bot]、近くの資源を収集してきて！</improvedbots.mineresources.chat.order>
   <improvedbots.mineresources.chat.starting>近くの資源を収集しに外へ出ます。</improvedbots.mineresources.chat.starting>
   <improvedbots.mineresources.chat.startingscooter>近くの資源を収集しに外へ出ます。スクーターを持っていきます。</improvedbots.mineresources.chat.startingscooter>

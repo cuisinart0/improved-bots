@@ -160,6 +160,8 @@
   <improvedbots.mineresources.settings.includeplants.tooltip>Jeśli włączone, boty z rozkazem zbierania zasobów zbiorą także pobliskie dzikie rośliny wodne.</improvedbots.mineresources.settings.includeplants.tooltip>
   <improvedbots.mineresources.settings.showplantsonsonar>Pokaż rośliny na skanerze minerałów</improvedbots.mineresources.settings.showplantsonsonar>
   <improvedbots.mineresources.settings.showplantsonsonar.tooltip>Wyświetla na sonarze dzikie rośliny do zebrania na zielono, gdy ulepszenie Skaner Minerałów jest aktywne.</improvedbots.mineresources.settings.showplantsonsonar.tooltip>
+  <improvedbots.mineresources.settings.showoremineralsonsonar>Pokazuj zawartość rud na Skanerze Minerałów</improvedbots.mineresources.settings.showoremineralsonsonar>
+  <improvedbots.mineresources.settings.showoremineralsonsonar.tooltip>Wyświetla minerały uzyskiwane z dekonstrukcji rud po najechaniu na nie na sonarze statku lub ręcznym, gdy Skaner Minerałów jest aktywny.</improvedbots.mineresources.settings.showoremineralsonsonar.tooltip>
   <improvedbots.mineresources.chat.order>[bot], wypłyń i zbierz pobliskie zasoby!</improvedbots.mineresources.chat.order>
   <improvedbots.mineresources.chat.starting>Wypływam zebrać pobliskie zasoby.</improvedbots.mineresources.chat.starting>
   <improvedbots.mineresources.chat.startingscooter>Wypływam zebrać pobliskie zasoby, zabieram skuter.</improvedbots.mineresources.chat.startingscooter>

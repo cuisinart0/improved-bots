@@ -160,6 +160,8 @@
   <improvedbots.mineresources.settings.includeplants.tooltip>Etkinleştirilirse kaynak toplama emri alan botlar yakındaki yabani su bitkilerini de toplar.</improvedbots.mineresources.settings.includeplants.tooltip>
   <improvedbots.mineresources.settings.showplantsonsonar>Mineral Tarayıcıda Bitkileri Göster</improvedbots.mineresources.settings.showplantsonsonar>
   <improvedbots.mineresources.settings.showplantsonsonar.tooltip>Mineral Tarayıcı yükseltmesi etkinken toplanabilir yabani bitkileri sonarda yeşil olarak gösterir.</improvedbots.mineresources.settings.showplantsonsonar.tooltip>
+  <improvedbots.mineresources.settings.showoremineralsonsonar>Mineral Tarayıcıda Cevher İçeriğini Göster</improvedbots.mineresources.settings.showoremineralsonsonar>
+  <improvedbots.mineresources.settings.showoremineralsonsonar.tooltip>Mineral Tarayıcı etkinken gemi veya el sonarında cevherlerin üzerine gelindiğinde ayrıştırmadan elde edilen mineralleri gösterir.</improvedbots.mineresources.settings.showoremineralsonsonar.tooltip>
   <improvedbots.mineresources.chat.order>[bot], git yakındaki kaynakları topla!</improvedbots.mineresources.chat.order>
   <improvedbots.mineresources.chat.starting>Yakındaki kaynakları toplamaya çıkıyorum.</improvedbots.mineresources.chat.starting>
   <improvedbots.mineresources.chat.startingscooter>Scooter alıp yakındaki kaynakları toplamaya çıkıyorum.</improvedbots.mineresources.chat.startingscooter>

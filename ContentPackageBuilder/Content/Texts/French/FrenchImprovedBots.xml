@@ -161,6 +161,8 @@
   <improvedbots.mineresources.settings.includeplants.tooltip>Si activé, les bots chargés de collecter des ressources récolteront aussi les plantes aquatiques sauvages à proximité.</improvedbots.mineresources.settings.includeplants.tooltip>
   <improvedbots.mineresources.settings.showplantsonsonar>Afficher les plantes sur le scanner de minéraux</improvedbots.mineresources.settings.showplantsonsonar>
   <improvedbots.mineresources.settings.showplantsonsonar.tooltip>Affiche en vert les plantes sauvages récoltables sur le sonar lorsque l'amélioration Scanner de minéraux est active.</improvedbots.mineresources.settings.showplantsonsonar.tooltip>
+  <improvedbots.mineresources.settings.showoremineralsonsonar>Afficher le contenu des minerais sur le scanner</improvedbots.mineresources.settings.showoremineralsonsonar>
+  <improvedbots.mineresources.settings.showoremineralsonsonar.tooltip>Affiche les minéraux obtenus par déconstruction en survolant les minerais sur le sonar du sous-marin ou portable lorsque le Scanner de minéraux est actif.</improvedbots.mineresources.settings.showoremineralsonsonar.tooltip>
   <improvedbots.mineresources.chat.order>[bot], va collecter les ressources à proximité !</improvedbots.mineresources.chat.order>
   <improvedbots.mineresources.chat.starting>Je sors collecter les ressources à proximité.</improvedbots.mineresources.chat.starting>
   <improvedbots.mineresources.chat.startingscooter>Je sors collecter les ressources à proximité, je prends un scooter.</improvedbots.mineresources.chat.startingscooter>

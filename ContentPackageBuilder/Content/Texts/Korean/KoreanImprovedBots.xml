@@ -160,6 +160,8 @@
   <improvedbots.mineresources.settings.includeplants.tooltip>활성화하면 자원 수집 명령을 받은 봇이 근처의 야생 수생 식물도 함께 채집합니다.</improvedbots.mineresources.settings.includeplants.tooltip>
   <improvedbots.mineresources.settings.showplantsonsonar>광물 스캐너에 식물 표시</improvedbots.mineresources.settings.showplantsonsonar>
   <improvedbots.mineresources.settings.showplantsonsonar.tooltip>광물 스캐너 업그레이드가 활성화되어 있는 동안 채집 가능한 야생 식물을 소나에 녹색으로 표시합니다.</improvedbots.mineresources.settings.showplantsonsonar.tooltip>
+  <improvedbots.mineresources.settings.showoremineralsonsonar>광물 스캐너에 광석 성분 표시</improvedbots.mineresources.settings.showoremineralsonsonar>
+  <improvedbots.mineresources.settings.showoremineralsonsonar.tooltip>광물 스캐너가 활성화된 동안 함선 소나 또는 휴대용 소나에서 광석에 마우스를 올리면 분해 시 얻는 광물을 표시합니다.</improvedbots.mineresources.settings.showoremineralsonsonar.tooltip>
   <improvedbots.mineresources.chat.order>[bot], 근처 자원을 수집해 와!</improvedbots.mineresources.chat.order>
   <improvedbots.mineresources.chat.starting>근처 자원을 수집하러 밖으로 나갑니다.</improvedbots.mineresources.chat.starting>
   <improvedbots.mineresources.chat.startingscooter>스쿠터를 챙겨 근처 자원을 수집하러 나갑니다.</improvedbots.mineresources.chat.startingscooter>
