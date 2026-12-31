@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using Barotrauma;
 using Barotrauma.Items.Components;
+using ImprovedBots.Loadout;
+using ImprovedBots.Scheduling;
 
 namespace ImprovedBots.Common;
 
@@ -160,6 +162,19 @@ public static class ItemSourceHelpers
             if (IsDisallowedContainerDevice(container)) { return false; }
         }
 
+        return true;
+    }
+
+    public static bool IsAvailableIndexedSourceForBot(
+        in ItemIndex.IndexedItem entry,
+        Character bot,
+        HashSet<Submarine> allowedSubs,
+        double now,
+        bool checkReservation = true)
+    {
+        if (!IsAllowedBotSource(entry.Item, bot, allowedSubs)) { return false; }
+        if (HullSafetyHelpers.IsHullUnsafeForBot(entry.Hull, bot)) { return false; }
+        if (checkReservation && LoadoutCoordinator.Reservations.IsReservedByOther(entry.Item.ID, bot.ID, now)) { return false; }
         return true;
     }
 }

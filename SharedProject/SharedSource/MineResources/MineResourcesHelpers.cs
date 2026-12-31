@@ -272,79 +272,22 @@ public static class MineResourcesHelpers
     {
         if (bot?.Inventory == null) { return null; }
 
-        Item? fallbackUnfueled = null;
-        Item? fueled = FindPlasmaCutterRecursive(bot.Inventory, ref fallbackUnfueled, depth: 0);
-        if (fueled != null) { return fueled; }
-        return requireFueled ? null : fallbackUnfueled;
-    }
-
-    private static Item? FindPlasmaCutterRecursive(Inventory inv, ref Item? fallbackUnfueled, int depth)
-    {
-        if (depth > 4) { return null; }
-
-        int leftHandSlot = -1;
-        Item? rightHandItem = null;
-        if (depth == 0 && inv is CharacterInventory charInv)
+        (Item? Fueled, Item? FallbackUnfueled) state = (null, null);
+        BotInventoryHelpers.WalkInventory(bot.Inventory, ref state, static (Item item, Inventory _, ref (Item? Fueled, Item? FallbackUnfueled) s) =>
         {
-            leftHandSlot = charInv.FindLimbSlot(InvSlotType.LeftHand);
-            rightHandItem = charInv.GetItemInLimbSlot(InvSlotType.RightHand);
-        }
-
-        for (int i = 0; i < inv.Capacity; i++)
-        {
-            var items = inv.GetItemsAt(i);
-            if (items is IReadOnlyList<Item> slotItems)
+            if (IsPlasmaCutterItem(item))
             {
-                for (int j = 0; j < slotItems.Count; j++)
+                if (IsCutterFueled(item))
                 {
-                    var item = slotItems[j];
-                    if (item == null || item.Removed) { continue; }
-                    if (i == leftHandSlot && item == rightHandItem) { continue; }
-
-                    if (IsPlasmaCutterItem(item))
-                    {
-                        if (IsCutterFueled(item)) { return item; }
-                        fallbackUnfueled ??= item;
-                    }
-
-                    var ownInvs = item.OwnInventories;
-                    if (ownInvs != null)
-                    {
-                        for (int k = 0; k < ownInvs.Length; k++)
-                        {
-                            var found = FindPlasmaCutterRecursive(ownInvs[k], ref fallbackUnfueled, depth + 1);
-                            if (found != null) { return found; }
-                        }
-                    }
+                    s.Fueled = item;
+                    return BotInventoryHelpers.InventoryWalkAction.Stop;
                 }
+                s.FallbackUnfueled ??= item;
             }
-            else
-            {
-                foreach (var item in items)
-                {
-                    if (item == null || item.Removed) { continue; }
-                    if (i == leftHandSlot && item == rightHandItem) { continue; }
+            return BotInventoryHelpers.InventoryWalkAction.Continue;
+        });
 
-                    if (IsPlasmaCutterItem(item))
-                    {
-                        if (IsCutterFueled(item)) { return item; }
-                        fallbackUnfueled ??= item;
-                    }
-
-                    var ownInvs = item.OwnInventories;
-                    if (ownInvs != null)
-                    {
-                        for (int k = 0; k < ownInvs.Length; k++)
-                        {
-                            var found = FindPlasmaCutterRecursive(ownInvs[k], ref fallbackUnfueled, depth + 1);
-                            if (found != null) { return found; }
-                        }
-                    }
-                }
-            }
-        }
-
-        return null;
+        return state.Fueled ?? (requireFueled ? null : state.FallbackUnfueled);
     }
 
     public static bool HasUsablePlasmaCutter(Character? bot)
@@ -352,107 +295,45 @@ public static class MineResourcesHelpers
         if (bot?.Inventory == null || bot.Removed) { return false; }
 
         Item? wornSuit = bot.Inventory.FindEquippedItemByTag(Tags.HeavyDivingGear);
-        bool hasUnfueledCutter = false;
-        bool hasSpareOxygen = false;
-        return ScanForUsablePlasmaCutter(
-            bot.Inventory,
-            wornSuit?.OwnInventory,
-            ref hasUnfueledCutter,
-            ref hasSpareOxygen,
-            depth: 0);
-    }
+        (Inventory? WornSuitInv, bool HasUnfueledCutter, bool HasSpareOxygen, bool FoundUsable) state =
+            (wornSuit?.OwnInventory, false, false, false);
 
-    private static bool ScanForUsablePlasmaCutter(
-        Inventory inv,
-        Inventory? wornSuitInv,
-        ref bool hasUnfueledCutter,
-        ref bool hasSpareOxygen,
-        int depth)
-    {
-        if (depth > 4) { return false; }
-
-        int leftHandSlot = -1;
-        Item? rightHandItem = null;
-        if (depth == 0 && inv is CharacterInventory charInv)
+        BotInventoryHelpers.WalkInventory(bot.Inventory, ref state, static (Item item, Inventory parentInv, ref (Inventory? WornSuitInv, bool HasUnfueledCutter, bool HasSpareOxygen, bool FoundUsable) s) =>
         {
-            leftHandSlot = charInv.FindLimbSlot(InvSlotType.LeftHand);
-            rightHandItem = charInv.GetItemInLimbSlot(InvSlotType.RightHand);
-        }
-
-        for (int i = 0; i < inv.Capacity; i++)
-        {
-            var items = inv.GetItemsAt(i);
-            if (items is IReadOnlyList<Item> slotItems)
+            if (IsPlasmaCutterItem(item))
             {
-                for (int j = 0; j < slotItems.Count; j++)
+                if (IsCutterFueled(item))
                 {
-                    var item = slotItems[j];
-                    if (item == null || item.Removed) { continue; }
-                    if (i == leftHandSlot && item == rightHandItem) { continue; }
+                    s.FoundUsable = true;
+                    return BotInventoryHelpers.InventoryWalkAction.Stop;
+                }
+                s.HasUnfueledCutter = true;
+                if (s.HasSpareOxygen)
+                {
+                    s.FoundUsable = true;
+                    return BotInventoryHelpers.InventoryWalkAction.Stop;
+                }
+                // Do not treat oxygen tanks inside a plasma cutter as spare oxygen.
+                return BotInventoryHelpers.InventoryWalkAction.SkipChildren;
+            }
 
-                    if (CheckItemForUsableCutter(item, inv, wornSuitInv, ref hasUnfueledCutter, ref hasSpareOxygen, depth))
-                    {
-                        return true;
-                    }
+            if (!s.HasSpareOxygen &&
+                item.HasTag(Tags.OxygenSource) &&
+                item.Condition > 0f &&
+                parentInv != s.WornSuitInv)
+            {
+                s.HasSpareOxygen = true;
+                if (s.HasUnfueledCutter)
+                {
+                    s.FoundUsable = true;
+                    return BotInventoryHelpers.InventoryWalkAction.Stop;
                 }
             }
-            else
-            {
-                foreach (var item in items)
-                {
-                    if (item == null || item.Removed) { continue; }
-                    if (i == leftHandSlot && item == rightHandItem) { continue; }
 
-                    if (CheckItemForUsableCutter(item, inv, wornSuitInv, ref hasUnfueledCutter, ref hasSpareOxygen, depth))
-                    {
-                        return true;
-                    }
-                }
-            }
-        }
+            return BotInventoryHelpers.InventoryWalkAction.Continue;
+        });
 
-        return false;
-    }
-
-    private static bool CheckItemForUsableCutter(
-        Item item,
-        Inventory parentInv,
-        Inventory? wornSuitInv,
-        ref bool hasUnfueledCutter,
-        ref bool hasSpareOxygen,
-        int depth)
-    {
-        if (IsPlasmaCutterItem(item))
-        {
-            if (IsCutterFueled(item)) { return true; }
-            hasUnfueledCutter = true;
-            if (hasSpareOxygen) { return true; }
-            // Do not treat oxygen tanks inside a plasma cutter as spare oxygen.
-            return false;
-        }
-
-        if (!hasSpareOxygen &&
-            item.HasTag(Tags.OxygenSource) &&
-            item.Condition > 0f &&
-            parentInv != wornSuitInv)
-        {
-            hasSpareOxygen = true;
-            if (hasUnfueledCutter) { return true; }
-        }
-
-        var ownInvs = item.OwnInventories;
-        if (ownInvs != null)
-        {
-            for (int k = 0; k < ownInvs.Length; k++)
-            {
-                if (ScanForUsablePlasmaCutter(ownInvs[k], wornSuitInv, ref hasUnfueledCutter, ref hasSpareOxygen, depth + 1))
-                {
-                    return true;
-                }
-            }
-        }
-
-        return false;
+        return state.FoundUsable;
     }
 
     /// <summary>
@@ -463,87 +344,26 @@ public static class MineResourcesHelpers
         if (bot?.Inventory == null) { return null; }
 
         Item? wornSuit = bot.Inventory.FindEquippedItemByTag(Tags.HeavyDivingGear);
-        Item? best = null;
-        float bestCondition = 0f;
+        (Inventory? WornSuitInv, Item? Best, float BestCondition) state = (wornSuit?.OwnInventory, null, 0f);
 
-        FindSpareOxygenRecursive(bot.Inventory, wornSuit?.OwnInventory, ref best, ref bestCondition, depth: 0);
-        return best;
-    }
-
-    private static void FindSpareOxygenRecursive(
-        Inventory inv,
-        Inventory? wornSuitInv,
-        ref Item? best,
-        ref float bestCondition,
-        int depth)
-    {
-        if (depth > 4) { return; }
-
-        int leftHandSlot = -1;
-        Item? rightHandItem = null;
-        if (depth == 0 && inv is CharacterInventory charInv)
+        BotInventoryHelpers.WalkInventory(bot.Inventory, ref state, static (Item item, Inventory parentInv, ref (Inventory? WornSuitInv, Item? Best, float BestCondition) s) =>
         {
-            leftHandSlot = charInv.FindLimbSlot(InvSlotType.LeftHand);
-            rightHandItem = charInv.GetItemInLimbSlot(InvSlotType.RightHand);
-        }
-
-        for (int i = 0; i < inv.Capacity; i++)
-        {
-            var items = inv.GetItemsAt(i);
-            if (items is IReadOnlyList<Item> slotItems)
+            if (IsPlasmaCutterItem(item))
             {
-                for (int j = 0; j < slotItems.Count; j++)
-                {
-                    var item = slotItems[j];
-                    if (item == null || item.Removed) { continue; }
-                    if (i == leftHandSlot && item == rightHandItem) { continue; }
-
-                    CheckItemForSpareOxygen(item, inv, wornSuitInv, ref best, ref bestCondition, depth);
-                }
+                return BotInventoryHelpers.InventoryWalkAction.SkipChildren;
             }
-            else
+
+            if (item.HasTag(Tags.OxygenSource) && item.Condition > 0f && parentInv != s.WornSuitInv &&
+                item.ConditionPercentage > s.BestCondition)
             {
-                foreach (var item in items)
-                {
-                    if (item == null || item.Removed) { continue; }
-                    if (i == leftHandSlot && item == rightHandItem) { continue; }
-
-                    CheckItemForSpareOxygen(item, inv, wornSuitInv, ref best, ref bestCondition, depth);
-                }
+                s.Best = item;
+                s.BestCondition = item.ConditionPercentage;
             }
-        }
-    }
 
-    private static void CheckItemForSpareOxygen(
-        Item item,
-        Inventory parentInv,
-        Inventory? wornSuitInv,
-        ref Item? best,
-        ref float bestCondition,
-        int depth)
-    {
-        if (IsPlasmaCutterItem(item))
-        {
-            return;
-        }
+            return BotInventoryHelpers.InventoryWalkAction.Continue;
+        });
 
-        if (item.HasTag(Tags.OxygenSource) && item.Condition > 0f && parentInv != wornSuitInv)
-        {
-            if (item.ConditionPercentage > bestCondition)
-            {
-                best = item;
-                bestCondition = item.ConditionPercentage;
-            }
-        }
-
-        var ownInvs = item.OwnInventories;
-        if (ownInvs != null)
-        {
-            for (int k = 0; k < ownInvs.Length; k++)
-            {
-                FindSpareOxygenRecursive(ownInvs[k], wornSuitInv, ref best, ref bestCondition, depth + 1);
-            }
-        }
+        return state.Best;
     }
 
     public static bool TryRefuelCutterFromInventory(Character bot, Item cutter)
@@ -594,9 +414,7 @@ public static class MineResourcesHelpers
             var item = entry.Item;
             if (item == null || item.Removed || item.Condition < 10f) { continue; }
             if (item.HasTag(WeldingToolFuelTag)) { continue; }
-            if (!ItemSourceHelpers.IsAllowedBotSource(item, bot, allowedSubs)) { continue; }
-            if (HullSafetyHelpers.IsHullUnsafeForBot(entry.Hull, bot)) { continue; }
-            if (LoadoutCoordinator.Reservations.IsReservedByOther(item.ID, bot.ID, now)) { continue; }
+            if (!ItemSourceHelpers.IsAvailableIndexedSourceForBot(in entry, bot, allowedSubs, now)) { continue; }
 
             float distSq = Vector2.DistanceSquared(bot.WorldPosition, entry.WorldPosition);
             if (item.ConditionPercentage >= 50f)
@@ -640,9 +458,7 @@ public static class MineResourcesHelpers
             var entry = indexed[i];
             var item = entry.Item;
             if (!IsPlasmaCutterItem(item)) { continue; }
-            if (!ItemSourceHelpers.IsAllowedBotSource(item, bot, allowedSubs)) { continue; }
-            if (HullSafetyHelpers.IsHullUnsafeForBot(entry.Hull, bot)) { continue; }
-            if (LoadoutCoordinator.Reservations.IsReservedByOther(item.ID, bot.ID, now)) { continue; }
+            if (!ItemSourceHelpers.IsAvailableIndexedSourceForBot(in entry, bot, allowedSubs, now)) { continue; }
 
             float distSq = Vector2.DistanceSquared(bot.WorldPosition, entry.WorldPosition);
             if (IsCutterFueled(item))

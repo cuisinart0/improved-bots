@@ -445,8 +445,7 @@ public static class LootCorpsesHelpers
             var entry = indexed[i];
             var item = entry.Item;
             if (blockBulkyScooter && IsUnstorableOrBulky(item)) { continue; }
-            if (!ItemSourceHelpers.IsAllowedBotSource(item, bot, allowedSubs)) { continue; }
-            if (HullSafetyHelpers.IsHullUnsafeForBot(entry.Hull, bot)) { continue; }
+            if (!ItemSourceHelpers.IsAvailableIndexedSourceForBot(in entry, bot, allowedSubs, now, checkReservation: false)) { continue; }
 
             float batteryPercent = GetScooterBestBatteryPercent(item);
             bool reservedByOther = LoadoutCoordinator.Reservations.IsReservedByOther(item.ID, bot.ID, now);

@@ -306,4 +306,104 @@ public static class BotInventoryHelpers
         bool canFitBag = held.AllowedSlots.Contains(InvSlotType.Bag) && bagEmpty;
         return !canFitAny && !canFitBag;
     }
+
+    public enum InventoryWalkAction
+    {
+        Continue,
+        SkipChildren,
+        Stop
+    }
+
+    public delegate InventoryWalkAction InventoryItemVisitor<TState>(
+        Item item,
+        Inventory parentInventory,
+        ref TState state);
+
+    /// <summary>
+    /// Allocation-free recursive walk over a character or item <see cref="Inventory"/>
+    /// with two-handed slot deduplication at depth 0. Returns <c>true</c> if stopped early.
+    /// </summary>
+    public static bool WalkInventory<TState>(
+        Inventory? inv,
+        ref TState state,
+        InventoryItemVisitor<TState> visitor,
+        int maxDepth = 4) =>
+        inv != null && WalkInventoryRecursive(inv, ref state, visitor, depth: 0, maxDepth);
+
+    private static bool WalkInventoryRecursive<TState>(
+        Inventory inv,
+        ref TState state,
+        InventoryItemVisitor<TState> visitor,
+        int depth,
+        int maxDepth)
+    {
+        if (depth > maxDepth) { return false; }
+
+        int leftHandSlot = -1;
+        Item? rightHandItem = null;
+        if (depth == 0 && inv is CharacterInventory charInv)
+        {
+            leftHandSlot = charInv.FindLimbSlot(InvSlotType.LeftHand);
+            rightHandItem = charInv.GetItemInLimbSlot(InvSlotType.RightHand);
+        }
+
+        for (int i = 0; i < inv.Capacity; i++)
+        {
+            var items = inv.GetItemsAt(i);
+            if (items is IReadOnlyList<Item> slotItems)
+            {
+                for (int j = 0; j < slotItems.Count; j++)
+                {
+                    var item = slotItems[j];
+                    if (item == null || item.Removed) { continue; }
+                    if (i == leftHandSlot && item == rightHandItem) { continue; }
+                    if (VisitItemRecursive(item, inv, ref state, visitor, depth, maxDepth))
+                    {
+                        return true;
+                    }
+                }
+            }
+            else
+            {
+                foreach (var item in items)
+                {
+                    if (item == null || item.Removed) { continue; }
+                    if (i == leftHandSlot && item == rightHandItem) { continue; }
+                    if (VisitItemRecursive(item, inv, ref state, visitor, depth, maxDepth))
+                    {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private static bool VisitItemRecursive<TState>(
+        Item item,
+        Inventory parentInv,
+        ref TState state,
+        InventoryItemVisitor<TState> visitor,
+        int depth,
+        int maxDepth)
+    {
+        var action = visitor(item, parentInv, ref state);
+        if (action == InventoryWalkAction.Stop) { return true; }
+        if (action == InventoryWalkAction.SkipChildren) { return false; }
+
+        var ownInvs = item.OwnInventories;
+        if (ownInvs != null)
+        {
+            for (int k = 0; k < ownInvs.Length; k++)
+            {
+                if (WalkInventoryRecursive(ownInvs[k], ref state, visitor, depth + 1, maxDepth))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
 }

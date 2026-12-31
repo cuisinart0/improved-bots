@@ -452,72 +452,17 @@ public static class BotLootAndReturnHelpers
 
     public static float GetTotalOxygenRatio(Character bot)
     {
-        return bot?.Inventory == null ? 0f : SumOxygenInInventory(bot.Inventory, depth: 0);
-    }
-
-    private static float SumOxygenInInventory(Inventory? inv, int depth)
-    {
-        if (inv == null || depth > 4) { return 0f; }
+        if (bot?.Inventory == null) { return 0f; }
 
         float total = 0f;
-        int leftHandSlot = -1;
-        Item? rightHandItem = null;
-        if (depth == 0 && inv is CharacterInventory charInv)
+        BotInventoryHelpers.WalkInventory(bot.Inventory, ref total, static (Item item, Inventory _, ref float acc) =>
         {
-            leftHandSlot = charInv.FindLimbSlot(InvSlotType.LeftHand);
-            rightHandItem = charInv.GetItemInLimbSlot(InvSlotType.RightHand);
-        }
-
-        for (int i = 0; i < inv.Capacity; i++)
-        {
-            var items = inv.GetItemsAt(i);
-            if (items is IReadOnlyList<Item> slotItems)
+            if (item.HasTag(Tags.OxygenSource) && item.Condition > 0f)
             {
-                for (int j = 0; j < slotItems.Count; j++)
-                {
-                    var item = slotItems[j];
-                    if (item == null || item.Removed) { continue; }
-                    if (i == leftHandSlot && item == rightHandItem) { continue; }
-
-                    if (item.HasTag(Tags.OxygenSource) && item.Condition > 0f)
-                    {
-                        total += item.ConditionPercentage / 100f;
-                    }
-
-                    var ownInvs = item.OwnInventories;
-                    if (ownInvs != null)
-                    {
-                        for (int k = 0; k < ownInvs.Length; k++)
-                        {
-                            total += SumOxygenInInventory(ownInvs[k], depth + 1);
-                        }
-                    }
-                }
+                acc += item.ConditionPercentage / 100f;
             }
-            else
-            {
-                foreach (var item in items)
-                {
-                    if (item == null || item.Removed) { continue; }
-                    if (i == leftHandSlot && item == rightHandItem) { continue; }
-
-                    if (item.HasTag(Tags.OxygenSource) && item.Condition > 0f)
-                    {
-                        total += item.ConditionPercentage / 100f;
-                    }
-
-                    var ownInvs = item.OwnInventories;
-                    if (ownInvs != null)
-                    {
-                        for (int k = 0; k < ownInvs.Length; k++)
-                        {
-                            total += SumOxygenInInventory(ownInvs[k], depth + 1);
-                        }
-                    }
-                }
-            }
-        }
-
+            return BotInventoryHelpers.InventoryWalkAction.Continue;
+        });
         return total;
     }
 
