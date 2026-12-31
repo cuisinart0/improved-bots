@@ -50,16 +50,16 @@ Five **empty** default loadout groups are seeded on first run for players to cus
 
 | Layer | File (proposed) | Responsibility |
 | --- | --- | --- |
-| Shared | `SharedSource/Loadout/Loadout.cs` | Model: Id, Name, wearable slots, item entries (`identifier`, `count`), XML (de)serialization. |
-| Shared | `SharedSource/Loadout/LoadoutRegistry.cs` | Loads and saves presets, seeds the defaults, CRUD, change events. |
-| Shared | `SharedSource/Loadout/LoadoutAssignments.cs` | Maps `CharacterInfo` to an ordered list of loadout ids. Save/load, and resolving the effective loadout (union, highest count, first-assigned slot wins). |
-| Shared | `SharedSource/Loadout/LoadoutNetworking.cs` | Messages: sync loadouts to clients, edit loadout, assign/unassign, gear up. |
-| Shared | `SharedSource/Loadout/LoadoutPlanner.cs` | Compares inventory with the effective loadout (missing, partial, upgrade and depleted lists), picks sources from the item index, manages reservations and backoff. |
-| Shared | `SharedSource/Loadout/LoadoutObjective.cs` | Low-priority background objective, plus the high-priority "Gear up" order. Fetches, equips, swaps and drops items to make room. |
-| Shared | `SharedSource/Loadout/LoadoutVanillaPatches.cs` | Harmony patches that stop vanilla cleanup, return and unequip logic from touching items the loadout wants. |
-| Client | `ClientSource/Loadout/LoadoutAssignMenu.cs` | Radial "Loadouts" submenu (toggle assignment), plus the "Gear up" command. |
-| Client | `ClientSource/UI/HudEditorButtons.cs` | Top-left HUD icon button that opens/toggles `LoadoutEditor` (when `LoadoutSettings.Enabled`). |
-| Client | `ClientSource/Loadout/LoadoutEditor.cs` | `GUIMessageBox` editor: loadout list, name, wearable slots, searchable item picker, counts. |
+| Shared | `SharedProject/Loadout/Loadout.cs` | Model: Id, Name, wearable slots, item entries (`identifier`, `count`), XML (de)serialization. |
+| Shared | `SharedProject/Loadout/LoadoutRegistry.cs` | Loads and saves presets, seeds the defaults, CRUD, change events. |
+| Shared | `SharedProject/Loadout/LoadoutAssignments.cs` | Maps `CharacterInfo` to an ordered list of loadout ids. Save/load, and resolving the effective loadout (union, highest count, first-assigned slot wins). |
+| Shared | `SharedProject/Loadout/LoadoutNetworking.cs` | Messages: sync loadouts to clients, edit loadout, assign/unassign, gear up. |
+| Shared | `SharedProject/Loadout/LoadoutPlanner.cs` | Compares inventory with the effective loadout (missing, partial, upgrade and depleted lists), picks sources from the item index, manages reservations and backoff. |
+| Shared | `SharedProject/Loadout/LoadoutObjective.cs` | Low-priority background objective, plus the high-priority "Gear up" order. Fetches, equips, swaps and drops items to make room. |
+| Shared | `SharedProject/Loadout/LoadoutVanillaPatches.cs` | Harmony patches that stop vanilla cleanup, return and unequip logic from touching items the loadout wants. |
+| Client | `ClientProject/Loadout/LoadoutAssignMenu.cs` | Radial "Loadouts" submenu (toggle assignment), plus the "Gear up" command. |
+| Client | `ClientProject/UI/HudEditorButtons.cs` | Top-left HUD icon button that opens/toggles `LoadoutEditor` (when `LoadoutSettings.Enabled`). |
+| Client | `ClientProject/Loadout/LoadoutEditor.cs` | `GUIMessageBox` editor: loadout list, name, wearable slots, searchable item picker, counts. |
 | Content | `ContentPackageBuilder/Content/Texts/*/*ImprovedBots.xml` | All strings in all 13 official Barotrauma languages, including the bots' chat lines. |
 
 ## UI

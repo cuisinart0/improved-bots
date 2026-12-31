@@ -2,7 +2,7 @@
 
   <!--
     Game-independent unit tests for ImprovedBots.
-    Compiles SharedProject/SharedSource/Core/** directly. Core code must NOT reference Barotrauma,
+    Compiles SharedProject/Core/** directly. Core code must NOT reference Barotrauma,
     Harmony, or XNA types; this project intentionally has no game references, so any such
     dependency fails to compile here.
     Run: pwsh -NoProfile -ExecutionPolicy Bypass -File Scripts/test.ps1
@@ -20,7 +20,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Include="..\SharedProject\SharedSource\Core\**\*.cs" Link="Linked\Core\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\SharedProject\Core\**\*.cs" Link="Linked\Core\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

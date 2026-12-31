@@ -8,7 +8,7 @@ A shared service that lets features run work on a **fixed interval** (e.g. "scan
 
 ## Why a new feature
 
-There is nothing reusable in the codebase today. The only per-frame hook is the private `GameMain.Update` postfix in [DebugBridge.cs](file:///c:/src/improved-bots/SharedProject/SharedSource/DebugBridge.cs#L64-L98), which only drains a main-thread queue. Barotrauma's own AI timers (`AIObjective`, `HumanAIController` update intervals) are per-objective and private, so features can't share them.
+There is nothing reusable in the codebase today. The only per-frame hook is the private `GameMain.Update` postfix in [DebugBridge.cs](file:///c:/src/improved-bots/SharedProject/DebugBridge.cs#L64-L98), which only drains a main-thread queue. Barotrauma's own AI timers (`AIObjective`, `HumanAIController` update intervals) are per-objective and private, so features can't share them.
 
 ## Goals
 
@@ -63,9 +63,9 @@ Scanning `Item.ItemList` once per bot gets expensive. Instead, a single global t
 
 | File | Responsibility |
 | --- | --- |
-| `SharedSource/Scheduling/UpdateScheduler.cs` | Harmony postfix on `GameMain.Update(GameTime)`, task list, accumulation, scopes, wake, error isolation. |
-| `SharedSource/Scheduling/ScheduledTask.cs` | `ScheduledTask`, `CharacterTask` and `TaskScope` definitions. |
-| `SharedSource/Scheduling/ItemIndex.cs` | Optional shared item index, rebuilt by a scheduled task. |
+| `SharedProject/Scheduling/UpdateScheduler.cs` | Harmony postfix on `GameMain.Update(GameTime)`, task list, accumulation, scopes, wake, error isolation. |
+| `SharedProject/Scheduling/ScheduledTask.cs` | `ScheduledTask`, `CharacterTask` and `TaskScope` definitions. |
+| `SharedProject/Scheduling/ItemIndex.cs` | Optional shared item index, rebuilt by a scheduled task. |
 
 `Plugin` initializes the scheduler before other features and disposes it last (`UnpatchSelf`, clears tasks). The DebugBridge main-thread queue can optionally migrate to an `Always` task, so there is only one update patch.
 

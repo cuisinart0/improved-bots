@@ -12,10 +12,10 @@ Prevents bots from knocking themselves unconscious or killing themselves on risk
 
 | Layer | File | Responsibility |
 | --- | --- | --- |
-| Core | `SharedProject/SharedSource/Core/RepairSafety/RepairSafetyConfig.cs` | Defaults, slider bounds (`0–50%`, step `5%`), `GuaranteedSuccessDegree = 0.5f`, `WarningCooldownSeconds = 35.0`, and clamping. |
-| Core | `SharedProject/SharedSource/Core/RepairSafety/RepairRiskEvaluator.cs` | Pure-core math: `ComputeEffectiveStrength` and `ShouldBlockRiskyRepair`. |
-| Shared | `SharedProject/SharedSource/RepairSafety/RepairSafetySettings.cs` | Mod Settings registration (`improvedbots.repairsafety.enabled`, `improvedbots.repairsafety.minhpmargin`) with `ServerAuthority` sync and master-toggle gating of the child slider. |
-| Shared | `SharedProject/SharedSource/RepairSafety/RepairSafetyPatch.cs` | Harmony patches on `AIObjectiveRepairItems.IsValidTarget` (postfix) and `AIObjectiveRepairItem.Act` (prefix), plus per-bot vitality warning latch. |
+| Core | `SharedProject/Core/RepairSafety/RepairSafetyConfig.cs` | Defaults, slider bounds (`0–50%`, step `5%`), `GuaranteedSuccessDegree = 0.5f`, `WarningCooldownSeconds = 35.0`, and clamping. |
+| Core | `SharedProject/Core/RepairSafety/RepairRiskEvaluator.cs` | Pure-core math: `ComputeEffectiveStrength` and `ShouldBlockRiskyRepair`. |
+| Shared | `SharedProject/RepairSafety/RepairSafetySettings.cs` | Mod Settings registration (`improvedbots.repairsafety.enabled`, `improvedbots.repairsafety.minhpmargin`) with `ServerAuthority` sync and master-toggle gating of the child slider. |
+| Shared | `SharedProject/RepairSafety/RepairSafetyPatch.cs` | Harmony patches on `AIObjectiveRepairItems.IsValidTarget` (postfix) and `AIObjectiveRepairItem.Act` (prefix), plus per-bot vitality warning latch. |
 | Tests | `Tests/RepairSafety/RepairRiskEvaluatorTests.cs` | Pure unit tests covering abyssal 5x shocks, guaranteed-success bypass, resistance reduction, zero-damage failures, and NaN/bounds handling. |
 
 ## Mod Settings

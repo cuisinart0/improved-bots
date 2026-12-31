@@ -152,9 +152,9 @@ All common tasks are defined in [mise.toml](mise.toml) (`mise tasks` lists every
 ## In-Game Tests
 
 ### How They Work
-- **HTTP `DebugBridge`:** In `#if DEBUG` builds, [SharedProject/SharedSource/DebugBridge.cs](SharedProject/SharedSource/DebugBridge.cs) hosts a loopback-only `HttpListener` (`http://127.0.0.1:17777/` on Client, `17778` on Server) drained every frame on the main thread via a `GameMain.Update` Harmony postfix.
-- **Coroutine Runner:** [GameTestRunner](SharedProject/SharedSource/Testing/GameTestRunner.cs) executes registered [GameTest](SharedProject/SharedSource/Testing/GameTest.cs) scenarios (`SharedProject/SharedSource/Testing/Scenarios/`) one at a time on the main thread, yielding real-time `GameTestWait` conditions (`Seconds`, `Frames`, `Until`).
-- **Auto-Sub & Stabilization:** Scenarios are grouped by `RequiredSub` (auto-restarting a fixed-seed `DevSandbox` round in singleplayer when needed), and [SandboxStabilizer](SharedProject/SharedSource/Testing/SandboxStabilizer.cs) stabilizes the submarine before each scenario (cheats enabled, main sub godmode, walls repaired, hulls drained).
+- **HTTP `DebugBridge`:** In `#if DEBUG` builds, [SharedProject/DebugBridge.cs](SharedProject/DebugBridge.cs) hosts a loopback-only `HttpListener` (`http://127.0.0.1:17777/` on Client, `17778` on Server) drained every frame on the main thread via a `GameMain.Update` Harmony postfix.
+- **Coroutine Runner:** [GameTestRunner](SharedProject/Testing/GameTestRunner.cs) executes registered [GameTest](SharedProject/Testing/GameTest.cs) scenarios (`SharedProject/Testing/Scenarios/`) one at a time on the main thread, yielding real-time `GameTestWait` conditions (`Seconds`, `Frames`, `Until`).
+- **Auto-Sub & Stabilization:** Scenarios are grouped by `RequiredSub` (auto-restarting a fixed-seed `DevSandbox` round in singleplayer when needed), and [SandboxStabilizer](SharedProject/Testing/SandboxStabilizer.cs) stabilizes the submarine before each scenario (cheats enabled, main sub godmode, walls repaired, hulls drained).
 - **Logging:** Live progress and failure traces stream to the in-game debug console and `ModData\ImprovedBots\test_run.log` (`test_run_server.log` on Server).
 
 ### Running In-Game Tests

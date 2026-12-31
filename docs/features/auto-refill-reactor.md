@@ -13,7 +13,7 @@ Allows idle, unassigned bots to automatically refill powered-on reactors that ar
   - at or below `AutoRefillReactorConfig.LowFuelThresholdPercent` (10% total remaining condition) with either a free slot or at least one empty (`Condition <= 0`) rod to swap out.
 
 ## Bot & Fuel Selection
-Pure selection rules live in `SharedProject/SharedSource/Core/AutoRefillReactor/`:
+Pure selection rules live in `SharedProject/Core/AutoRefillReactor/`:
 - `AutoRefillReactorPlanner.SelectBestBot` prefers a bot already carrying a usable spare fuel rod (excluding rods inside diving suits/exosuits), then one not busy with another mod objective, then closest to the reactor, then lowest bot ID.
 - Eligible bots must be alive, bot-controlled, `Team1`, not escorted, conscious, have usable hands, be aboard an allowed sub, not be on the Away Team, and have current objective priority below `AutoRefillReactorObjective.RefillPriority` (45f, below orders at 50f and emergencies).
 - `AutoRefillReactorPlanner.SelectBestFuelRod` checks the chosen bot's inventory first, then indexed world fuel rods (excluding characters, reactors, fabricators, deconstructors, hazardous hulls, `LoadoutCoordinator.Reservations`, and `AutoBuildCoordinator` reservations). Prefers matching the existing rod prefab, then highest condition, then closest distance, then lowest item ID.

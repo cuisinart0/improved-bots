@@ -64,9 +64,9 @@ Whenever an away-team member is outside (`CurrentHull == null`) and following or
 ## Architecture
 
 - **`Core/AwayTeam`** — pure roster + planner (no Barotrauma refs), unit-tested under `Tests/AwayTeam/`.
-- **`SharedSource/AwayTeam`** — settings, orders, coordinator, outside-nav adapter, Harmony patches.
-- **`ClientSource/AwayTeam`** — radial menu.
-- **`ClientSource/UI/CrewListMissionBadges`** — away-team mission-badge provider.
+- **`SharedProject/AwayTeam`** — settings, orders, coordinator, outside-nav adapter, Harmony patches.
+- **`ClientProject/AwayTeam`** — radial menu.
+- **`ClientProject/UI/CrewListMissionBadges`** — away-team mission-badge provider.
 
 ### Key types
 

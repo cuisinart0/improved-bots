@@ -18,13 +18,13 @@ Order a crew bot to gear up, swim outside the submarine, gather nearby mineral o
 - **Show Ore Contents on Mineral Scanner** (default `true`): Client-side sonar hover enhancement (`SonarOreMineralPatch`) that displays the deconstructed mineral outputs of an ore when hovering over its mineral-scanner blip on ship-built or handheld sonar.
 
 ## Architecture
-- `SharedProject/SharedSource/Core/MineResources/` — pure C# configuration, TTL reservation table (`ResourceReservationManager`), and nearest-target selector (`ResourceTargetSelector`).
-- `SharedProject/SharedSource/MineResources/` — `MineResourcesSettings`, `MineResourcesNetworking`, `MineResourcesHelpers`, `MineResourcesCoordinator`, `MineResourcesObjective`, `MineResourcesVanillaPatches`.
-- `ClientProject/ClientSource/MineResources/MineResourcesMenu.cs` — extended radial command menu registration and dynamic tooltip.
-- `SharedProject/SharedSource/Core/Sonar/OreMineralFormatter.cs` — pure C# aggregation and formatting for mineral-scanner ore output labels.
-- `ClientProject/ClientSource/Sonar/SonarOreMineralPatch.cs` — client-side `Sonar.DrawMarker` Harmony patch enriching mineral hover labels on ship-built and handheld sonars with deconstructed mineral outputs.
-- `ClientProject/ClientSource/Sonar/SonarPlantScannerPatch.cs` — client-side `Sonar.DrawSonar` Harmony patch rendering green mineral-scanner markers for harvestable wild plant clusters.
-- Shared crew-list mission badge via `CrewListMissionBadgeManager` / `CrewListMissionBadges` (`ClientSource/UI/`), using `ExtendedCommandDefaults.MissionIcon`.
+- `SharedProject/Core/MineResources/` — pure C# configuration, TTL reservation table (`ResourceReservationManager`), and nearest-target selector (`ResourceTargetSelector`).
+- `SharedProject/MineResources/` — `MineResourcesSettings`, `MineResourcesNetworking`, `MineResourcesHelpers`, `MineResourcesCoordinator`, `MineResourcesObjective`, `MineResourcesVanillaPatches`.
+- `ClientProject/MineResources/MineResourcesMenu.cs` — extended radial command menu registration and dynamic tooltip.
+- `SharedProject/Core/Sonar/OreMineralFormatter.cs` — pure C# aggregation and formatting for mineral-scanner ore output labels.
+- `ClientProject/Sonar/SonarOreMineralPatch.cs` — client-side `Sonar.DrawMarker` Harmony patch enriching mineral hover labels on ship-built and handheld sonars with deconstructed mineral outputs.
+- `ClientProject/Sonar/SonarPlantScannerPatch.cs` — client-side `Sonar.DrawSonar` Harmony patch rendering green mineral-scanner markers for harvestable wild plant clusters.
+- Shared crew-list mission badge via `CrewListMissionBadgeManager` / `CrewListMissionBadges` (`ClientProject/UI/`), using `ExtendedCommandDefaults.MissionIcon`.
 - Reuses `LootCorpsesHelpers`, `LootItemSelector`, `BotLootAndReturnHelpers`, `OutsideNavigationHelpers`, and `OpenWaterNavigator` for sub bounds, stack-preferring inventory placement, diving suit stowing, dry-hull selection, airlock exit/return, and exterior A* swimming.
 - **Away Team:** if the miner is on the [Away Team](away-team.md), inventory-full / nothing-left / outside recall keeps carried items, skips return / suit stow / floor drop-off, and resumes Follow/Hold in place. While mining with no controlled away-team member, other members follow the miner; Away Team Follow/Hold rewrites do not cancel the mission.
 

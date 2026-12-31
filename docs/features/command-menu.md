@@ -24,10 +24,10 @@ An extensible radial command menu integrated side-by-side with Barotrauma's buil
 
 | Layer | File | Responsibility |
 | --- | --- | --- |
-| Shared | `SharedProject/SharedSource/Commands/ExtendedCommand.cs` | Command model, icon descriptor, execution context, and defaults. |
-| Shared | `SharedProject/SharedSource/Commands/ExtendedCommandRegistry.cs` | Central registry (`Register`, `Unregister`, `GetVisibleCommands`, `GetVisibleCommandsForAnyBot`). |
-| Client | `ClientProject/ClientSource/Commands/ExtendedCommandMenuPatch.cs` | Harmony patches on `CrewManager.CreateOrderCategoryNodes` and `CrewManager.CreateNodes`. |
-| Client | `ClientProject/ClientSource/Commands/ExtendedCommandIconCache.cs` | Mod/vanilla `Sprite` resolution, caching, and cleanup on plugin unload. |
+| Shared | `SharedProject/Commands/ExtendedCommand.cs` | Command model, icon descriptor, execution context, and defaults. |
+| Shared | `SharedProject/Commands/ExtendedCommandRegistry.cs` | Central registry (`Register`, `Unregister`, `GetVisibleCommands`, `GetVisibleCommandsForAnyBot`). |
+| Client | `ClientProject/Commands/ExtendedCommandMenuPatch.cs` | Harmony patches on `CrewManager.CreateOrderCategoryNodes` and `CrewManager.CreateNodes`. |
+| Client | `ClientProject/Commands/ExtendedCommandIconCache.cs` | Mod/vanilla `Sprite` resolution, caching, and cleanup on plugin unload. |
 | Content | `ContentPackageBuilder/Content/UI/ExtendedCommandIcons.png` | Icon atlas for radial command tiles (lightbulb, loadout, gear up, auto-build, loot, etc.). |
 | Content | `ContentPackageBuilder/Content/UI/MissionIcon.png` | Shared glowing crew-list mission badge for active "bot is busy" work (`CrewListMissionBadgeManager`). |
 | Content | `ContentPackageBuilder/Content/Texts/*/*ImprovedBots.xml` | Localized titles, descriptions, and bot speech strings. |

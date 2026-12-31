@@ -83,28 +83,28 @@ Status: **Implemented** — Edge cases and architecture settled in a design revi
 
 Following the two-layer pattern of [Loadout](loadout.md) and [Auto-build](auto-build.md):
 - **`Core/LootCorpses`** contains **pure C# logic with zero Barotrauma or Harmony references**, unit-tested under `Tests/LootCorpses/`.
-- **`SharedSource/LootCorpses`** adapts Barotrauma entities, registers the native `ISettingsService` range setting, manages `LootCorpsesObjective` and networking, and applies Harmony patches.
-- **`ClientSource/LootCorpses`** registers the **`Loot corpses`** radial command.
+- **`SharedProject/LootCorpses`** adapts Barotrauma entities, registers the native `ISettingsService` range setting, manages `LootCorpsesObjective` and networking, and applies Harmony patches.
+- **`ClientProject/LootCorpses`** registers the **`Loot corpses`** radial command.
 
 ### File Layout (Proposed)
 
 | Layer | File | Responsibility |
 | --- | --- | --- |
-| Core | `SharedSource/Core/LootCorpses/LootCorpsesConfig.cs` | Constants (default `100f` m, min `10f` m, max `300f` m, `DisplayUnitsPerMeter = 100f`), `MetersToDisplayUnits`, and `DistanceToAabb` pure math. |
-| Core | `SharedSource/Core/LootCorpses/CorpseTargetSelector.cs` | Pure corpse filtering & nearest-first ranking from `CorpseCandidateSnapshot`s against sub AABB, range, hysteresis, reservations, and skipped IDs. |
-| Core | `SharedSource/Core/LootCorpses/LootItemSelector.cs` | Pure 3-tier item priority (partial stack top-off → matching carried prefab → remaining items) and placement planner (existing stack → storage containers → `Any` pockets) with specialized-slot compatibility checks. |
-| Core | `SharedSource/Core/LootCorpses/CorpseReservationManager.cs` | TTL-backed reservation table keying corpse `Character.ID` to bot `Character.ID` so concurrent looters split targets. |
-| Shared | `SharedSource/LootCorpses/LootCorpsesSettings.cs` | Registers `FloatSetting` (`improvedbots.lootcorpses.range`) on Barotrauma's `ISettingsService` (`Settings → Mod Settings → ImprovedBots`) with server authority & MP sync. |
-| Shared | `SharedSource/LootCorpses/LootCorpsesNetworking.cs` | Server-authoritative networking (`LootCorpsesClientCommand`, `LootCorpsesSyncActive`) for issuing/recalling loot orders and syncing active checkmark state to clients. |
-| Shared | `SharedSource/LootCorpses/LootCorpsesHelpers.cs` | Barotrauma adapters: sub world AABB extraction, storage container discovery (excluding equipment/battery slots), recursive corpse inventory snapshotting, dry-hull selection, and oxygen/health safety checks. |
-| Shared | `SharedSource/LootCorpses/LootCorpsesObjective.cs` | `AIObjective` (`Priority = 71f`, `HighestOrderPriority + 1f`) state machine driving `AIObjectiveGoTo`, corpse looting, `AIObjectiveReturn`, dry-hull move, `AIObjectiveMoveItem` suit stowing, and tracked floor drop. |
-| Shared | `SharedSource/LootCorpses/LootCorpsesCoordinator.cs` | Tracks active missions per bot, exposes `IsBotLooting` / `IsTrackedLootItem`, handles command/recall dispatch, and cleans up on death/firing/round end. |
-| Shared | `SharedSource/LootCorpses/LootCorpsesVanillaPatches.cs` | Harmony patches: `AIObjectiveFindSafety.GetPriority` outside allowance (when suited + oxygenated), `AIObjectiveCleanupItems.IsValidTarget` loot protection, `AIObjectiveManager.SetOrder` new-order cancellation, and lifecycle hooks (`Character.Kill`, `Character.Remove`, `CrewManager.RemoveCharacterInfo`, `GameClient.Quit`). |
-| Client | `ClientSource/LootCorpses/LootCorpsesMenu.cs` | Registers **`Loot corpses`** (`RequiresTargetBot = true`, `RequireHearable = true`, `IsChecked` toggle) in `ExtendedCommandRegistry`. |
+| Core | `SharedProject/Core/LootCorpses/LootCorpsesConfig.cs` | Constants (default `100f` m, min `10f` m, max `300f` m, `DisplayUnitsPerMeter = 100f`), `MetersToDisplayUnits`, and `DistanceToAabb` pure math. |
+| Core | `SharedProject/Core/LootCorpses/CorpseTargetSelector.cs` | Pure corpse filtering & nearest-first ranking from `CorpseCandidateSnapshot`s against sub AABB, range, hysteresis, reservations, and skipped IDs. |
+| Core | `SharedProject/Core/LootCorpses/LootItemSelector.cs` | Pure 3-tier item priority (partial stack top-off → matching carried prefab → remaining items) and placement planner (existing stack → storage containers → `Any` pockets) with specialized-slot compatibility checks. |
+| Core | `SharedProject/Core/LootCorpses/CorpseReservationManager.cs` | TTL-backed reservation table keying corpse `Character.ID` to bot `Character.ID` so concurrent looters split targets. |
+| Shared | `SharedProject/LootCorpses/LootCorpsesSettings.cs` | Registers `FloatSetting` (`improvedbots.lootcorpses.range`) on Barotrauma's `ISettingsService` (`Settings → Mod Settings → ImprovedBots`) with server authority & MP sync. |
+| Shared | `SharedProject/LootCorpses/LootCorpsesNetworking.cs` | Server-authoritative networking (`LootCorpsesClientCommand`, `LootCorpsesSyncActive`) for issuing/recalling loot orders and syncing active checkmark state to clients. |
+| Shared | `SharedProject/LootCorpses/LootCorpsesHelpers.cs` | Barotrauma adapters: sub world AABB extraction, storage container discovery (excluding equipment/battery slots), recursive corpse inventory snapshotting, dry-hull selection, and oxygen/health safety checks. |
+| Shared | `SharedProject/LootCorpses/LootCorpsesObjective.cs` | `AIObjective` (`Priority = 71f`, `HighestOrderPriority + 1f`) state machine driving `AIObjectiveGoTo`, corpse looting, `AIObjectiveReturn`, dry-hull move, `AIObjectiveMoveItem` suit stowing, and tracked floor drop. |
+| Shared | `SharedProject/LootCorpses/LootCorpsesCoordinator.cs` | Tracks active missions per bot, exposes `IsBotLooting` / `IsTrackedLootItem`, handles command/recall dispatch, and cleans up on death/firing/round end. |
+| Shared | `SharedProject/LootCorpses/LootCorpsesVanillaPatches.cs` | Harmony patches: `AIObjectiveFindSafety.GetPriority` outside allowance (when suited + oxygenated), `AIObjectiveCleanupItems.IsValidTarget` loot protection, `AIObjectiveManager.SetOrder` new-order cancellation, and lifecycle hooks (`Character.Kill`, `Character.Remove`, `CrewManager.RemoveCharacterInfo`, `GameClient.Quit`). |
+| Client | `ClientProject/LootCorpses/LootCorpsesMenu.cs` | Registers **`Loot corpses`** (`RequiresTargetBot = true`, `RequireHearable = true`, `IsChecked` toggle) in `ExtendedCommandRegistry`. |
 | Content | `ContentPackageBuilder/Content/UI/ExtendedCommandIcons.png` | Adds loot-corpses icon in unused tile `(384, 128, 128, 128)`. |
 | Content | `ContentPackageBuilder/Content/Texts/*/*ImprovedBots.xml` | All UI labels, settings text, tooltips, and bot chat lines across all 13 official Barotrauma languages. |
 | Tests | `Tests/LootCorpses/*Tests.cs` | Unit tests for `LootCorpsesConfig`, `CorpseTargetSelector`, `LootItemSelector`, and `CorpseReservationManager`. |
-| Tests | `SharedSource/Testing/Scenarios/LootCorpsesScenarios.cs` | Live in-game `GameTest` scenarios covering end-to-end looting, stacking, backpacks, full-abort, suit stowing, floor dropping, combat resume, multi-bot split, recall, and settings range. |
+| Tests | `SharedProject/Testing/Scenarios/LootCorpsesScenarios.cs` | Live in-game `GameTest` scenarios covering end-to-end looting, stacking, backpacks, full-abort, suit stowing, floor dropping, combat resume, multi-bot split, recall, and settings range. |
 
 ### Key Core Types (Rough Draft)
 
