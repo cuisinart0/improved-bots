@@ -191,6 +191,7 @@ public partial class Plugin : IBarotraumaPlugin
 #endif
 
         VanillaBotHooks.Remove();
+        BotActivityHub.Clear();
         ItemIndex.Clear();
         UpdateScheduler.Dispose();
         DebugConsole.NewMessage("[ImprovedBots] Plugin unloaded.", Color.Red);

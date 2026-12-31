@@ -39,6 +39,13 @@ public static class LootCoordinator
         if (_initialized) { return; }
         _initialized = true;
 
+        BotActivityHub.Register(new BotActivityRegistration
+        {
+            Id = "loot",
+            Category = BotActivityCategory.ActiveLooting,
+            IsActive = IsBotActivelyLooting,
+            Cancel = OnBotDiedOrRemoved
+        });
         VanillaBotHooks.RegisterOutsideSafetySuppressor(ShouldSuppressFindSafety);
         VanillaBotHooks.RegisterCleanupProtector(IsCleanupProtected);
         VanillaBotHooks.CharacterInfoRemoved += OnCharacterInfoRemoved;
@@ -87,6 +94,7 @@ public static class LootCoordinator
         }
 
         ClearAll();
+        BotActivityHub.Unregister("loot");
         VanillaBotHooks.UnregisterOutsideSafetySuppressor(ShouldSuppressFindSafety);
         VanillaBotHooks.UnregisterCleanupProtector(IsCleanupProtected);
         VanillaBotHooks.CharacterInfoRemoved -= OnCharacterInfoRemoved;
@@ -276,16 +284,8 @@ public static class LootCoordinator
                 return false;
             }
 
-            // Mutually exclusive with Loot Corpses & Mine Resources; detach any active AutoBuild job.
-            if (LootCorpsesCoordinator.IsBotLooting(bot))
-            {
-                LootCorpsesCoordinator.OnBotDiedOrRemoved(bot);
-            }
-            if (MineResourcesCoordinator.IsBotMining(bot))
-            {
-                MineResourcesCoordinator.OnBotDiedOrRemoved(bot);
-            }
-            AutoBuildCoordinator.OnBotDiedOrRemoved(bot);
+            // Mutually exclusive with outside excursions and active submarine tasks.
+            BotActivityHub.Cancel(bot, BotActivityCategory.OutsideExcursion | BotActivityCategory.SubmarineTask, excludeId: "loot");
 
             bool added = Roster.Assign(crewKey);
             if (!added)

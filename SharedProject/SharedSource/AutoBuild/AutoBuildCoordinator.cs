@@ -72,6 +72,13 @@ public static class AutoBuildCoordinator
         if (_initialized) { return; }
         _initialized = true;
 
+        BotActivityHub.Register(new BotActivityRegistration
+        {
+            Id = "autobuild",
+            Category = BotActivityCategory.AutoBuild,
+            IsActive = IsBotBuilding,
+            Cancel = OnBotDiedOrRemoved
+        });
         VanillaBotHooks.RegisterCleanupProtector(IsCleanupProtected);
         VanillaBotHooks.CharacterInfoRemoved += OnCharacterInfoRemovedHook;
         VanillaBotHooks.BotDiedOrRemoved += OnBotDiedOrRemoved;
@@ -127,6 +134,7 @@ public static class AutoBuildCoordinator
         }
 
         ClearAllRuntimeState();
+        BotActivityHub.Unregister("autobuild");
         VanillaBotHooks.UnregisterCleanupProtector(IsCleanupProtected);
         VanillaBotHooks.CharacterInfoRemoved -= OnCharacterInfoRemovedHook;
         VanillaBotHooks.BotDiedOrRemoved -= OnBotDiedOrRemoved;
@@ -1537,8 +1545,7 @@ public static class AutoBuildCoordinator
     private static bool IsBotOccupiedByOtherTask(Character bot, out bool idleTurretPreemptible)
     {
         idleTurretPreemptible = false;
-        if (AwayTeamCoordinator.IsMember(bot)) { return true; }
-        if (LootCoordinator.IsBotActivelyLooting(bot)) { return true; }
+        if (BotActivityHub.HasAny(bot, BotActivityCategory.AwayTeamMember | BotActivityCategory.ActiveLooting)) { return true; }
         if (bot.AIController is not HumanAIController hai) { return true; }
 
         // Busy only when a craft could not take over (orders, gear-up, repairs, leaks, fires,

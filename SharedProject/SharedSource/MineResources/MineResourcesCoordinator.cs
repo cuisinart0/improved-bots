@@ -35,6 +35,14 @@ public static class MineResourcesCoordinator
         if (_initialized) { return; }
         _initialized = true;
 
+        BotActivityHub.Register(new BotActivityRegistration
+        {
+            Id = "mineresources",
+            Category = BotActivityCategory.OutsideExcursion,
+            IsActive = IsBotMining,
+            Recall = static bot => StartOrToggle(bot, issuer: null, forceCancel: true),
+            Cancel = OnBotDiedOrRemoved
+        });
         VanillaBotHooks.RegisterOutsideSafetySuppressor(ShouldSuppressFindSafety);
         VanillaBotHooks.RegisterCleanupProtector(IsCleanupProtected);
         VanillaBotHooks.BotObjectiveOrderSet += OnBotObjectiveOrderSet;
@@ -62,6 +70,7 @@ public static class MineResourcesCoordinator
             // Ignore during shutdown.
         }
 
+        BotActivityHub.Unregister("mineresources");
         VanillaBotHooks.UnregisterOutsideSafetySuppressor(ShouldSuppressFindSafety);
         VanillaBotHooks.UnregisterCleanupProtector(IsCleanupProtected);
         VanillaBotHooks.BotObjectiveOrderSet -= OnBotObjectiveOrderSet;
@@ -234,11 +243,8 @@ public static class MineResourcesCoordinator
 
         if (forceCancel || !MineResourcesSettings.Enabled) { return; }
 
-        // If this bot is currently looting corpses, cancel that excursion cleanly before starting mining.
-        if (LootCorpsesCoordinator.IsBotLooting(bot))
-        {
-            LootCorpsesCoordinator.StartOrToggle(bot, issuer: null, forceCancel: true);
-        }
+        // If this bot is currently on another outside excursion, recall it cleanly before starting mining.
+        BotActivityHub.Recall(bot, BotActivityCategory.OutsideExcursion, excludeId: "mineresources");
 
         if (issuer != null && !issuer.Removed && !issuer.IsDead)
         {

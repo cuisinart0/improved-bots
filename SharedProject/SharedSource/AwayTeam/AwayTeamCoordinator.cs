@@ -53,6 +53,12 @@ public static class AwayTeamCoordinator
         if (_initialized) { return; }
         _initialized = true;
 
+        BotActivityHub.Register(new BotActivityRegistration
+        {
+            Id = "awayteam",
+            Category = BotActivityCategory.AwayTeamMember,
+            IsActive = IsMember
+        });
         AwayTeamVanillaPatches.Apply();
 
         _tickHandle = UpdateScheduler.Register(new ScheduledTask
@@ -87,6 +93,7 @@ public static class AwayTeamCoordinator
             // Ignore during shutdown.
         }
 
+        BotActivityHub.Unregister("awayteam");
         ResetAll(restoreOrders: false);
         AwayTeamVanillaPatches.Remove();
         RosterChanged = null;
@@ -135,9 +142,7 @@ public static class AwayTeamCoordinator
     public static bool IsBusyWithOutsideMission(Character? bot)
     {
         if (bot == null || bot.Removed) { return false; }
-        return MineResources.MineResourcesCoordinator.IsBotMining(bot) ||
-               LootCorpsesCoordinator.IsBotLooting(bot) ||
-               Loot.LootCoordinator.IsBotActivelyLooting(bot);
+        return BotActivityHub.HasAny(bot, BotActivityCategory.OutsideMission);
     }
 
     public static bool IsMemberId(ushort characterId) => MemberBotIds.Contains(characterId);

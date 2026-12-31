@@ -42,6 +42,13 @@ public static class AutoRefillReactorCoordinator
         if (_initialized) { return; }
         _initialized = true;
 
+        BotActivityHub.Register(new BotActivityRegistration
+        {
+            Id = "autorefillreactor",
+            Category = BotActivityCategory.AutoRefillReactor,
+            IsActive = static bot => HasActiveObjective(bot.ID),
+            Cancel = OnBotDiedOrRemoved
+        });
         VanillaBotHooks.BotDiedOrRemoved += OnBotDiedOrRemoved;
         VanillaBotHooks.CharacterInfoRemoved += OnCharacterInfoRemoved;
 
@@ -74,6 +81,7 @@ public static class AutoRefillReactorCoordinator
         }
 
         ClearAll();
+        BotActivityHub.Unregister("autorefillreactor");
         VanillaBotHooks.BotDiedOrRemoved -= OnBotDiedOrRemoved;
         VanillaBotHooks.CharacterInfoRemoved -= OnCharacterInfoRemoved;
     }
@@ -324,7 +332,11 @@ public static class AutoRefillReactorCoordinator
             float currentPrio = hai.ObjectiveManager.CurrentObjective?.Priority ?? 0f;
             if (currentPrio >= AutoRefillReactorObjective.RefillPriority) { continue; }
 
-            bool busyWithOtherMod = currentPrio >= AutoBuild.AutoBuildObjective.DefaultBasePriority;
+            bool busyWithOtherMod = currentPrio >= AutoBuild.AutoBuildObjective.DefaultBasePriority ||
+                                    BotActivityHub.HasAny(
+                                        c,
+                                        BotActivityCategory.AutoBuild | BotActivityCategory.GearUp | BotActivityCategory.OutsideMission,
+                                        excludeId: "autorefillreactor");
             float distSq = Vector2.DistanceSquared(c.WorldPosition, reactor.Item.WorldPosition);
 
             CandidateBotMapBuffer[c.ID] = c;
@@ -380,7 +392,7 @@ public static class AutoRefillReactorCoordinator
         if (!CrewHelpers.IsLivingFriendlyBot(c)) { return false; }
         if (c!.IsUnconscious || c.BothHandsDisabled) { return false; }
         if (c.Submarine == null || !allowedSubs.Contains(c.Submarine)) { return false; }
-        if (AwayTeamCoordinator.IsMember(c)) { return false; }
+        if (BotActivityHub.HasAny(c, BotActivityCategory.AwayTeamMember)) { return false; }
         if (HasActiveObjective(c.ID)) { return false; }
         return true;
     }
@@ -440,7 +452,7 @@ public static class AutoRefillReactorCoordinator
                                !bot.IsBot ||
                                bot.Submarine == null ||
                                !allowedSubs.Contains(bot.Submarine) ||
-                               AwayTeamCoordinator.IsMember(bot);
+                               BotActivityHub.HasAny(bot, BotActivityCategory.AwayTeamMember);
                 if (invalid)
                 {
                     if (!obj.IsCompleted && !obj.Abandon)

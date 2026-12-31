@@ -131,9 +131,7 @@ public sealed class LoadoutObjective : AIObjective
         }
 
         // One-shot outside missions and active looting beat loadout fetch.
-        if (MineResourcesCoordinator.IsBotMining(character) ||
-            LootCorpsesCoordinator.IsBotLooting(character) ||
-            (!IsGearUp && LootCoordinator.IsBotActivelyLooting(character)))
+        if (BotActivityHub.HasAny(character, IsGearUp ? BotActivityCategory.OutsideExcursion : BotActivityCategory.OutsideMission))
         {
             return 0f;
         }

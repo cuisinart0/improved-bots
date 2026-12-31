@@ -47,6 +47,13 @@ public static class LoadoutCoordinator
         if (_initialized) { return; }
         _initialized = true;
 
+        BotActivityHub.Register(new BotActivityRegistration
+        {
+            Id = "loadout.gearup",
+            Category = BotActivityCategory.GearUp,
+            IsActive = IsBotGearingUp,
+            Cancel = OnBotDiedOrRemoved
+        });
         LoadoutVanillaPatches.Apply();
 
         _indexTask = new ScheduledTask
@@ -101,6 +108,7 @@ public static class LoadoutCoordinator
             // Ignore during shutdown.
         }
 
+        BotActivityHub.Unregister("loadout.gearup");
         LoadoutVanillaPatches.Remove();
         Reservations.Clear();
         Backoff.ResetRound();
@@ -189,7 +197,7 @@ public static class LoadoutCoordinator
         var existingObj = FindLoadoutObjective(hai.ObjectiveManager);
         bool effectiveGearUp = isGearUp || (existingObj?.IsGearUp == true);
 
-        if (!effectiveGearUp && (LootCorpsesCoordinator.IsBotLooting(bot) || LootCoordinator.IsBotActivelyLooting(bot)))
+        if (!effectiveGearUp && BotActivityHub.HasAny(bot, BotActivityCategory.OutsideMission))
         {
             return;
         }
