@@ -14,12 +14,15 @@ namespace ImprovedBots.Testing.Scenarios;
 /// </summary>
 internal static class AutoRefillReactorScenarios
 {
+    private const string SandboxSub = "Dugong";
+
     public static void Register()
     {
         GameTestRegistry.Register(new GameTest
         {
             Name = "autorefillreactor.refills_empty_reactor",
             Description = "When enabled, an unassigned bot removes an empty fuel rod from a powered-on reactor, inserts a fresh rod, and releases all reservations.",
+            RequiredSub = SandboxSub,
             TimeoutSeconds = 40f,
             Run = RefillsEmptyReactor
         });
@@ -28,6 +31,7 @@ internal static class AutoRefillReactorScenarios
         {
             Name = "autorefillreactor.skips_shutdown_reactor",
             Description = "When a reactor is shut down (PowerOn = false), Auto-Refill Reactor does not assign a bot or insert fuel even when empty.",
+            RequiredSub = SandboxSub,
             TimeoutSeconds = 12f,
             Run = SkipsShutdownReactor
         });
@@ -36,6 +40,7 @@ internal static class AutoRefillReactorScenarios
         {
             Name = "autorefillreactor.single_bot_reservation",
             Description = "With two idle bots and one empty powered-on reactor, only one bot reserves and refills it, and reservations are clean afterward.",
+            RequiredSub = SandboxSub,
             TimeoutSeconds = 40f,
             Run = SingleBotReservation
         });
