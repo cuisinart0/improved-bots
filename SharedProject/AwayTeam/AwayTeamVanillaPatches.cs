@@ -29,7 +29,10 @@ internal static class AwayTeamVanillaPatches
             _harmony.Patch(findBestHull, prefix: new HarmonyMethod(typeof(AwayTeamVanillaPatches), nameof(FindBestHullPrefix)));
         }
 
-        var rescueLoopPriority = AccessTools.Method("Barotrauma.AIObjectiveLoop`1:GetPriority");
+        Type? rescueLoopType = AccessTools.TypeByName("Barotrauma.AIObjectiveLoop`1")?.MakeGenericType(typeof(Character));
+        var rescueLoopPriority = rescueLoopType != null
+            ? AccessTools.Method(rescueLoopType, "GetPriority")
+            : null;
         if (rescueLoopPriority != null)
         {
             _harmony.Patch(rescueLoopPriority, postfix: new HarmonyMethod(typeof(AwayTeamVanillaPatches), nameof(RescueLoopGetPriorityPostfix)));
