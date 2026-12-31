@@ -466,7 +466,7 @@ public static class OutsideNavigationHelpers
                 Hull h = allHulls[i];
                 if (h == null || h.Submarine != preferredTarget) { continue; }
                 anyHull ??= h;
-                if (BotLootAndReturnHelpers.IsDrySafeHull(h, character))
+                if (HullSafetyHelpers.IsDrySafeHull(h, character))
                 {
                     dryHull = h;
                     break;

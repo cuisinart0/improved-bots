@@ -1041,7 +1041,7 @@ public static class AutoBuildHelpers
             if (item.Submarine == null || !allowedSubs.Contains(item.Submarine)) { continue; }
             var fab = item.GetComponent<Fabricator>();
             if (fab == null || fab.InputContainer == null || fab.OutputContainer == null) { continue; }
-            if (item.CurrentHull == null || item.CurrentHull.FireCount > 0 || item.CurrentHull.LethalPressure > 0f) { continue; }
+            if (HullSafetyHelpers.HasFireOrLethalPressure(item.CurrentHull)) { continue; }
             list.Add(fab);
         }
 
@@ -1062,7 +1062,7 @@ public static class AutoBuildHelpers
             if (item.Submarine == null || !allowedSubs.Contains(item.Submarine)) { continue; }
             var decon = item.GetComponent<Deconstructor>();
             if (decon == null || decon.DeconstructItemsSimultaneously || decon.InputContainer == null || decon.OutputContainer == null) { continue; }
-            if (item.CurrentHull == null || item.CurrentHull.FireCount > 0 || item.CurrentHull.LethalPressure > 0f) { continue; }
+            if (HullSafetyHelpers.HasFireOrLethalPressure(item.CurrentHull)) { continue; }
             list.Add(decon);
         }
 

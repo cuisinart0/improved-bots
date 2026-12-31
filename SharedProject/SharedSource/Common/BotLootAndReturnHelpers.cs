@@ -689,21 +689,6 @@ public static class BotLootAndReturnHelpers
         return true;
     }
 
-    public static bool IsDrySafeHull(Hull? hull, Character bot)
-    {
-        if (hull == null || hull.IsAirlock || hull.IsWetRoom || hull.WaterPercentage >= 10f)
-        {
-            return false;
-        }
-
-        if (bot.AIController is HumanAIController hai && hai.NeedsDivingGear(hull, out _))
-        {
-            return false;
-        }
-
-        return !HullSafetyHelpers.HullHasEnemy(hull, bot);
-    }
-
     public static Hull? FindNearestDrySafeInteriorHull(Character bot, Submarine homeSub)
     {
         if (homeSub == null) { return null; }
@@ -720,7 +705,7 @@ public static class BotLootAndReturnHelpers
 
             float distSq = Vector2.DistanceSquared(bot.WorldPosition, hull.WorldPosition);
 
-            if (IsDrySafeHull(hull, bot))
+            if (HullSafetyHelpers.IsDrySafeHull(hull, bot))
             {
                 if (distSq < bestDryDistSq)
                 {
@@ -738,21 +723,6 @@ public static class BotLootAndReturnHelpers
         return bestDry ?? fallbackSafe;
     }
 
-    public static bool IsSafeToStowSuitHull(Hull? hull, Character bot)
-    {
-        if (hull == null || hull.LethalPressure > 0f || hull.WaterPercentage >= 50f || hull.FireCount > 0)
-        {
-            return false;
-        }
-
-        if (bot.AIController is HumanAIController hai && hai.NeedsDivingGear(hull, out _))
-        {
-            return false;
-        }
-
-        return !HullSafetyHelpers.HullHasEnemy(hull, bot);
-    }
-
     public static Item? FindDivingSuitLocker(Character bot, Item divingSuit, HashSet<Submarine> allowedSubs)
     {
         Item? bestDedicated = null;
@@ -766,7 +736,7 @@ public static class BotLootAndReturnHelpers
             var item = containers[i];
             if (item == null || item.Removed || item.Submarine == null || !allowedSubs.Contains(item.Submarine)) { continue; }
             if (!item.IsInteractable(bot) || !item.HasAccess(bot)) { continue; }
-            if (!IsSafeToStowSuitHull(item.CurrentHull, bot)) { continue; }
+            if (!HullSafetyHelpers.IsSafeToStowSuitHull(item.CurrentHull, bot)) { continue; }
 
             var container = item.GetComponent<ItemContainer>();
             if (container == null || container.Inventory == null) { continue; }

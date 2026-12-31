@@ -188,7 +188,7 @@ public sealed class LoadoutObjective : AIObjective
 
         Entity rootOwner = _targetItem.GetRootInventoryOwner() ?? _targetItem;
         Hull? targetHull = (rootOwner as Item)?.CurrentHull ?? _targetItem.CurrentHull;
-        if (HullSafetyHelpers.IsHullHazardous(targetHull, character) || HullSafetyHelpers.HullHasEnemy(targetHull, character))
+        if (HullSafetyHelpers.IsHullUnsafeForBot(targetHull, character))
         {
             HandleCandidateFailed(_activeTask.PrefabId, backoff: true);
             return;
@@ -226,8 +226,7 @@ public sealed class LoadoutObjective : AIObjective
                 AllowGoingOutside = false,
                 SpeakIfFails = false,
                 ExtraNodeFilter = node =>
-                    !HullSafetyHelpers.IsHullHazardous(node.Waypoint?.CurrentHull, character) &&
-                    !HullSafetyHelpers.HullHasEnemy(node.Waypoint?.CurrentHull, character)
+                    !HullSafetyHelpers.IsHullUnsafeForBot(node.Waypoint?.CurrentHull, character)
             },
             onCompleted: () =>
             {

@@ -310,7 +310,7 @@ public static class AutoDeconstructCoordinator
                 return false;
             }
 
-        if (item.CurrentHull != null && item.CurrentHull.FireSources.Count > 0)
+        if (HullSafetyHelpers.HasFire(item.CurrentHull))
         {
             return false;
         }

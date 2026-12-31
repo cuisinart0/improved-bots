@@ -185,7 +185,7 @@ public sealed class LootObjective : AIObjective
             {
                 TransitionTo(LootPhase.StowingDivingSuit, "unassigned_stow_suit");
             }
-            else if (hasLoot && !BotLootAndReturnHelpers.IsDrySafeHull(character.CurrentHull, character))
+            else if (hasLoot && !HullSafetyHelpers.IsDrySafeHull(character.CurrentHull, character))
             {
                 _dryHullAttempts = 0;
                 TransitionTo(LootPhase.MovingToDryHull, "unassigned_move_dry_hull");
@@ -1291,7 +1291,7 @@ public sealed class LootObjective : AIObjective
 
         if (HasAnyCarriedTrackedLoot())
         {
-            if (!BotLootAndReturnHelpers.IsDrySafeHull(character.CurrentHull, character))
+            if (!HullSafetyHelpers.IsDrySafeHull(character.CurrentHull, character))
             {
                 _dryHullAttempts = 0;
                 TransitionTo(LootPhase.MovingToDryHull, moreTrips ? "between_trips_dry_hull" : "final_return_dry_hull");
@@ -1329,7 +1329,7 @@ public sealed class LootObjective : AIObjective
             return;
         }
 
-        if (BotLootAndReturnHelpers.IsDrySafeHull(character.CurrentHull, character))
+        if (HullSafetyHelpers.IsDrySafeHull(character.CurrentHull, character))
         {
             RemoveSubObjective(ref _goToObjective);
             _dropRetries = 0;
@@ -1397,7 +1397,7 @@ public sealed class LootObjective : AIObjective
             var lockerContainer = locker?.GetComponent<ItemContainer>();
             if (lockerContainer == null)
             {
-                if (BotLootAndReturnHelpers.IsSafeToStowSuitHull(character.CurrentHull, character) &&
+                if (HullSafetyHelpers.IsSafeToStowSuitHull(character.CurrentHull, character) &&
                     BotLootAndReturnHelpers.ShouldRemoveDivingSuit(character, character.CurrentHull, out _))
                 {
                     divingSuit.Drop(character);
@@ -1425,7 +1425,7 @@ public sealed class LootObjective : AIObjective
                     RemoveSubObjective(ref _stowSuitObjective);
                     if (divingSuit != null && !divingSuit.Removed &&
                         character.HasEquippedItem(divingSuit) &&
-                        BotLootAndReturnHelpers.IsSafeToStowSuitHull(character.CurrentHull, character) &&
+                        HullSafetyHelpers.IsSafeToStowSuitHull(character.CurrentHull, character) &&
                         BotLootAndReturnHelpers.ShouldRemoveDivingSuit(character, character.CurrentHull, out _))
                     {
                         divingSuit.Drop(character);
@@ -1440,7 +1440,7 @@ public sealed class LootObjective : AIObjective
     {
         if (HasAnyCarriedTrackedLoot())
         {
-            if (!BotLootAndReturnHelpers.IsDrySafeHull(character.CurrentHull, character))
+            if (!HullSafetyHelpers.IsDrySafeHull(character.CurrentHull, character))
             {
                 _dryHullAttempts = 0;
                 TransitionTo(LootPhase.MovingToDryHull, reason);

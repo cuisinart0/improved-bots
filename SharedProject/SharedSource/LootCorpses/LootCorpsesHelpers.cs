@@ -63,14 +63,8 @@ public static class LootCorpsesHelpers
     public static bool ShouldRemoveDivingSuit(Character bot, Hull? targetHull, out Item? divingSuit) =>
         BotLootAndReturnHelpers.ShouldRemoveDivingSuit(bot, targetHull, out divingSuit);
 
-    public static bool IsDrySafeHull(Hull? hull, Character bot) =>
-        BotLootAndReturnHelpers.IsDrySafeHull(hull, bot);
-
     public static Hull? FindNearestDrySafeInteriorHull(Character bot, Submarine homeSub) =>
         BotLootAndReturnHelpers.FindNearestDrySafeInteriorHull(bot, homeSub);
-
-    public static bool IsSafeToStowSuitHull(Hull? hull, Character bot) =>
-        BotLootAndReturnHelpers.IsSafeToStowSuitHull(hull, bot);
 
     public static Item? FindDivingSuitLocker(Character bot, Item divingSuit, HashSet<Submarine> allowedSubs) =>
         BotLootAndReturnHelpers.FindDivingSuitLocker(bot, divingSuit, allowedSubs);
@@ -452,7 +446,7 @@ public static class LootCorpsesHelpers
             var item = entry.Item;
             if (blockBulkyScooter && IsUnstorableOrBulky(item)) { continue; }
             if (!LoadoutHelpers.IsAllowedSource(item, bot, allowedSubs)) { continue; }
-            if (HullSafetyHelpers.IsHullHazardous(entry.Hull, bot) || HullSafetyHelpers.HullHasEnemy(entry.Hull, bot)) { continue; }
+            if (HullSafetyHelpers.IsHullUnsafeForBot(entry.Hull, bot)) { continue; }
 
             float batteryPercent = GetScooterBestBatteryPercent(item);
             bool reservedByOther = LoadoutCoordinator.Reservations.IsReservedByOther(item.ID, bot.ID, now);

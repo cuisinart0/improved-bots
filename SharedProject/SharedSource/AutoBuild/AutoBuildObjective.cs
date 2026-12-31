@@ -303,7 +303,7 @@ public sealed class AutoBuildObjective : AIObjective
         _needBothHands = RequiresTwoHands(firstIng);
         Entity rootOwner = firstIng.GetRootInventoryOwner() ?? firstIng;
         Hull? targetHull = (rootOwner as Item)?.CurrentHull ?? firstIng.CurrentHull;
-        if (HullSafetyHelpers.IsHullHazardous(targetHull, character) || HullSafetyHelpers.HullHasEnemy(targetHull, character))
+        if (HullSafetyHelpers.IsHullUnsafeForBot(targetHull, character))
         {
             AbortJob(job);
             return;
@@ -341,7 +341,7 @@ public sealed class AutoBuildObjective : AIObjective
 
             Entity root = ing.GetRootInventoryOwner() ?? ing;
             Hull? hull = (root as Item)?.CurrentHull ?? ing.CurrentHull;
-            if (HullSafetyHelpers.IsHullHazardous(hull, character) || HullSafetyHelpers.HullHasEnemy(hull, character))
+            if (HullSafetyHelpers.IsHullUnsafeForBot(hull, character))
             {
                 continue;
             }
@@ -727,7 +727,7 @@ public sealed class AutoBuildObjective : AIObjective
             _needBothHands = RequiresTwoHands(outItem);
             Entity root = outItem.GetRootInventoryOwner() ?? outItem;
             Hull? targetHull = (root as Item)?.CurrentHull ?? outItem.CurrentHull;
-            if (HullSafetyHelpers.IsHullHazardous(targetHull, character) || HullSafetyHelpers.HullHasEnemy(targetHull, character))
+            if (HullSafetyHelpers.IsHullUnsafeForBot(targetHull, character))
             {
                 AutoBuildCoordinator.MarkEntityUnreachableForBot(character.ID, root.ID, Timing.TotalTimeUnpaused);
                 if (ActiveJobId.HasValue)
@@ -787,8 +787,7 @@ public sealed class AutoBuildObjective : AIObjective
              suitableContainer.Submarine == null ||
              !allowedSubs.Contains(suitableContainer.Submarine) ||
              AutoBuildHelpers.IsDisallowedStorageContainer(suitableContainer) ||
-             HullSafetyHelpers.IsHullHazardous(suitableContainer.CurrentHull, character) ||
-             HullSafetyHelpers.HullHasEnemy(suitableContainer.CurrentHull, character)))
+             HullSafetyHelpers.IsHullUnsafeForBot(suitableContainer.CurrentHull, character)))
         {
             return IgnoreStoreContainerAndRetry(suitableContainer, out waiting);
         }
@@ -875,7 +874,7 @@ public sealed class AutoBuildObjective : AIObjective
             _needBothHands = RequiresTwoHands(targetItem);
             Entity root = targetItem.GetRootInventoryOwner() ?? targetItem;
             Hull? targetHull = (root as Item)?.CurrentHull ?? targetItem.CurrentHull;
-            if (HullSafetyHelpers.IsHullHazardous(targetHull, character) || HullSafetyHelpers.HullHasEnemy(targetHull, character))
+            if (HullSafetyHelpers.IsHullUnsafeForBot(targetHull, character))
             {
                 AbortJob(job);
                 return;
@@ -1129,8 +1128,7 @@ public sealed class AutoBuildObjective : AIObjective
                 SpeakIfFails = false,
                 ExtraNodeFilter = node =>
                     node.Waypoint?.CurrentHull == null ||
-                    (!HullSafetyHelpers.IsHullHazardous(node.Waypoint.CurrentHull, character) &&
-                     !HullSafetyHelpers.HullHasEnemy(node.Waypoint.CurrentHull, character))
+                    !HullSafetyHelpers.IsHullUnsafeForBot(node.Waypoint.CurrentHull, character)
             },
             onCompleted: () =>
             {

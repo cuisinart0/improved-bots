@@ -209,7 +209,7 @@ public static class AutoRefillReactorCoordinator
                 {
                     continue;
                 }
-                if (IsHullUnsafe(entry.Hull)) { continue; }
+                if (HullSafetyHelpers.IsHullUnsafeForTeam(entry.Hull)) { continue; }
                 if (LoadoutCoordinator.Reservations.IsReservedByOther(item.ID, bot.ID, now)) { continue; }
                 if (AutoBuildCoordinator.IsItemReservedByAnyJob(item.ID, now)) { continue; }
                 if (CandidateRodMapBuffer.ContainsKey(item.ID)) { continue; }
@@ -291,7 +291,7 @@ public static class AutoRefillReactorCoordinator
             if (reactorItem == null || reactorItem.Removed) { continue; }
             if (reactorItem.Submarine == null || !AllowedSubsBuffer.Contains(reactorItem.Submarine)) { continue; }
             if (reactorItem.NonInteractable || reactorItem.NonPlayerTeamInteractable || reactorItem.IsHidden) { continue; }
-            if (IsHullUnsafe(reactorItem.CurrentHull)) { continue; }
+            if (HullSafetyHelpers.IsHullUnsafeForTeam(reactorItem.CurrentHull)) { continue; }
 
             var reactor = reactorItem.GetComponent<ReactorBase>();
             var container = reactorItem.GetComponent<ItemContainer>();
@@ -514,6 +514,4 @@ public static class AutoRefillReactorCoordinator
         }
         return false;
     }
-
-    private static bool IsHullUnsafe(Hull? hull) => HullSafetyHelpers.IsHullUnsafeForTeam(hull);
 }

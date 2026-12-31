@@ -595,7 +595,7 @@ public static class MineResourcesHelpers
             if (item == null || item.Removed || item.Condition < 10f) { continue; }
             if (item.HasTag(WeldingToolFuelTag)) { continue; }
             if (!LoadoutHelpers.IsAllowedSource(item, bot, allowedSubs)) { continue; }
-            if (HullSafetyHelpers.IsHullHazardous(entry.Hull, bot) || HullSafetyHelpers.HullHasEnemy(entry.Hull, bot)) { continue; }
+            if (HullSafetyHelpers.IsHullUnsafeForBot(entry.Hull, bot)) { continue; }
             if (LoadoutCoordinator.Reservations.IsReservedByOther(item.ID, bot.ID, now)) { continue; }
 
             float distSq = Vector2.DistanceSquared(bot.WorldPosition, entry.WorldPosition);
@@ -641,7 +641,7 @@ public static class MineResourcesHelpers
             var item = entry.Item;
             if (!IsPlasmaCutterItem(item)) { continue; }
             if (!LoadoutHelpers.IsAllowedSource(item, bot, allowedSubs)) { continue; }
-            if (HullSafetyHelpers.IsHullHazardous(entry.Hull, bot) || HullSafetyHelpers.HullHasEnemy(entry.Hull, bot)) { continue; }
+            if (HullSafetyHelpers.IsHullUnsafeForBot(entry.Hull, bot)) { continue; }
             if (LoadoutCoordinator.Reservations.IsReservedByOther(item.ID, bot.ID, now)) { continue; }
 
             float distSq = Vector2.DistanceSquared(bot.WorldPosition, entry.WorldPosition);

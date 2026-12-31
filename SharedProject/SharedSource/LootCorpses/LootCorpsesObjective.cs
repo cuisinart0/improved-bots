@@ -1256,7 +1256,7 @@ public sealed class LootCorpsesObjective : AIObjective
             return;
         }
 
-        if (LootCorpsesHelpers.IsDrySafeHull(character.CurrentHull, character))
+        if (HullSafetyHelpers.IsDrySafeHull(character.CurrentHull, character))
         {
             RemoveSubObjective(ref _goToObjective);
             TransitionTo(LootCorpsesPhase.DroppingLoot, "in_dry_hull");
@@ -1298,7 +1298,7 @@ public sealed class LootCorpsesObjective : AIObjective
 
     private void TransitionAfterStowingSuit(string reason)
     {
-        if (_lootedItemIds.Count > 0 && !LootCorpsesHelpers.IsDrySafeHull(character.CurrentHull, character))
+        if (_lootedItemIds.Count > 0 && !HullSafetyHelpers.IsDrySafeHull(character.CurrentHull, character))
         {
             _dryHullAttempts = 0;
             TransitionTo(LootCorpsesPhase.MovingToDryHull, reason);
@@ -1342,7 +1342,7 @@ public sealed class LootCorpsesObjective : AIObjective
             var lockerContainer = locker?.GetComponent<ItemContainer>();
             if (lockerContainer == null)
             {
-                if (LootCorpsesHelpers.IsSafeToStowSuitHull(character.CurrentHull, character) &&
+                if (HullSafetyHelpers.IsSafeToStowSuitHull(character.CurrentHull, character) &&
                     LootCorpsesHelpers.ShouldRemoveDivingSuit(character, character.CurrentHull, out _))
                 {
                     divingSuit.Drop(character);
@@ -1370,7 +1370,7 @@ public sealed class LootCorpsesObjective : AIObjective
                     RemoveSubObjective(ref _stowSuitObjective);
                     if (divingSuit != null && !divingSuit.Removed &&
                         character.HasEquippedItem(divingSuit) &&
-                        LootCorpsesHelpers.IsSafeToStowSuitHull(character.CurrentHull, character) &&
+                        HullSafetyHelpers.IsSafeToStowSuitHull(character.CurrentHull, character) &&
                         LootCorpsesHelpers.ShouldRemoveDivingSuit(character, character.CurrentHull, out _))
                     {
                         divingSuit.Drop(character);

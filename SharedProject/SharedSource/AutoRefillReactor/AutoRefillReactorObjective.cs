@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Barotrauma;
 using Barotrauma.Items.Components;
+using ImprovedBots.Common;
 using ImprovedBots.Core.AutoRefillReactor;
 using ImprovedBots.Loadout;
 
@@ -80,7 +81,7 @@ public sealed class AutoRefillReactorObjective : AIObjective
             return 0f;
         }
 
-        if (reactorItem.CurrentHull != null && reactorItem.CurrentHull.FireSources.Count > 0)
+        if (HullSafetyHelpers.IsHullUnsafeForBot(reactorItem.CurrentHull, character))
         {
             return 0f;
         }
