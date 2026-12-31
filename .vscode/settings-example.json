@@ -1,0 +1,15 @@
+{
+    "dotrush.roslyn.projectOrSolutionFiles": [
+        "c:\\src\\improved-bots\\WindowsSolution.sln"
+    ],
+    "dotrush.trace.server": "messages",
+    "files.watcherExclude": {
+        "**/bin/**": true,
+        "**/obj/**": true,
+        "**/.git/objects/**": true
+    },
+    "search.exclude": {
+        "**/bin": true,
+        "**/obj": true
+    }
+}

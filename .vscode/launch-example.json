@@ -1,0 +1,23 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Launch Barotrauma (coreclr)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build-debug",
+      "program": "C:/Program Files (x86)/Steam/steamapps/common/Barotrauma/Barotrauma.exe",
+      "args": [
+        "-skipintro"
+      ],
+      "cwd": "C:/Program Files (x86)/Steam/steamapps/common/Barotrauma",
+      "console": "externalTerminal"
+    },
+    {
+      "name": "Attach to Barotrauma (coreclr)",
+      "type": "coreclr",
+      "request": "attach",
+      "processName": "Barotrauma"
+    }
+  ]
+}

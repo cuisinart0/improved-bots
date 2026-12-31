@@ -1,6 +1,0 @@
-{
-    "dotnet.defaultSolution": "WindowsSolution.sln",
-    "dotrush.roslyn.projectOrSolutionFiles": [
-        "c:\\src\\improved-bots\\WindowsSolution.sln"
-    ]
-}
