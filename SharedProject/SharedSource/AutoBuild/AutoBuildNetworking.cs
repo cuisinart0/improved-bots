@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Xml.Linq;
 using ImprovedBots.Core.AutoBuild;
+using ImprovedBots.Core.Common;
 using Barotrauma;
 using Barotrauma.Networking;
 using Microsoft.Xna.Framework;
@@ -139,26 +140,11 @@ public static class AutoBuildNetworking
         }
     }
 
-    internal static string FormatBotIdsCsv(IEnumerable<ushort>? activeBotIds)
-    {
-        if (activeBotIds == null) { return string.Empty; }
-        return string.Join(",", activeBotIds.Where(id => id != 0).Distinct().OrderBy(id => id));
-    }
+    internal static string FormatBotIdsCsv(IEnumerable<ushort>? activeBotIds) =>
+        BotIdCsv.FormatIds(activeBotIds);
 
-    internal static List<ushort> ParseBotIdsCsv(string? csv)
-    {
-        var ids = new List<ushort>();
-        if (string.IsNullOrWhiteSpace(csv)) { return ids; }
-
-        foreach (string part in csv.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-        {
-            if (ushort.TryParse(part, NumberStyles.Integer, CultureInfo.InvariantCulture, out ushort id) && id != 0)
-            {
-                ids.Add(id);
-            }
-        }
-        return ids;
-    }
+    internal static List<ushort> ParseBotIdsCsv(string? csv) =>
+        BotIdCsv.ParseIds(csv);
 
     public static void RequestCancelBotJob(Character bot)
     {

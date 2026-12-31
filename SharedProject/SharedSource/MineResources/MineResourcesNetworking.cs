@@ -1,11 +1,9 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
-using System.Linq;
-using ImprovedBots.Core.Settings;
+using ImprovedBots.Common;
+using ImprovedBots.Core.Common;
 using Barotrauma;
 using Barotrauma.Networking;
-using Microsoft.Xna.Framework;
 
 namespace ImprovedBots.MineResources;
 
@@ -21,9 +19,7 @@ public readonly record struct NetMineResourcesSyncActive(string ActiveBotIdsCsv)
 /// </summary>
 public static class MineResourcesNetworking
 {
-    private static readonly object ClientLock = new();
-    private static readonly HashSet<ushort> ClientActiveBots = new();
-    private static readonly HashSet<ushort> ClientReturningBots = new();
+    private static readonly BotToggleMissionSync Sync = new();
     private static bool _initialized;
 
     public static event Action<Character, Character?, bool>? CommandRequested;
@@ -39,7 +35,7 @@ public static class MineResourcesNetworking
         net.RegisterHandler<PluginNetHeader, NetMineResourcesSyncActive>(PluginNetHeader.MineResourcesSyncActive, OnClientReceiveSyncActive);
 #elif SERVER
         net.RegisterHandler<PluginNetHeader, NetMineResourcesCommand>(PluginNetHeader.MineResourcesClientCommand, OnServerCommand);
-        Plugin.HookService.RegisterHook<PluginClientJoinedRoundDelegate>(OnClientJoinedRound);
+        Sync.RegisterJoinSyncHook(SendSnapshotToClient);
 #endif
     }
 
@@ -49,44 +45,18 @@ public static class MineResourcesNetworking
         _initialized = false;
 
 #if SERVER
-        try
-        {
-            Plugin.HookService.DeregisterHook<PluginClientJoinedRoundDelegate>(OnClientJoinedRound);
-        }
-        catch
-        {
-            // Ignore during shutdown.
-        }
+        Sync.DeregisterJoinSyncHook();
 #endif
 
         CommandRequested = null;
         ResetClientSession();
     }
 
-    public static bool IsClientBotMining(ushort botId)
-    {
-        lock (ClientLock)
-        {
-            return ClientActiveBots.Contains(botId);
-        }
-    }
+    public static bool IsClientBotMining(ushort botId) => Sync.IsClientBotActive(botId);
 
-    public static bool IsClientBotReturning(ushort botId)
-    {
-        lock (ClientLock)
-        {
-            return ClientReturningBots.Contains(botId);
-        }
-    }
+    public static bool IsClientBotReturning(ushort botId) => Sync.IsClientBotReturning(botId);
 
-    public static void ResetClientSession()
-    {
-        lock (ClientLock)
-        {
-            ClientActiveBots.Clear();
-            ClientReturningBots.Clear();
-        }
-    }
+    public static void ResetClientSession() => Sync.ResetClientSession();
 
     public static void RequestToggle(Character bot, Character? issuer, bool cancel)
     {
@@ -106,37 +76,8 @@ public static class MineResourcesNetworking
     }
 
 #if CLIENT
-    private static void OnClientReceiveSyncActive(NetMineResourcesSyncActive data)
-    {
-        if (GameMain.IsSingleplayer) { return; }
-        try
-        {
-            lock (ClientLock)
-            {
-                ClientActiveBots.Clear();
-                ClientReturningBots.Clear();
-                if (string.IsNullOrWhiteSpace(data.ActiveBotIdsCsv)) { return; }
-
-                foreach (string part in data.ActiveBotIdsCsv.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-                {
-                    bool isReturning = part.EndsWith(":R", StringComparison.Ordinal);
-                    string idPart = isReturning ? part[..^2] : part;
-                    if (ushort.TryParse(idPart, NumberStyles.Integer, CultureInfo.InvariantCulture, out ushort id))
-                    {
-                        ClientActiveBots.Add(id);
-                        if (isReturning)
-                        {
-                            ClientReturningBots.Add(id);
-                        }
-                    }
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            Plugin.DebugConsole.NewMessage($"[ImprovedBots] Failed to read mine-resources sync packet: {ex.Message}", Color.Red);
-        }
-    }
+    private static void OnClientReceiveSyncActive(NetMineResourcesSyncActive data) =>
+        Sync.ApplyClientStatesCsv(data.ActiveBotIdsCsv, "mine-resources");
 #elif SERVER
     public static void BroadcastActiveBots(IReadOnlyCollection<(ushort BotId, bool IsReturning)> activeBotStates)
     {
@@ -144,42 +85,21 @@ public static class MineResourcesNetworking
         Plugin.GameNetwork.Broadcast(PluginNetHeader.MineResourcesSyncActive, BuildSyncPacket(activeBotStates));
     }
 
-    private static void OnClientJoinedRound(Client client)
-    {
-        if (client == null || GameMain.Server == null) { return; }
+    private static void SendSnapshotToClient(Client client) =>
         Plugin.GameNetwork.SendToClient(
             client,
             PluginNetHeader.MineResourcesSyncActive,
             BuildSyncPacket(MineResourcesCoordinator.GetActiveBotStatesSnapshot()));
-    }
 
-    private static NetMineResourcesSyncActive BuildSyncPacket(IReadOnlyCollection<(ushort BotId, bool IsReturning)> activeBotStates)
-    {
-        string csv = activeBotStates.Count == 0
-            ? string.Empty
-            : string.Join(",", activeBotStates.Select(s => s.IsReturning
-                ? $"{s.BotId.ToString(CultureInfo.InvariantCulture)}:R"
-                : s.BotId.ToString(CultureInfo.InvariantCulture)));
-        return new NetMineResourcesSyncActive(csv);
-    }
+    private static NetMineResourcesSyncActive BuildSyncPacket(IReadOnlyCollection<(ushort BotId, bool IsReturning)> activeBotStates) =>
+        new(BotIdCsv.FormatStates(activeBotStates));
 
     private static void OnServerCommand(NetMineResourcesCommand data, Client sender)
     {
-        if (!BotPermissions.CanIssueBotOrder(sender)) { return; }
-        if (!FeatureGateRules.ShouldAcceptMissionCommand(MineResourcesSettings.Enabled, data.Cancel))
+        if (BotToggleMissionSync.TryResolveServerCommandBot(data.CharacterEntityId, data.Cancel, sender, MineResourcesSettings.Enabled, out Character? bot))
         {
-            return;
+            CommandRequested?.Invoke(bot!, sender.Character, data.Cancel);
         }
-
-        if (Entity.FindEntityByID(data.CharacterEntityId) is not Character bot ||
-            bot.Removed ||
-            bot.IsDead ||
-            !bot.IsBot)
-        {
-            return;
-        }
-
-        CommandRequested?.Invoke(bot, sender.Character, data.Cancel);
     }
 #endif
 }

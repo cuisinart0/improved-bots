@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Xml.Linq;
+using ImprovedBots.Core.Common;
 using ImprovedBots.Core.Loadout;
 using Barotrauma;
 using Barotrauma.Networking;
@@ -294,18 +295,7 @@ public static class LoadoutNetworking
     private static void OnClientReceiveGearUpActive(NetGearUpSyncActive data)
     {
         if (GameMain.IsSingleplayer) { return; }
-        var ids = new List<ushort>();
-        if (!string.IsNullOrWhiteSpace(data.ActiveBotIdsCsv))
-        {
-            foreach (string part in data.ActiveBotIdsCsv.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-            {
-                if (ushort.TryParse(part, out ushort id) && id != 0)
-                {
-                    ids.Add(id);
-                }
-            }
-        }
-        ApplyClientSyncedGearUpBots(ids);
+        ApplyClientSyncedGearUpBots(BotIdCsv.ParseIds(data.ActiveBotIdsCsv));
     }
 #elif SERVER
     public static void BroadcastSyncAll()
@@ -321,11 +311,8 @@ public static class LoadoutNetworking
         Plugin.GameNetwork.Broadcast(PluginNetHeader.LoadoutSyncGearUpActive, new NetGearUpSyncActive(csv));
     }
 
-    internal static string FormatBotIdsCsv(IEnumerable<ushort> activeBotIds)
-    {
-        if (activeBotIds == null) { return string.Empty; }
-        return string.Join(",", activeBotIds.Where(id => id != 0).Distinct().OrderBy(id => id));
-    }
+    internal static string FormatBotIdsCsv(IEnumerable<ushort> activeBotIds) =>
+        BotIdCsv.FormatIds(activeBotIds);
 
     private static void OnClientJoinedRound(Client client)
     {

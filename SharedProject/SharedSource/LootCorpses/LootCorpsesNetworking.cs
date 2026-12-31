@@ -1,11 +1,9 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
-using System.Linq;
-using ImprovedBots.Core.Settings;
+using ImprovedBots.Common;
+using ImprovedBots.Core.Common;
 using Barotrauma;
 using Barotrauma.Networking;
-using Microsoft.Xna.Framework;
 
 namespace ImprovedBots.LootCorpses;
 
@@ -21,9 +19,7 @@ public readonly record struct NetLootCorpsesSyncActive(string ActiveBotIdsCsv) :
 /// </summary>
 public static class LootCorpsesNetworking
 {
-    private static readonly object ClientLock = new();
-    private static readonly HashSet<ushort> ClientActiveBots = new();
-    private static readonly HashSet<ushort> ClientReturningBots = new();
+    private static readonly BotToggleMissionSync Sync = new();
     private static bool _initialized;
 
     public static event Action<Character, Character?, bool>? CommandRequested;
@@ -39,7 +35,7 @@ public static class LootCorpsesNetworking
         net.RegisterHandler<PluginNetHeader, NetLootCorpsesSyncActive>(PluginNetHeader.LootCorpsesSyncActive, OnClientReceiveSyncActive);
 #elif SERVER
         net.RegisterHandler<PluginNetHeader, NetLootCorpsesCommand>(PluginNetHeader.LootCorpsesClientCommand, OnServerCommand);
-        Plugin.HookService.RegisterHook<PluginClientJoinedRoundDelegate>(OnClientJoinedRound);
+        Sync.RegisterJoinSyncHook(SendSnapshotToClient);
 #endif
     }
 
@@ -49,44 +45,18 @@ public static class LootCorpsesNetworking
         _initialized = false;
 
 #if SERVER
-        try
-        {
-            Plugin.HookService.DeregisterHook<PluginClientJoinedRoundDelegate>(OnClientJoinedRound);
-        }
-        catch
-        {
-            // Ignore during shutdown.
-        }
+        Sync.DeregisterJoinSyncHook();
 #endif
 
         CommandRequested = null;
         ResetClientSession();
     }
 
-    public static bool IsClientBotLooting(ushort botId)
-    {
-        lock (ClientLock)
-        {
-            return ClientActiveBots.Contains(botId);
-        }
-    }
+    public static bool IsClientBotLooting(ushort botId) => Sync.IsClientBotActive(botId);
 
-    public static bool IsClientBotReturning(ushort botId)
-    {
-        lock (ClientLock)
-        {
-            return ClientReturningBots.Contains(botId);
-        }
-    }
+    public static bool IsClientBotReturning(ushort botId) => Sync.IsClientBotReturning(botId);
 
-    public static void ResetClientSession()
-    {
-        lock (ClientLock)
-        {
-            ClientActiveBots.Clear();
-            ClientReturningBots.Clear();
-        }
-    }
+    public static void ResetClientSession() => Sync.ResetClientSession();
 
     public static void RequestToggle(Character bot, Character? issuer, bool cancel)
     {
@@ -106,37 +76,8 @@ public static class LootCorpsesNetworking
     }
 
 #if CLIENT
-    private static void OnClientReceiveSyncActive(NetLootCorpsesSyncActive data)
-    {
-        if (GameMain.IsSingleplayer) { return; }
-        try
-        {
-            lock (ClientLock)
-            {
-                ClientActiveBots.Clear();
-                ClientReturningBots.Clear();
-                if (string.IsNullOrWhiteSpace(data.ActiveBotIdsCsv)) { return; }
-
-                foreach (string part in data.ActiveBotIdsCsv.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-                {
-                    bool isReturning = part.EndsWith(":R", StringComparison.Ordinal);
-                    string idPart = isReturning ? part[..^2] : part;
-                    if (ushort.TryParse(idPart, NumberStyles.Integer, CultureInfo.InvariantCulture, out ushort id))
-                    {
-                        ClientActiveBots.Add(id);
-                        if (isReturning)
-                        {
-                            ClientReturningBots.Add(id);
-                        }
-                    }
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            Plugin.DebugConsole.NewMessage($"[ImprovedBots] Failed to read loot-corpses sync packet: {ex.Message}", Color.Red);
-        }
-    }
+    private static void OnClientReceiveSyncActive(NetLootCorpsesSyncActive data) =>
+        Sync.ApplyClientStatesCsv(data.ActiveBotIdsCsv, "loot-corpses");
 #elif SERVER
     public static void BroadcastActiveBots(IReadOnlyCollection<(ushort BotId, bool IsReturning)> activeBotStates)
     {
@@ -144,44 +85,21 @@ public static class LootCorpsesNetworking
         Plugin.GameNetwork.Broadcast(PluginNetHeader.LootCorpsesSyncActive, BuildSyncPacket(activeBotStates));
     }
 
-    private static void OnClientJoinedRound(Client client)
-    {
-        if (client == null || GameMain.Server == null) { return; }
+    private static void SendSnapshotToClient(Client client) =>
         Plugin.GameNetwork.SendToClient(
             client,
             PluginNetHeader.LootCorpsesSyncActive,
             BuildSyncPacket(LootCorpsesCoordinator.GetActiveBotStatesSnapshot()));
-    }
 
-    private static NetLootCorpsesSyncActive BuildSyncPacket(IReadOnlyCollection<(ushort BotId, bool IsReturning)> activeBotStates)
-    {
-        string csv = activeBotStates.Count == 0
-            ? string.Empty
-            : string.Join(",", activeBotStates.Select(s => s.IsReturning
-                ? $"{s.BotId.ToString(CultureInfo.InvariantCulture)}:R"
-                : s.BotId.ToString(CultureInfo.InvariantCulture)));
-        return new NetLootCorpsesSyncActive(csv);
-    }
+    private static NetLootCorpsesSyncActive BuildSyncPacket(IReadOnlyCollection<(ushort BotId, bool IsReturning)> activeBotStates) =>
+        new(BotIdCsv.FormatStates(activeBotStates));
 
     private static void OnServerCommand(NetLootCorpsesCommand data, Client sender)
     {
-        if (!CanIssueCrewOrder(sender)) { return; }
-        if (!FeatureGateRules.ShouldAcceptMissionCommand(LootCorpsesSettings.Enabled, data.Cancel))
+        if (BotToggleMissionSync.TryResolveServerCommandBot(data.CharacterEntityId, data.Cancel, sender, LootCorpsesSettings.Enabled, out Character? bot))
         {
-            return;
+            CommandRequested?.Invoke(bot!, sender.Character, data.Cancel);
         }
-
-        if (Entity.FindEntityByID(data.CharacterEntityId) is not Character bot ||
-            bot.Removed ||
-            bot.IsDead ||
-            !bot.IsBot)
-        {
-            return;
-        }
-
-        CommandRequested?.Invoke(bot, sender.Character, data.Cancel);
     }
-
-    private static bool CanIssueCrewOrder(Client client) => BotPermissions.CanIssueBotOrder(client);
 #endif
 }
