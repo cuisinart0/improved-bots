@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using ImprovedBots.Common;
 using ImprovedBots.Core.LootCorpses;
 using ImprovedBots.Core.Looting;
 using ImprovedBots.Loadout;
@@ -31,7 +32,14 @@ public static class LootCorpsesCoordinator
         if (_initialized) { return; }
         _initialized = true;
 
-        LootCorpsesVanillaPatches.Apply();
+        VanillaBotHooks.RegisterOutsideSafetySuppressor(ShouldSuppressFindSafety);
+        VanillaBotHooks.RegisterCleanupProtector(IsCleanupProtected);
+        VanillaBotHooks.BotObjectiveOrderSet += OnBotObjectiveOrderSet;
+        VanillaBotHooks.CharacterInfoRemoved += OnCharacterInfoRemovedHook;
+        VanillaBotHooks.BotDiedOrRemoved += OnBotDiedOrRemoved;
+#if CLIENT
+        VanillaBotHooks.ClientQuit += OnClientQuit;
+#endif
         LootCorpsesNetworking.CommandRequested += OnCommandRequested;
         Plugin.HookService.RegisterHook<PluginRoundEndedDelegate>(OnRoundEnded);
     }
@@ -51,9 +59,42 @@ public static class LootCorpsesCoordinator
             // Ignore during shutdown.
         }
 
-        LootCorpsesVanillaPatches.Remove();
+        VanillaBotHooks.UnregisterOutsideSafetySuppressor(ShouldSuppressFindSafety);
+        VanillaBotHooks.UnregisterCleanupProtector(IsCleanupProtected);
+        VanillaBotHooks.BotObjectiveOrderSet -= OnBotObjectiveOrderSet;
+        VanillaBotHooks.CharacterInfoRemoved -= OnCharacterInfoRemovedHook;
+        VanillaBotHooks.BotDiedOrRemoved -= OnBotDiedOrRemoved;
+#if CLIENT
+        VanillaBotHooks.ClientQuit -= OnClientQuit;
+#endif
         ClearAll();
     }
+
+    private static bool ShouldSuppressFindSafety(Character character) =>
+        LootCorpsesSettings.Enabled && IsBotLootingOutside(character);
+
+    private static bool IsCleanupProtected(Item item, Character character) =>
+        LootCorpsesSettings.Enabled && IsTrackedLootItem(item.ID);
+
+    private static void OnBotObjectiveOrderSet(Character character, Order order)
+    {
+        if (LootCorpsesSettings.Enabled && IsBotLooting(character))
+        {
+            OnNewVanillaOrderIssued(character, order);
+        }
+    }
+
+    private static void OnCharacterInfoRemovedHook(CharacterInfo characterInfo)
+    {
+        OnCharacterInfoRemoved(characterInfo.GetIdentifierUsingOriginalName());
+    }
+
+#if CLIENT
+    private static void OnClientQuit()
+    {
+        LootCorpsesNetworking.ResetClientSession();
+    }
+#endif
 
     public static bool IsBotLooting(Character? bot)
     {

@@ -40,7 +40,13 @@ public static class LootCoordinator
         if (_initialized) { return; }
         _initialized = true;
 
-        LootVanillaPatches.Apply();
+        VanillaBotHooks.RegisterOutsideSafetySuppressor(ShouldSuppressFindSafety);
+        VanillaBotHooks.RegisterCleanupProtector(IsCleanupProtected);
+        VanillaBotHooks.CharacterInfoRemoved += OnCharacterInfoRemoved;
+        VanillaBotHooks.BotDiedOrRemoved += OnBotDiedOrRemoved;
+#if CLIENT
+        VanillaBotHooks.ClientQuit += OnClientQuit;
+#endif
         LootNetworking.TagRequested += OnTagRequested;
         LootNetworking.LooterToggleRequested += OnLooterToggleRequested;
         LootNetworking.ClientRosterSynced += OnClientRosterSynced;
@@ -82,9 +88,28 @@ public static class LootCoordinator
         }
 
         ClearAll();
-        LootVanillaPatches.Remove();
+        VanillaBotHooks.UnregisterOutsideSafetySuppressor(ShouldSuppressFindSafety);
+        VanillaBotHooks.UnregisterCleanupProtector(IsCleanupProtected);
+        VanillaBotHooks.CharacterInfoRemoved -= OnCharacterInfoRemoved;
+        VanillaBotHooks.BotDiedOrRemoved -= OnBotDiedOrRemoved;
+#if CLIENT
+        VanillaBotHooks.ClientQuit -= OnClientQuit;
+#endif
         RosterChanged = null;
     }
+
+    private static bool ShouldSuppressFindSafety(Character character) =>
+        LootSettings.Enabled && IsBotLootingOutside(character);
+
+    private static bool IsCleanupProtected(Item item, Character character) =>
+        LootSettings.Enabled && IsTrackedLootItem(item.ID);
+
+#if CLIENT
+    private static void OnClientQuit()
+    {
+        LootNetworking.ResetClientSession();
+    }
+#endif
 
     public static string? GetCrewKey(CharacterInfo? info)
     {

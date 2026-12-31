@@ -4,6 +4,7 @@ using Barotrauma;
 using Barotrauma.Items.Components;
 using ImprovedBots.AutoBuild;
 using ImprovedBots.AwayTeam;
+using ImprovedBots.Common;
 using ImprovedBots.Core.AutoRefillReactor;
 using ImprovedBots.Core.Common;
 using ImprovedBots.Loadout;
@@ -41,7 +42,8 @@ public static class AutoRefillReactorCoordinator
         if (_initialized) { return; }
         _initialized = true;
 
-        AutoRefillReactorVanillaPatches.Apply();
+        VanillaBotHooks.BotDiedOrRemoved += OnBotDiedOrRemoved;
+        VanillaBotHooks.CharacterInfoRemoved += OnCharacterInfoRemoved;
 
         _tickHandle = UpdateScheduler.Register(new ScheduledTask
         {
@@ -72,7 +74,8 @@ public static class AutoRefillReactorCoordinator
         }
 
         ClearAll();
-        AutoRefillReactorVanillaPatches.Remove();
+        VanillaBotHooks.BotDiedOrRemoved -= OnBotDiedOrRemoved;
+        VanillaBotHooks.CharacterInfoRemoved -= OnCharacterInfoRemoved;
     }
 
     private static void OnRoundEnded(GameSession _) => ClearAll();

@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Xml.Linq;
 using Barotrauma;
+using ImprovedBots.Common;
 using ImprovedBots.Core.Loadout;
 using ImprovedBots.Loadout;
 using Microsoft.Xna.Framework;
@@ -66,7 +67,7 @@ internal static class LoadoutEditor
         BuildFooter(_window.Content);
 
         LoadoutRegistry.Changed += OnRegistryChanged;
-        LoadoutVanillaPatches.ClientDisconnected += Close;
+        VanillaBotHooks.ClientQuit += Close;
         if (!_escapeHookRegistered)
         {
             _escapeHookRegistered = true;
@@ -90,7 +91,7 @@ internal static class LoadoutEditor
         }
 
         LoadoutRegistry.Changed -= OnRegistryChanged;
-        LoadoutVanillaPatches.ClientDisconnected -= Close;
+        VanillaBotHooks.ClientQuit -= Close;
         if (_escapeHookRegistered)
         {
             _escapeHookRegistered = false;

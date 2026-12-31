@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using ImprovedBots.AwayTeam;
+using ImprovedBots.Common;
 using ImprovedBots.Core.AutoBuild;
 using ImprovedBots.Core.Settings;
 using ImprovedBots.Loot;
@@ -71,7 +72,12 @@ public static class AutoBuildCoordinator
         if (_initialized) { return; }
         _initialized = true;
 
-        AutoBuildVanillaPatches.Apply();
+        VanillaBotHooks.RegisterCleanupProtector(IsCleanupProtected);
+        VanillaBotHooks.CharacterInfoRemoved += OnCharacterInfoRemovedHook;
+        VanillaBotHooks.BotDiedOrRemoved += OnBotDiedOrRemoved;
+#if CLIENT
+        VanillaBotHooks.ClientQuit += OnClientQuit;
+#endif
 
         _scanTask = new ScheduledTask
         {
@@ -121,9 +127,41 @@ public static class AutoBuildCoordinator
         }
 
         ClearAllRuntimeState();
-        AutoBuildVanillaPatches.Remove();
+        VanillaBotHooks.UnregisterCleanupProtector(IsCleanupProtected);
+        VanillaBotHooks.CharacterInfoRemoved -= OnCharacterInfoRemovedHook;
+        VanillaBotHooks.BotDiedOrRemoved -= OnBotDiedOrRemoved;
+#if CLIENT
+        VanillaBotHooks.ClientQuit -= OnClientQuit;
+#endif
         AutoBuildHelpers.ClearCaches();
     }
+
+    private static bool IsCleanupProtected(Item item, Character character)
+    {
+        if (!AutoBuildSettings.Enabled) { return false; }
+
+        double now = Timing.TotalTimeUnpaused;
+        if (IsItemReservedByOther(item.ID, character.ID, now))
+        {
+            return true;
+        }
+
+        return item.Container != null && IsContainerReserved(item.Container.ID, now);
+    }
+
+    private static void OnCharacterInfoRemovedHook(CharacterInfo characterInfo)
+    {
+        OnCharacterInfoRemoved(characterInfo.GetIdentifierUsingOriginalName());
+    }
+
+#if CLIENT
+    private static void OnClientQuit()
+    {
+        AutoBuildNetworking.ResetClientSession();
+        AutoBuildRegistry.ResetActiveConfig();
+        AutoBuildRegistry.ReloadPresetsFromDisk();
+    }
+#endif
 
     public static bool IsItemReservedByOther(ushort itemId, ushort requesterBotId, double nowSeconds) =>
         Reservations.IsItemReservedByOther(itemId, requesterBotId, nowSeconds);

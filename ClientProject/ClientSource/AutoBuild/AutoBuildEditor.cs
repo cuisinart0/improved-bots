@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using ImprovedBots.AutoBuild;
+using ImprovedBots.Common;
 using ImprovedBots.Core.AutoBuild;
 using ImprovedBots.UI;
 using Barotrauma;
@@ -98,7 +99,7 @@ internal static class AutoBuildEditor
         AutoBuildRegistry.ConfigChanged += OnConfigChanged;
         AutoBuildRegistry.PresetsChanged += OnPresetsChanged;
         AutoBuildNetworking.StatusUpdated += OnStatusUpdated;
-        AutoBuildVanillaPatches.ClientDisconnected += Close;
+        VanillaBotHooks.ClientQuit += Close;
 
         if (!_escapeHookRegistered)
         {
@@ -125,7 +126,7 @@ internal static class AutoBuildEditor
         AutoBuildRegistry.ConfigChanged -= OnConfigChanged;
         AutoBuildRegistry.PresetsChanged -= OnPresetsChanged;
         AutoBuildNetworking.StatusUpdated -= OnStatusUpdated;
-        AutoBuildVanillaPatches.ClientDisconnected -= Close;
+        VanillaBotHooks.ClientQuit -= Close;
 
         if (_escapeHookRegistered)
         {

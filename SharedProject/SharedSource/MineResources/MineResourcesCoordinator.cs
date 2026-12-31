@@ -2,11 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using ImprovedBots.Common;
 using ImprovedBots.Core.LootCorpses;
 using ImprovedBots.Core.MineResources;
 using ImprovedBots.Loadout;
 using ImprovedBots.Loot;
 using ImprovedBots.LootCorpses;
+using ImprovedBots.Navigation;
 using ImprovedBots.Scheduling;
 using Barotrauma;
 
@@ -33,7 +35,14 @@ public static class MineResourcesCoordinator
         if (_initialized) { return; }
         _initialized = true;
 
-        MineResourcesVanillaPatches.Apply();
+        VanillaBotHooks.RegisterOutsideSafetySuppressor(ShouldSuppressFindSafety);
+        VanillaBotHooks.RegisterCleanupProtector(IsCleanupProtected);
+        VanillaBotHooks.BotObjectiveOrderSet += OnBotObjectiveOrderSet;
+        VanillaBotHooks.CharacterInfoRemoved += OnCharacterInfoRemovedHook;
+        VanillaBotHooks.BotDiedOrRemoved += OnBotDiedOrRemoved;
+#if CLIENT
+        VanillaBotHooks.ClientQuit += OnClientQuit;
+#endif
         MineResourcesNetworking.CommandRequested += OnCommandRequested;
         Plugin.HookService.RegisterHook<PluginRoundEndedDelegate>(OnRoundEnded);
     }
@@ -53,9 +62,44 @@ public static class MineResourcesCoordinator
             // Ignore during shutdown.
         }
 
-        MineResourcesVanillaPatches.Remove();
+        VanillaBotHooks.UnregisterOutsideSafetySuppressor(ShouldSuppressFindSafety);
+        VanillaBotHooks.UnregisterCleanupProtector(IsCleanupProtected);
+        VanillaBotHooks.BotObjectiveOrderSet -= OnBotObjectiveOrderSet;
+        VanillaBotHooks.CharacterInfoRemoved -= OnCharacterInfoRemovedHook;
+        VanillaBotHooks.BotDiedOrRemoved -= OnBotDiedOrRemoved;
+#if CLIENT
+        VanillaBotHooks.ClientQuit -= OnClientQuit;
+#endif
         ClearAll();
     }
+
+    private static bool ShouldSuppressFindSafety(Character character) =>
+        MineResourcesSettings.Enabled && IsBotMiningOutside(character);
+
+    private static bool IsCleanupProtected(Item item, Character character) =>
+        MineResourcesSettings.Enabled && IsTrackedMinedItem(item.ID);
+
+    private static void OnBotObjectiveOrderSet(Character character, Order order)
+    {
+        if (MineResourcesSettings.Enabled && IsBotMining(character))
+        {
+            OnNewVanillaOrderIssued(character, order);
+        }
+    }
+
+    private static void OnCharacterInfoRemovedHook(CharacterInfo characterInfo)
+    {
+        OnCharacterInfoRemoved(characterInfo.GetIdentifierUsingOriginalName());
+    }
+
+#if CLIENT
+    private static void OnClientQuit()
+    {
+        MineResourcesNetworking.ResetClientSession();
+        OutsideNavigationHelpers.ClearStaticState();
+        OpenWaterNavigator.ClearStaticState();
+    }
+#endif
 
     public static bool IsBotMining(Character? bot)
     {

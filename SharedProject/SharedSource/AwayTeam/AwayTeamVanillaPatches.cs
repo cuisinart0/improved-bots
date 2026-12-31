@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using ImprovedBots.Common;
 using ImprovedBots.Core.AwayTeam;
 using ImprovedBots.Navigation;
 using Barotrauma;
@@ -62,33 +63,16 @@ internal static class AwayTeamVanillaPatches
             _harmony.Patch(setOrder, prefix: new HarmonyMethod(typeof(AwayTeamVanillaPatches), nameof(CharacterSetOrderPrefix)));
         }
 
-        var killCharacter = AccessTools.Method(
-            typeof(Character),
-            nameof(Character.Kill),
-            new[] { typeof(CauseOfDeathType), typeof(Affliction), typeof(bool), typeof(bool) });
-        if (killCharacter != null)
-        {
-            _harmony.Patch(killCharacter, postfix: new HarmonyMethod(typeof(AwayTeamVanillaPatches), nameof(CharacterKillPostfix)));
-        }
-
-        var removeCharacter = AccessTools.Method(typeof(Character), nameof(Character.Remove));
-        if (removeCharacter != null)
-        {
-            _harmony.Patch(removeCharacter, prefix: new HarmonyMethod(typeof(AwayTeamVanillaPatches), nameof(CharacterRemovePrefix)));
-        }
-
-        var removeCharInfo = AccessTools.Method(
-            typeof(CrewManager),
-            nameof(CrewManager.RemoveCharacterInfo),
-            new[] { typeof(CharacterInfo) });
-        if (removeCharInfo != null)
-        {
-            _harmony.Patch(removeCharInfo, postfix: new HarmonyMethod(typeof(AwayTeamVanillaPatches), nameof(RemoveCharacterInfoPostfix)));
-        }
+        VanillaBotHooks.CharacterKilled += OnCharacterKilled;
+        VanillaBotHooks.CharacterRemoved += OnCharacterRemoved;
+        VanillaBotHooks.CharacterInfoRemoved += OnCharacterInfoRemoved;
     }
 
     public static void Remove()
     {
+        VanillaBotHooks.CharacterKilled -= OnCharacterKilled;
+        VanillaBotHooks.CharacterRemoved -= OnCharacterRemoved;
+        VanillaBotHooks.CharacterInfoRemoved -= OnCharacterInfoRemoved;
         _harmony?.UnpatchSelf();
         _harmony = null;
         AwayTeamOutsideNavigation.ClearAll();
@@ -254,29 +238,23 @@ internal static class AwayTeamVanillaPatches
         AwayTeamCoordinator.OnManualVanillaOrderIssued(__instance);
     }
 
-    private static void CharacterKillPostfix(Character __instance)
+    private static void OnCharacterKilled(Character character)
     {
-        if (__instance != null && __instance.IsDead)
+        if (character.IsDead)
         {
-            AwayTeamOutsideNavigation.Reset(__instance.ID);
-            AwayTeamCoordinator.OnCharacterKilled(__instance);
+            AwayTeamOutsideNavigation.Reset(character.ID);
+            AwayTeamCoordinator.OnCharacterKilled(character);
         }
     }
 
-    private static void CharacterRemovePrefix(Character __instance)
+    private static void OnCharacterRemoved(Character character)
     {
-        if (__instance != null)
-        {
-            AwayTeamOutsideNavigation.Reset(__instance.ID);
-            AwayTeamCoordinator.OnCharacterRemoved(__instance);
-        }
+        AwayTeamOutsideNavigation.Reset(character.ID);
+        AwayTeamCoordinator.OnCharacterRemoved(character);
     }
 
-    private static void RemoveCharacterInfoPostfix(CharacterInfo characterInfo)
+    private static void OnCharacterInfoRemoved(CharacterInfo characterInfo)
     {
-        if (characterInfo != null)
-        {
-            AwayTeamCoordinator.OnCharacterInfoRemoved(characterInfo);
-        }
+        AwayTeamCoordinator.OnCharacterInfoRemoved(characterInfo);
     }
 }

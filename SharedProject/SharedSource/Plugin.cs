@@ -6,6 +6,7 @@ using ImprovedBots.AutoDeconstruct;
 using ImprovedBots.AutoRefillReactor;
 using ImprovedBots.AwayTeam;
 using ImprovedBots.Commands;
+using ImprovedBots.Common;
 using ImprovedBots.Loadout;
 using ImprovedBots.Loot;
 using ImprovedBots.LootCorpses;
@@ -105,6 +106,7 @@ public partial class Plugin : IBarotraumaPlugin
         DebugConsole.NewMessage("[ImprovedBots] Hello World! Plugin loaded.", Color.Lime);
 
         UpdateScheduler.Init();
+        VanillaBotHooks.Apply();
         GameNetwork.RegisterNetworkHeaders<PluginNetHeader>();
         LoadoutSettings.Init();
         LoadoutRegistry.Init();
@@ -188,6 +190,7 @@ public partial class Plugin : IBarotraumaPlugin
         _debugBridge = null;
 #endif
 
+        VanillaBotHooks.Remove();
         ItemIndex.Clear();
         UpdateScheduler.Dispose();
         DebugConsole.NewMessage("[ImprovedBots] Plugin unloaded.", Color.Red);

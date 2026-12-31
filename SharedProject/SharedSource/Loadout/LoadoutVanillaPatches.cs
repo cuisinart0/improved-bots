@@ -1,12 +1,9 @@
-using System;
 using System.Collections.Generic;
 using System.Reflection;
+using ImprovedBots.Common;
 using ImprovedBots.Core.Settings;
 using ImprovedBots.Scheduling;
 using Barotrauma;
-#if CLIENT
-using Barotrauma.Networking;
-#endif
 using HarmonyLib;
 
 namespace ImprovedBots.Loadout;
@@ -19,24 +16,18 @@ internal static class LoadoutVanillaPatches
 {
     private static Harmony? _harmony;
 
-#if CLIENT
-    public static event Action? ClientDisconnected;
-#endif
-
     public static void Apply()
     {
         if (_harmony != null) { return; }
 
         _harmony = new Harmony("ImprovedBots.Loadout.VanillaPatches");
 
-        var isValidTarget = AccessTools.Method(
-            typeof(AIObjectiveCleanupItems),
-            nameof(AIObjectiveCleanupItems.IsValidTarget),
-            new[] { typeof(Item), typeof(Character), typeof(bool), typeof(bool), typeof(bool), typeof(bool) });
-        if (isValidTarget != null)
-        {
-            _harmony.Patch(isValidTarget, postfix: new HarmonyMethod(typeof(LoadoutVanillaPatches), nameof(IsValidCleanupTargetPostfix)));
-        }
+        VanillaBotHooks.RegisterCleanupProtector(IsCleanupProtected);
+        VanillaBotHooks.CharacterInfoRemoved += OnCharacterInfoRemoved;
+        VanillaBotHooks.BotDiedOrRemoved += OnBotDiedOrRemoved;
+#if CLIENT
+        VanillaBotHooks.ClientQuit += OnClientQuit;
+#endif
 
         // Patch KeepDivingGearOn and AllowAutomaticItemUnequipping on AIObjective and all overriding subclasses
         // across both Barotrauma and this plugin (so custom objectives also respect loadout gear).
@@ -70,27 +61,6 @@ internal static class LoadoutVanillaPatches
                     _harmony.Patch(unequipGetter, postfix: allowUnequipMethod);
                 }
             }
-        }
-
-        var removeCharInfo = AccessTools.Method(typeof(CrewManager), nameof(CrewManager.RemoveCharacterInfo), new[] { typeof(CharacterInfo) });
-        if (removeCharInfo != null)
-        {
-            _harmony.Patch(removeCharInfo, postfix: new HarmonyMethod(typeof(LoadoutVanillaPatches), nameof(RemoveCharacterInfoPostfix)));
-        }
-
-        var killCharacter = AccessTools.Method(
-            typeof(Character),
-            nameof(Character.Kill),
-            new[] { typeof(CauseOfDeathType), typeof(Affliction), typeof(bool), typeof(bool) });
-        if (killCharacter != null)
-        {
-            _harmony.Patch(killCharacter, postfix: new HarmonyMethod(typeof(LoadoutVanillaPatches), nameof(CharacterKillPostfix)));
-        }
-
-        var removeCharacter = AccessTools.Method(typeof(Character), nameof(Character.Remove));
-        if (removeCharacter != null)
-        {
-            _harmony.Patch(removeCharacter, prefix: new HarmonyMethod(typeof(LoadoutVanillaPatches), nameof(CharacterRemovePrefix)));
         }
 
         // Patch only CharacterInventory (not base Inventory) so container/machine/turret item moves
@@ -152,48 +122,38 @@ internal static class LoadoutVanillaPatches
             _harmony.Patch(takeItem, prefix: new HarmonyMethod(typeof(LoadoutVanillaPatches), nameof(TakeItemPrefix)));
         }
 
-#if CLIENT
-        var clientQuit = AccessTools.Method(typeof(GameClient), nameof(GameClient.Quit));
-        if (clientQuit != null)
-        {
-            _harmony.Patch(clientQuit, postfix: new HarmonyMethod(typeof(LoadoutVanillaPatches), nameof(ClientQuitPostfix)));
-        }
-#endif
     }
 
     public static void Remove()
     {
+        VanillaBotHooks.UnregisterCleanupProtector(IsCleanupProtected);
+        VanillaBotHooks.CharacterInfoRemoved -= OnCharacterInfoRemoved;
+        VanillaBotHooks.BotDiedOrRemoved -= OnBotDiedOrRemoved;
+#if CLIENT
+        VanillaBotHooks.ClientQuit -= OnClientQuit;
+#endif
         _harmony?.UnpatchSelf();
         _harmony = null;
     }
 
-    private static void IsValidCleanupTargetPostfix(Item item, Character character, ref bool __result)
+    private static bool IsCleanupProtected(Item item, Character character)
     {
-        if (!__result || item == null || character == null || !character.IsBot)
-        {
-            return;
-        }
-
         bool reservedByOther = LoadoutCoordinator.Reservations.IsReservedByOther(
             item.ID,
             character.ID,
             Timing.TotalTimeUnpaused);
         if (reservedByOther)
         {
-            __result = false;
-            return;
+            return true;
         }
 
         if (!FeatureGateRules.ShouldRunLoadoutBehavior(LoadoutSettings.Enabled))
         {
-            return;
+            return false;
         }
 
-        if (LoadoutAssignments.Has(character) &&
-            LoadoutCoordinator.IsItemProtectedByLoadout(character, item))
-        {
-            __result = false;
-        }
+        return LoadoutAssignments.Has(character) &&
+               LoadoutCoordinator.IsItemProtectedByLoadout(character, item);
     }
 
     private static void KeepDivingGearOnPostfix(AIObjective __instance, ref bool __result)
@@ -226,10 +186,8 @@ internal static class LoadoutVanillaPatches
         }
     }
 
-    private static void RemoveCharacterInfoPostfix(CharacterInfo characterInfo)
+    private static void OnCharacterInfoRemoved(CharacterInfo characterInfo)
     {
-        if (characterInfo == null) { return; }
-
         int key = LoadoutAssignments.GetCharacterKey(characterInfo);
         LoadoutAssignments.RemoveCharacter(key);
         LoadoutCoordinator.OnCharacterInfoRemoved(key);
@@ -239,9 +197,8 @@ internal static class LoadoutVanillaPatches
     }
 
 #if CLIENT
-    private static void ClientQuitPostfix()
+    private static void OnClientQuit()
     {
-        ClientDisconnected?.Invoke();
         LoadoutNetworking.ResetClientSession();
         LoadoutRegistry.ReloadFromDisk();
         LoadoutAssignments.ClearAll();
@@ -249,20 +206,9 @@ internal static class LoadoutVanillaPatches
     }
 #endif
 
-    private static void CharacterKillPostfix(Character __instance)
+    private static void OnBotDiedOrRemoved(Character bot)
     {
-        if (__instance != null && __instance.IsBot)
-        {
-            LoadoutCoordinator.OnBotDiedOrRemoved(__instance);
-        }
-    }
-
-    private static void CharacterRemovePrefix(Character __instance)
-    {
-        if (__instance != null && __instance.IsBot)
-        {
-            LoadoutCoordinator.OnBotDiedOrRemoved(__instance);
-        }
+        LoadoutCoordinator.OnBotDiedOrRemoved(bot);
     }
 
     private static void InventoryChangedPostfix(CharacterInventory __instance)
