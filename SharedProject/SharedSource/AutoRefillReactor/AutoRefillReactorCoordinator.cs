@@ -305,7 +305,7 @@ public static class AutoRefillReactorCoordinator
             var container = reactorItem.GetComponent<ItemContainer>();
             if (reactor == null || container?.Inventory == null) { continue; }
             if (ReactorReservations.IsReserved(reactorItem.ID, now)) { continue; }
-            if (IsReactorActivelyOperatedOrSelected(reactorItem)) { continue; }
+            if (BotObjectiveQueries.IsItemActivelyOperatedOrSelected(reactorItem)) { continue; }
             if (!DoesReactorNeedRefill(reactor)) { continue; }
 
             AssignBestBotToReactor(reactor, container, AllowedSubsBuffer, now);
@@ -407,29 +407,6 @@ public static class AutoRefillReactorCoordinator
             if (LoadoutCoordinator.Reservations.IsReservedByOther(item.ID, bot.ID, now)) { continue; }
             if (AutoBuildCoordinator.IsItemReservedByAnyJob(item.ID, now)) { continue; }
             return true;
-        }
-        return false;
-    }
-
-    private static bool IsReactorActivelyOperatedOrSelected(Item reactorItem)
-    {
-        var characters = Character.CharacterList;
-        for (int i = 0; i < characters.Count; i++)
-        {
-            var c = characters[i];
-            if (c == null || c.Removed || c.IsDead) { continue; }
-
-            if (!c.IsBot && c.SelectedItem == reactorItem)
-            {
-                return true;
-            }
-
-            if (c.IsBot && c.AIController is HumanAIController hai &&
-                hai.ObjectiveManager.CurrentObjective is AIObjectiveOperateItem operate &&
-                operate.GetTarget()?.Item == reactorItem)
-            {
-                return true;
-            }
         }
         return false;
     }

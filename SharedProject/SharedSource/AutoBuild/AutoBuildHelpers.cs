@@ -1353,27 +1353,7 @@ public static class AutoBuildHelpers
     {
         if (bot?.AIController is not HumanAIController hai) { return; }
 
-        ReactorBase? reactor = null;
-        if (hai.ObjectiveManager.CurrentOrder is AIObjectiveOperateItem orderOp &&
-            orderOp.Component is ReactorBase orderReactor &&
-            IsReactorOperatePreemptable(orderOp, orderReactor))
-        {
-            reactor = orderReactor;
-        }
-        else
-        {
-            var orders = hai.ObjectiveManager.CurrentOrders;
-            for (int i = 0; i < orders.Count; i++)
-            {
-                if (orders[i].Objective is AIObjectiveOperateItem slotOp &&
-                    slotOp.Component is ReactorBase slotReactor &&
-                    IsReactorOperatePreemptable(slotOp, slotReactor))
-                {
-                    reactor = slotReactor;
-                    break;
-                }
-            }
-        }
+        var reactor = BotObjectiveQueries.FindOperateOrder<ReactorBase>(hai.ObjectiveManager, IsReactorOperatePreemptable)?.Component as ReactorBase;
 
         if (reactor == null && bot.SelectedItem?.GetComponent<ReactorBase>() is { } selectedReactor)
         {
@@ -1429,11 +1409,10 @@ public static class AutoBuildHelpers
         }
 
         // Still on Operate Reactor for this panel — put them back on manual.
-        if (bot.AIController is HumanAIController hai &&
-            hai.ObjectiveManager.CurrentOrder is AIObjectiveOperateItem op &&
-            op.Component == reactor &&
-            op.Option != "shutdown" &&
-            op.Option != "blowup")
+        if (BotObjectiveQueries.IsCurrentOrderOperating(
+                bot,
+                reactor,
+                static op => op.Option != "shutdown" && op.Option != "blowup"))
         {
             reactor.AutoTemp = false;
         }
