@@ -2675,7 +2675,7 @@ internal static class AutoBuildScenarios
     /// Returns the actual number of empty slots in an inventory.
     /// Barotrauma's <c>Inventory.EmptySlotCount</c> is inverted and counts occupied slots (<c>!i.Empty()</c>).
     /// </summary>
-    private static int CountFreeSlots(Inventory inv) => Math.Max(0, inv.Capacity - inv.EmptySlotCount);
+    private static int CountFreeSlots(Inventory inv) => GameTestContext.CountFreeSlots(inv);
 
     private static List<ItemContainer> FindAccessibleContainers(
         GameTestContext ctx,

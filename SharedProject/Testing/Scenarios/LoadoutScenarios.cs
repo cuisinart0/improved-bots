@@ -3189,15 +3189,7 @@ internal static class LoadoutScenarios
         Vector2 worldPos) =>
         ctx.SpawnCrewBot(name, worldPos);
 
-    private static int CountFreeSlots(Inventory inv)
-    {
-        int free = 0;
-        for (int i = 0; i < inv.Capacity; i++)
-        {
-            if (!inv.GetItemsAt(i).Any()) { free++; }
-        }
-        return free;
-    }
+    private static int CountFreeSlots(Inventory inv) => GameTestContext.CountFreeSlots(inv);
 
     private static ItemContainer? FindAccessibleContainer(Character bot, ItemPrefab? itemToFit = null, params string[] preferredIds) =>
         FindAccessibleContainer(bot, itemToFit, minEmptySlots: 1, preferredIds);

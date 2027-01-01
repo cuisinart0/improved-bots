@@ -25,7 +25,7 @@ public static class AutoBuildRegistry
         get
         {
             string baseDir = Path.GetDirectoryName(SaveUtil.DefaultSaveFolder) ?? "Data";
-            return Path.Combine(baseDir, "ModData", "ImprovedBots", "autobuild_presets.xml");
+            return ImprovedBots.Core.Common.ModDataPaths.GetImprovedBotsFile(baseDir, "autobuild_presets.xml");
         }
     }
 

@@ -42,6 +42,20 @@ internal sealed class GameTestContext(Action<string>? onInfo = null)
         Assert(Entity.Spawner != null, "Entity.Spawner is not available.");
     }
 
+    /// <summary>
+    /// Counts empty inventory slots by walking capacity. Barotrauma's
+    /// <c>Inventory.EmptySlotCount</c> is inverted and counts occupied slots.
+    /// </summary>
+    public static int CountFreeSlots(Inventory inv)
+    {
+        int free = 0;
+        for (int i = 0; i < inv.Capacity; i++)
+        {
+            if (!inv.GetItemsAt(i).Any()) { free++; }
+        }
+        return free;
+    }
+
     /// <summary>First alive bot on the player crew team, or fails.</summary>
     public Character RequireBot()
     {

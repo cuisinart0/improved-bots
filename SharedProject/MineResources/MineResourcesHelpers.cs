@@ -3,7 +3,6 @@ using ImprovedBots.Common.Items;
 using ImprovedBots.Core.Looting;
 using ImprovedBots.Core.MineResources;
 using ImprovedBots.Loadout;
-using ImprovedBots.LootCorpses;
 using ImprovedBots.Scheduling;
 using Barotrauma;
 using Microsoft.Xna.Framework;
@@ -146,13 +145,13 @@ public static class MineResourcesHelpers
 
     public static bool HasAnySpaceForItems(Character bot, IReadOnlyList<Item> candidates)
     {
-        var slots = LootCorpsesHelpers.BuildBotSlotSnapshots(bot, candidates, out _);
+        var slots = BotLootAndReturnHelpers.BuildBotSlotSnapshots(bot, candidates, out _, includeHandSlots: false);
         if (LootItemSelector.HasAnyEmptySlot(slots))
         {
             return true;
         }
 
-        var candidateSnapshots = LootCorpsesHelpers.ToCandidateItems(candidates);
+        var candidateSnapshots = BotLootAndReturnHelpers.ToCandidateItems(candidates);
         return LootItemSelector.CanAnyItemFit(candidateSnapshots, slots);
     }
 
@@ -164,12 +163,12 @@ public static class MineResourcesHelpers
         }
 
         var rawList = new List<Item>(1) { item };
-        var candidateItems = LootCorpsesHelpers.ToCandidateItems(rawList);
-        var botSlots = LootCorpsesHelpers.BuildBotSlotSnapshots(bot, rawList, out var containerMap);
+        var candidateItems = BotLootAndReturnHelpers.ToCandidateItems(rawList);
+        var botSlots = BotLootAndReturnHelpers.BuildBotSlotSnapshots(bot, rawList, out var containerMap, includeHandSlots: false);
         var plan = LootItemSelector.PlanLooting(candidateItems, botSlots);
 
         if (plan.Placements.Count > 0 &&
-            LootCorpsesHelpers.TryExecuteTransfer(bot, item, plan.Placements[0], containerMap))
+            BotLootAndReturnHelpers.TryExecuteTransfer(bot, item, plan.Placements[0], containerMap, allowHandFallback: false))
         {
             return true;
         }
@@ -194,6 +193,6 @@ public static class MineResourcesHelpers
         }
 
         LoadoutCoordinator.Reservations.PruneExpired(now);
-        return LootCorpsesHelpers.FindBestAvailableScooter(bot, allowedSubs, now);
+        return ScooterSearchHelpers.FindBestAvailableScooter(bot, allowedSubs, now);
     }
 }

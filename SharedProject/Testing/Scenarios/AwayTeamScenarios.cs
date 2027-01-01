@@ -1,4 +1,5 @@
 #if DEBUG
+using ImprovedBots.Common;
 using ImprovedBots.AwayTeam;
 using ImprovedBots.Common.Items;
 #if CLIENT
@@ -1427,7 +1428,7 @@ internal static class AwayTeamScenarios
 
     private static Vector2 GetOutsideAirlockPosition(Submarine sub)
     {
-        var bounds = LootCorpsesHelpers.GetSubWorldBounds(sub);
+        var bounds = BotLootAndReturnHelpers.GetSubWorldBounds(sub);
         float x = (bounds.MinX + bounds.MaxX) * 0.5f;
         foreach (Hull hull in Hull.HullList)
         {

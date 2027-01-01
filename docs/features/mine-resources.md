@@ -25,7 +25,7 @@ Order a crew bot to gear up, swim outside the submarine, gather nearby mineral o
 - `ClientProject/Sonar/SonarOreMineralPatch.cs` — client-side `Sonar.DrawMarker` Harmony patch enriching mineral hover labels on ship-built and handheld sonars with deconstructed mineral outputs.
 - `ClientProject/Sonar/SonarPlantScannerPatch.cs` — client-side `Sonar.DrawSonar` Harmony patch rendering green mineral-scanner markers for harvestable wild plant clusters.
 - Shared crew-list mission badge via `CrewListMissionBadgeManager` / `CrewListMissionBadges` (`ClientProject/UI/`), using `ExtendedCommandDefaults.MissionIcon`.
-- Reuses `LootCorpsesHelpers`, `LootItemSelector`, `BotLootAndReturnHelpers`, `OutsideNavigationHelpers`, and `OpenWaterNavigator` for sub bounds, stack-preferring inventory placement, diving suit stowing, dry-hull selection, airlock exit/return, and exterior A* swimming.
+- Reuses `LootItemSelector`, `BotLootAndReturnHelpers`, `OutsideMissionHelpers`, `ScooterSearchHelpers`, `OutsideNavigationHelpers`, and `OpenWaterNavigator` for sub bounds, stack-preferring inventory placement, diving suit stowing, dry-hull selection, scooter lookup, airlock exit/return, and exterior A* swimming.
 - **Away Team:** if the miner is on the [Away Team](away-team.md), inventory-full / nothing-left / outside recall keeps carried items, skips return / suit stow / floor drop-off, and resumes Follow/Hold in place. While mining with no controlled away-team member, other members follow the miner; Away Team Follow/Hold rewrites do not cancel the mission.
 
 ## In-Game Scenarios

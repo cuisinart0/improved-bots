@@ -1,5 +1,6 @@
 using System.Globalization;
 using ImprovedBots.Common;
+using ImprovedBots.Core.Common;
 using ImprovedBots.Core.LootCorpses;
 using ImprovedBots.Core.Looting;
 using ImprovedBots.Loadout;
@@ -15,7 +16,7 @@ namespace ImprovedBots.LootCorpses;
 /// </summary>
 public static class LootCorpsesCoordinator
 {
-    public static readonly CorpseReservationManager Reservations = new();
+    public static readonly EntityReservationManager Reservations = new();
 
     private static readonly object StateLock = new();
     private static readonly Dictionary<ushort, LootCorpsesObjective> ActiveMissions = [];
@@ -242,7 +243,7 @@ public static class LootCorpsesCoordinator
             issuer.Speak(orderMsg, identifier: "improvedbots.lootcorpses.order".ToIdentifier(), minDurationBetweenSimilar: 5f);
         }
 
-        Submarine? homeSub = LootCorpsesHelpers.ResolveHomeSub(bot, out var allowedSubs);
+        Submarine? homeSub = BotLootAndReturnHelpers.ResolveHomeSub(bot, out var allowedSubs);
         float rangeMeters = LootCorpsesSettings.RangeMeters;
         float rangeDisplay = LootCorpsesSettings.RangeDisplayUnits;
 
@@ -255,7 +256,7 @@ public static class LootCorpsesCoordinator
         double now = Timing.TotalTimeUnpaused;
         Reservations.PruneExpired(now);
 
-        var bounds = LootCorpsesHelpers.GetSubWorldBounds(homeSub);
+        var bounds = BotLootAndReturnHelpers.GetSubWorldBounds(homeSub);
         var snapshots = LootCorpsesHelpers.GatherCorpseSnapshots(bot, out var corpseById);
         var eligible = new List<CorpseCandidateSnapshot>();
 
@@ -301,7 +302,7 @@ public static class LootCorpsesCoordinator
         }
 
         // Pre-flight space check: if 0 empty slots, verify at least one corpse has an item matching an existing partial stack.
-        var botSlots = LootCorpsesHelpers.BuildBotSlotSnapshots(bot, [], out _);
+        var botSlots = BotLootAndReturnHelpers.BuildBotSlotSnapshots(bot, [], out _, includeHandSlots: false);
         if (!LootItemSelector.HasAnyEmptySlot(botSlots))
         {
             bool anyPartialMatch = false;
@@ -309,8 +310,8 @@ public static class LootCorpsesCoordinator
             {
                 if (!corpseById.TryGetValue(eligible[i].CharacterId, out var corpse)) { continue; }
                 var rawItems = LootCorpsesHelpers.EnumerateLootableCorpseItems(corpse, bot);
-                var candidates = LootCorpsesHelpers.ToCandidateItems(rawItems);
-                var slotsForCorpse = LootCorpsesHelpers.BuildBotSlotSnapshots(bot, rawItems, out _);
+                var candidates = BotLootAndReturnHelpers.ToCandidateItems(rawItems);
+                var slotsForCorpse = BotLootAndReturnHelpers.BuildBotSlotSnapshots(bot, rawItems, out _, includeHandSlots: false);
                 if (LootItemSelector.CanAnyItemFit(candidates, slotsForCorpse))
                 {
                     anyPartialMatch = true;

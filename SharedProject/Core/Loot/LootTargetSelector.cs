@@ -88,31 +88,14 @@ public static class LootTargetSelector
         double now,
         bool allowSharedContainerFallback)
     {
-        LootTargetSnapshot? best = null;
-        float bestDistSq = float.MaxValue;
-
-        for (int i = 0; i < candidates.Count; i++)
-        {
-            var candidate = candidates[i];
-            if (!IsEligible(in candidate, subBounds, maxRangeDisplayUnits, botId, reservations, skippedIds, now, allowSharedContainerFallback))
-            {
-                continue;
-            }
-
-            float dx = candidate.WorldX - botX;
-            float dy = candidate.WorldY - botY;
-            float distSq = dx * dx + dy * dy;
-
-            if (best == null ||
-                distSq < bestDistSq ||
-                (Math.Abs(distSq - bestDistSq) <= 0.001f && candidate.TargetId < best.Value.TargetId))
-            {
-                best = candidate;
-                bestDistSq = distSq;
-            }
-        }
-
-        return best;
+        return SpatialTargetSelection.SelectNearest(
+            candidates,
+            botX,
+            botY,
+            candidate => IsEligible(in candidate, subBounds, maxRangeDisplayUnits, botId, reservations, skippedIds, now, allowSharedContainerFallback),
+            candidate => candidate.TargetId,
+            candidate => candidate.WorldX,
+            candidate => candidate.WorldY);
     }
 
     public static bool IsStillValidActiveTarget(

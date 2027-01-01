@@ -99,9 +99,7 @@ public sealed class LootCorpsesObjective : AIObjective
     private Vector2 _returnLastProgressPos;
     private bool _cachedCanBreak;
     private float _cachedCanBreakTimer;
-    private WayPoint? _cachedReturnExitWp;
-    private Submarine? _cachedReturnExitWpSub;
-    private float _cachedReturnExitWpTimer;
+    private OutsideReturnWaypointCache _returnExitWpCache;
     private readonly OpenWaterNavigator _openWaterNav = new();
 
     private bool GetCachedCanBreak(bool hasScooter)
@@ -208,7 +206,7 @@ public sealed class LootCorpsesObjective : AIObjective
             identifier: "improvedbots.lootcorpses.recalled".ToIdentifier(),
             minDurationBetweenSimilar: 3f);
 
-        _homeSub = LootCorpsesHelpers.ResolveHomeSub(character, _allowedSubsBuffer);
+        _homeSub = BotLootAndReturnHelpers.ResolveHomeSub(character, _allowedSubsBuffer);
         if (character.CurrentHull != null &&
             _homeSub != null &&
             character.Submarine != null &&
@@ -260,7 +258,7 @@ public sealed class LootCorpsesObjective : AIObjective
         }
 
         _cachedCanBreakTimer = Math.Max(0f, _cachedCanBreakTimer - deltaTime);
-        _cachedReturnExitWpTimer = Math.Max(0f, _cachedReturnExitWpTimer - deltaTime);
+        _returnExitWpCache.Tick(deltaTime);
 
         if (character.CurrentHull == null)
         {
@@ -326,7 +324,7 @@ public sealed class LootCorpsesObjective : AIObjective
             double now = Timing.TotalTimeUnpaused;
             LootCorpsesCoordinator.Reservations.Renew(_targetCorpse.ID, character.ID, now);
 
-            if (character.CurrentHull == null && LootCorpsesHelpers.IsLowOxygenOrHealth(character))
+            if (character.CurrentHull == null && OutsideMissionHelpers.IsLowOxygenOrHealth(character))
             {
                 ReleaseCurrentCorpseReservation();
                 RemoveSubObjective(ref _goToObjective);
@@ -335,7 +333,7 @@ public sealed class LootCorpsesObjective : AIObjective
                 return;
             }
 
-            _homeSub = LootCorpsesHelpers.ResolveHomeSub(character, _allowedSubsBuffer);
+            _homeSub = BotLootAndReturnHelpers.ResolveHomeSub(character, _allowedSubsBuffer);
             if (_homeSub == null || !LootCorpsesHelpers.IsEligibleCorpseCharacter(_targetCorpse, character))
             {
                 ReleaseCurrentCorpseReservation();
@@ -345,7 +343,7 @@ public sealed class LootCorpsesObjective : AIObjective
                 return;
             }
 
-            var bounds = LootCorpsesHelpers.GetSubWorldBounds(_homeSub);
+            var bounds = BotLootAndReturnHelpers.GetSubWorldBounds(_homeSub);
             float hysteresisDisplay = LootCorpsesConfig.ActiveTargetHysteresisMeters * LootCorpsesConfig.DisplayUnitsPerMeter;
             var snapshot = new CorpseCandidateSnapshot(
                 _targetCorpse.ID,
@@ -400,7 +398,7 @@ public sealed class LootCorpsesObjective : AIObjective
         }
 
         _cachedCanBreakTimer = Math.Max(0f, _cachedCanBreakTimer - deltaTime);
-        _cachedReturnExitWpTimer = Math.Max(0f, _cachedReturnExitWpTimer - deltaTime);
+        _returnExitWpCache.Tick(deltaTime);
 
         if (character.CurrentHull == null)
         {
@@ -428,7 +426,7 @@ public sealed class LootCorpsesObjective : AIObjective
 
     private void MonitorReturningToSub(float deltaTime)
     {
-        _homeSub = LootCorpsesHelpers.ResolveHomeSub(character, _allowedSubsBuffer);
+        _homeSub = BotLootAndReturnHelpers.ResolveHomeSub(character, _allowedSubsBuffer);
         if (character.CurrentHull != null &&
             character.Submarine != null &&
             _allowedSubsBuffer.Contains(character.Submarine))
@@ -507,11 +505,11 @@ public sealed class LootCorpsesObjective : AIObjective
             return;
         }
 
-        _homeSub = LootCorpsesHelpers.ResolveHomeSub(character, _allowedSubsBuffer);
+        _homeSub = BotLootAndReturnHelpers.ResolveHomeSub(character, _allowedSubsBuffer);
         if (_borrowedScooter == null)
         {
             double now = Timing.TotalTimeUnpaused;
-            var bounds = _homeSub != null ? LootCorpsesHelpers.GetSubWorldBounds(_homeSub) : default;
+            var bounds = _homeSub != null ? BotLootAndReturnHelpers.GetSubWorldBounds(_homeSub) : default;
             Item? scooter = LootCorpsesHelpers.FindScooterToGrab(character, _homeSub, _allowedSubsBuffer, bounds, now);
             if (scooter == null || !LoadoutCoordinator.Reservations.TryReserve(scooter.ID, character.ID, now))
             {
@@ -604,14 +602,14 @@ public sealed class LootCorpsesObjective : AIObjective
 
     private void ActSelectingCorpse()
     {
-        _homeSub = LootCorpsesHelpers.ResolveHomeSub(character, _allowedSubsBuffer);
+        _homeSub = BotLootAndReturnHelpers.ResolveHomeSub(character, _allowedSubsBuffer);
         if (_homeSub == null)
         {
             FinishMission(LootCorpsesPhase.Aborted);
             return;
         }
 
-        if (character.CurrentHull == null && LootCorpsesHelpers.IsLowOxygenOrHealth(character))
+        if (character.CurrentHull == null && OutsideMissionHelpers.IsLowOxygenOrHealth(character))
         {
             TransitionTo(LootCorpsesPhase.ReturningToSub, "low_o2_or_health");
             return;
@@ -620,7 +618,7 @@ public sealed class LootCorpsesObjective : AIObjective
         double now = Timing.TotalTimeUnpaused;
         LootCorpsesCoordinator.Reservations.PruneExpired(now);
 
-        var bounds = LootCorpsesHelpers.GetSubWorldBounds(_homeSub);
+        var bounds = BotLootAndReturnHelpers.GetSubWorldBounds(_homeSub);
         var snapshots = LootCorpsesHelpers.GatherCorpseSnapshots(character, out var corpseById);
         var chosen = CorpseTargetSelector.SelectNearest(
             snapshots,
@@ -683,7 +681,7 @@ public sealed class LootCorpsesObjective : AIObjective
             double now = Timing.TotalTimeUnpaused;
             LootCorpsesCoordinator.Reservations.Renew(_targetCorpse.ID, character.ID, now);
 
-            if (character.CurrentHull == null && LootCorpsesHelpers.IsLowOxygenOrHealth(character))
+            if (character.CurrentHull == null && OutsideMissionHelpers.IsLowOxygenOrHealth(character))
             {
                 ReleaseCurrentCorpseReservation();
                 RemoveSubObjective(ref _goToObjective);
@@ -692,7 +690,7 @@ public sealed class LootCorpsesObjective : AIObjective
                 return;
             }
 
-            _homeSub = LootCorpsesHelpers.ResolveHomeSub(character, _allowedSubsBuffer);
+            _homeSub = BotLootAndReturnHelpers.ResolveHomeSub(character, _allowedSubsBuffer);
             if (_homeSub == null || !LootCorpsesHelpers.IsEligibleCorpseCharacter(_targetCorpse, character))
             {
                 ReleaseCurrentCorpseReservation();
@@ -702,7 +700,7 @@ public sealed class LootCorpsesObjective : AIObjective
                 return;
             }
 
-            var bounds = LootCorpsesHelpers.GetSubWorldBounds(_homeSub);
+            var bounds = BotLootAndReturnHelpers.GetSubWorldBounds(_homeSub);
             float hysteresisDisplay = LootCorpsesConfig.ActiveTargetHysteresisMeters * LootCorpsesConfig.DisplayUnitsPerMeter;
             var snapshot = new CorpseCandidateSnapshot(
                 _targetCorpse.ID,
@@ -773,7 +771,7 @@ public sealed class LootCorpsesObjective : AIObjective
         if (_goToObjective == null && _findDivingGearObjective == null)
         {
             var corpse = _targetCorpse;
-            _homeSub = LootCorpsesHelpers.ResolveHomeSub(character, _allowedSubsBuffer);
+            _homeSub = BotLootAndReturnHelpers.ResolveHomeSub(character, _allowedSubsBuffer);
             bool insideHomeSub = character.CurrentHull != null &&
                                  character.Submarine != null &&
                                  _allowedSubsBuffer.Contains(character.Submarine);
@@ -784,7 +782,7 @@ public sealed class LootCorpsesObjective : AIObjective
 
             // OUTSIDE IN OPEN WATER: unified 2D A* navigator routes smoothly around subs, wrecks, and cave walls.
             _cachedCanBreakTimer = Math.Max(0f, _cachedCanBreakTimer - deltaTime);
-            _cachedReturnExitWpTimer = Math.Max(0f, _cachedReturnExitWpTimer - deltaTime);
+            _returnExitWpCache.Tick(deltaTime);
 
             if (character.CurrentHull == null)
             {
@@ -1071,8 +1069,8 @@ public sealed class LootCorpsesObjective : AIObjective
         }
 
         var rawItems = LootCorpsesHelpers.EnumerateLootableCorpseItems(_targetCorpse, character);
-        var candidateItems = LootCorpsesHelpers.ToCandidateItems(rawItems);
-        var botSlots = LootCorpsesHelpers.BuildBotSlotSnapshots(character, rawItems, out var containerMap);
+        var candidateItems = BotLootAndReturnHelpers.ToCandidateItems(rawItems);
+        var botSlots = BotLootAndReturnHelpers.BuildBotSlotSnapshots(character, rawItems, out var containerMap, includeHandSlots: false);
         var plan = LootItemSelector.PlanLooting(candidateItems, botSlots);
 
         var itemById = new Dictionary<ushort, Item>(rawItems.Count);
@@ -1086,7 +1084,7 @@ public sealed class LootCorpsesObjective : AIObjective
             var placement = plan.Placements[i];
             if (!itemById.TryGetValue(placement.ItemId, out var item)) { continue; }
 
-            if (LootCorpsesHelpers.TryExecuteTransfer(character, item, placement, containerMap))
+            if (BotLootAndReturnHelpers.TryExecuteTransfer(character, item, placement, containerMap, allowHandFallback: false))
             {
                 _lootedItemIds.Add(item.ID);
                 LootCorpsesCoordinator.RegisterTrackedLootItem(item.ID);
@@ -1111,7 +1109,7 @@ public sealed class LootCorpsesObjective : AIObjective
 
     private void ActReturningToSub(float deltaTime)
     {
-        _homeSub = LootCorpsesHelpers.ResolveHomeSub(character, _allowedSubsBuffer);
+        _homeSub = BotLootAndReturnHelpers.ResolveHomeSub(character, _allowedSubsBuffer);
         if (character.CurrentHull != null &&
             character.Submarine != null &&
             _allowedSubsBuffer.Contains(character.Submarine))
@@ -1158,17 +1156,7 @@ public sealed class LootCorpsesObjective : AIObjective
             // right up to the nearest exterior airlock waypoint, then hand off to AIObjectiveReturn to enter.
             if (character.CurrentHull == null && _homeSub != null)
             {
-                if (_cachedReturnExitWpSub != _homeSub ||
-                    _cachedReturnExitWp == null ||
-                    _cachedReturnExitWp.Removed ||
-                    _cachedReturnExitWpTimer <= 0f)
-                {
-                    _cachedReturnExitWp = OutsideNavigationHelpers.FindNearestExteriorWaypoint(_homeSub, character.WorldPosition);
-                    _cachedReturnExitWpSub = _homeSub;
-                    _cachedReturnExitWpTimer = RecheckIntervalSeconds;
-                }
-
-                WayPoint? homeExitWp = _cachedReturnExitWp;
+                WayPoint? homeExitWp = _returnExitWpCache.Refresh(_homeSub, character.WorldPosition, RecheckIntervalSeconds);
                 if (homeExitWp != null && Vector2.Distance(character.WorldPosition, homeExitWp.WorldPosition) > 260f)
                 {
                     bool canBreak = GetCachedCanBreak(DivingScooter.TryFindEquippedNonPocketable(character, out _));
@@ -1212,7 +1200,7 @@ public sealed class LootCorpsesObjective : AIObjective
                 onCompleted: () =>
                 {
                     RemoveSubObjective(ref _returnObjective);
-                    _homeSub = LootCorpsesHelpers.ResolveHomeSub(character, _allowedSubsBuffer);
+                    _homeSub = BotLootAndReturnHelpers.ResolveHomeSub(character, _allowedSubsBuffer);
                     if (character.CurrentHull != null &&
                         character.Submarine != null &&
                         _allowedSubsBuffer.Contains(character.Submarine))
@@ -1239,7 +1227,7 @@ public sealed class LootCorpsesObjective : AIObjective
 
     private void ActMovingToDryHull()
     {
-        _homeSub = LootCorpsesHelpers.ResolveHomeSub(character, _allowedSubsBuffer);
+        _homeSub = BotLootAndReturnHelpers.ResolveHomeSub(character, _allowedSubsBuffer);
         if (character.CurrentHull == null || character.Submarine == null || !_allowedSubsBuffer.Contains(character.Submarine))
         {
             RemoveSubObjective(ref _goToObjective);
@@ -1256,7 +1244,7 @@ public sealed class LootCorpsesObjective : AIObjective
 
         if (_goToObjective == null)
         {
-            Hull? dryHull = LootCorpsesHelpers.FindNearestDrySafeInteriorHull(character, character.Submarine);
+            Hull? dryHull = BotLootAndReturnHelpers.FindNearestDrySafeInteriorHull(character, character.Submarine);
             if (dryHull == null || dryHull == character.CurrentHull)
             {
                 TransitionTo(LootCorpsesPhase.DroppingLoot, "no_other_dry_hull");
@@ -1302,7 +1290,7 @@ public sealed class LootCorpsesObjective : AIObjective
 
     private void ActStowingDivingSuit()
     {
-        _homeSub = LootCorpsesHelpers.ResolveHomeSub(character, _allowedSubsBuffer);
+        _homeSub = BotLootAndReturnHelpers.ResolveHomeSub(character, _allowedSubsBuffer);
         if (character.CurrentHull == null ||
             character.Submarine == null ||
             !_allowedSubsBuffer.Contains(character.Submarine))
@@ -1424,7 +1412,7 @@ public sealed class LootCorpsesObjective : AIObjective
             return;
         }
 
-        _homeSub = LootCorpsesHelpers.ResolveHomeSub(character, _allowedSubsBuffer);
+        _homeSub = BotLootAndReturnHelpers.ResolveHomeSub(character, _allowedSubsBuffer);
         _scooterPhaseTimer -= deltaTime;
 
         if (_scooterPhaseTimer <= 0f || _returnScooterAttempts >= MaxReturnScooterAttempts)
@@ -1460,7 +1448,7 @@ public sealed class LootCorpsesObjective : AIObjective
         }
         else if (_scooterOriginContainer != null && !_scooterOriginContainer.Removed)
         {
-            targetContainer = LootCorpsesHelpers.FindFallbackScooterContainer(character, scooter, _scooterOriginHull, _allowedSubsBuffer);
+            targetContainer = ScooterSearchHelpers.FindFallbackScooterContainer(character, scooter, _scooterOriginHull, _allowedSubsBuffer);
         }
 
         if (targetContainer != null)

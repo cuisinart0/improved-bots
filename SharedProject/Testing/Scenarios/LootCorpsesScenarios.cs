@@ -179,7 +179,7 @@ internal static class LootCorpsesScenarios
         yield return GameTestWait.Until(() => getBot() != null, 10f, "spawn crew bot");
         var bot = getBot()!;
 
-        var bounds = LootCorpsesHelpers.GetSubWorldBounds(sub);
+        var bounds = BotLootAndReturnHelpers.GetSubWorldBounds(sub);
         // Place corpse 25 m (2500 display units) outside right edge of sub.
         var farPos = new Vector2(bounds.MaxX + 2500f, (bounds.MinY + bounds.MaxY) * 0.5f);
         Character? corpse = null;
@@ -352,7 +352,7 @@ internal static class LootCorpsesScenarios
         yield return GameTestWait.Until(() => getBot() != null, 10f, "spawn crew bot");
         var bot = getBot()!;
 
-        var bounds = LootCorpsesHelpers.GetSubWorldBounds(sub);
+        var bounds = BotLootAndReturnHelpers.GetSubWorldBounds(sub);
         var corpsePos = new Vector2((bounds.MinX + bounds.MaxX) * 0.5f, bounds.MaxY + 120f);
         for (int i = 0; i < 10 && Hull.FindHull(corpsePos) != null; i++)
         {
@@ -455,7 +455,7 @@ internal static class LootCorpsesScenarios
 
     private static Vector2 GetOutsideAirlockPosition(Submarine sub)
     {
-        var bounds = LootCorpsesHelpers.GetSubWorldBounds(sub);
+        var bounds = BotLootAndReturnHelpers.GetSubWorldBounds(sub);
         float x = (bounds.MinX + bounds.MaxX) * 0.5f;
         foreach (Hull hull in Hull.HullList)
         {
@@ -578,7 +578,7 @@ internal static class LootCorpsesScenarios
         yield return GameTestWait.Until(() => getBot() != null, 10f, "spawn crew bot");
         var bot = getBot()!;
 
-        var bounds = LootCorpsesHelpers.GetSubWorldBounds(sub);
+        var bounds = BotLootAndReturnHelpers.GetSubWorldBounds(sub);
         Vector2 outsidePos = GetOutsideAirlockPosition(sub);
         var roofPos = new Vector2(outsidePos.X, bounds.MaxY + 40f);
 
@@ -655,7 +655,7 @@ internal static class LootCorpsesScenarios
         var allowedSubs = new HashSet<Submarine>();
         SubmarineHelpers.FillAllowedSubmarines(tempBot, allowedSubs);
 
-        var chosen = LootCorpsesHelpers.FindBestAvailableScooter(tempBot, allowedSubs, Timing.TotalTimeUnpaused);
+        var chosen = ScooterSearchHelpers.FindBestAvailableScooter(tempBot, allowedSubs, Timing.TotalTimeUnpaused);
         ctx.Assert(
             chosen == null || chosen.AllowedSlots.Contains(InvSlotType.Any),
             $"LootCorpses must not pick a two-handed cargo scooter when bot holds an unstowable 2H weapon with an occupied Bag slot. Chose: {chosen?.Prefab?.Identifier.Value}");

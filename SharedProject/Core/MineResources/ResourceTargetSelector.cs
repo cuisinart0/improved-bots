@@ -1,3 +1,4 @@
+using ImprovedBots.Core.Common;
 using ImprovedBots.Core.Spatial;
 
 namespace ImprovedBots.Core.MineResources;
@@ -22,7 +23,7 @@ public static class ResourceTargetSelector
         bool hasUsableCutter,
         bool includePlants,
         ushort botId,
-        ResourceReservationManager reservations,
+        EntityReservationManager reservations,
         IReadOnlySet<ushort>? skippedIds,
         double now)
     {
@@ -63,44 +64,27 @@ public static class ResourceTargetSelector
         bool hasUsableCutter,
         bool includePlants,
         ushort botId,
-        ResourceReservationManager reservations,
+        EntityReservationManager reservations,
         IReadOnlySet<ushort>? skippedIds,
         double now)
     {
-        ResourceCandidateSnapshot? best = null;
-        float bestDistSq = float.MaxValue;
-
-        for (int i = 0; i < candidates.Count; i++)
-        {
-            var candidate = candidates[i];
-            if (!IsEligible(
-                    in candidate,
-                    subBounds,
-                    maxRangeDisplayUnits,
-                    hasUsableCutter,
-                    includePlants,
-                    botId,
-                    reservations,
-                    skippedIds,
-                    now))
-            {
-                continue;
-            }
-
-            float dx = candidate.WorldX - botX;
-            float dy = candidate.WorldY - botY;
-            float distSq = dx * dx + dy * dy;
-
-            if (best == null ||
-                distSq < bestDistSq ||
-                (Math.Abs(distSq - bestDistSq) <= 0.001f && candidate.ItemId < best.Value.ItemId))
-            {
-                best = candidate;
-                bestDistSq = distSq;
-            }
-        }
-
-        return best;
+        return SpatialTargetSelection.SelectNearest(
+            candidates,
+            botX,
+            botY,
+            candidate => IsEligible(
+                in candidate,
+                subBounds,
+                maxRangeDisplayUnits,
+                hasUsableCutter,
+                includePlants,
+                botId,
+                reservations,
+                skippedIds,
+                now),
+            candidate => candidate.ItemId,
+            candidate => candidate.WorldX,
+            candidate => candidate.WorldY);
     }
 
     public static bool IsStillValidActiveTarget(
@@ -111,7 +95,7 @@ public static class ResourceTargetSelector
         bool hasUsableCutter,
         bool includePlants,
         ushort botId,
-        ResourceReservationManager reservations,
+        EntityReservationManager reservations,
         double now)
     {
         return IsEligible(

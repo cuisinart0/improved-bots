@@ -770,32 +770,34 @@ public static class AutoBuildHelpers
 
         if (!inTargetFabOrLinked && !inDeconstructorOutput)
         {
-            for (Item? container = item.Container; container != null; container = container.Container)
+            // Allow retrieving completely empty spent shells (0% fuel rods in a reactor,
+            // 0% ammo boxes in a turret loader, 0% welding fuel tanks in an unowned tool,
+            // 0% magazines in an unowned gun) for recycle/refill recipes, while never pulling
+            // items out of crafting/research machines.
+            if (!ItemSourceHelpers.AreParentContainersAccessible(
+                    item,
+                    bot,
+                    requireDontTakeTags: true,
+                    allowDisallowedDevices: false,
+                    checkLockedInventory: true,
+                    checkRequiredItems: false,
+                    allowDisallowedContainer: container =>
+                        allowZeroCondition &&
+                        item.ConditionPercentage <= 0f &&
+                        !IsCraftingMachineContainer(container)))
             {
-                if (!container.HasAccess(bot)) { return false; }
-                if (container.ParentInventory?.Locked == true) { return false; }
-                if (container.HasTag(Tags.DontTakeItems) || container.HasTag(Tags.DontTakeItemsUnlessEmergency)) { return false; }
-                if (container.IsClaimedByBallastFlora) { return false; }
-
-                // Allow retrieving completely empty spent shells (0% fuel rods in a reactor,
-                // 0% ammo boxes in a turret loader, 0% welding fuel tanks in an unowned tool,
-                // 0% magazines in an unowned gun) for recycle/refill recipes, while never pulling
-                // items out of crafting/research machines.
-                bool isSpentShellInDevice = allowZeroCondition &&
-                    item.ConditionPercentage <= 0f &&
-                    !IsCraftingMachineContainer(container);
-
-                if (!isSpentShellInDevice && IsDisallowedStorageContainer(container)) { return false; }
+                return false;
             }
         }
-        else
+        else if (!ItemSourceHelpers.AreParentContainersAccessible(
+                     item,
+                     bot,
+                     requireDontTakeTags: false,
+                     allowDisallowedDevices: true,
+                     checkLockedInventory: true,
+                     checkRequiredItems: false))
         {
-            for (Item? container = item.Container; container != null; container = container.Container)
-            {
-                if (!container.HasAccess(bot)) { return false; }
-                if (container.ParentInventory?.Locked == true) { return false; }
-                if (container.IsClaimedByBallastFlora) { return false; }
-            }
+            return false;
         }
 
         if (HullSafetyHelpers.IsHullHazardous(hull, bot))

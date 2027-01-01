@@ -4,6 +4,7 @@ using ImprovedBots.AutoBuild;
 using ImprovedBots.AutoDeconstruct;
 using ImprovedBots.Common;
 using ImprovedBots.Common.Items;
+using ImprovedBots.Core.Common;
 using ImprovedBots.Core.Loadout;
 using ImprovedBots.Core.Settings;
 using ImprovedBots.Scheduling;
@@ -21,7 +22,7 @@ public static class LoadoutCoordinator
     public const string ScanTaskId = "loadout.scan";
     public const float ScanIntervalSeconds = 2f;
 
-    public static readonly ItemReservationManager Reservations = new();
+    public static readonly EntityReservationManager Reservations = new(ItemReservationManager.DefaultTtlSeconds);
     public static readonly MissingItemBackoffTracker Backoff = new();
 
     private static readonly object DesiredCacheLock = new();

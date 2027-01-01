@@ -1,4 +1,3 @@
-using ImprovedBots.Core.LootCorpses;
 using ImprovedBots.Core.Spatial;
 
 namespace ImprovedBots.Core.MineResources;
@@ -32,24 +31,20 @@ public static class MineResourcesConfig
     public const float MinRangeMeters = 10f;
     public const float MaxRangeMeters = 300f;
     public const float RangeStepMeters = 5f;
-    public const float DisplayUnitsPerMeter = LootCorpsesConfig.DisplayUnitsPerMeter;
+    public const float DisplayUnitsPerMeter = BoundsMath.DisplayUnitsPerMeter;
     public const float ActiveTargetHysteresisMeters = 15f;
     public const bool DefaultUseDivingScooter = true;
     public const bool DefaultIncludePlants = true;
 
-    public static float ClampRangeMeters(float meters)
-    {
-        if (float.IsNaN(meters) || float.IsInfinity(meters))
-        {
-            return DefaultRangeMeters;
-        }
-
-        return Math.Clamp(meters, MinRangeMeters, MaxRangeMeters);
-    }
+    public static float ClampRangeMeters(float meters) =>
+        BoundsMath.ClampRangeMeters(meters, MinRangeMeters, MaxRangeMeters, DefaultRangeMeters);
 
     public static float MetersToDisplayUnits(float meters) =>
-        ClampRangeMeters(meters) * DisplayUnitsPerMeter;
+        BoundsMath.MetersToDisplayUnits(meters, MinRangeMeters, MaxRangeMeters, DefaultRangeMeters);
+
+    public static float DistanceSquaredToBounds(float x, float y, WorldBounds bounds) =>
+        BoundsMath.DistanceSquaredToBounds(x, y, bounds);
 
     public static bool IsWithinRange(float x, float y, WorldBounds bounds, float rangeDisplayUnits) =>
-        LootCorpsesConfig.IsWithinRange(x, y, bounds, rangeDisplayUnits);
+        BoundsMath.IsWithinRange(x, y, bounds, rangeDisplayUnits);
 }

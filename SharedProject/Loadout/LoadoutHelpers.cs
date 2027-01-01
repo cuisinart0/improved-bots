@@ -14,8 +14,6 @@ public static class LoadoutHelpers
     private static readonly object CacheLock = new();
     private static readonly Dictionary<Identifier, bool> TwoHandedWeaponCache = [];
     private static readonly Dictionary<Identifier, bool> NonPocketableTwoHandedCache = [];
-    private static readonly Identifier MobileBatteryTag = "mobilebattery".ToIdentifier();
-    private static readonly Identifier OxygenSourceTag = "oxygensource".ToIdentifier();
     private static readonly HashSet<string> BatteryOrOxygenIds = new(StringComparer.OrdinalIgnoreCase)
     {
         "batterycell",
@@ -58,7 +56,7 @@ public static class LoadoutHelpers
     {
         if (item?.Prefab == null) { return false; }
         if (BatteryOrOxygenIds.Contains(item.Prefab.Identifier.Value)) { return true; }
-        return item.HasTag(MobileBatteryTag) || item.HasTag(OxygenSourceTag);
+        return item.HasTag(Tags.MobileBattery) || item.HasTag(Tags.OxygenSource);
     }
 
     public static bool IsIdCard(ItemPrefab? prefab)

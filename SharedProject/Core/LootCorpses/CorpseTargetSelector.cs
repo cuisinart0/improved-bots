@@ -1,3 +1,4 @@
+using ImprovedBots.Core.Common;
 using ImprovedBots.Core.Spatial;
 
 namespace ImprovedBots.Core.LootCorpses;
@@ -20,7 +21,7 @@ public static class CorpseTargetSelector
         WorldBounds subBounds,
         float maxRangeDisplayUnits,
         ushort botId,
-        CorpseReservationManager reservations,
+        EntityReservationManager reservations,
         IReadOnlySet<ushort>? skippedIds,
         double now)
     {
@@ -51,35 +52,18 @@ public static class CorpseTargetSelector
         WorldBounds subBounds,
         float maxRangeDisplayUnits,
         ushort botId,
-        CorpseReservationManager reservations,
+        EntityReservationManager reservations,
         IReadOnlySet<ushort>? skippedIds,
         double now)
     {
-        CorpseCandidateSnapshot? best = null;
-        float bestDistSq = float.MaxValue;
-
-        for (int i = 0; i < candidates.Count; i++)
-        {
-            var candidate = candidates[i];
-            if (!IsEligible(in candidate, subBounds, maxRangeDisplayUnits, botId, reservations, skippedIds, now))
-            {
-                continue;
-            }
-
-            float dx = candidate.WorldX - botX;
-            float dy = candidate.WorldY - botY;
-            float distSq = dx * dx + dy * dy;
-
-            if (best == null ||
-                distSq < bestDistSq ||
-                (Math.Abs(distSq - bestDistSq) <= 0.001f && candidate.CharacterId < best.Value.CharacterId))
-            {
-                best = candidate;
-                bestDistSq = distSq;
-            }
-        }
-
-        return best;
+        return SpatialTargetSelection.SelectNearest(
+            candidates,
+            botX,
+            botY,
+            candidate => IsEligible(in candidate, subBounds, maxRangeDisplayUnits, botId, reservations, skippedIds, now),
+            candidate => candidate.CharacterId,
+            candidate => candidate.WorldX,
+            candidate => candidate.WorldY);
     }
 
     public static bool IsStillValidActiveTarget(
@@ -88,7 +72,7 @@ public static class CorpseTargetSelector
         float maxRangeDisplayUnits,
         float hysteresisDisplayUnits,
         ushort botId,
-        CorpseReservationManager reservations,
+        EntityReservationManager reservations,
         double now)
     {
         return IsEligible(

@@ -44,11 +44,11 @@ public readonly struct DivingScooter
             float best = 0f;
             BotInventoryHelpers.WalkInventory(inv, ref best, static (Item contained, Inventory _, ref float maxPercent) =>
             {
-                if (contained.HasTag(Tags.MobileBattery) &&
-                    contained.Condition > 0f &&
-                    contained.ConditionPercentage > maxPercent)
+                if (MobileBattery.TryFrom(contained, out var battery) &&
+                    battery.HasCharge &&
+                    battery.ConditionPercent > maxPercent)
                 {
-                    maxPercent = contained.ConditionPercentage;
+                    maxPercent = battery.ConditionPercent;
                 }
                 return BotInventoryHelpers.InventoryWalkAction.SkipChildren;
             }, maxDepth: 0);

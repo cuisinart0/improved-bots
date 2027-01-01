@@ -1,4 +1,5 @@
 #if DEBUG
+using ImprovedBots.Common;
 #if CLIENT
 using ImprovedBots.Client.UI;
 #endif
@@ -6,7 +7,6 @@ using ImprovedBots.Common.Items;
 using ImprovedBots.Core.LootCorpses;
 using ImprovedBots.Core.MineResources;
 using ImprovedBots.Loadout;
-using ImprovedBots.LootCorpses;
 using ImprovedBots.MineResources;
 using ImprovedBots.Scheduling;
 using Barotrauma;
@@ -214,7 +214,7 @@ internal static class MineResourcesScenarios
         yield return GameTestWait.Until(() => getBot() != null, 10f, "spawn crew bot");
         var bot = getBot()!;
 
-        var bounds = LootCorpsesHelpers.GetSubWorldBounds(sub);
+        var bounds = BotLootAndReturnHelpers.GetSubWorldBounds(sub);
         // Place ore 25 m (2500 display units) outside right edge of sub.
         var farPos = new Vector2(bounds.MaxX + 2500f, (bounds.MinY + bounds.MaxY) * 0.5f);
         for (int i = 0; i < 10 && Hull.FindHull(farPos) != null; i++)
@@ -495,7 +495,7 @@ internal static class MineResourcesScenarios
         Vector2 outsidePos = GetOutsideAirlockPosition(sub) + new Vector2(80f, 0f);
         Item ore = SpawnAttachedOre(ctx, oreId, outsidePos, bot);
 
-        var homeSub = LootCorpsesHelpers.ResolveHomeSub(bot, out var allowedSubs);
+        var homeSub = BotLootAndReturnHelpers.ResolveHomeSub(bot, out var allowedSubs);
         ctx.Assert(homeSub != null, "Bot must resolve a home submarine.");
         Item? indexedCutter = MineResourcesHelpers.FindBestAvailableCutterOnSub(bot, allowedSubs, Timing.TotalTimeUnpaused);
         ctx.Assert(
@@ -749,7 +749,7 @@ internal static class MineResourcesScenarios
 
     private static Vector2 GetOutsideAirlockPosition(Submarine sub)
     {
-        var bounds = LootCorpsesHelpers.GetSubWorldBounds(sub);
+        var bounds = BotLootAndReturnHelpers.GetSubWorldBounds(sub);
         float x = (bounds.MinX + bounds.MaxX) * 0.5f;
         foreach (Hull hull in Hull.HullList)
         {

@@ -96,9 +96,7 @@ public sealed class LootObjective : AIObjective
     private bool _forceDirectAirlockReturn;
     private bool _cachedCanBreak;
     private float _cachedCanBreakTimer;
-    private WayPoint? _cachedReturnExitWp;
-    private Submarine? _cachedReturnExitWpSub;
-    private float _cachedReturnExitWpTimer;
+    private OutsideReturnWaypointCache _returnExitWpCache;
     private readonly OpenWaterNavigator _openWaterNav = new();
 
     private bool GetCachedCanBreak(bool hasScooter)
@@ -639,7 +637,7 @@ public sealed class LootObjective : AIObjective
         }
 
         _cachedCanBreakTimer = Math.Max(0f, _cachedCanBreakTimer - deltaTime);
-        _cachedReturnExitWpTimer = Math.Max(0f, _cachedReturnExitWpTimer - deltaTime);
+        _returnExitWpCache.Tick(deltaTime);
 
         _homeSub = BotLootAndReturnHelpers.ResolveHomeSub(character, _allowedSubsBuffer);
         bool insideHomeSub = character.CurrentHull != null &&
@@ -1190,21 +1188,11 @@ public sealed class LootObjective : AIObjective
 
         // Outside: A* toward nearest home exterior airlock waypoint, then hand off to return objective.
         _cachedCanBreakTimer = Math.Max(0f, _cachedCanBreakTimer - deltaTime);
-        _cachedReturnExitWpTimer = Math.Max(0f, _cachedReturnExitWpTimer - deltaTime);
+        _returnExitWpCache.Tick(deltaTime);
 
         if (character.CurrentHull == null && _homeSub != null && _returnObjective == null)
         {
-            if (_cachedReturnExitWpSub != _homeSub ||
-                _cachedReturnExitWp == null ||
-                _cachedReturnExitWp.Removed ||
-                _cachedReturnExitWpTimer <= 0f)
-            {
-                _cachedReturnExitWp = OutsideNavigationHelpers.FindNearestExteriorWaypoint(_homeSub, character.WorldPosition);
-                _cachedReturnExitWpSub = _homeSub;
-                _cachedReturnExitWpTimer = RecheckIntervalSeconds;
-            }
-
-            WayPoint? homeExitWp = _cachedReturnExitWp;
+            WayPoint? homeExitWp = _returnExitWpCache.Refresh(_homeSub, character.WorldPosition, RecheckIntervalSeconds);
             if (homeExitWp != null &&
                 Vector2.Distance(character.WorldPosition, homeExitWp.WorldPosition) > 260f)
             {

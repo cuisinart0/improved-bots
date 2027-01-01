@@ -22,7 +22,7 @@ public static class LoadoutRegistry
         get
         {
             string baseDir = Path.GetDirectoryName(SaveUtil.DefaultSaveFolder) ?? "Data";
-            return Path.Combine(baseDir, "ModData", "ImprovedBots", "loadouts.xml");
+            return ImprovedBots.Core.Common.ModDataPaths.GetImprovedBotsFile(baseDir, "loadouts.xml");
         }
     }
 

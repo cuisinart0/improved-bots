@@ -145,16 +145,52 @@ public static class ItemSourceHelpers
             return false;
         }
 
+        if (!AreParentContainersAccessible(
+                item,
+                bot,
+                requireDontTakeTags: true,
+                allowDisallowedDevices: false,
+                checkLockedInventory: false,
+                checkRequiredItems: true))
+        {
+            return false;
+        }
+
+        return true;
+    }
+
+    public static bool AreParentContainersAccessible(
+        Item item,
+        Character bot,
+        bool requireDontTakeTags,
+        bool allowDisallowedDevices,
+        bool checkLockedInventory = false,
+        bool checkRequiredItems = true,
+        Func<Item, bool>? allowDisallowedContainer = null)
+    {
         for (Item? container = item.Container; container != null; container = container.Container)
         {
             if (!container.HasAccess(bot)) { return false; }
-            if (container.HasTag(Tags.DontTakeItems) || container.HasTag(Tags.DontTakeItemsUnlessEmergency)) { return false; }
+            if (checkLockedInventory && container.ParentInventory?.Locked == true) { return false; }
+            if (requireDontTakeTags &&
+                (container.HasTag(Tags.DontTakeItems) || container.HasTag(Tags.DontTakeItemsUnlessEmergency)))
+            {
+                return false;
+            }
             if (container.IsClaimedByBallastFlora) { return false; }
 
-            var containerComp = container.GetComponent<ItemContainer>();
-            if (containerComp != null && !containerComp.HasRequiredItems(bot, addMessage: false)) { return false; }
+            if (checkRequiredItems)
+            {
+                var containerComp = container.GetComponent<ItemContainer>();
+                if (containerComp != null && !containerComp.HasRequiredItems(bot, addMessage: false)) { return false; }
+            }
 
-            if (IsDisallowedContainerDevice(container)) { return false; }
+            if (!allowDisallowedDevices &&
+                IsDisallowedContainerDevice(container) &&
+                (allowDisallowedContainer == null || !allowDisallowedContainer(container)))
+            {
+                return false;
+            }
         }
 
         return true;

@@ -21,7 +21,7 @@ public static class HullSafetyHelpers
         for (int i = 0; i < chars.Count; i++)
         {
             var other = chars[i];
-            if (other == null || other.Removed || other.IsDead || other.IsUnconscious || other.IsHandcuffed) { continue; }
+            if (!other.IsActiveCombatant()) { continue; }
             if (other.Submarine == null || !allowedSubs.Contains(other.Submarine)) { continue; }
             if (!Character.IsOnFriendlyTeam(bot, other))
             {
@@ -40,7 +40,7 @@ public static class HullSafetyHelpers
         for (int i = 0; i < chars.Count; i++)
         {
             var other = chars[i];
-            if (other == null || other.Removed || other.IsDead || other.IsUnconscious || other.IsHandcuffed) { continue; }
+            if (!other.IsActiveCombatant()) { continue; }
             var hull = other.CurrentHull;
             if (hull == null) { continue; }
             if (!Character.IsOnFriendlyTeam(bot, other))
@@ -57,7 +57,7 @@ public static class HullSafetyHelpers
         for (int i = 0; i < chars.Count; i++)
         {
             var other = chars[i];
-            if (other == null || other.Removed || other.IsDead || other.IsUnconscious || other.IsHandcuffed) { continue; }
+            if (!other.IsActiveCombatant()) { continue; }
             if (other.CurrentHull != hull) { continue; }
             if (!Character.IsOnFriendlyTeam(bot, other))
             {

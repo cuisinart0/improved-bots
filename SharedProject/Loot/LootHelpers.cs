@@ -14,39 +14,20 @@ namespace ImprovedBots.Loot;
 /// </summary>
 public static class LootHelpers
 {
-    public static Submarine? GetRootSubmarine(Item? item)
-    {
-        if (item == null || item.Removed) { return null; }
-        Item root = item.RootContainer ?? item;
-        return root.Submarine ?? item.Submarine;
-    }
+    public static Submarine? GetRootSubmarine(Item? item) =>
+        ItemRootLocation.TryFrom(item, out var location) ? location.Submarine : null;
 
-    public static Hull? GetRootHull(Item? item)
-    {
-        if (item == null || item.Removed) { return null; }
-        Item root = item.RootContainer ?? item;
-        return root.CurrentHull ?? item.CurrentHull;
-    }
+    public static Hull? GetRootHull(Item? item) =>
+        ItemRootLocation.TryFrom(item, out var location) ? location.Hull : null;
 
-    public static Vector2 GetRootWorldPosition(Item item)
-    {
-        Item root = item.RootContainer ?? item;
-        return root.WorldPosition;
-    }
+    public static Vector2 GetRootWorldPosition(Item item) =>
+        ItemRootLocation.TryFrom(item, out var location) ? location.WorldPosition : item.WorldPosition;
 
-    public static bool IsOwnedByLivingCharacter(Item? item)
-    {
-        if (item == null || item.Removed) { return false; }
-        Item root = item.RootContainer ?? item;
-        return root.ParentInventory?.Owner is Character c && !c.Removed && !c.IsDead;
-    }
+    public static bool IsOwnedByLivingCharacter(Item? item) =>
+        ItemRootLocation.TryFrom(item, out var location) && location.IsOwnedByLivingCharacter;
 
-    public static Character? GetOwningDeadCharacter(Item? item)
-    {
-        if (item == null || item.Removed) { return null; }
-        Item root = item.RootContainer ?? item;
-        return root.ParentInventory?.Owner is Character c && !c.Removed && c.IsDead ? c : null;
-    }
+    public static Character? GetOwningDeadCharacter(Item? item) =>
+        ItemRootLocation.TryFrom(item, out var location) ? location.OwningDeadCharacter : null;
 
     public static bool IsCorpseOnAllowedSub(Character? corpse, HashSet<Submarine> allowedSubs)
     {

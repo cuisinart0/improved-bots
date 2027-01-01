@@ -6,7 +6,6 @@ using ImprovedBots.Core.MineResources;
 using ImprovedBots.Core.Spatial;
 using ImprovedBots.Loadout;
 using ImprovedBots.Loot;
-using ImprovedBots.LootCorpses;
 using ImprovedBots.MineResources;
 using ImprovedBots.Scheduling;
 using Barotrauma;
@@ -639,7 +638,7 @@ internal static class OutsideNavScenarios
 
     private static Vector2 GetOutsideAirlockPosition(Submarine sub)
     {
-        var bounds = LootCorpsesHelpers.GetSubWorldBounds(sub);
+        var bounds = BotLootAndReturnHelpers.GetSubWorldBounds(sub);
         float x = (bounds.MinX + bounds.MaxX) * 0.5f;
         foreach (Hull hull in Hull.HullList)
         {

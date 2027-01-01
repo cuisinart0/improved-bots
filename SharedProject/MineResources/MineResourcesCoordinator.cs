@@ -2,10 +2,10 @@ using System.Globalization;
 using ImprovedBots.Common;
 using ImprovedBots.Core.LootCorpses;
 using ImprovedBots.Common.Items;
+using ImprovedBots.Core.Common;
 using ImprovedBots.Core.MineResources;
 using ImprovedBots.Loadout;
 using ImprovedBots.Loot;
-using ImprovedBots.LootCorpses;
 #if CLIENT
 using ImprovedBots.Navigation;
 #endif
@@ -20,7 +20,7 @@ namespace ImprovedBots.MineResources;
 /// </summary>
 public static class MineResourcesCoordinator
 {
-    public static readonly ResourceReservationManager Reservations = new();
+    public static readonly EntityReservationManager Reservations = new();
 
     private static readonly object StateLock = new();
     private static readonly Dictionary<ushort, MineResourcesObjective> ActiveMissions = [];
@@ -258,7 +258,7 @@ public static class MineResourcesCoordinator
             issuer.Speak(orderMsg, identifier: "improvedbots.mineresources.order".ToIdentifier(), minDurationBetweenSimilar: 5f);
         }
 
-        Submarine? homeSub = LootCorpsesHelpers.ResolveHomeSub(bot, out var allowedSubs);
+        Submarine? homeSub = BotLootAndReturnHelpers.ResolveHomeSub(bot, out var allowedSubs);
         float rangeMeters = MineResourcesSettings.RangeMeters;
         float rangeDisplay = MineResourcesSettings.RangeDisplayUnits;
         bool includePlants = MineResourcesSettings.IncludePlants;
@@ -273,7 +273,7 @@ public static class MineResourcesCoordinator
         Reservations.PruneExpired(now);
         LoadoutCoordinator.Reservations.PruneExpired(now);
 
-        var bounds = LootCorpsesHelpers.GetSubWorldBounds(homeSub);
+        var bounds = BotLootAndReturnHelpers.GetSubWorldBounds(homeSub);
         var snapshots = MineResourcesHelpers.GatherResourceSnapshots(bot, includePlants, out var itemById);
 
         // Check whether any resources exist in range regardless of cutter availability.
