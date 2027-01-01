@@ -84,11 +84,21 @@ internal static class MultiplayerTestSupport
         GameMain.GameSession?.IsRunning == true &&
         !(GameMain.Instance?.LoadingScreenOpen ?? false);
 
+    public static bool IsPlayerReady =>
+        IsRoundReady &&
+        Character.Controlled != null &&
+        !Character.Controlled.Removed &&
+        !Character.Controlled.IsDead &&
+        BotPermissions.CanLocalClientManageBots();
+
     public static void JoinOngoingRound()
     {
         if (IsRoundReady || GameMain.Client == null) { return; }
         GameMain.Client.SendJoinOngoingRequest(joinButton: null);
     }
+
+    public static Task<ServerBringPlayerResult> BringPlayerToBotAsync(ushort botId) =>
+        PostServerAsync<ServerBringPlayerResult>("/bringplayer", new { id = botId });
 
     public static void DismissBlockingDialogs()
     {
@@ -229,6 +239,14 @@ internal sealed class ServerHearIsolationResult
 internal sealed class ServerHearRestoreResult
 {
     public bool Restored { get; set; }
+    public bool BotCanHearPlayer { get; set; }
+}
+
+internal sealed class ServerBringPlayerResult
+{
+    public bool Brought { get; set; }
+    public ushort PlayerId { get; set; }
+    public ushort BotId { get; set; }
     public bool BotCanHearPlayer { get; set; }
 }
 #endif

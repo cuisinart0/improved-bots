@@ -85,6 +85,7 @@ try {
         Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:$serverPort/startround" -ContentType 'application/json' -Body '{"sub":"Dugong"}' -TimeoutSec 60 | Out-Null
         Wait-Status -Port $serverPort -TimeoutSeconds $ReadyTimeoutSeconds -Description 'server round start' -Predicate { param($status) $status.isRunning } | Out-Null
         Wait-Status -Port $clientPort -TimeoutSeconds $ReadyTimeoutSeconds -Description 'client round start' -Predicate { param($status) $status.isRunning -and $status.isMultiplayerClient } | Out-Null
+        Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:$serverPort/stabilize" -TimeoutSec 20 | Out-Null
     } else {
         Wait-Bridge -Port $clientPort -TimeoutSeconds 5 | Out-Null
     }

@@ -43,11 +43,13 @@ Exit codes: `0` all passed, `1` any failed, `2` bridge error or overall timeout.
 - `POST /connect` *(Client only)* — connect to a local dedicated server from the main menu or server list (`{"endpoint":"127.0.0.1:27015"}` or empty body for the default). DEBUG client builds also auto-close vanilla Permissions Changed and Cheats Enabled dialogs so they cannot stall automated joins.
 - `POST /disconnect` *(Client only)* — quit the current multiplayer session.
 - `POST /startround` *(Server only)* — select sandbox + sub and start a round (`{"sub":"Dugong"}` or empty body for Dugong).
+- `POST /stabilize` *(Server only)* — stabilize the sandbox, godmode crew/player characters, and remove hostiles.
 - `GET /modstate` *(Server only)* — server-authoritative ImprovedBots snapshot (`lootRange`, `autoBuildEnabled`, `autoBuildEntryCount`, `loadoutCount`, `taggedLootCount`).
 - `POST /spawnoutside` *(Server only)* — queue a pickable item just outside the main sub (`{"prefab":"weldingfueltank"}`).
 - `POST /removeentity` *(Server only)* — queue removal of an entity by id (`{"id":123}`).
 - `POST /isolatehear` *(Server only)* — drop equipped radios and teleport the connected player out of voice range of a crew bot.
 - `POST /restorehear` *(Server only)* — restore the player position and dropped radios from `/isolatehear`.
+- `POST /bringplayer` *(Server only)* — teleport the connected player to a crew bot (`{"id":123}` or empty body for the first living Team1 bot).
 - `GET /commandmenu` *(Client only)* — inspect the open `CrewManager` radial command menu (`isOpen`, `targetCharacterId`, `targetCharacterName`, `targetIsBot`, `returnNodeHotkey`, `optionNodes`).
 - `POST /commandmenu/open` *(Client only)* — open the radial command menu (defaults to first alive bot; optional JSON `{"id": 123}`, `{"name": "..."}`, or `{"character": "bot"|"player"|"none"}`).
 - `POST /commandmenu/click` *(Client only)* — click a node in the open radial command menu (`{"hotkey": 6}`, `{"index": 0}`, or `{"return": true}`).

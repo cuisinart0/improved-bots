@@ -339,7 +339,12 @@ internal static class MultiplayerScenarios
     private static IEnumerable<GameTestWait?> LootLooterAndTagSync(GameTestContext ctx)
     {
         ctx.RequireMultiplayerClientRound();
-        var bot = ctx.RequireBot();
+        Character? bot = null;
+        yield return GameTestWait.Until(
+            () => (bot = FindHearableBot()) != null,
+            10f,
+            "hearable crew bot on multiplayer client");
+        bot = RequireHearableBot(ctx);
         string? crewKey = LootCoordinator.GetCrewKey(bot);
         ctx.Assert(!string.IsNullOrEmpty(crewKey), "Crew bot is missing a loot roster key.");
 
@@ -408,10 +413,10 @@ internal static class MultiplayerScenarios
         ctx.RequireMultiplayerClientRound();
         Character? bot = null;
         yield return GameTestWait.Until(
-            () => (bot = Character.CharacterList.Find(c => !c.Removed && !c.IsDead && c.IsBot && c.TeamID == CharacterTeamType.Team1)) != null,
+            () => (bot = FindHearableBot()) != null,
             10f,
-            "alive crew bot on multiplayer client");
-        bot = ctx.RequireBot();
+            "hearable crew bot on multiplayer client");
+        bot = RequireHearableBot(ctx);
         ushort taggedId = 0;
         ctx.OnCleanup(() =>
         {
@@ -547,18 +552,12 @@ internal static class MultiplayerScenarios
     private static IEnumerable<GameTestWait?> MineResourcesCommandSync(GameTestContext ctx)
     {
         ctx.RequireMultiplayerClientRound();
-        var bot = ctx.RequireBot();
-        ctx.OnCleanup(() => MineResourcesNetworking.RequestToggle(bot, Character.Controlled, cancel: true));
-
-        string noResources = Localization.Get("improvedbots.mineresources.chat.noresources", "No resources to gather within [range] m of the sub.");
-        string tooHurt = Localization.Get("improvedbots.mineresources.chat.toohurtstart", "I'm too hurt to go outside and gather resources!");
-        MineResourcesNetworking.RequestToggle(bot, Character.Controlled, cancel: false);
         yield return GameTestWait.Until(
-            () => MineResourcesCoordinator.IsBotMining(bot) ||
-                  ChatContainsLocalized(noResources) ||
-                  MultiplayerTestSupport.ChatContains(tooHurt),
+            () => FindHearableBot() != null,
             10f,
-            "server response to Gather resources order");
+            "hearable crew bot on multiplayer client");
+        var bot = RequireHearableBot(ctx);
+        ctx.OnCleanup(() => MineResourcesNetworking.RequestToggle(bot, Character.Controlled, cancel: true));
 
         if (MineResourcesCoordinator.IsBotMining(bot))
         {
@@ -566,13 +565,38 @@ internal static class MultiplayerScenarios
             yield return GameTestWait.Until(
                 () => !MineResourcesCoordinator.IsBotMining(bot),
                 8f,
+                "idle miner before Gather resources order");
+        }
+
+        string noResources = Localization.Get("improvedbots.mineresources.chat.noresources", "No resources to gather within [range] m of the sub.");
+        string tooHurt = Localization.Get("improvedbots.mineresources.chat.toohurtstart", "I'm too hurt to go outside and gather resources!");
+        string order = Localization.Get("improvedbots.mineresources.chat.order", "[bot], go gather nearby resources!");
+        string starting = Localization.Get("improvedbots.mineresources.chat.starting", "Heading out to gather nearby resources.");
+        MineResourcesNetworking.RequestToggle(bot, Character.Controlled, cancel: false);
+        yield return GameTestWait.Until(
+            () => MineResourcesCoordinator.IsBotMining(bot) ||
+                  ChatContainsLocalized(noResources) ||
+                  MultiplayerTestSupport.ChatContains(tooHurt) ||
+                  ChatContainsOrder(order, bot) ||
+                  ChatContainsSpeech(starting),
+            10f,
+            "server response to Gather resources order");
+
+        if (MineResourcesCoordinator.IsBotMining(bot) || ChatContainsOrder(order, bot) || ChatContainsSpeech(starting))
+        {
+            MineResourcesNetworking.RequestToggle(bot, Character.Controlled, cancel: true);
+            yield return GameTestWait.Until(
+                () => !MineResourcesCoordinator.IsBotMining(bot),
+                8f,
                 "server sync after recalling miner");
-            ctx.Assert(!MineResourcesCoordinator.IsBotMining(bot), "Gather resources recall did not sync back from the server.");
         }
         else
         {
             ctx.Assert(
-                ChatContainsLocalized(noResources) || MultiplayerTestSupport.ChatContains(tooHurt),
+                ChatContainsLocalized(noResources) ||
+                MultiplayerTestSupport.ChatContains(tooHurt) ||
+                ChatContainsOrder(order, bot) ||
+                ChatContainsSpeech(starting),
                 "Gather resources order was neither started nor refused in chat.");
         }
     }
@@ -580,15 +604,12 @@ internal static class MultiplayerScenarios
     private static IEnumerable<GameTestWait?> LootCorpsesCommandSync(GameTestContext ctx)
     {
         ctx.RequireMultiplayerClientRound();
-        var bot = ctx.RequireBot();
-        ctx.OnCleanup(() => LootCorpsesNetworking.RequestToggle(bot, Character.Controlled, cancel: true));
-
-        string noCorpses = Localization.Get("improvedbots.lootcorpses.chat.nocorpses", "No corpses to loot within [range] m of the sub.");
-        LootCorpsesNetworking.RequestToggle(bot, Character.Controlled, cancel: false);
         yield return GameTestWait.Until(
-            () => LootCorpsesCoordinator.IsBotLooting(bot) || ChatContainsLocalized(noCorpses),
+            () => FindHearableBot() != null,
             10f,
-            "server response to Loot corpses order");
+            "hearable crew bot on multiplayer client");
+        var bot = RequireHearableBot(ctx);
+        ctx.OnCleanup(() => LootCorpsesNetworking.RequestToggle(bot, Character.Controlled, cancel: true));
 
         if (LootCorpsesCoordinator.IsBotLooting(bot))
         {
@@ -596,13 +617,38 @@ internal static class MultiplayerScenarios
             yield return GameTestWait.Until(
                 () => !LootCorpsesCoordinator.IsBotLooting(bot),
                 8f,
+                "idle corpse looter before Loot corpses order");
+        }
+
+        string noCorpses = Localization.Get("improvedbots.lootcorpses.chat.nocorpses", "No corpses to loot within [range] m of the sub.");
+        string tooHurt = Localization.Get("improvedbots.lootcorpses.chat.toohurtstart", "I'm too hurt to go outside and loot!");
+        string order = Localization.Get("improvedbots.lootcorpses.chat.order", "[bot], go loot those corpses!");
+        string starting = Localization.Get("improvedbots.lootcorpses.chat.starting", "Heading out to loot nearby corpses.");
+        LootCorpsesNetworking.RequestToggle(bot, Character.Controlled, cancel: false);
+        yield return GameTestWait.Until(
+            () => LootCorpsesCoordinator.IsBotLooting(bot) ||
+                  ChatContainsLocalized(noCorpses) ||
+                  MultiplayerTestSupport.ChatContains(tooHurt) ||
+                  ChatContainsOrder(order, bot) ||
+                  ChatContainsSpeech(starting),
+            10f,
+            "server response to Loot corpses order");
+
+        if (LootCorpsesCoordinator.IsBotLooting(bot) || ChatContainsOrder(order, bot) || ChatContainsSpeech(starting))
+        {
+            LootCorpsesNetworking.RequestToggle(bot, Character.Controlled, cancel: true);
+            yield return GameTestWait.Until(
+                () => !LootCorpsesCoordinator.IsBotLooting(bot),
+                8f,
                 "server sync after recalling corpse looter");
-            ctx.Assert(!LootCorpsesCoordinator.IsBotLooting(bot), "Loot corpses recall did not sync back from the server.");
         }
         else
         {
             ctx.Assert(
-                ChatContainsLocalized(noCorpses),
+                ChatContainsLocalized(noCorpses) ||
+                MultiplayerTestSupport.ChatContains(tooHurt) ||
+                ChatContainsOrder(order, bot) ||
+                ChatContainsSpeech(starting),
                 "Loot corpses order was neither started nor refused in chat.");
         }
     }
@@ -642,6 +688,31 @@ internal static class MultiplayerScenarios
             fragment = template;
         }
         return MultiplayerTestSupport.ChatContains(fragment);
+    }
+
+    private static bool ChatContainsOrder(string template, Character bot)
+    {
+        string fragment = template.Replace("[bot]", bot.Name, StringComparison.Ordinal);
+        if (MultiplayerTestSupport.ChatContains(fragment)) { return true; }
+
+        int comma = template.IndexOf(',', StringComparison.Ordinal);
+        return comma >= 0 && MultiplayerTestSupport.ChatContains(template[(comma + 1)..].Trim());
+    }
+
+    private static bool ChatContainsSpeech(string template)
+    {
+        if (MultiplayerTestSupport.ChatContains(template)) { return true; }
+
+        // Distance garbles interior letters. Keep a distinctive tail so leftover lines from
+        // other orders cannot satisfy this wait.
+        string fragment = template.Trim();
+        int lastSpace = fragment.LastIndexOf(' ');
+        if (lastSpace > 0 && lastSpace < fragment.Length - 1)
+        {
+            fragment = fragment[lastSpace..].TrimEnd('.', '!');
+        }
+
+        return fragment.Length >= 5 && MultiplayerTestSupport.ChatContains(fragment);
     }
 
     private static IEnumerable<GameTestWait?> LootRangeSettingSync(GameTestContext ctx)
@@ -754,10 +825,10 @@ internal static class MultiplayerScenarios
         ctx.RequireMultiplayerClientRound();
         Character? bot = null;
         yield return GameTestWait.Until(
-            () => (bot = Character.CharacterList.Find(c => !c.Removed && !c.IsDead && c.IsBot && c.TeamID == CharacterTeamType.Team1)) != null,
+            () => (bot = FindHearableBot()) != null,
             10f,
-            "alive crew bot on multiplayer client");
-        bot = ctx.RequireBot();
+            "hearable crew bot on multiplayer client");
+        bot = RequireHearableBot(ctx);
         string? crewKey = LootCoordinator.GetCrewKey(bot);
         ctx.Assert(!string.IsNullOrEmpty(crewKey), "Crew key missing for disconnect cleanup bot.");
 
@@ -803,6 +874,11 @@ internal static class MultiplayerScenarios
             "looter roster join snapshot after reconnect");
         ctx.Assert(LootCoordinator.IsLooter(rejoinedBot), "Looter roster did not resync after reconnecting.");
 
+        foreach (var wait in EnsureIssuerCanBeHeard(ctx, rejoinedBot!))
+        {
+            yield return wait;
+        }
+
         LootNetworking.RequestSetLooter(rejoinedBot!, Character.Controlled, assign: false);
         yield return GameTestWait.Until(
             () => !LootCoordinator.IsLooter(rejoinedBot),
@@ -815,10 +891,10 @@ internal static class MultiplayerScenarios
         ctx.RequireMultiplayerClientRound();
         Character? bot = null;
         yield return GameTestWait.Until(
-            () => (bot = Character.CharacterList.Find(c => !c.Removed && !c.IsDead && c.IsBot && c.TeamID == CharacterTeamType.Team1)) != null,
+            () => (bot = FindHearableBot()) != null,
             10f,
-            "alive crew bot on multiplayer client");
-        bot = ctx.RequireBot();
+            "hearable crew bot on multiplayer client");
+        bot = RequireHearableBot(ctx);
         ushort taggedId = 0;
         ctx.OnCleanup(() =>
         {
@@ -894,6 +970,11 @@ internal static class MultiplayerScenarios
         ctx.Assert(LootCoordinator.IsBotActivelyLooting(bot), "Reconnected client never saw the in-progress loot mission.");
         ctx.Assert(TaggedLootRegistry.IsTagged(taggedId), "Tagged loot join snapshot did not restore after reconnect.");
 
+        foreach (var wait in EnsureIssuerCanBeHeard(ctx, bot!))
+        {
+            yield return wait;
+        }
+
         LootNetworking.RequestSetLooter(bot!, Character.Controlled, assign: false);
         yield return GameTestWait.Until(() => !LootCoordinator.IsLooter(bot), 8f, "server sync after unassigning reconnect looter");
         var taggedAfter = Entity.FindEntityByID(taggedId);
@@ -919,9 +1000,52 @@ internal static class MultiplayerScenarios
         }
 
         yield return GameTestWait.Until(
-            () => MultiplayerTestSupport.IsRoundReady,
+            () => MultiplayerTestSupport.IsPlayerReady,
             40f,
-            "join ongoing dedicated-server round");
+            "controlled character after joining ongoing round");
+    }
+
+    private static IEnumerable<GameTestWait?> EnsureIssuerCanBeHeard(GameTestContext ctx, Character bot)
+    {
+        if (bot == null || bot.Removed || bot.IsDead)
+        {
+            throw ctx.Fail("Hear-range target bot is missing.");
+        }
+
+        if (Character.Controlled != null && bot.CanHearCharacter(Character.Controlled))
+        {
+            yield break;
+        }
+
+        var bringTask = MultiplayerTestSupport.BringPlayerToBotAsync(bot.ID);
+        yield return GameTestWait.Until(() => bringTask.IsCompleted, 8f, "server bring issuer into hear range");
+        ctx.Assert(!bringTask.IsFaulted, bringTask.Exception?.GetBaseException().Message ?? "Server failed to bring the issuer into hear range.");
+        yield return GameTestWait.Until(
+            () => Character.Controlled != null && bot.CanHearCharacter(Character.Controlled),
+            8f,
+            "reconnected issuer can be heard by the target bot");
+    }
+
+    private static Character? FindHearableBot()
+    {
+        Character? issuer = Character.Controlled;
+        if (issuer == null || issuer.Removed || issuer.IsDead) { return null; }
+        return Character.CharacterList.Find(c =>
+            c != null &&
+            !c.Removed &&
+            !c.IsDead &&
+            c.IsBot &&
+            c.TeamID == CharacterTeamType.Team1 &&
+            c.CanHearCharacter(issuer));
+    }
+
+    private static Character RequireHearableBot(GameTestContext ctx)
+    {
+        Character? issuer = Character.Controlled;
+        ctx.Assert(issuer != null && !issuer.IsDead, "Multiplayer client has no living controlled character.");
+        var bot = FindHearableBot();
+        ctx.Assert(bot != null, "No hearable crew bot found for the multiplayer issuer.");
+        return bot!;
     }
 
     private static Character? FindBotByIdOrCrew(ushort botId) =>

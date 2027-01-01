@@ -212,11 +212,13 @@ internal sealed class DebugBridge : IDisposable
                             "GET /chat",
 #else
                             "POST /startround",
+                            "POST /stabilize",
                             "GET /modstate",
                             "POST /spawnoutside",
                             "POST /removeentity",
                             "POST /isolatehear",
                             "POST /restorehear",
+                            "POST /bringplayer",
 #endif
                         }
                     };
@@ -342,12 +344,24 @@ internal sealed class DebugBridge : IDisposable
                     }
                     break;
 
+                case ("POST", "/stabilize"):
+                    payload = await RunOnMainThreadAsync(StabilizeServerRound, ct).ConfigureAwait(false);
+                    break;
+
                 case ("POST", "/isolatehear"):
                     payload = await RunOnMainThreadAsync(IsolateHear, ct).ConfigureAwait(false);
                     break;
 
                 case ("POST", "/restorehear"):
                     payload = await RunOnMainThreadAsync(RestoreHear, ct).ConfigureAwait(false);
+                    break;
+
+                case ("POST", "/bringplayer"):
+                    using (var reader = new StreamReader(req.InputStream, req.ContentEncoding ?? Encoding.UTF8))
+                    {
+                        var body = await reader.ReadToEndAsync(ct).ConfigureAwait(false);
+                        payload = await RunOnMainThreadAsync(() => BringPlayerToBot(body), ct).ConfigureAwait(false);
+                    }
                     break;
 #endif
 
@@ -907,6 +921,84 @@ internal sealed class DebugBridge : IDisposable
         }
 
         return new { removed = true, id };
+    }
+
+    /// <summary>Main thread only. Stabilizes the sandbox and keeps crew/player characters alive for MP tests.</summary>
+    private static object StabilizeServerRound()
+    {
+        if (GameMain.GameSession?.IsRunning != true)
+        {
+            throw new InvalidOperationException("No round is running.");
+        }
+
+        string sandbox = Testing.SandboxStabilizer.Stabilize();
+        int protectedCharacters = 0;
+        int removedHostiles = 0;
+        foreach (var character in Character.CharacterList.ToList())
+        {
+            if (character == null || character.Removed) { continue; }
+
+            if (character.TeamID == CharacterTeamType.Team1 || character.IsPlayer)
+            {
+                character.GodMode = true;
+                protectedCharacters++;
+                continue;
+            }
+
+            if (character.IsDead) { continue; }
+
+            if (Entity.Spawner != null)
+            {
+                Entity.Spawner.AddEntityToRemoveQueue(character);
+            }
+            else
+            {
+                character.Remove();
+            }
+            removedHostiles++;
+        }
+
+        return new { sandbox, protectedCharacters, removedHostiles };
+    }
+
+    /// <summary>Main thread only. Teleports the connected player next to a crew bot so orders can be heard.</summary>
+    private static object BringPlayerToBot(string body)
+    {
+        if (GameMain.GameSession?.IsRunning != true)
+        {
+            throw new InvalidOperationException("No round is running.");
+        }
+
+        ushort botId = 0;
+        var trimmed = body.Trim();
+        if (!string.IsNullOrEmpty(trimmed) && trimmed.StartsWith('{'))
+        {
+            using var doc = JsonDocument.Parse(trimmed);
+            if (doc.RootElement.TryGetProperty("id", out var idProp) && idProp.TryGetUInt16(out var parsed))
+            {
+                botId = parsed;
+            }
+        }
+
+        Character? player = GameMain.Server?.ConnectedClients
+            .Select(c => c.Character)
+            .FirstOrDefault(c => c != null && !c.Removed && !c.IsDead);
+        Character? bot = botId == 0
+            ? Character.CharacterList.Find(c => c != null && !c.Removed && !c.IsDead && c.IsBot && c.TeamID == CharacterTeamType.Team1)
+            : Entity.FindEntityByID(botId) as Character;
+        if (player == null || bot == null || bot.Removed || bot.IsDead)
+        {
+            throw new InvalidOperationException("Need a living player character and crew bot to restore hearing range.");
+        }
+
+        player.TeleportTo(bot.WorldPosition);
+        return new
+        {
+            brought = true,
+            playerId = player.ID,
+            botId = bot.ID,
+            botCanHearPlayer = bot.CanHearCharacter(player)
+        };
     }
 
     private static Character? _hearPlayer;
