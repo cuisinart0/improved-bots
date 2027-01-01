@@ -164,7 +164,7 @@ public enum AutoBuildJobPhase
 ## UI
 
 - **Radial menu:**
-  - Top-left HUD icon button (`HudEditorButtons`, next to the Crew List / Command / Tab Menu buttons) opens the shared Auto-build modal directly.
+  - Top-left HUD icon button (`HudEditorButtons`, next to the Crew List / Command / Tab Menu buttons in singleplayer and on multiplayer clients) opens the shared Auto-build modal directly.
 - **Auto-build Modal (`GUIMessageBox`):**
   - **Top bar:**
     - Global **Enabled / Paused** toggle.
@@ -268,6 +268,7 @@ public enum AutoBuildJobPhase
 - [ ] **Disallowed device & ordnance containers (`autobuild.disallowed_device_containers`):** Excludes `Propulsion` (`underwaterscooter`), `Projectile` (`railgunshell`), and `depthchargeammosource` (`depthchargeloader`) as storage and ingredient containers by delegating to the shared container-device filter in `LoadoutHelpers.IsDisallowedContainerDevice`.
 - [ ] **Excluded ingredients (`autobuild.excluded_ingredients`):** With `coilgunammoboxpiercing` excluded on a `coilgunammobox` entry, `CreateSpentRecycleProtector` protects `0%` `coilgunammobox` but not `0%` `coilgunammoboxpiercing`; an excluded `0%` `coilgunammoboxpiercing` placed directly inside `fab.InputContainer` is dropped instead of consumed while the allowed `0%` `coilgunammobox` is recycled; and when only the excluded box remains (pinned to the recycle recipe), status reports `MissingMaterials`.
 - [ ] **Campaign save/load & global presets:** Active list persists across campaign save/load; presets persist across restarts; multiplayer client edits sync from server to all clients and disconnect reloads local presets.
+- [ ] **HUD editor buttons stay left-aligned (`smoke.hud_editor_buttons_left_aligned`, `mp.hud_editor_buttons_left_aligned`):** Bot Loadouts and Auto-Build HUD icons sit immediately after the vanilla Crew List / Command / Tab Menu buttons in singleplayer and on a connected multiplayer client.
 - [ ] **Multiplayer editor edit sync (`autobuild.mp_editor_client_edit_sync`):** On a connected multiplayer client, Auto-Build editor pause, add-item, and save-preset edits round-trip through the dedicated server and appear in the client registry.
 - [ ] **Multiplayer config, status, and preset round-trip (`autobuild.mp_config_preset_roundtrip`):** On a connected multiplayer client, quality-threshold edits, live status snapshots, preset load, and preset delete round-trip through the dedicated server.
 - [ ] **Localization:** All UI strings, status labels, tooltips, and chat lines are present in all 13 official Barotrauma languages.

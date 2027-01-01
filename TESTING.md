@@ -7,7 +7,7 @@ Detailed guidance for writing and running in-game tests (`POST /test` via `Debug
 - `mise run game:mp:tests` starts a local `DedicatedServer`, launches the client, connects to `127.0.0.1:27015`, starts a Dugong sandbox round, and runs `MultiplayerClientOnly` scenarios (`Scripts/run_mp_game_tests.ps1`).
 - Mark a scenario `MultiplayerClientOnly = true` when it must run on a connected client. Singleplayer and dedicated-server runs skip those scenarios unless they are requested by exact name.
 - Multiplayer-client scenarios call `ctx.RequireMultiplayerClientRound()` and must not spawn entities; the dedicated server owns the round.
-- The suite covers join snapshots plus client/server round trips: `mp.join_sync`, `autobuild.mp_editor_client_edit_sync`, `autobuild.mp_config_preset_roundtrip`, `loadout.mp_editor_assignment_gearup_sync`, `loot.mp_looter_and_tag_sync`, `loot.mp_active_mission_sync`, `mineresources.mp_command_sync`, `lootcorpses.mp_command_sync`, `settings.mp_loot_range_sync`, `settings.mp_awayteam_hidden`, and `settings.mp_autobuild_grace_gated`.
+- The suite covers join snapshots plus client/server round trips: `mp.join_sync`, `mp.hud_editor_buttons_left_aligned`, `autobuild.mp_editor_client_edit_sync`, `autobuild.mp_config_preset_roundtrip`, `loadout.mp_editor_assignment_gearup_sync`, `loot.mp_looter_and_tag_sync`, `loot.mp_active_mission_sync`, `mineresources.mp_command_sync`, `lootcorpses.mp_command_sync`, `settings.mp_loot_range_sync`, `settings.mp_awayteam_hidden`, and `settings.mp_autobuild_grace_gated`.
 - Loot tagging needs an off-sub item; the client scenario asks the server DebugBridge (`POST /spawnoutside`) to spawn one, then removes it on cleanup.
 
 ## Scenario setup

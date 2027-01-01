@@ -339,7 +339,12 @@ internal static class HudEditorButtons
             for (int i = 0; i < rt.CountChildren; i++)
             {
                 var child = rt.GetChild(i).GUIComponent;
-                if (child == null || !child.Visible || child.IgnoreLayoutGroups || child.Rect.Width <= 0) { continue; }
+                // Place these icons after the vanilla HUD toggle buttons. Multiplayer also keeps a
+                // wide respawn frame in this group after the local player has spawned.
+                if (child is not GUIButton || !child.Visible || child.IgnoreLayoutGroups || child.Rect.Width <= 0)
+                {
+                    continue;
+                }
                 if (child.Rect.Right > maxRight)
                 {
                     maxRight = child.Rect.Right;
@@ -435,6 +440,19 @@ internal static class HudEditorButtons
 
         _cachedDisabledTooltip ??= RichString.Rich(Localization.Get(BotPermissions.ManageBotsRequiredKey, "Requires Manage Bot Talents permission."));
     }
+
+#if DEBUG
+    internal static bool TryGetVisibleButtonRects(out Rectangle? loadoutsRect, out Rectangle? autoBuildRect)
+    {
+        loadoutsRect = _loadoutsButton is { Visible: true } loadouts && loadouts.Rect.Width > 0
+            ? loadouts.Rect
+            : null;
+        autoBuildRect = _autoBuildButton is { Visible: true } autoBuild && autoBuild.Rect.Width > 0
+            ? autoBuild.Rect
+            : null;
+        return loadoutsRect.HasValue || autoBuildRect.HasValue;
+    }
+#endif
 
     private static void DestroyButtons()
     {

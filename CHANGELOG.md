@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **Multiplayer HUD editor buttons**: Bot Loadouts and Auto-Build HUD icons stay next to the Crew List, Command, and Tab Menu buttons on connected clients.
 - **Multiplayer** Fixed an issue where the plugin would fail to load in multiplayer servers
 - **Multiplayer Loot mission badge**: Connected clients now see the glowing Loot mission badge while a crewmate is actively gathering tagged loot.
 - **Multiplayer bot orders**: Gear Up, Gather Resources, Loot Corpses, Loot assignment, Auto-Build cancel, and loot tagging now require the same hear range and friendly-crew checks the command menu already uses. Gear Up and Auto-Build cancel still work after those features are turned off for the next round.

@@ -3,9 +3,15 @@ using ImprovedBots.Common;
 using ImprovedBots.Common.Items;
 using ImprovedBots.Loadout;
 using ImprovedBots.MineResources;
+#if CLIENT
+using ImprovedBots.Client.UI;
+#endif
 using Barotrauma;
 using Barotrauma.Items.Components;
 using Microsoft.Xna.Framework;
+#if CLIENT
+using System.Globalization;
+#endif
 
 namespace ImprovedBots.Testing;
 
@@ -138,5 +144,53 @@ internal static class ScenarioHelpers
         });
         ctx.Info($"Reserved {reservedIds.Count} existing plasma cutter(s) away from the mining bot.");
     }
+
+#if CLIENT
+    /// <summary>
+    /// Asserts Bot Loadouts / Auto-Build HUD icons sit immediately after the vanilla top-left
+    /// toggle buttons rather than drifting toward the center of the screen.
+    /// </summary>
+    public static void AssertHudEditorButtonsLeftAligned(GameTestContext ctx)
+    {
+        ctx.Assert(
+            HudEditorButtons.TryGetVisibleButtonRects(out Rectangle? loadoutsRect, out Rectangle? autoBuildRect),
+            "Bot Loadouts / Auto-Build HUD buttons were not visible.");
+
+        var topLeftGroup = GameMain.GameSession?.TopLeftButtonGroup;
+        ctx.Assert(topLeftGroup != null, "Vanilla top-left HUD buttons are missing.");
+
+        int lastToggleRight = HUDLayoutSettings.ButtonAreaTop.X;
+        var rt = topLeftGroup!.RectTransform;
+        for (int i = 0; i < rt.CountChildren; i++)
+        {
+            if (rt.GetChild(i).GUIComponent is not GUIButton toggle ||
+                !toggle.Visible ||
+                toggle.IgnoreLayoutGroups ||
+                toggle.Rect.Width <= 0)
+            {
+                continue;
+            }
+
+            if (toggle.Rect.Right > lastToggleRight)
+            {
+                lastToggleRight = toggle.Rect.Right;
+            }
+        }
+
+        Rectangle first = loadoutsRect ?? autoBuildRect!.Value;
+        int expectedX = lastToggleRight + HUDLayoutSettings.Padding;
+        ctx.Assert(
+            Math.Abs(first.X - expectedX) <= 2,
+            string.Create(CultureInfo.InvariantCulture, $"HUD editor buttons start at X={first.X}, expected about {expectedX} next to the vanilla top-left buttons."));
+        ctx.Assert(
+            first.Right < GameMain.GraphicsWidth / 2,
+            string.Create(CultureInfo.InvariantCulture, $"HUD editor buttons extend to X={first.Right}, which is not left-justified on a {GameMain.GraphicsWidth}px screen."));
+
+        if (loadoutsRect is { } loadouts && autoBuildRect is { } autoBuild)
+        {
+            ctx.Assert(autoBuild.X >= loadouts.Right, "Auto-Build HUD button should sit to the right of the Bot Loadouts button.");
+        }
+    }
+#endif
 }
 #endif

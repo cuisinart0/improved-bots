@@ -2,6 +2,7 @@
 #if CLIENT
 using ImprovedBots.AutoBuild;
 using ImprovedBots.AwayTeam;
+using ImprovedBots.Client.UI;
 using ImprovedBots.Common;
 using ImprovedBots.Loadout;
 using ImprovedBots.Loot;
@@ -30,6 +31,15 @@ internal static class MultiplayerScenarios
             TimeoutSeconds = 15f,
             MultiplayerClientOnly = true,
             Run = JoinSync
+        });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "mp.hud_editor_buttons_left_aligned",
+            Description = "On a multiplayer client, Bot Loadouts and Auto-Build HUD icons sit next to the vanilla top-left toggle buttons.",
+            TimeoutSeconds = 10f,
+            MultiplayerClientOnly = true,
+            Run = HudEditorButtonsLeftAligned
         });
 
         GameTestRegistry.Register(new GameTest
@@ -124,6 +134,16 @@ internal static class MultiplayerScenarios
         ctx.Assert(LoadoutRegistry.GetAll().Count > 0, "Loadout join sync did not populate any presets.");
         ctx.Assert(AutoBuildRegistry.GetConfig() != null, "Auto-Build join sync did not populate a config.");
         yield break;
+    }
+
+    private static IEnumerable<GameTestWait?> HudEditorButtonsLeftAligned(GameTestContext ctx)
+    {
+        ctx.RequireMultiplayerClientRound();
+        yield return GameTestWait.Until(
+            () => HudEditorButtons.TryGetVisibleButtonRects(out _, out _),
+            5f,
+            "HUD editor buttons visible");
+        ScenarioHelpers.AssertHudEditorButtonsLeftAligned(ctx);
     }
 
     private static IEnumerable<GameTestWait?> AutoBuildConfigPresetRoundtrip(GameTestContext ctx)

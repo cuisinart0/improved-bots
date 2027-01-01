@@ -64,7 +64,7 @@ Five **empty** default loadout groups are seeded on first run for players to cus
 
 ## UI
 
-- **Top-left HUD button (`HudEditorButtons`):** Next to the Crew List / Command / Tab Menu buttons; opens/toggles the Bot Loadouts editor (`LoadoutEditor`).
+- **Top-left HUD button (`HudEditorButtons`):** Next to the Crew List / Command / Tab Menu buttons in singleplayer and on multiplayer clients; opens/toggles the Bot Loadouts editor (`LoadoutEditor`).
 - **Radial menu:**
   - "Loadouts" (`GetSubCommands`) lists each loadout, with a checkmark if it's assigned.
   - "Gear up" is a separate command. Hovering it on a bot shows the bot's assigned loadout(s) and lists each item it will pick up (with count when > 1) along with the loadout name(s) each item came from (or notes when all loadout items are already carried).
@@ -132,4 +132,5 @@ Five **empty** default loadout groups are seeded on first run for players to cus
 - [ ] Assignments survive save/load and respawn, and are removed when the bot is fired.
 - [ ] Multiplayer: a client edit reaches the server and all clients.
 - [ ] **Multiplayer editor, assignment, and Gear up sync (`loadout.mp_editor_assignment_gearup_sync`):** On a connected multiplayer client, creating and deleting a loadout, assigning it to a bot, and starting/cancelling Gear up round-trip through the dedicated server.
+- [ ] **HUD editor buttons stay left-aligned (`smoke.hud_editor_buttons_left_aligned`, `mp.hud_editor_buttons_left_aligned`):** Bot Loadouts and Auto-Build HUD icons sit immediately after the vanilla Crew List / Command / Tab Menu buttons in singleplayer and on a connected multiplayer client.
 - [ ] All strings, including chat lines, are localized in all 13 official Barotrauma languages.
