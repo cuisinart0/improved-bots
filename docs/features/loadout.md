@@ -131,4 +131,5 @@ Five **empty** default loadout groups are seeded on first run for players to cus
 - [ ] Hovering "Gear up" on a bot lists the missing items it will pick up and the loadout(s) each item came from.
 - [ ] Assignments survive save/load and respawn, and are removed when the bot is fired.
 - [ ] Multiplayer: a client edit reaches the server and all clients.
+- [ ] **Multiplayer editor, assignment, and Gear up sync (`loadout.mp_editor_assignment_gearup_sync`):** On a connected multiplayer client, creating and deleting a loadout, assigning it to a bot, and starting/cancelling Gear up round-trip through the dedicated server.
 - [ ] All strings, including chat lines, are localized in all 13 official Barotrauma languages.

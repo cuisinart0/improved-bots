@@ -44,6 +44,7 @@ Registered as `mineresources.*` via `MineResourcesScenarios` (`RequiredSub = Dug
 | `mineresources.no_cutter_preflight` | Attached ore + stock cutters reserved away → refuse |
 | `mineresources.cutter_borrow_and_return` | Borrow fueled plasma cutter, cut attached ore, return cutter to cabinet |
 | `mineresources.badge_click_recall_and_return` | Clicking the crew-list mining badge while paused recalls an outside miner, switches badge to amber, and returns bot to sub |
+| `mineresources.mp_command_sync` | Multiplayer client Gather resources order is accepted by the dedicated server and either starts or refuses in chat |
 
 Open-water pathfinding / ice breakthrough coverage lives under `outsidenav.*` (`OutsideNavScenarios`), including `outsidenav.icewall_breakthrough` (rock chamber sealed by a synthetic ice door).
 

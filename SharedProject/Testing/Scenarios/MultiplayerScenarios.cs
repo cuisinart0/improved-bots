@@ -1,0 +1,480 @@
+#if DEBUG
+#if CLIENT
+using ImprovedBots.AutoBuild;
+using ImprovedBots.Common;
+using ImprovedBots.Loadout;
+using ImprovedBots.Loot;
+using ImprovedBots.LootCorpses;
+using ImprovedBots.MineResources;
+using Barotrauma;
+using Barotrauma.Plugins;
+#endif
+
+namespace ImprovedBots.Testing.Scenarios;
+
+/// <summary>
+/// Multiplayer-client scenarios that verify client/server round trips against a local dedicated server.
+/// </summary>
+internal static class MultiplayerScenarios
+{
+    public static void Register()
+    {
+#if CLIENT
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "mp.join_sync",
+            Description = "A connected multiplayer client receives join snapshots for loadouts, Auto-Build, and crew, and can manage bots.",
+            TimeoutSeconds = 15f,
+            MultiplayerClientOnly = true,
+            Run = JoinSync
+        });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "autobuild.mp_config_preset_roundtrip",
+            Description = "On a multiplayer client, Auto-Build quality threshold, status snapshots, preset load, and preset delete round-trip through the dedicated server.",
+            TimeoutSeconds = 30f,
+            MultiplayerClientOnly = true,
+            Run = AutoBuildConfigPresetRoundtrip
+        });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "loadout.mp_editor_assignment_gearup_sync",
+            Description = "On a multiplayer client, Loadout editor create/delete, assignment, and Gear up start/cancel round-trip through the dedicated server.",
+            TimeoutSeconds = 30f,
+            MultiplayerClientOnly = true,
+            Run = LoadoutEditorAssignmentGearUpSync
+        });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "loot.mp_looter_and_tag_sync",
+            Description = "On a multiplayer client, looter assign/unassign and tagging an outside item round-trip through the dedicated server.",
+            TimeoutSeconds = 30f,
+            MultiplayerClientOnly = true,
+            Run = LootLooterAndTagSync
+        });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "mineresources.mp_command_sync",
+            Description = "On a multiplayer client, a Gather resources order is accepted by the dedicated server and either starts or refuses in chat.",
+            TimeoutSeconds = 20f,
+            MultiplayerClientOnly = true,
+            Run = MineResourcesCommandSync
+        });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "lootcorpses.mp_command_sync",
+            Description = "On a multiplayer client, a Loot corpses order is accepted by the dedicated server and either starts or refuses in chat.",
+            TimeoutSeconds = 20f,
+            MultiplayerClientOnly = true,
+            Run = LootCorpsesCommandSync
+        });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "settings.mp_loot_range_sync",
+            Description = "On a multiplayer client, changing the server-authoritative Loot Range setting updates the dedicated server and remains applied on the client.",
+            TimeoutSeconds = 20f,
+            MultiplayerClientOnly = true,
+            Run = LootRangeSettingSync
+        });
+#endif
+    }
+
+#if CLIENT
+    private static IEnumerable<GameTestWait?> JoinSync(GameTestContext ctx)
+    {
+        ctx.RequireMultiplayerClientRound();
+        ctx.Assert(BotPermissions.CanLocalClientManageBots(), "Multiplayer client cannot manage bots.");
+        ctx.RequireBot();
+        ctx.Assert(LoadoutRegistry.GetAll().Count > 0, "Loadout join sync did not populate any presets.");
+        ctx.Assert(AutoBuildRegistry.GetConfig() != null, "Auto-Build join sync did not populate a config.");
+        yield break;
+    }
+
+    private static IEnumerable<GameTestWait?> AutoBuildConfigPresetRoundtrip(GameTestContext ctx)
+    {
+        ctx.RequireMultiplayerClientRound();
+        ctx.Assert(BotPermissions.CanLocalClientManageBots(), "Multiplayer client cannot manage bots; Auto-Build edits would be ignored.");
+
+        var original = AutoBuildRegistry.GetConfig().Clone();
+        const string presetName = "MpConfigHarness";
+        ctx.OnCleanup(() =>
+        {
+            ImprovedBots.Client.AutoBuild.AutoBuildEditor.Close();
+            AutoBuildNetworking.RequestUpdateConfig(original);
+            foreach (var preset in AutoBuildRegistry.GetPresets())
+            {
+                if (string.Equals(preset.Name, presetName, StringComparison.OrdinalIgnoreCase))
+                {
+                    AutoBuildNetworking.RequestDeletePreset(preset.Id);
+                }
+            }
+        });
+
+        ImprovedBots.Client.AutoBuild.AutoBuildEditor.Open();
+        ctx.Assert(ImprovedBots.Client.AutoBuild.AutoBuildEditor.IsOpen, "Auto-Build editor did not open on the multiplayer client.");
+
+        int targetThreshold = original.QualityThresholdPercent == 55 ? 60 : 55;
+        ImprovedBots.Client.AutoBuild.AutoBuildEditor.SetQualityThresholdForTesting(targetThreshold);
+        yield return GameTestWait.Until(
+            () => AutoBuildRegistry.GetConfig().QualityThresholdPercent == targetThreshold,
+            8f,
+            "server sync after quality threshold edit");
+        ctx.Assert(
+            AutoBuildRegistry.GetConfig().QualityThresholdPercent == targetThreshold,
+            "Quality threshold did not sync back from the server.");
+
+        const string prefabId = "weldingtool";
+        ImprovedBots.Client.AutoBuild.AutoBuildEditor.AddEntryForTesting(prefabId);
+        yield return GameTestWait.Until(
+            () => AutoBuildRegistry.GetConfig().Entries.Exists(e => string.Equals(e.PrefabId, prefabId, StringComparison.OrdinalIgnoreCase)),
+            8f,
+            "server sync after add item");
+        yield return GameTestWait.Until(
+            () => AutoBuildNetworking.GetLatestStatuses().Any(s => string.Equals(s.PrefabId, prefabId, StringComparison.OrdinalIgnoreCase)),
+            10f,
+            "Auto-Build status snapshot for added entry");
+        ctx.Assert(
+            AutoBuildNetworking.GetLatestStatuses().Any(s => string.Equals(s.PrefabId, prefabId, StringComparison.OrdinalIgnoreCase)),
+            "Auto-Build status snapshot for the added entry did not sync from the server.");
+
+        ImprovedBots.Client.AutoBuild.AutoBuildEditor.SavePresetForTesting(presetName);
+        yield return GameTestWait.Until(
+            () => AutoBuildRegistry.GetPresets().Any(p => string.Equals(p.Name, presetName, StringComparison.OrdinalIgnoreCase)),
+            8f,
+            "server sync after save preset");
+
+        var saved = AutoBuildRegistry.GetPresets().FirstOrDefault(p => string.Equals(p.Name, presetName, StringComparison.OrdinalIgnoreCase));
+        ctx.Assert(saved != null, "Saved Auto-Build preset did not sync back from the server.");
+
+        var cleared = original.Clone();
+        AutoBuildNetworking.RequestUpdateConfig(cleared);
+        yield return GameTestWait.Until(
+            () => AutoBuildRegistry.GetConfig().Entries.TrueForAll(e => !string.Equals(e.PrefabId, prefabId, StringComparison.OrdinalIgnoreCase)) &&
+                  AutoBuildRegistry.GetConfig().QualityThresholdPercent == original.QualityThresholdPercent,
+            8f,
+            "server sync after restoring original Auto-Build config");
+
+        ImprovedBots.Client.AutoBuild.AutoBuildEditor.LoadPresetForTesting(saved!.Id);
+        yield return GameTestWait.Until(
+            () => AutoBuildRegistry.GetConfig().Entries.Exists(e => string.Equals(e.PrefabId, prefabId, StringComparison.OrdinalIgnoreCase)) &&
+                  AutoBuildRegistry.GetConfig().QualityThresholdPercent == targetThreshold,
+            8f,
+            "server sync after load preset");
+        ctx.Assert(
+            AutoBuildRegistry.GetConfig().Entries.Exists(e => string.Equals(e.PrefabId, prefabId, StringComparison.OrdinalIgnoreCase)),
+            "Loading the Auto-Build preset did not restore the added entry from the server.");
+
+        ImprovedBots.Client.AutoBuild.AutoBuildEditor.DeletePresetForTesting(saved.Id);
+        yield return GameTestWait.Until(
+            () => AutoBuildRegistry.GetPresets().All(p => !string.Equals(p.Name, presetName, StringComparison.OrdinalIgnoreCase)),
+            8f,
+            "server sync after delete preset");
+        ctx.Assert(
+            AutoBuildRegistry.GetPresets().All(p => !string.Equals(p.Name, presetName, StringComparison.OrdinalIgnoreCase)),
+            "Deleted Auto-Build preset was still present after server sync.");
+    }
+
+    private static IEnumerable<GameTestWait?> LoadoutEditorAssignmentGearUpSync(GameTestContext ctx)
+    {
+        ctx.RequireMultiplayerClientRound();
+        ctx.Assert(BotPermissions.CanLocalClientManageBots(), "Multiplayer client cannot manage bots; Loadout edits would be ignored.");
+
+        var bot = ctx.RequireBot();
+        ctx.Assert(bot.Info != null, "Crew bot is missing CharacterInfo.");
+        int charKey = CrewHelpers.GetCharacterKey(bot.Info!);
+        var originalAssigned = LoadoutAssignments.GetAssignedIds(bot.Info).ToList();
+        const string loadoutName = "MpHarnessLoadout";
+        string? createdId = null;
+
+        ctx.OnCleanup(() =>
+        {
+            ImprovedBots.Client.Loadout.LoadoutEditor.Close();
+            LoadoutNetworking.RequestCancelGearUp(bot);
+            if (createdId != null)
+            {
+                LoadoutNetworking.RequestSetAssignment(bot.Info!, createdId, assign: false);
+                LoadoutNetworking.RequestDelete(createdId);
+            }
+            foreach (string id in originalAssigned)
+            {
+                LoadoutNetworking.RequestSetAssignment(bot.Info!, id, assign: true);
+            }
+        });
+
+        ImprovedBots.Client.Loadout.LoadoutEditor.Open();
+        ctx.Assert(ImprovedBots.Client.Loadout.LoadoutEditor.IsOpen, "Loadout editor did not open on the multiplayer client.");
+
+        string fetchPrefabId = RequireFetchableLoadoutItem(ctx, bot);
+        createdId = ImprovedBots.Client.Loadout.LoadoutEditor.CreateLoadoutForTesting(loadoutName, fetchPrefabId);
+        yield return GameTestWait.Until(
+            () => LoadoutRegistry.GetAll().Any(l => string.Equals(l.Name, loadoutName, StringComparison.OrdinalIgnoreCase)),
+            8f,
+            "server sync after creating loadout");
+        var created = LoadoutRegistry.GetAll().FirstOrDefault(l => string.Equals(l.Name, loadoutName, StringComparison.OrdinalIgnoreCase));
+        ctx.Assert(created != null, "Created loadout did not sync back from the server.");
+        createdId = created!.Id;
+        ctx.Assert(
+            created.Items.Exists(e => string.Equals(e.PrefabId, fetchPrefabId, StringComparison.OrdinalIgnoreCase)),
+            "Created loadout did not keep the requested item after server sync.");
+
+        LoadoutNetworking.RequestSetAssignment(bot.Info!, createdId, assign: true);
+        yield return GameTestWait.Until(
+            () => LoadoutAssignments.IsAssigned(bot.Info, createdId),
+            8f,
+            "server sync after assigning loadout");
+        ctx.Assert(LoadoutAssignments.IsAssigned(bot.Info, createdId), "Loadout assignment did not sync back from the server.");
+
+        LoadoutNetworking.RequestGearUp(bot);
+        yield return GameTestWait.Until(
+            () => LoadoutNetworking.IsClientBotGearingUp(bot.ID),
+            8f,
+            "server sync after Gear up");
+        ctx.Assert(LoadoutNetworking.IsClientBotGearingUp(bot.ID), "Gear up active state did not sync back from the server.");
+
+        LoadoutNetworking.RequestCancelGearUp(bot);
+        yield return GameTestWait.Until(
+            () => !LoadoutNetworking.IsClientBotGearingUp(bot.ID),
+            8f,
+            "server sync after cancel Gear up");
+        ctx.Assert(!LoadoutNetworking.IsClientBotGearingUp(bot.ID), "Gear up cancel did not sync back from the server.");
+
+        LoadoutNetworking.RequestSetAssignment(bot.Info!, createdId, assign: false);
+        yield return GameTestWait.Until(
+            () => !LoadoutAssignments.IsAssigned(bot.Info, createdId),
+            8f,
+            "server sync after unassigning loadout");
+
+        ImprovedBots.Client.Loadout.LoadoutEditor.DeleteLoadoutForTesting(createdId);
+        yield return GameTestWait.Until(
+            () => LoadoutRegistry.GetById(createdId) == null,
+            8f,
+            "server sync after deleting loadout");
+        ctx.Assert(LoadoutRegistry.GetById(createdId) == null, "Deleted loadout was still present after server sync.");
+        createdId = null;
+    }
+
+    private static IEnumerable<GameTestWait?> LootLooterAndTagSync(GameTestContext ctx)
+    {
+        ctx.RequireMultiplayerClientRound();
+        var bot = ctx.RequireBot();
+        string? crewKey = LootCoordinator.GetCrewKey(bot);
+        ctx.Assert(!string.IsNullOrEmpty(crewKey), "Crew bot is missing a loot roster key.");
+
+        ushort taggedId = 0;
+        ctx.OnCleanup(() =>
+        {
+            LootNetworking.RequestSetLooter(bot, Character.Controlled, assign: false);
+            if (taggedId != 0)
+            {
+                var tagged = Entity.FindEntityByID(taggedId);
+                if (tagged != null)
+                {
+                    LootNetworking.RequestSetTag(tagged, Character.Controlled, tag: false);
+                }
+                _ = MultiplayerTestSupport.PostServerAsync<ServerRemoveEntityResult>("/removeentity", new { id = taggedId });
+            }
+        });
+
+        LootNetworking.RequestSetLooter(bot, Character.Controlled, assign: true);
+        yield return GameTestWait.Until(
+            () => LootCoordinator.IsLooter(bot),
+            8f,
+            "server sync after assigning looter");
+        ctx.Assert(LootCoordinator.IsLooter(bot), "Looter assignment did not sync back from the server.");
+
+        LootNetworking.RequestSetLooter(bot, Character.Controlled, assign: false);
+        yield return GameTestWait.Until(
+            () => !LootCoordinator.IsLooter(bot),
+            8f,
+            "server sync after unassigning looter");
+        ctx.Assert(!LootCoordinator.IsLooter(bot), "Looter unassign did not sync back from the server.");
+
+        const string prefabId = "weldingfueltank";
+        var previousIds = MultiplayerTestSupport.SnapshotItemIds();
+        var spawnTask = MultiplayerTestSupport.PostServerAsync<ServerSpawnOutsideResult>("/spawnoutside", new { prefab = prefabId });
+        yield return GameTestWait.Until(() => spawnTask.IsCompleted, 8f, "server spawn outside item");
+        ctx.Assert(!spawnTask.IsFaulted, spawnTask.Exception?.GetBaseException().Message ?? "Server failed to spawn an outside item.");
+        ctx.Assert(spawnTask.Result.Queued, "Server did not queue the outside item spawn.");
+
+        Item? spawned = null;
+        yield return GameTestWait.Until(
+            () => (spawned = MultiplayerTestSupport.FindNewOutsideItem(prefabId, previousIds)) != null,
+            8f,
+            "spawned outside item appears on client");
+        ctx.Assert(spawned != null, "Spawned outside item never appeared on the multiplayer client.");
+        taggedId = spawned!.ID;
+        ctx.Assert(LootHelpers.CanTagForLooting(spawned, Character.Controlled), "Spawned outside item was not eligible for loot tagging.");
+
+        LootNetworking.RequestSetTag(spawned, Character.Controlled, tag: true);
+        yield return GameTestWait.Until(
+            () => TaggedLootRegistry.IsTagged(taggedId),
+            8f,
+            "server sync after tagging item");
+        ctx.Assert(TaggedLootRegistry.IsTagged(taggedId), "Tagged loot item did not sync back from the server.");
+
+        LootNetworking.RequestSetTag(spawned, Character.Controlled, tag: false);
+        yield return GameTestWait.Until(
+            () => !TaggedLootRegistry.IsTagged(taggedId),
+            8f,
+            "server sync after untagging item");
+        ctx.Assert(!TaggedLootRegistry.IsTagged(taggedId), "Untagged loot item was still tagged after server sync.");
+    }
+
+    private static IEnumerable<GameTestWait?> MineResourcesCommandSync(GameTestContext ctx)
+    {
+        ctx.RequireMultiplayerClientRound();
+        var bot = ctx.RequireBot();
+        ctx.OnCleanup(() => MineResourcesNetworking.RequestToggle(bot, Character.Controlled, cancel: true));
+
+        string noResources = Localization.Get("improvedbots.mineresources.chat.noresources", "No resources to gather within [range] m of the sub.");
+        string tooHurt = Localization.Get("improvedbots.mineresources.chat.toohurtstart", "I'm too hurt to go outside and gather resources!");
+        MineResourcesNetworking.RequestToggle(bot, Character.Controlled, cancel: false);
+        yield return GameTestWait.Until(
+            () => MineResourcesCoordinator.IsBotMining(bot) ||
+                  ChatContainsLocalized(noResources) ||
+                  MultiplayerTestSupport.ChatContains(tooHurt),
+            10f,
+            "server response to Gather resources order");
+
+        if (MineResourcesCoordinator.IsBotMining(bot))
+        {
+            MineResourcesNetworking.RequestToggle(bot, Character.Controlled, cancel: true);
+            yield return GameTestWait.Until(
+                () => !MineResourcesCoordinator.IsBotMining(bot),
+                8f,
+                "server sync after recalling miner");
+            ctx.Assert(!MineResourcesCoordinator.IsBotMining(bot), "Gather resources recall did not sync back from the server.");
+        }
+        else
+        {
+            ctx.Assert(
+                ChatContainsLocalized(noResources) || MultiplayerTestSupport.ChatContains(tooHurt),
+                "Gather resources order was neither started nor refused in chat.");
+        }
+    }
+
+    private static IEnumerable<GameTestWait?> LootCorpsesCommandSync(GameTestContext ctx)
+    {
+        ctx.RequireMultiplayerClientRound();
+        var bot = ctx.RequireBot();
+        ctx.OnCleanup(() => LootCorpsesNetworking.RequestToggle(bot, Character.Controlled, cancel: true));
+
+        string noCorpses = Localization.Get("improvedbots.lootcorpses.chat.nocorpses", "No corpses to loot within [range] m of the sub.");
+        LootCorpsesNetworking.RequestToggle(bot, Character.Controlled, cancel: false);
+        yield return GameTestWait.Until(
+            () => LootCorpsesCoordinator.IsBotLooting(bot) || ChatContainsLocalized(noCorpses),
+            10f,
+            "server response to Loot corpses order");
+
+        if (LootCorpsesCoordinator.IsBotLooting(bot))
+        {
+            LootCorpsesNetworking.RequestToggle(bot, Character.Controlled, cancel: true);
+            yield return GameTestWait.Until(
+                () => !LootCorpsesCoordinator.IsBotLooting(bot),
+                8f,
+                "server sync after recalling corpse looter");
+            ctx.Assert(!LootCorpsesCoordinator.IsBotLooting(bot), "Loot corpses recall did not sync back from the server.");
+        }
+        else
+        {
+            ctx.Assert(
+                ChatContainsLocalized(noCorpses),
+                "Loot corpses order was neither started nor refused in chat.");
+        }
+    }
+
+    /// <summary>Picks a sub item the bot does not already carry so Gear up stays active long enough to sync.</summary>
+    private static string RequireFetchableLoadoutItem(GameTestContext ctx, Character bot)
+    {
+        string[] candidates = ["wrench", "screwdriver", "weldingtool", "flashlight", "crowbar"];
+        foreach (string prefabId in candidates)
+        {
+            bool botHas = bot.Inventory != null && bot.Inventory.FindItemByIdentifier(prefabId.ToIdentifier()) != null;
+            if (botHas) { continue; }
+
+            bool onSub = Item.ItemList.Exists(item =>
+                item != null &&
+                !item.Removed &&
+                item.Submarine == Submarine.MainSub &&
+                string.Equals(item.Prefab.Identifier.Value, prefabId, StringComparison.OrdinalIgnoreCase) &&
+                item.GetRootInventoryOwner() is not Character);
+            if (onSub) { return prefabId; }
+        }
+
+        throw ctx.Fail("No fetchable loadout item was found aboard the sub for the Gear up round-trip.");
+    }
+
+    /// <summary>Matches a localized chat template, ignoring the substituted range value.</summary>
+    private static bool ChatContainsLocalized(string template)
+    {
+        string fragment = template;
+        int placeholder = fragment.IndexOf("[range]", StringComparison.Ordinal);
+        if (placeholder >= 0)
+        {
+            fragment = fragment[..placeholder].Trim();
+        }
+        if (string.IsNullOrWhiteSpace(fragment))
+        {
+            fragment = template;
+        }
+        return MultiplayerTestSupport.ChatContains(fragment);
+    }
+
+    private static IEnumerable<GameTestWait?> LootRangeSettingSync(GameTestContext ctx)
+    {
+        ctx.RequireMultiplayerClientRound();
+        ctx.Assert(BotPermissions.CanLocalClientManageBots(), "Multiplayer client cannot manage bots; server-authoritative settings would be ignored.");
+
+        var settings = Plugin.GetPluginService<ISettingsService>();
+        ctx.Assert(settings != null, "ISettingsService is not available.");
+        var setting = settings!.RetrieveSetting<FloatSetting>(LootSettings.RangeSettingId);
+        ctx.Assert(setting != null, "Loot Range setting is not registered.");
+
+        float original = setting!.Value;
+        float target = original < 120f ? 125f : 115f;
+        ctx.OnCleanup(() => setting.Set(original));
+
+        setting.Set(target);
+        yield return GameTestWait.Until(
+            () => Math.Abs(LootSettings.RangeMeters - target) < 0.1f,
+            8f,
+            "client Loot Range value after edit");
+
+        Task<ServerModState>? stateTask = null;
+        yield return GameTestWait.Until(
+            () =>
+            {
+                if (stateTask == null || stateTask.IsCompleted)
+                {
+                    if (stateTask is { IsCompletedSuccessfully: true } &&
+                        Math.Abs(stateTask.Result.LootRange - target) < 0.1f)
+                    {
+                        return true;
+                    }
+                    stateTask = MultiplayerTestSupport.GetServerAsync<ServerModState>("/modstate");
+                }
+                return false;
+            },
+            8f,
+            "server Loot Range after client edit");
+
+        ctx.Assert(stateTask is { IsCompletedSuccessfully: true }, "Failed to read Loot Range from the dedicated server.");
+        ctx.Assert(
+            Math.Abs(stateTask!.Result.LootRange - target) < 0.1f,
+            "Dedicated server did not apply the client's Loot Range edit.");
+
+        setting.Set(original);
+        yield return GameTestWait.Until(
+            () => Math.Abs(LootSettings.RangeMeters - original) < 0.1f,
+            8f,
+            "client Loot Range restore");
+    }
+#endif
+}
+#endif

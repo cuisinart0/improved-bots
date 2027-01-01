@@ -193,3 +193,5 @@ stateDiagram-v2
 - [ ] **`loot.reusable_crew_badges`:** Verifies `CrewListBadgeManager` renders Away Team and Loot badges cleanly without overlap and right-click unassign works on both.
 - [ ] **`loot.multi_looter_and_lifecycle`:** Two looters split multiple tagged targets without racing; killing/firing/ending round cleans up roster, reservations, and tagged items cleanly.
 - [ ] **`loot.twohanded.preserves_held_weapon`:** Looting with hand slots enabled preserves a held two-handed weapon when `Bag` is occupied while still picking up pocketable loot and skipping bulky crates.
+- [ ] **`loot.mp_looter_and_tag_sync`:** On a connected multiplayer client, assigning/unassigning a looter and tagging/untagging an outside item round-trip through the dedicated server.
+- [ ] **`settings.mp_loot_range_sync`:** On a connected multiplayer client, changing the server-authoritative Loot Range setting updates the dedicated server.

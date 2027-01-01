@@ -3,6 +3,12 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Text;
 using System.Text.Json;
+#if !CLIENT
+using ImprovedBots.AutoBuild;
+using ImprovedBots.Common;
+using ImprovedBots.Loadout;
+using ImprovedBots.Loot;
+#endif
 using Barotrauma;
 #if CLIENT
 using Barotrauma.Networking;
@@ -89,6 +95,7 @@ internal sealed class DebugBridge : IDisposable
             Testing.Scenarios.AwayTeamScenarios.Register();
             Testing.Scenarios.AutoDeconstructScenarios.Register();
             Testing.Scenarios.AutoRefillReactorScenarios.Register();
+            Testing.Scenarios.MultiplayerScenarios.Register();
 #if CLIENT
             _harmony = new Harmony($"ImprovedBots.DebugBridge.{TargetName}");
             var updateMethod = AccessTools.Method("Barotrauma.GameMain:Update", [typeof(GameTime)]);
@@ -196,6 +203,9 @@ internal sealed class DebugBridge : IDisposable
                             "GET /chat",
 #else
                             "POST /startround",
+                            "GET /modstate",
+                            "POST /spawnoutside",
+                            "POST /removeentity",
 #endif
                         }
                     };
@@ -294,6 +304,26 @@ internal sealed class DebugBridge : IDisposable
                     {
                         var body = await reader.ReadToEndAsync(ct).ConfigureAwait(false);
                         payload = await RunOnMainThreadAsync(() => StartSandboxRound(body), ct, LongMainThreadTimeoutSeconds).ConfigureAwait(false);
+                    }
+                    break;
+
+                case ("GET", "/modstate"):
+                    payload = await RunOnMainThreadAsync(GetModStateSnapshot, ct).ConfigureAwait(false);
+                    break;
+
+                case ("POST", "/spawnoutside"):
+                    using (var reader = new StreamReader(req.InputStream, req.ContentEncoding ?? Encoding.UTF8))
+                    {
+                        var body = await reader.ReadToEndAsync(ct).ConfigureAwait(false);
+                        payload = await RunOnMainThreadAsync(() => SpawnOutsideItem(body), ct).ConfigureAwait(false);
+                    }
+                    break;
+
+                case ("POST", "/removeentity"):
+                    using (var reader = new StreamReader(req.InputStream, req.ContentEncoding ?? Encoding.UTF8))
+                    {
+                        var body = await reader.ReadToEndAsync(ct).ConfigureAwait(false);
+                        payload = await RunOnMainThreadAsync(() => RemoveEntityFromRequest(body), ct).ConfigureAwait(false);
                     }
                     break;
 #endif
@@ -613,6 +643,13 @@ internal sealed class DebugBridge : IDisposable
 
     private static object GetChatSnapshot()
     {
+        var messages = GetRecentChatMessages();
+        return new { count = messages.Count, messages };
+    }
+
+    /// <summary>Main thread only. Recent ChatBox lines, oldest first.</summary>
+    internal static List<string> GetRecentChatMessages()
+    {
         var chatBox = ChatBox.GetChatBox();
         var listBox = chatBox != null ? ChatBoxListField?.GetValue(chatBox) as GUIListBox : null;
         var messages = new List<string>();
@@ -632,7 +669,7 @@ internal sealed class DebugBridge : IDisposable
             }
         }
 
-        return new { count = messages.Count, messages };
+        return messages;
     }
 #endif
 
@@ -737,6 +774,104 @@ internal sealed class DebugBridge : IDisposable
             alreadyRunning = false,
             submarine = GameMain.GameSession?.SubmarineInfo?.Name ?? subName
         };
+    }
+
+    /// <summary>Main thread only. Snapshot of server-authoritative ImprovedBots state for MP tests.</summary>
+    private static object GetModStateSnapshot()
+    {
+        return new
+        {
+            lootRange = LootSettings.RangeMeters,
+            autoBuildEnabled = AutoBuildRegistry.GetConfig().Enabled,
+            autoBuildEntryCount = AutoBuildRegistry.GetConfig().Entries.Count,
+            loadoutCount = LoadoutRegistry.GetAll().Count,
+            taggedLootCount = TaggedLootRegistry.Count
+        };
+    }
+
+    /// <summary>Main thread only. Queues a pickable item spawn just outside the main sub.</summary>
+    private static object SpawnOutsideItem(string body)
+    {
+        if (GameMain.GameSession?.IsRunning != true)
+        {
+            throw new InvalidOperationException("No round is running.");
+        }
+        if (Entity.Spawner == null)
+        {
+            throw new InvalidOperationException("Entity.Spawner is not available.");
+        }
+
+        string prefabId = "weldingfueltank";
+        var trimmed = body.Trim();
+        if (!string.IsNullOrEmpty(trimmed) && trimmed.StartsWith('{'))
+        {
+            using var doc = JsonDocument.Parse(trimmed);
+            if (doc.RootElement.TryGetProperty("prefab", out var prefabProp) &&
+                prefabProp.ValueKind == JsonValueKind.String &&
+                !string.IsNullOrWhiteSpace(prefabProp.GetString()))
+            {
+                prefabId = prefabProp.GetString()!;
+            }
+        }
+
+        if (!ItemPrefab.Prefabs.TryGet(prefabId.ToIdentifier(), out var prefab) || prefab == null)
+        {
+            throw new InvalidOperationException($"Item prefab '{prefabId}' was not found.");
+        }
+
+        var sub = Submarine.MainSub ?? throw new InvalidOperationException("Main submarine is not loaded.");
+        var bounds = BotLootAndReturnHelpers.GetSubWorldBounds(sub);
+        var position = new Vector2((bounds.MinX + bounds.MaxX) * 0.5f, bounds.MaxY + 120f);
+        for (int i = 0; i < 10 && Hull.FindHull(position) != null; i++)
+        {
+            position.Y += 100f;
+        }
+
+        Entity.Spawner.AddItemToSpawnQueue(prefab, position, condition: null, quality: null, onSpawned: null);
+        return new
+        {
+            queued = true,
+            prefab = prefabId,
+            x = position.X,
+            y = position.Y
+        };
+    }
+
+    /// <summary>Main thread only. Queues removal of an entity by id.</summary>
+    private static object RemoveEntityFromRequest(string body)
+    {
+        ushort id = 0;
+        var trimmed = body.Trim();
+        if (!string.IsNullOrEmpty(trimmed) && trimmed.StartsWith('{'))
+        {
+            using var doc = JsonDocument.Parse(trimmed);
+            if (doc.RootElement.TryGetProperty("id", out var idProp) && idProp.TryGetUInt16(out var parsed))
+            {
+                id = parsed;
+            }
+        }
+
+        if (id == 0)
+        {
+            throw new InvalidOperationException("Missing entity id.");
+        }
+
+        var entity = Entity.FindEntityByID(id);
+        if (entity == null || entity.Removed)
+        {
+            return new { removed = false, id };
+        }
+
+        if (Entity.Spawner != null)
+        {
+            Entity.Spawner.AddEntityToRemoveQueue(entity);
+        }
+        else
+        {
+            entity.Remove();
+        }
+
+        return new { removed = true, id };
     }
 #endif
 

@@ -273,3 +273,4 @@ stateDiagram-v2
 - [ ] **Large corpse on sub (`lootcorpses.large_corpse_on_sub`):** Dead `hammerhead` resting on top of the submarine's exterior hull is approached via open-water limbs, looted, and its loot is dropped inside on the sub floor.
 - [ ] **Skip cargo scooter when holding unstowable 2H weapon (`lootcorpses.twohanded.skips_cargoscooter_when_bag_occupied`):** `FindBestAvailableScooter` skips two-handed cargo scooters when the bot holds an unstowable two-handed weapon with an occupied `Bag` slot.
 - [ ] **Localization:** All keys present and valid across all 13 official Barotrauma languages.
+- [ ] **Multiplayer command sync (`lootcorpses.mp_command_sync`):** On a connected multiplayer client, a Loot corpses order is accepted by the dedicated server and either starts or refuses in chat.

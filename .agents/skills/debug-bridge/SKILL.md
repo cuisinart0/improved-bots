@@ -22,7 +22,7 @@ Invoke-RestMethod http://127.0.0.1:17777/characters
 pwsh -NoProfile -ExecutionPolicy Bypass -File Scripts/run_game_tests.ps1 -Prefix smoke.
 ```
 
-`mise.toml` also wraps the test runner: `mise run game:tests:list`, `mise run game:tests`, `mise run game:tests --name smoke.round.bot,loadout.quality.upgrade`, `mise run game:tests --prefix smoke.,loadout.`. Multiplayer-client scenarios run with `mise run game:mp:tests`.
+`mise.toml` also wraps the test runner: `mise run game:tests:list`, `mise run game:tests`, `mise run game:tests --name smoke.round.bot,loadout.quality.upgrade`, `mise run game:tests --prefix smoke.,loadout.`. Multiplayer-client scenarios run with `mise run game:mp:tests` (all `MultiplayerClientOnly` scenarios by default).
 
 ## Parameters (`run_game_tests.ps1`)
 - `-List`: Print registered scenario names and descriptions without running.
@@ -42,6 +42,9 @@ Exit codes: `0` all passed, `1` any failed, `2` bridge error or overall timeout.
 - `POST /quickstart` *(Client only)* — start a `DevSandbox` round from the main menu (`{"sub":"Dugong","fixedSeed":true,"difficulty":50}` or empty body for random sub).
 - `POST /connect` *(Client only)* — connect to a local dedicated server from the main menu (`{"endpoint":"127.0.0.1:27015"}` or empty body for the default).
 - `POST /startround` *(Server only)* — select sandbox + sub and start a round (`{"sub":"Dugong"}` or empty body for Dugong).
+- `GET /modstate` *(Server only)* — server-authoritative ImprovedBots snapshot (`lootRange`, `autoBuildEnabled`, `autoBuildEntryCount`, `loadoutCount`, `taggedLootCount`).
+- `POST /spawnoutside` *(Server only)* — queue a pickable item just outside the main sub (`{"prefab":"weldingfueltank"}`).
+- `POST /removeentity` *(Server only)* — queue removal of an entity by id (`{"id":123}`).
 - `GET /commandmenu` *(Client only)* — inspect the open `CrewManager` radial command menu (`isOpen`, `targetCharacterId`, `targetCharacterName`, `targetIsBot`, `returnNodeHotkey`, `optionNodes`).
 - `POST /commandmenu/open` *(Client only)* — open the radial command menu (defaults to first alive bot; optional JSON `{"id": 123}`, `{"name": "..."}`, or `{"character": "bot"|"player"|"none"}`).
 - `POST /commandmenu/click` *(Client only)* — click a node in the open radial command menu (`{"hotkey": 6}`, `{"index": 0}`, or `{"return": true}`).

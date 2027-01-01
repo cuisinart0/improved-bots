@@ -2033,5 +2033,30 @@ internal static class AutoBuildEditor
         _selectedPresetId = id;
         AutoBuildNetworking.RequestUpsertPreset(preset);
     }
+
+    /// <summary>Opens the editor if needed and loads a preset through the same path as the Load button.</summary>
+    internal static void LoadPresetForTesting(string presetId)
+    {
+        if (_window == null) { Open(); }
+        _selectedPresetId = presetId;
+        AutoBuildNetworking.RequestLoadPreset(presetId);
+    }
+
+    /// <summary>Opens the editor if needed and deletes a preset through the same path as the Delete button.</summary>
+    internal static void DeletePresetForTesting(string presetId)
+    {
+        if (_window == null) { Open(); }
+        _selectedPresetId = presetId;
+        AutoBuildNetworking.RequestDeletePreset(presetId);
+        _selectedPresetId = null;
+    }
+
+    /// <summary>Opens the editor if needed and commits a new quality threshold.</summary>
+    internal static void SetQualityThresholdForTesting(int percent)
+    {
+        if (_window == null) { Open(); }
+        _config.QualityThresholdPercent = percent;
+        CommitConfig();
+    }
 #endif
 }

@@ -1,7 +1,7 @@
 #Requires -Version 7.0
 param(
     [string[]]$Name = @(),
-    [string[]]$Prefix = @('autobuild.mp_editor'),
+    [string[]]$Prefix = @(),
     [switch]$List,
     [switch]$Json,
     [switch]$Build,

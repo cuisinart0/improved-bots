@@ -924,6 +924,30 @@ internal static class LoadoutEditor
         copy.AddItemIfMissing(prefabId, 1);
     }
 
+#if DEBUG
+    /// <summary>Opens the editor if needed, creates a loadout, adds an item, and saves through the editor commit path.</summary>
+    internal static string CreateLoadoutForTesting(string name, string itemPrefabId)
+    {
+        if (_window == null) { Open(); }
+        string newId = LoadoutRegistry.CreateUniqueId(name);
+        var created = new Core.Loadout.Loadout(newId, name);
+        created.AddOrUpdateItem(itemPrefabId, 1);
+        _selectedId = newId;
+        _editingCopy = created;
+        if (_nameBox != null) { _nameBox.Text = name; }
+        CommitCurrentEdits();
+        return newId;
+    }
+
+    /// <summary>Opens the editor if needed and deletes a loadout through the same path as the Delete button.</summary>
+    internal static void DeleteLoadoutForTesting(string loadoutId)
+    {
+        if (_window == null) { Open(); }
+        SelectLoadout(loadoutId);
+        DeleteSelectedLoadout();
+    }
+#endif
+
     private static void ClosePicker()
     {
         _pickerModal?.Close();
