@@ -1,5 +1,7 @@
+#if DEBUG
 using System.Collections;
 using System.Reflection;
+#endif
 using ImprovedBots.AutoBuild;
 using ImprovedBots.AutoDeconstruct;
 using ImprovedBots.AutoRefillReactor;
@@ -12,7 +14,9 @@ using ImprovedBots.LootCorpses;
 using ImprovedBots.MineResources;
 using ImprovedBots.RepairSafety;
 using ImprovedBots.Scheduling;
+#if DEBUG
 using Barotrauma;
+#endif
 using Barotrauma.Plugins;
 using Microsoft.Xna.Framework;
 

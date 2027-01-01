@@ -529,6 +529,7 @@ public static class AutoBuildNetworking
     }
 #endif
 
+#if SERVER || DEBUG
     private static string SerializeStatusesToXml(List<AutoBuildEntryStatusSnapshot> list)
     {
         var root = new XElement("Statuses");
@@ -575,7 +576,9 @@ public static class AutoBuildNetworking
         }
         return root.ToString(SaveOptions.DisableFormatting);
     }
+#endif
 
+#if CLIENT || DEBUG
     private static int ParseIntOrDefault(string? value) =>
         int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int result) ? result : 0;
 
@@ -625,6 +628,7 @@ public static class AutoBuildNetworking
         }
         return list;
     }
+#endif
 
 #if DEBUG
     internal static string SerializeStatusesToXmlForTesting(List<AutoBuildEntryStatusSnapshot> list) =>
