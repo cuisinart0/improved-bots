@@ -123,7 +123,16 @@ public static class MineResourcesCoordinator
 
     public static bool IsBotMiningOutside(Character? bot)
     {
-        if (bot == null || bot.Removed || Missions.ActiveBotCount == 0) { return false; }
+        if (bot == null || bot.Removed) { return false; }
+
+#if CLIENT
+        if (!GameMain.IsSingleplayer)
+        {
+            return MineResourcesNetworking.IsClientBotOutside(bot.ID);
+        }
+#endif
+
+        if (Missions.ActiveBotCount == 0) { return false; }
 
         return Missions.TryGetObjective(bot.ID, out var objective) && objective!.IsOutsideMiningPhase;
     }
@@ -146,6 +155,12 @@ public static class MineResourcesCoordinator
 
     public static bool IsTrackedMinedItem(ushort itemId)
     {
+#if CLIENT
+        if (!GameMain.IsSingleplayer)
+        {
+            return MineResourcesNetworking.IsClientTrackedItem(itemId);
+        }
+#endif
         if (Missions.TrackedItemCount == 0) { return false; }
 
         return Missions.IsTrackedItem(itemId);
@@ -153,17 +168,23 @@ public static class MineResourcesCoordinator
 
     public static void RegisterTrackedMinedItem(ushort itemId)
     {
-        Missions.RegisterTrackedItem(itemId);
+        if (Missions.RegisterTrackedItem(itemId))
+        {
+            NotifyStateChanged();
+        }
     }
+
+    public static IReadOnlyCollection<ushort> GetTrackedItemIdsSnapshot() =>
+        Missions.GetTrackedItemIdsSnapshot();
 
     public static IReadOnlyCollection<ushort> GetActiveBotIdsSnapshot()
     {
         return Missions.GetActiveBotIdsSnapshot();
     }
 
-    public static IReadOnlyCollection<(ushort BotId, bool IsReturning)> GetActiveBotStatesSnapshot()
+    public static IReadOnlyCollection<(ushort BotId, bool IsReturning, bool IsOutside)> GetActiveBotStatesSnapshot()
     {
-        return Missions.GetActiveBotStatesSnapshot(static obj => obj.IsReturningPhase);
+        return Missions.GetActiveBotStatesSnapshot(static obj => obj.IsReturningPhase, static obj => obj.IsOutsideMiningPhase);
     }
 
     internal static void NotifyStateChanged() => BroadcastStateIfServer();
@@ -420,7 +441,7 @@ public static class MineResourcesCoordinator
     private static void BroadcastStateIfServer()
     {
 #if SERVER
-        MineResourcesNetworking.BroadcastActiveBots(GetActiveBotStatesSnapshot());
+        MineResourcesNetworking.BroadcastActiveBots(GetActiveBotStatesSnapshot(), GetTrackedItemIdsSnapshot());
 #endif
     }
 }

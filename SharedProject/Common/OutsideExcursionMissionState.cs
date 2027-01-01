@@ -61,11 +61,19 @@ public sealed class OutsideExcursionMissionState<TObjective>
         }
     }
 
-    public void RegisterTrackedItem(ushort itemId)
+    public bool RegisterTrackedItem(ushort itemId)
     {
         lock (_lock)
         {
-            _trackedItemIds.Add(itemId);
+            return _trackedItemIds.Add(itemId);
+        }
+    }
+
+    public bool UnregisterTrackedItem(ushort itemId)
+    {
+        lock (_lock)
+        {
+            return _trackedItemIds.Remove(itemId);
         }
     }
 
@@ -103,8 +111,9 @@ public sealed class OutsideExcursionMissionState<TObjective>
         }
     }
 
-    public IReadOnlyCollection<(ushort BotId, bool IsReturning)> GetActiveBotStatesSnapshot(
-        Func<TObjective, bool> isReturning)
+    public IReadOnlyCollection<(ushort BotId, bool IsReturning, bool IsOutside)> GetActiveBotStatesSnapshot(
+        Func<TObjective, bool> isReturning,
+        Func<TObjective, bool> isOutside)
     {
         lock (_lock)
         {
@@ -113,13 +122,21 @@ public sealed class OutsideExcursionMissionState<TObjective>
                 return [];
             }
 
-            var result = new (ushort BotId, bool IsReturning)[_activeMissions.Count];
+            var result = new (ushort BotId, bool IsReturning, bool IsOutside)[_activeMissions.Count];
             int idx = 0;
             foreach (var kvp in _activeMissions)
             {
-                result[idx++] = (kvp.Key, isReturning(kvp.Value));
+                result[idx++] = (kvp.Key, isReturning(kvp.Value), isOutside(kvp.Value));
             }
             return result;
+        }
+    }
+
+    public IReadOnlyCollection<ushort> GetTrackedItemIdsSnapshot()
+    {
+        lock (_lock)
+        {
+            return [.. _trackedItemIds];
         }
     }
 

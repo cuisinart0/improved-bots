@@ -26,6 +26,7 @@ public static class LootCoordinator
     private static bool _initialized;
 #if SERVER
     private static string _lastBroadcastActiveLootingCsv = string.Empty;
+    private static string _lastBroadcastTrackedLootCsv = string.Empty;
 #endif
 
     public static event Action? RosterChanged;
@@ -178,6 +179,12 @@ public static class LootCoordinator
     public static bool IsBotLootingOutside(Character? bot)
     {
         if (bot == null || bot.Removed) { return false; }
+#if CLIENT
+        if (!GameMain.IsSingleplayer)
+        {
+            return LootNetworking.IsClientBotLootingOutside(bot.ID);
+        }
+#endif
         lock (StateLock)
         {
             return ObjectivesByBotId.TryGetValue(bot.ID, out var obj) && obj.IsOutsideLootingPhase;
@@ -186,6 +193,12 @@ public static class LootCoordinator
 
     public static bool IsTrackedLootItem(ushort itemId)
     {
+#if CLIENT
+        if (!GameMain.IsSingleplayer)
+        {
+            return LootNetworking.IsClientTrackedLootItem(itemId);
+        }
+#endif
         lock (StateLock)
         {
             return TrackedLootItemIds.Contains(itemId);
@@ -194,17 +207,54 @@ public static class LootCoordinator
 
     public static void RegisterTrackedLootItem(ushort itemId)
     {
+        bool added;
         lock (StateLock)
         {
-            TrackedLootItemIds.Add(itemId);
+            added = TrackedLootItemIds.Add(itemId);
+        }
+
+        if (added)
+        {
+            SyncActiveLootingIfChanged();
         }
     }
 
     public static void UnregisterTrackedLootItem(ushort itemId)
     {
+        bool removed;
         lock (StateLock)
         {
-            TrackedLootItemIds.Remove(itemId);
+            removed = TrackedLootItemIds.Remove(itemId);
+        }
+
+        if (removed)
+        {
+            SyncActiveLootingIfChanged();
+        }
+    }
+
+    public static List<(ushort BotId, bool IsReturning, bool IsOutside)> GetActiveLootingStatesSnapshot()
+    {
+        var result = new List<(ushort BotId, bool IsReturning, bool IsOutside)>();
+        lock (StateLock)
+        {
+            foreach (var pair in ObjectivesByBotId)
+            {
+                if (pair.Value.IsActiveWorkPhase)
+                {
+                    result.Add((pair.Key, false, pair.Value.IsOutsideLootingPhase));
+                }
+            }
+        }
+
+        return result;
+    }
+
+    public static List<ushort> GetTrackedLootItemIdsSnapshot()
+    {
+        lock (StateLock)
+        {
+            return [.. TrackedLootItemIds];
         }
     }
 
@@ -624,12 +674,16 @@ public static class LootCoordinator
     {
 #if SERVER
         if (GameMain.Server == null) { return; }
-        var activeIds = forceEmpty ? [] : GetActiveLootingBotIds();
-        string csv = BotIdCsv.FormatIds(activeIds);
-        if (!string.Equals(csv, _lastBroadcastActiveLootingCsv, StringComparison.Ordinal))
+        var states = forceEmpty ? [] : GetActiveLootingStatesSnapshot();
+        var tracked = forceEmpty ? [] : GetTrackedLootItemIdsSnapshot();
+        string csv = BotIdCsv.FormatStates(states);
+        string trackedCsv = BotIdCsv.FormatIds(tracked);
+        if (!string.Equals(csv, _lastBroadcastActiveLootingCsv, StringComparison.Ordinal) ||
+            !string.Equals(trackedCsv, _lastBroadcastTrackedLootCsv, StringComparison.Ordinal))
         {
             _lastBroadcastActiveLootingCsv = csv;
-            LootNetworking.BroadcastActiveLooting(activeIds);
+            _lastBroadcastTrackedLootCsv = trackedCsv;
+            LootNetworking.BroadcastActiveLooting(states, tracked);
         }
 #endif
     }

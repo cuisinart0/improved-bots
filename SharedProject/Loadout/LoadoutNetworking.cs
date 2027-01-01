@@ -37,10 +37,6 @@ public readonly record struct NetGearUpSyncActive(string ActiveBotIdsCsv) : INet
 /// </summary>
 public static class LoadoutNetworking
 {
-#if SERVER
-    private const int MaxXmlPayloadLength = 128 * 1024;
-#endif
-
     private static readonly object ClientGearUpLock = new();
     private static readonly HashSet<ushort> ClientGearUpBots = [];
     private static bool _initialized;
@@ -135,7 +131,7 @@ public static class LoadoutNetworking
     /// </summary>
     public static bool ApplyLoadoutsXmlIfChanged(string loadoutsXml, bool save)
     {
-        if (string.IsNullOrWhiteSpace(loadoutsXml)) { return false; }
+        if (string.IsNullOrWhiteSpace(loadoutsXml) || SyncPayloadLimits.ExceedsXmlLimit(loadoutsXml)) { return false; }
 
         var incomingDoc = XElement.Parse(loadoutsXml);
         string normalizedIncoming = incomingDoc.ToString(SaveOptions.DisableFormatting);
@@ -146,8 +142,7 @@ public static class LoadoutNetworking
         }
 
         var parsed = LoadoutXmlSerializer.FromXml(incomingDoc);
-        LoadoutRegistry.ReplaceAll(parsed, save: save);
-        return true;
+        return LoadoutRegistry.ReplaceAll(parsed, save: save, enforceLimits: true);
     }
 
     public static void RequestUpsert(Core.Loadout.Loadout loadout)
@@ -155,17 +150,20 @@ public static class LoadoutNetworking
         ArgumentNullException.ThrowIfNull(loadout);
         if (GameMain.IsSingleplayer)
         {
-            LoadoutRegistry.Upsert(loadout, save: true);
-            AuthorityStateChanged?.Invoke(null);
+            if (LoadoutRegistry.Upsert(loadout, save: true, enforceLimits: true))
+            {
+                AuthorityStateChanged?.Invoke(null);
+            }
             return;
         }
 
 #if CLIENT
         if (!BotPermissions.CanLocalClientManageBots()) { return; }
         string xml = LoadoutXmlSerializer.ToXml(loadout).ToString(SaveOptions.DisableFormatting);
+        if (SyncPayloadLimits.ExceedsXmlLimit(xml) || !SyncPayloadLimits.IsLoadoutWithinLimits(loadout.Items.Count)) { return; }
         Plugin.GameNetwork.Send(PluginNetHeader.LoadoutClientUpsert, new NetLoadoutUpsert(xml));
 #elif SERVER
-        LoadoutRegistry.Upsert(loadout, save: true);
+        if (!LoadoutRegistry.Upsert(loadout, save: true, enforceLimits: true)) { return; }
         AuthorityStateChanged?.Invoke(null);
         BroadcastSyncAll();
 #endif
@@ -276,6 +274,11 @@ public static class LoadoutNetworking
         if (GameMain.IsSingleplayer) { return; }
         try
         {
+            if (SyncPayloadLimits.ExceedsXmlLimit(data.LoadoutsXml) || SyncPayloadLimits.ExceedsXmlLimit(data.AssignmentsXml))
+            {
+                return;
+            }
+
             ApplyLoadoutsXmlIfChanged(data.LoadoutsXml, save: false);
 
             if (!string.IsNullOrWhiteSpace(data.AssignmentsXml))
@@ -303,7 +306,8 @@ public static class LoadoutNetworking
     public static void BroadcastSyncAll()
     {
         if (GameMain.Server == null) { return; }
-        Plugin.GameNetwork.Broadcast(PluginNetHeader.LoadoutSyncAll, BuildSyncPacket());
+        if (!TryBuildSyncPacket(out var packet)) { return; }
+        Plugin.GameNetwork.Broadcast(PluginNetHeader.LoadoutSyncAll, packet);
     }
 
     public static void BroadcastGearUpActive(IEnumerable<ushort> activeBotIds)
@@ -319,19 +323,34 @@ public static class LoadoutNetworking
     private static void OnClientJoinedRound(Client client)
     {
         if (client == null || GameMain.Server == null) { return; }
-        Plugin.GameNetwork.SendToClient(client, PluginNetHeader.LoadoutSyncAll, BuildSyncPacket());
+        if (TryBuildSyncPacket(out var packet))
+        {
+            Plugin.GameNetwork.SendToClient(client, PluginNetHeader.LoadoutSyncAll, packet);
+        }
+
         string activeCsv = FormatBotIdsCsv(LoadoutCoordinator.GetActiveGearUpBotIds());
         Plugin.GameNetwork.SendToClient(client, PluginNetHeader.LoadoutSyncGearUpActive, new NetGearUpSyncActive(activeCsv));
     }
 
-    private static NetLoadoutSyncAll BuildSyncPacket() =>
-        new(LoadoutRegistry.SerializeAllToXmlString(), LoadoutAssignments.SerializeToXmlString());
+    private static bool TryBuildSyncPacket(out NetLoadoutSyncAll packet)
+    {
+        string loadoutsXml = LoadoutRegistry.SerializeAllToXmlString();
+        string assignmentsXml = LoadoutAssignments.SerializeToXmlString();
+        packet = new(loadoutsXml, assignmentsXml);
+        if (SyncPayloadLimits.ExceedsXmlLimit(loadoutsXml) || SyncPayloadLimits.ExceedsXmlLimit(assignmentsXml))
+        {
+            Plugin.DebugConsole.NewMessage("[ImprovedBots] Skipped oversized loadout sync payload.", Color.Orange);
+            return false;
+        }
+
+        return true;
+    }
 
     private static void OnServerUpsertLoadout(NetLoadoutUpsert data, Client client)
     {
         if (!LoadoutSettings.Enabled) { return; }
         if (!BotPermissions.CanManageBots(client)) { return; }
-        if (string.IsNullOrWhiteSpace(data.LoadoutXml) || data.LoadoutXml.Length > MaxXmlPayloadLength) { return; }
+        if (string.IsNullOrWhiteSpace(data.LoadoutXml) || SyncPayloadLimits.ExceedsXmlLimit(data.LoadoutXml)) { return; }
 
         try
         {
@@ -339,7 +358,7 @@ public static class LoadoutNetworking
             var loadout = LoadoutXmlSerializer.FromXmlSingle(el);
             if (loadout == null) { return; }
 
-            LoadoutRegistry.Upsert(loadout, save: true);
+            if (!LoadoutRegistry.Upsert(loadout, save: true, enforceLimits: true)) { return; }
             AuthorityStateChanged?.Invoke(null);
             BroadcastSyncAll();
         }

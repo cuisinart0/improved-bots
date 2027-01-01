@@ -13,7 +13,7 @@ namespace ImprovedBots.MineResources;
 public readonly record struct NetMineResourcesCommand(ushort CharacterEntityId, bool Cancel) : INetSerializableStruct;
 
 [NetworkSerialize]
-public readonly record struct NetMineResourcesSyncActive(string ActiveBotIdsCsv) : INetSerializableStruct;
+public readonly record struct NetMineResourcesSyncActive(string ActiveBotIdsCsv, string TrackedItemIdsCsv) : INetSerializableStruct;
 
 /// <summary>
 /// Server-authoritative networking for issuing/recalling Mine Resources commands
@@ -58,6 +58,10 @@ public static class MineResourcesNetworking
 
     public static bool IsClientBotReturning(ushort botId) => Sync.IsClientBotReturning(botId);
 
+    public static bool IsClientBotOutside(ushort botId) => Sync.IsClientBotOutside(botId);
+
+    public static bool IsClientTrackedItem(ushort itemId) => Sync.IsClientTrackedItem(itemId);
+
     public static void ResetClientSession() => Sync.ResetClientSession();
 
     public static void RequestToggle(Character bot, Character? issuer, bool cancel)
@@ -73,22 +77,28 @@ public static class MineResourcesNetworking
 
 #if CLIENT
     private static void OnClientReceiveSyncActive(NetMineResourcesSyncActive data) =>
-        Sync.ApplyClientStatesCsv(data.ActiveBotIdsCsv, "mine-resources");
+        Sync.ApplyClientSync(data.ActiveBotIdsCsv, data.TrackedItemIdsCsv, "mine-resources");
 #elif SERVER
-    public static void BroadcastActiveBots(IReadOnlyCollection<(ushort BotId, bool IsReturning)> activeBotStates)
+    public static void BroadcastActiveBots(
+        IReadOnlyCollection<(ushort BotId, bool IsReturning, bool IsOutside)> activeBotStates,
+        IReadOnlyCollection<ushort> trackedItemIds)
     {
         if (GameMain.Server == null) { return; }
-        Plugin.GameNetwork.Broadcast(PluginNetHeader.MineResourcesSyncActive, BuildSyncPacket(activeBotStates));
+        Plugin.GameNetwork.Broadcast(PluginNetHeader.MineResourcesSyncActive, BuildSyncPacket(activeBotStates, trackedItemIds));
     }
 
     private static void SendSnapshotToClient(Client client) =>
         Plugin.GameNetwork.SendToClient(
             client,
             PluginNetHeader.MineResourcesSyncActive,
-            BuildSyncPacket(MineResourcesCoordinator.GetActiveBotStatesSnapshot()));
+            BuildSyncPacket(
+                MineResourcesCoordinator.GetActiveBotStatesSnapshot(),
+                MineResourcesCoordinator.GetTrackedItemIdsSnapshot()));
 
-    private static NetMineResourcesSyncActive BuildSyncPacket(IReadOnlyCollection<(ushort BotId, bool IsReturning)> activeBotStates) =>
-        new(BotIdCsv.FormatStates(activeBotStates));
+    private static NetMineResourcesSyncActive BuildSyncPacket(
+        IReadOnlyCollection<(ushort BotId, bool IsReturning, bool IsOutside)> activeBotStates,
+        IReadOnlyCollection<ushort> trackedItemIds) =>
+        new(BotIdCsv.FormatStates(activeBotStates), BotIdCsv.FormatIds(trackedItemIds));
 
     private static void OnServerCommand(NetMineResourcesCommand data, Client sender)
     {

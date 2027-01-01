@@ -1,4 +1,5 @@
 using System.Xml.Linq;
+using ImprovedBots.Core.Common;
 using ImprovedBots.Core.Loadout;
 using Barotrauma;
 using Microsoft.Xna.Framework;
@@ -78,7 +79,7 @@ public static class LoadoutRegistry
         }
     }
 
-    public static void Upsert(Core.Loadout.Loadout loadout, bool save = true)
+    public static bool Upsert(Core.Loadout.Loadout loadout, bool save = true, bool enforceLimits = false)
     {
         ArgumentNullException.ThrowIfNull(loadout);
         if (string.IsNullOrWhiteSpace(loadout.Id))
@@ -90,14 +91,39 @@ public static class LoadoutRegistry
         {
             EnsureInitializedLocked();
             var clone = loadout.Clone();
+            if (enforceLimits && !SyncPayloadLimits.IsLoadoutWithinLimits(clone.Items.Count))
+            {
+                return false;
+            }
+
             int index = Loadouts.FindIndex(l => string.Equals(l.Id, clone.Id, StringComparison.OrdinalIgnoreCase));
-            if (index >= 0)
+            bool replacing = index >= 0;
+            if (enforceLimits && !SyncPayloadLimits.CanAcceptLoadoutCount(Loadouts.Count, replacing))
+            {
+                return false;
+            }
+
+            Core.Loadout.Loadout? previous = replacing ? Loadouts[index] : null;
+            if (replacing)
             {
                 Loadouts[index] = clone;
             }
             else
             {
                 Loadouts.Add(clone);
+            }
+
+            if (enforceLimits && SyncPayloadLimits.ExceedsXmlLimit(LoadoutXmlSerializer.ToXml(Loadouts).ToString(SaveOptions.DisableFormatting)))
+            {
+                if (replacing)
+                {
+                    Loadouts[index] = previous!;
+                }
+                else
+                {
+                    Loadouts.RemoveAt(Loadouts.Count - 1);
+                }
+                return false;
             }
 
             if (save)
@@ -107,6 +133,7 @@ public static class LoadoutRegistry
         }
 
         Changed?.Invoke();
+        return true;
     }
 
     public static bool Delete(string id, bool save = true)
@@ -149,22 +176,52 @@ public static class LoadoutRegistry
         Changed?.Invoke();
     }
 
-    public static void ReplaceAll(IEnumerable<Core.Loadout.Loadout> loadouts, bool save)
+    public static bool ReplaceAll(IEnumerable<Core.Loadout.Loadout> loadouts, bool save, bool enforceLimits = false)
     {
         lock (SyncRoot)
         {
-            _initialized = true;
-            Loadouts.Clear();
+            EnsureInitializedLocked();
+            var next = new List<Core.Loadout.Loadout>();
             if (loadouts != null)
             {
                 foreach (var l in loadouts)
                 {
                     if (l != null && !string.IsNullOrWhiteSpace(l.Id))
                     {
-                        Loadouts.Add(l.Clone());
+                        next.Add(l.Clone());
                     }
                 }
             }
+
+            if (enforceLimits)
+            {
+                if (next.Count > SyncPayloadLimits.MaxLoadoutCount && next.Count > Loadouts.Count)
+                {
+                    return false;
+                }
+
+                foreach (var loadout in next)
+                {
+                    if (!SyncPayloadLimits.IsLoadoutWithinLimits(loadout.Items.Count))
+                    {
+                        var existing = Loadouts.Find(l => string.Equals(l.Id, loadout.Id, StringComparison.OrdinalIgnoreCase));
+                        if (existing == null || loadout.Items.Count > existing.Items.Count)
+                        {
+                            return false;
+                        }
+                    }
+                }
+
+                if (SyncPayloadLimits.ExceedsXmlLimit(LoadoutXmlSerializer.ToXml(next).ToString(SaveOptions.DisableFormatting)) &&
+                    next.Count >= Loadouts.Count)
+                {
+                    return false;
+                }
+            }
+
+            _initialized = true;
+            Loadouts.Clear();
+            Loadouts.AddRange(next);
 
             if (save)
             {
@@ -173,6 +230,7 @@ public static class LoadoutRegistry
         }
 
         Changed?.Invoke();
+        return true;
     }
 
     public static string SerializeAllToXmlString()

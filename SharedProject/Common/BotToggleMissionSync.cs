@@ -19,6 +19,8 @@ public sealed class BotToggleMissionSync
     private readonly object _clientLock = new();
     private readonly HashSet<ushort> _clientActiveBots = [];
     private readonly HashSet<ushort> _clientReturningBots = [];
+    private readonly HashSet<ushort> _clientOutsideBots = [];
+    private readonly HashSet<ushort> _clientTrackedItems = [];
 #if SERVER
     private Action<Client>? _sendSnapshotToClient;
     private bool _joinHookRegistered;
@@ -40,14 +42,38 @@ public sealed class BotToggleMissionSync
         }
     }
 
-    public void ApplyClientStatesCsv(string? csv, string logLabel)
+    public bool IsClientBotOutside(ushort botId)
+    {
+        lock (_clientLock)
+        {
+            return _clientOutsideBots.Contains(botId);
+        }
+    }
+
+    public bool IsClientTrackedItem(ushort itemId)
+    {
+        lock (_clientLock)
+        {
+            return _clientTrackedItems.Contains(itemId);
+        }
+    }
+
+    public void ApplyClientStatesCsv(string? csv, string logLabel) =>
+        ApplyClientSync(csv, trackedItemIdsCsv: null, logLabel);
+
+    public void ApplyClientSync(string? statesCsv, string? trackedItemIdsCsv, string logLabel)
     {
         if (GameMain.IsSingleplayer) { return; }
         try
         {
             lock (_clientLock)
             {
-                BotIdCsv.ParseStates(csv, _clientActiveBots, _clientReturningBots);
+                BotIdCsv.ParseStates(statesCsv, _clientActiveBots, _clientReturningBots, _clientOutsideBots);
+                _clientTrackedItems.Clear();
+                foreach (ushort id in BotIdCsv.ParseIds(trackedItemIdsCsv))
+                {
+                    _clientTrackedItems.Add(id);
+                }
             }
         }
         catch (Exception ex)
@@ -86,6 +112,8 @@ public sealed class BotToggleMissionSync
         {
             _clientActiveBots.Clear();
             _clientReturningBots.Clear();
+            _clientOutsideBots.Clear();
+            _clientTrackedItems.Clear();
         }
     }
 

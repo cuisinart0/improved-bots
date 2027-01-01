@@ -13,7 +13,7 @@ namespace ImprovedBots.LootCorpses;
 public readonly record struct NetLootCorpsesCommand(ushort CharacterEntityId, bool Cancel) : INetSerializableStruct;
 
 [NetworkSerialize]
-public readonly record struct NetLootCorpsesSyncActive(string ActiveBotIdsCsv) : INetSerializableStruct;
+public readonly record struct NetLootCorpsesSyncActive(string ActiveBotIdsCsv, string TrackedItemIdsCsv) : INetSerializableStruct;
 
 /// <summary>
 /// Server-authoritative networking for issuing/recalling Loot Corpses commands
@@ -58,6 +58,10 @@ public static class LootCorpsesNetworking
 
     public static bool IsClientBotReturning(ushort botId) => Sync.IsClientBotReturning(botId);
 
+    public static bool IsClientBotOutside(ushort botId) => Sync.IsClientBotOutside(botId);
+
+    public static bool IsClientTrackedItem(ushort itemId) => Sync.IsClientTrackedItem(itemId);
+
     public static void ResetClientSession() => Sync.ResetClientSession();
 
     public static void RequestToggle(Character bot, Character? issuer, bool cancel)
@@ -73,22 +77,28 @@ public static class LootCorpsesNetworking
 
 #if CLIENT
     private static void OnClientReceiveSyncActive(NetLootCorpsesSyncActive data) =>
-        Sync.ApplyClientStatesCsv(data.ActiveBotIdsCsv, "loot-corpses");
+        Sync.ApplyClientSync(data.ActiveBotIdsCsv, data.TrackedItemIdsCsv, "loot-corpses");
 #elif SERVER
-    public static void BroadcastActiveBots(IReadOnlyCollection<(ushort BotId, bool IsReturning)> activeBotStates)
+    public static void BroadcastActiveBots(
+        IReadOnlyCollection<(ushort BotId, bool IsReturning, bool IsOutside)> activeBotStates,
+        IReadOnlyCollection<ushort> trackedItemIds)
     {
         if (GameMain.Server == null) { return; }
-        Plugin.GameNetwork.Broadcast(PluginNetHeader.LootCorpsesSyncActive, BuildSyncPacket(activeBotStates));
+        Plugin.GameNetwork.Broadcast(PluginNetHeader.LootCorpsesSyncActive, BuildSyncPacket(activeBotStates, trackedItemIds));
     }
 
     private static void SendSnapshotToClient(Client client) =>
         Plugin.GameNetwork.SendToClient(
             client,
             PluginNetHeader.LootCorpsesSyncActive,
-            BuildSyncPacket(LootCorpsesCoordinator.GetActiveBotStatesSnapshot()));
+            BuildSyncPacket(
+                LootCorpsesCoordinator.GetActiveBotStatesSnapshot(),
+                LootCorpsesCoordinator.GetTrackedItemIdsSnapshot()));
 
-    private static NetLootCorpsesSyncActive BuildSyncPacket(IReadOnlyCollection<(ushort BotId, bool IsReturning)> activeBotStates) =>
-        new(BotIdCsv.FormatStates(activeBotStates));
+    private static NetLootCorpsesSyncActive BuildSyncPacket(
+        IReadOnlyCollection<(ushort BotId, bool IsReturning, bool IsOutside)> activeBotStates,
+        IReadOnlyCollection<ushort> trackedItemIds) =>
+        new(BotIdCsv.FormatStates(activeBotStates), BotIdCsv.FormatIds(trackedItemIds));
 
     private static void OnServerCommand(NetLootCorpsesCommand data, Client sender)
     {

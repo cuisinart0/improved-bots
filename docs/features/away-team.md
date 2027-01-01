@@ -6,7 +6,7 @@ Status: **In Progress** — Adapted for `0.4.x` (no roles; OpenWaterNav follow; 
 
 ## Overview
 
-- **Singleplayer only** (`GameMain.IsSingleplayer`). Radial entry and Mod Settings are inactive in multiplayer, including after hosting or joining a session.
+- **Singleplayer only** (`GameMain.IsSingleplayer`). Radial entry and Mod Settings are inactive in multiplayer, including after hosting or joining a session. Away Team Harmony patches install only while the session is singleplayer and are removed for the rest of a multiplayer session. Multiplayer clients skip local campaign save of away-team membership.
 - Exactly **one** per-round away team. Any number of player crew members (including the controlled character). Membership is binary: on the team or not — **no roles**.
 - **Radial UI:** **`Away team`** one-click toggle (checkmark while a member; click again removes). Separate **`Disband away team`** entry when `≥ 1` member.
 - **HUD:** Away-team members show the shared glowing crew-list **mission badge** (`CrewListMissionBadgeManager` / `objectiveicon` slot — same place as Mine / Loot Corpses / active Loot). Click or right-click leaves the team. Active mine/loot badges win over the away-team badge while those missions run.

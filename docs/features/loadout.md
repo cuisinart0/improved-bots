@@ -17,7 +17,7 @@ A **loadout** is a named collection of items that a bot tries to gather into its
 
 | Topic | Decision |
 | --- | --- |
-| Multiplayer | The server is in control. It owns loadouts and assignments, and editing presets or assigning loadouts requires `ClientPermissions.ManageBotTalents` (or server owner). The `Gear up` order remains open to any alive crew member who can be heard by the target bot. Canceling Gear Up still works after Loadout is turned off for the next round. |
+| Multiplayer | The server is in control. It owns loadouts and assignments, and editing presets or assigning loadouts requires `ClientPermissions.ManageBotTalents` (or server owner). The `Gear up` order remains open to any alive crew member who can be heard by the target bot. Canceling Gear Up still works after Loadout is turned off for the next round. Inbound edits and outbound snapshots are capped at 128 KB of XML, 64 loadouts, and 128 item entries per loadout; overflowing edits are rejected and oversized snapshots are not sent. Multiplayer clients skip local campaign load/save of assignments. |
 | Storage | Loadout presets live in a global user file in the mod data folder. Assignments are saved with the campaign/save. |
 | Unassignment | Collected items are **kept**. Nothing is returned or dropped. The same applies when an entry is removed from an assigned loadout. |
 | Pre-owned items | Any matching item the bot already carries **counts** toward the loadout, wherever it came from. This includes items inside containers or tools it carries. |

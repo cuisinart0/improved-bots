@@ -6,7 +6,7 @@ Status: **In Progress** — Design settled on 2026-12-09.
 
 ## Overview
 
-- **Singleplayer & Multiplayer** — server-authoritative tagged item set, looter roster, and configurable loot range slider (`ISettingsService`, `SettingSyncMode.ServerAuthority`).
+- **Singleplayer & Multiplayer** — server-authoritative tagged item set, looter roster, active/outside looting state, tracked carried-item IDs, and configurable loot range slider (`ISettingsService`, `SettingSyncMode.ServerAuthority`). Join and reconnect snapshots restore that state on connected clients.
 - **Contextual Tagging UX (`Shift + Middle Click`):**
   - Works on **loose world items** and **inside open container / corpse inventories** (`Shift + Middle Click` individual items or stacks). Whole cabinets, crates, shelves, ammo racks, and corpses are **not** taggable.
   - Respects radio/voice hearability (`CanCharacterBeHeard()`), showing Barotrauma's standard block icon when out of radio range (same for assigning a Looter via `RequireHearable = true`).
@@ -195,4 +195,7 @@ stateDiagram-v2
 - [ ] **`loot.twohanded.preserves_held_weapon`:** Looting with hand slots enabled preserves a held two-handed weapon when `Bag` is occupied while still picking up pocketable loot and skipping bulky crates.
 - [ ] **`loot.mp_looter_and_tag_sync`:** On a connected multiplayer client, assigning/unassigning a looter and tagging/untagging an outside item round-trip through the dedicated server.
 - [ ] **`loot.mp_active_mission_sync`:** On a connected multiplayer client, assigning a looter to tagged outside loot makes the client see the bot as actively looting.
+- [ ] **`loot.mp_hear_range_rejects_order`:** On a connected multiplayer client, assigning a looter is rejected while the issuer cannot be heard, then succeeds after hearing is restored.
+- [ ] **`mp.disconnect_clears_session`:** Disconnecting a multiplayer client clears ImprovedBots session caches, then reconnecting restores the join snapshot.
+- [ ] **`loot.mp_join_mid_mission_sync`:** A multiplayer client that reconnects during an active loot mission receives the active-looting join snapshot.
 - [ ] **`settings.mp_loot_range_sync`:** On a connected multiplayer client, changing the server-authoritative Loot Range setting updates the dedicated server.

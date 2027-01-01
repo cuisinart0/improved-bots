@@ -55,7 +55,7 @@ public static class AwayTeamCoordinator
             Category = BotActivityCategory.AwayTeamMember,
             IsActive = IsMember
         });
-        AwayTeamVanillaPatches.Apply();
+        RefreshVanillaPatches();
 
         _tickHandle = UpdateScheduler.Register(new ScheduledTask
         {
@@ -619,8 +619,23 @@ public static class AwayTeamCoordinator
         Common.OutsideNavigationHelpers.ClearStaticState();
     }
 
+    internal static void RefreshVanillaPatches()
+    {
+        if (GameMain.IsMultiplayer)
+        {
+            AwayTeamVanillaPatches.Remove();
+        }
+        else
+        {
+            AwayTeamVanillaPatches.Apply();
+        }
+    }
+
     private static void OnCampaignSave(CampaignMode campaign, XElement save)
     {
+#if CLIENT
+        if (!GameMain.IsSingleplayer) { return; }
+#endif
         if (Roster.Count > 0)
         {
             ResetAll(restoreOrders: true);

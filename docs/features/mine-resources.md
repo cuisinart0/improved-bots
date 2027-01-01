@@ -19,7 +19,7 @@ Order a crew bot to gear up, swim outside the submarine, gather nearby mineral o
 
 ## Architecture
 - `SharedProject/Core/MineResources/` — pure C# configuration, TTL reservation table (`ResourceReservationManager`), and nearest-target selector (`ResourceTargetSelector`).
-- `SharedProject/MineResources/` — `MineResourcesSettings`, `MineResourcesNetworking`, `MineResourcesHelpers`, `MineResourcesCoordinator`, `MineResourcesObjective`, `MineResourcesVanillaPatches`. Multiplayer Gather Resources orders require hear range and a living friendly crew bot.
+- `SharedProject/MineResources/` — `MineResourcesSettings`, `MineResourcesNetworking`, `MineResourcesHelpers`, `MineResourcesCoordinator`, `MineResourcesObjective`, `MineResourcesVanillaPatches`. Multiplayer Gather Resources orders require hear range and a living friendly crew bot. Active, returning, outside-phase, and tracked mined-item state sync to connected clients.
 - `ClientProject/MineResources/MineResourcesMenu.cs` — extended radial command menu registration and dynamic tooltip.
 - `SharedProject/Core/Sonar/OreMineralFormatter.cs` — pure C# aggregation and formatting for mineral-scanner ore output labels.
 - `ClientProject/Sonar/SonarOreMineralPatch.cs` — client-side `Sonar.DrawMarker` Harmony patch enriching mineral hover labels on ship-built and handheld sonars with deconstructed mineral outputs.

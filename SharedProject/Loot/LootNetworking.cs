@@ -26,7 +26,7 @@ public readonly record struct NetLootToggleLooter(ushort CharacterEntityId, bool
 public readonly record struct NetLootSyncLooters(string LooterCrewKeysCsv) : INetSerializableStruct;
 
 [NetworkSerialize]
-public readonly record struct NetLootSyncActive(string ActiveBotIdsCsv) : INetSerializableStruct;
+public readonly record struct NetLootSyncActive(string ActiveBotIdsCsv, string TrackedItemIdsCsv) : INetSerializableStruct;
 
 /// <summary>
 /// Server-authoritative networking for tagging/untagging loot items and assigning/unassigning looters.
@@ -36,6 +36,8 @@ public static class LootNetworking
     private static readonly object ClientLock = new();
     private static readonly HashSet<string> ClientLooterCrewKeys = new(StringComparer.Ordinal);
     private static readonly HashSet<ushort> ClientActiveLootingBots = [];
+    private static readonly HashSet<ushort> ClientOutsideLootingBots = [];
+    private static readonly HashSet<ushort> ClientTrackedLootItems = [];
     private static bool _initialized;
 
     public static event Action<Entity, Character?, bool, bool>? TagRequested;
@@ -100,18 +102,49 @@ public static class LootNetworking
         }
     }
 
-    public static void ApplyClientSyncedActiveLooting(IEnumerable<ushort>? botIds)
+    public static bool IsClientBotLootingOutside(ushort botId)
     {
+        if (botId == 0) { return false; }
+        lock (ClientLock)
+        {
+            return ClientOutsideLootingBots.Contains(botId);
+        }
+    }
+
+    public static bool IsClientTrackedLootItem(ushort itemId)
+    {
+        if (itemId == 0) { return false; }
+        lock (ClientLock)
+        {
+            return ClientTrackedLootItems.Contains(itemId);
+        }
+    }
+
+    public static void ApplyClientSyncedActiveLooting(string? activeBotIdsCsv, string? trackedItemIdsCsv)
+    {
+        var active = new HashSet<ushort>();
+        var returning = new HashSet<ushort>();
+        var outside = new HashSet<ushort>();
+        BotIdCsv.ParseStates(activeBotIdsCsv, active, returning, outside);
+
         lock (ClientLock)
         {
             ClientActiveLootingBots.Clear();
-            if (botIds == null) { return; }
-            foreach (ushort id in botIds)
+            ClientOutsideLootingBots.Clear();
+            ClientTrackedLootItems.Clear();
+            foreach (ushort id in active)
             {
-                if (id != 0)
-                {
-                    ClientActiveLootingBots.Add(id);
-                }
+                ClientActiveLootingBots.Add(id);
+            }
+
+            foreach (ushort id in outside)
+            {
+                ClientOutsideLootingBots.Add(id);
+            }
+
+            foreach (ushort id in BotIdCsv.ParseIds(trackedItemIdsCsv))
+            {
+                ClientTrackedLootItems.Add(id);
             }
         }
     }
@@ -124,6 +157,8 @@ public static class LootNetworking
             hadRoster = ClientLooterCrewKeys.Count > 0;
             ClientLooterCrewKeys.Clear();
             ClientActiveLootingBots.Clear();
+            ClientOutsideLootingBots.Clear();
+            ClientTrackedLootItems.Clear();
         }
 
         if (!GameMain.IsSingleplayer)
@@ -227,7 +262,7 @@ public static class LootNetworking
         if (GameMain.IsSingleplayer) { return; }
         try
         {
-            ApplyClientSyncedActiveLooting(BotIdCsv.ParseIds(data.ActiveBotIdsCsv));
+            ApplyClientSyncedActiveLooting(data.ActiveBotIdsCsv, data.TrackedItemIdsCsv);
         }
         catch (Exception ex)
         {
@@ -247,10 +282,12 @@ public static class LootNetworking
         Plugin.GameNetwork.Broadcast(PluginNetHeader.LootSyncLooters, BuildLootersPacket(crewKeys));
     }
 
-    public static void BroadcastActiveLooting(IEnumerable<ushort> activeBotIds)
+    public static void BroadcastActiveLooting(
+        IReadOnlyCollection<(ushort BotId, bool IsReturning, bool IsOutside)> activeBotStates,
+        IReadOnlyCollection<ushort> trackedItemIds)
     {
         if (GameMain.Server == null) { return; }
-        Plugin.GameNetwork.Broadcast(PluginNetHeader.LootSyncActive, new NetLootSyncActive(BotIdCsv.FormatIds(activeBotIds)));
+        Plugin.GameNetwork.Broadcast(PluginNetHeader.LootSyncActive, BuildActiveLootingPacket(activeBotStates, trackedItemIds));
     }
 
     private static void OnClientJoinedRound(Client client)
@@ -270,8 +307,15 @@ public static class LootNetworking
         Plugin.GameNetwork.SendToClient(
             client,
             PluginNetHeader.LootSyncActive,
-            new NetLootSyncActive(BotIdCsv.FormatIds(LootCoordinator.GetActiveLootingBotIds())));
+            BuildActiveLootingPacket(
+                LootCoordinator.GetActiveLootingStatesSnapshot(),
+                LootCoordinator.GetTrackedLootItemIdsSnapshot()));
     }
+
+    private static NetLootSyncActive BuildActiveLootingPacket(
+        IReadOnlyCollection<(ushort BotId, bool IsReturning, bool IsOutside)> activeBotStates,
+        IReadOnlyCollection<ushort> trackedItemIds) =>
+        new(BotIdCsv.FormatStates(activeBotStates), BotIdCsv.FormatIds(trackedItemIds));
 
     private static NetLootSyncTaggedItems BuildTaggedItemsPacket(IReadOnlyCollection<ushort> taggedIds)
     {

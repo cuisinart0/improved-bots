@@ -1,5 +1,6 @@
 using System.Xml.Linq;
 using ImprovedBots.Core.AutoBuild;
+using ImprovedBots.Core.Common;
 using Barotrauma;
 using Microsoft.Xna.Framework;
 using System.Globalization;
@@ -106,15 +107,31 @@ public static class AutoBuildRegistry
         }
     }
 
-    public static void SetConfig(AutoBuildConfig config)
+    public static bool SetConfig(AutoBuildConfig config, bool enforceLimits = false)
     {
         ArgumentNullException.ThrowIfNull(config);
         lock (SyncRoot)
         {
             EnsureInitializedLocked();
-            _activeConfig = config.Clone();
+            var clone = config.Clone();
+            if (enforceLimits &&
+                clone.Entries.Count > SyncPayloadLimits.MaxAutoBuildEntries &&
+                clone.Entries.Count > _activeConfig.Entries.Count)
+            {
+                return false;
+            }
+
+            if (enforceLimits &&
+                SyncPayloadLimits.ExceedsXmlLimit(AutoBuildXmlSerializer.ConfigToXml(clone).ToString(SaveOptions.DisableFormatting)) &&
+                clone.Entries.Count >= _activeConfig.Entries.Count)
+            {
+                return false;
+            }
+
+            _activeConfig = clone;
         }
         ConfigChanged?.Invoke();
+        return true;
     }
 
     public static IReadOnlyList<AutoBuildPreset> GetPresets()
@@ -136,7 +153,7 @@ public static class AutoBuildRegistry
         }
     }
 
-    public static void UpsertPreset(AutoBuildPreset preset, bool save = true)
+    public static bool UpsertPreset(AutoBuildPreset preset, bool save = true, bool enforceLimits = false)
     {
         ArgumentNullException.ThrowIfNull(preset);
         if (string.IsNullOrWhiteSpace(preset.Id))
@@ -149,13 +166,43 @@ public static class AutoBuildRegistry
             EnsureInitializedLocked();
             var clone = preset.Clone();
             int index = Presets.FindIndex(p => string.Equals(p.Id, clone.Id, StringComparison.OrdinalIgnoreCase));
-            if (index >= 0)
+            bool replacing = index >= 0;
+            if (enforceLimits)
+            {
+                if (!SyncPayloadLimits.CanAcceptAutoBuildPresetCount(Presets.Count, replacing))
+                {
+                    return false;
+                }
+
+                if (clone.Entries.Count > SyncPayloadLimits.MaxAutoBuildEntries &&
+                    (!replacing || clone.Entries.Count > Presets[index].Entries.Count))
+                {
+                    return false;
+                }
+            }
+
+            AutoBuildPreset? previous = replacing ? Presets[index] : null;
+            if (replacing)
             {
                 Presets[index] = clone;
             }
             else
             {
                 Presets.Add(clone);
+            }
+
+            if (enforceLimits &&
+                SyncPayloadLimits.ExceedsXmlLimit(AutoBuildXmlSerializer.PresetsToXml(Presets).ToString(SaveOptions.DisableFormatting)))
+            {
+                if (replacing)
+                {
+                    Presets[index] = previous!;
+                }
+                else
+                {
+                    Presets.RemoveAt(Presets.Count - 1);
+                }
+                return false;
             }
 
             if (save)
@@ -165,6 +212,7 @@ public static class AutoBuildRegistry
         }
 
         PresetsChanged?.Invoke();
+        return true;
     }
 
     public static bool DeletePreset(string id, bool save = true)
@@ -189,22 +237,40 @@ public static class AutoBuildRegistry
         return removed;
     }
 
-    public static void ReplaceAllPresets(IEnumerable<AutoBuildPreset> presets, bool save)
+    public static bool ReplaceAllPresets(IEnumerable<AutoBuildPreset> presets, bool save, bool enforceLimits = false)
     {
         lock (SyncRoot)
         {
-            _initialized = true;
-            Presets.Clear();
+            EnsureInitializedLocked();
+            var next = new List<AutoBuildPreset>();
             if (presets != null)
             {
                 foreach (var p in presets)
                 {
                     if (p != null && !string.IsNullOrWhiteSpace(p.Id))
                     {
-                        Presets.Add(p.Clone());
+                        next.Add(p.Clone());
                     }
                 }
             }
+
+            if (enforceLimits &&
+                next.Count > SyncPayloadLimits.MaxAutoBuildPresets &&
+                next.Count > Presets.Count)
+            {
+                return false;
+            }
+
+            if (enforceLimits &&
+                SyncPayloadLimits.ExceedsXmlLimit(AutoBuildXmlSerializer.PresetsToXml(next).ToString(SaveOptions.DisableFormatting)) &&
+                next.Count >= Presets.Count)
+            {
+                return false;
+            }
+
+            _initialized = true;
+            Presets.Clear();
+            Presets.AddRange(next);
 
             if (save)
             {
@@ -213,6 +279,7 @@ public static class AutoBuildRegistry
         }
 
         PresetsChanged?.Invoke();
+        return true;
     }
 
     public static bool LoadPresetIntoActive(string presetId)
@@ -294,6 +361,9 @@ public static class AutoBuildRegistry
 
     private static void OnCampaignSave(CampaignMode mode, XElement save)
     {
+#if CLIENT
+        if (!GameMain.IsSingleplayer) { return; }
+#endif
         save.Elements(AutoBuildXmlSerializer.ConfigElementName).Remove();
         AutoBuildConfig snapshot = GetConfig();
         if (snapshot.Entries.Count > 0 || !snapshot.Enabled || snapshot.QualityThresholdPercent != AutoBuildConfig.DefaultQualityThresholdPercent)

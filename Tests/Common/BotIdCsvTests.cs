@@ -30,7 +30,7 @@ public class BotIdCsvTests
     [Fact]
     public void FormatStates_EncodesReturningSuffix()
     {
-        Assert.Equal(string.Empty, BotIdCsv.FormatStates(states: null));
+        Assert.Equal(string.Empty, BotIdCsv.FormatStates((IReadOnlyCollection<(ushort BotId, bool IsReturning)>?)null));
         Assert.Equal(string.Empty, BotIdCsv.FormatStates(new List<(ushort, bool)>()));
 
         var states = new List<(ushort BotId, bool IsReturning)> { (5, false), (12, true) };
@@ -51,5 +51,31 @@ public class BotIdCsvTests
         BotIdCsv.ParseStates(string.Empty, active, returning);
         Assert.Empty(active);
         Assert.Empty(returning);
+    }
+
+    [Fact]
+    public void FormatStates_EncodesOutsideAndReturningSuffixes()
+    {
+        var states = new List<(ushort BotId, bool IsReturning, bool IsOutside)>
+        {
+            (5, false, true),
+            (12, true, true),
+            (18, true, false)
+        };
+        Assert.Equal("5:O,12:R:O,18:R", BotIdCsv.FormatStates(states));
+    }
+
+    [Fact]
+    public void ParseStates_ParsesOutsideFlag()
+    {
+        var active = new HashSet<ushort>();
+        var returning = new HashSet<ushort>();
+        var outside = new HashSet<ushort>();
+
+        BotIdCsv.ParseStates("5:O,12:R:O,18:R", active, returning, outside);
+
+        Assert.Equal([5, 12, 18], active);
+        Assert.Equal([12, 18], returning);
+        Assert.Equal([5, 12], outside);
     }
 }

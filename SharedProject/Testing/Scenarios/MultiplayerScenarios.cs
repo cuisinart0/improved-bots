@@ -122,6 +122,33 @@ internal static class MultiplayerScenarios
             MultiplayerClientOnly = true,
             Run = AutoBuildGraceGated
         });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "loot.mp_hear_range_rejects_order",
+            Description = "On a multiplayer client, assigning a looter is rejected while the issuer cannot be heard, then succeeds after hearing is restored.",
+            TimeoutSeconds = 40f,
+            MultiplayerClientOnly = true,
+            Run = LootHearRangeRejectsOrder
+        });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "mp.disconnect_clears_session",
+            Description = "Disconnecting a multiplayer client clears ImprovedBots session caches, then reconnecting restores the join snapshot.",
+            TimeoutSeconds = 90f,
+            MultiplayerClientOnly = true,
+            Run = DisconnectClearsSession
+        });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "loot.mp_join_mid_mission_sync",
+            Description = "A multiplayer client that reconnects during an active loot mission receives the active-looting join snapshot.",
+            TimeoutSeconds = 90f,
+            MultiplayerClientOnly = true,
+            Run = LootJoinMidMissionSync
+        });
 #endif
     }
 
@@ -463,6 +490,7 @@ internal static class MultiplayerScenarios
         ctx.Assert(!header!.ShowInUI, "Away Team header should be hidden in multiplayer.");
         ctx.Assert(!enabled!.ShowInUI, "Away Team master toggle should be hidden in multiplayer.");
         ctx.Assert(!follow!.ShowInUI, "Away Team follow distance should be hidden in multiplayer.");
+        ctx.Assert(!AwayTeamVanillaPatches.IsApplied, "Away Team Harmony patches should not be installed in multiplayer.");
         yield break;
     }
 
@@ -665,6 +693,246 @@ internal static class MultiplayerScenarios
             8f,
             "client Loot Range restore");
     }
+
+    private static IEnumerable<GameTestWait?> LootHearRangeRejectsOrder(GameTestContext ctx)
+    {
+        ctx.RequireMultiplayerClientRound();
+        Character? bot = null;
+        yield return GameTestWait.Until(
+            () => (bot = Character.CharacterList.Find(c => !c.Removed && !c.IsDead && c.IsBot && c.TeamID == CharacterTeamType.Team1)) != null,
+            10f,
+            "alive crew bot on multiplayer client");
+        bot = ctx.RequireBot();
+        ctx.OnCleanup(() =>
+        {
+            LootNetworking.RequestSetLooter(bot, Character.Controlled, assign: false);
+            _ = MultiplayerTestSupport.PostServerAsync<ServerHearRestoreResult>("/restorehear");
+        });
+
+        var isolateTask = MultiplayerTestSupport.PostServerAsync<ServerHearIsolationResult>("/isolatehear");
+        yield return GameTestWait.Until(() => isolateTask.IsCompleted, 8f, "server isolate hearing");
+        ctx.Assert(!isolateTask.IsFaulted, isolateTask.Exception?.GetBaseException().Message ?? "Server failed to isolate hearing.");
+        ctx.Assert(isolateTask.Result.Isolated, "Server did not isolate hearing.");
+
+        yield return GameTestWait.Until(
+            () => Character.Controlled != null && bot != null && !bot.CanHearCharacter(Character.Controlled),
+            8f,
+            "client bot cannot hear issuer");
+        ctx.Assert(
+            Character.Controlled != null && !bot.CanHearCharacter(Character.Controlled),
+            "Bot could still hear the issuer after radio and distance isolation.");
+
+        LootNetworking.RequestSetLooter(bot, Character.Controlled, assign: true);
+        yield return GameTestWait.Seconds(3f);
+        ctx.Assert(!LootCoordinator.IsLooter(bot), "Looter assignment synced even though the issuer could not be heard.");
+
+        var restoreTask = MultiplayerTestSupport.PostServerAsync<ServerHearRestoreResult>("/restorehear");
+        yield return GameTestWait.Until(() => restoreTask.IsCompleted, 8f, "server restore hearing");
+        ctx.Assert(!restoreTask.IsFaulted, restoreTask.Exception?.GetBaseException().Message ?? "Server failed to restore hearing.");
+
+        yield return GameTestWait.Until(
+            () => Character.Controlled != null && bot.CanHearCharacter(Character.Controlled),
+            8f,
+            "client bot can hear issuer again");
+
+        LootNetworking.RequestSetLooter(bot, Character.Controlled, assign: true);
+        yield return GameTestWait.Until(
+            () => LootCoordinator.IsLooter(bot),
+            8f,
+            "server sync after hearable looter assignment");
+        ctx.Assert(LootCoordinator.IsLooter(bot), "Looter assignment did not sync after hearing was restored.");
+
+        LootNetworking.RequestSetLooter(bot, Character.Controlled, assign: false);
+        yield return GameTestWait.Until(
+            () => !LootCoordinator.IsLooter(bot),
+            8f,
+            "server sync after unassigning hear-range looter");
+    }
+
+    private static IEnumerable<GameTestWait?> DisconnectClearsSession(GameTestContext ctx)
+    {
+        ctx.RequireMultiplayerClientRound();
+        Character? bot = null;
+        yield return GameTestWait.Until(
+            () => (bot = Character.CharacterList.Find(c => !c.Removed && !c.IsDead && c.IsBot && c.TeamID == CharacterTeamType.Team1)) != null,
+            10f,
+            "alive crew bot on multiplayer client");
+        bot = ctx.RequireBot();
+        string? crewKey = LootCoordinator.GetCrewKey(bot);
+        ctx.Assert(!string.IsNullOrEmpty(crewKey), "Crew key missing for disconnect cleanup bot.");
+
+        ctx.OnCleanup(() =>
+        {
+            if (GameMain.Client == null)
+            {
+                MultiplayerTestSupport.ConnectToLocalServer();
+            }
+        });
+
+        LootNetworking.RequestSetLooter(bot, Character.Controlled, assign: true);
+        yield return GameTestWait.Until(
+            () => LootCoordinator.IsLooter(bot),
+            8f,
+            "server sync after assigning looter before disconnect");
+        ctx.Assert(LoadoutRegistry.GetAll().Count > 0, "Loadouts were not present before disconnect.");
+
+        MultiplayerTestSupport.DisconnectFromLocalServer();
+        yield return GameTestWait.Until(
+            () => GameMain.Client == null && GameMain.GameSession == null,
+            20f,
+            "client leaves the multiplayer session after disconnect");
+
+        ctx.Assert(!LootNetworking.IsClientLooter(crewKey), "Looter roster cache survived disconnect.");
+        ctx.Assert(!LootNetworking.IsClientBotActivelyLooting(bot.ID), "Active loot cache survived disconnect.");
+
+        foreach (var wait in ReconnectToRunningRound())
+        {
+            yield return wait;
+        }
+        ctx.RequireMultiplayerClientRound();
+
+        Character? rejoinedBot = null;
+        yield return GameTestWait.Until(
+            () => (rejoinedBot = Character.CharacterList.Find(c => !c.Removed && !c.IsDead && c.IsBot && c.TeamID == CharacterTeamType.Team1)) != null,
+            10f,
+            "alive crew bot after reconnect");
+        ctx.Assert(LoadoutRegistry.GetAll().Count > 0, "Loadout join snapshot did not restore after reconnect.");
+        yield return GameTestWait.Until(
+            () => LootCoordinator.IsLooter(rejoinedBot),
+            10f,
+            "looter roster join snapshot after reconnect");
+        ctx.Assert(LootCoordinator.IsLooter(rejoinedBot), "Looter roster did not resync after reconnecting.");
+
+        LootNetworking.RequestSetLooter(rejoinedBot!, Character.Controlled, assign: false);
+        yield return GameTestWait.Until(
+            () => !LootCoordinator.IsLooter(rejoinedBot),
+            8f,
+            "server sync after unassigning reconnect looter");
+    }
+
+    private static IEnumerable<GameTestWait?> LootJoinMidMissionSync(GameTestContext ctx)
+    {
+        ctx.RequireMultiplayerClientRound();
+        Character? bot = null;
+        yield return GameTestWait.Until(
+            () => (bot = Character.CharacterList.Find(c => !c.Removed && !c.IsDead && c.IsBot && c.TeamID == CharacterTeamType.Team1)) != null,
+            10f,
+            "alive crew bot on multiplayer client");
+        bot = ctx.RequireBot();
+        ushort taggedId = 0;
+        ctx.OnCleanup(() =>
+        {
+            if (GameMain.Client == null)
+            {
+                MultiplayerTestSupport.ConnectToLocalServer();
+            }
+
+            if (bot != null && !bot.Removed)
+            {
+                LootNetworking.RequestSetLooter(bot, Character.Controlled, assign: false);
+            }
+
+            if (taggedId != 0)
+            {
+                var tagged = Entity.FindEntityByID(taggedId);
+                if (tagged != null)
+                {
+                    LootNetworking.RequestSetTag(tagged, Character.Controlled, tag: false);
+                }
+                _ = MultiplayerTestSupport.PostServerAsync<ServerRemoveEntityResult>("/removeentity", new { id = taggedId });
+            }
+        });
+
+        const string prefabId = "weldingfueltank";
+        var previousIds = MultiplayerTestSupport.SnapshotItemIds();
+        var spawnTask = MultiplayerTestSupport.PostServerAsync<ServerSpawnOutsideResult>("/spawnoutside", new { prefab = prefabId });
+        yield return GameTestWait.Until(() => spawnTask.IsCompleted, 8f, "server spawn outside item");
+        ctx.Assert(!spawnTask.IsFaulted, spawnTask.Exception?.GetBaseException().Message ?? "Server failed to spawn an outside item.");
+        ctx.Assert(spawnTask.Result.Queued, "Server did not queue the outside item spawn.");
+
+        Item? spawned = null;
+        yield return GameTestWait.Until(
+            () => (spawned = MultiplayerTestSupport.FindNewOutsideItem(prefabId, previousIds)) != null,
+            8f,
+            "spawned outside item appears on client");
+        ctx.Assert(spawned != null, "Spawned outside item never appeared on the multiplayer client.");
+        taggedId = spawned!.ID;
+
+        LootNetworking.RequestSetTag(spawned, Character.Controlled, tag: true);
+        yield return GameTestWait.Until(() => TaggedLootRegistry.IsTagged(taggedId), 8f, "server sync after tagging item");
+        LootNetworking.RequestSetLooter(bot, Character.Controlled, assign: true);
+        yield return GameTestWait.Until(() => LootCoordinator.IsLooter(bot), 8f, "server sync after assigning looter");
+        yield return GameTestWait.Until(
+            () => LootCoordinator.IsBotActivelyLooting(bot),
+            20f,
+            "client sees active loot mission before reconnect");
+
+        MultiplayerTestSupport.DisconnectFromLocalServer();
+        yield return GameTestWait.Until(
+            () => GameMain.Client == null && GameMain.GameSession == null,
+            20f,
+            "client leaves the multiplayer session mid loot mission");
+        ctx.Assert(!LootCoordinator.IsBotActivelyLooting(bot), "Active loot cache survived disconnect.");
+
+        foreach (var wait in ReconnectToRunningRound())
+        {
+            yield return wait;
+        }
+        ctx.RequireMultiplayerClientRound();
+
+        Character? rejoinedBot = null;
+        yield return GameTestWait.Until(
+            () => (rejoinedBot = FindBotByIdOrCrew(bot.ID)) != null,
+            10f,
+            "original looter after reconnect");
+        bot = rejoinedBot;
+        ctx.Assert(bot != null, "Original looter was missing after reconnect.");
+        yield return GameTestWait.Until(
+            () => LootCoordinator.IsBotActivelyLooting(bot),
+            15f,
+            "active loot join snapshot after reconnect");
+        ctx.Assert(LootCoordinator.IsBotActivelyLooting(bot), "Reconnected client never saw the in-progress loot mission.");
+        ctx.Assert(TaggedLootRegistry.IsTagged(taggedId), "Tagged loot join snapshot did not restore after reconnect.");
+
+        LootNetworking.RequestSetLooter(bot!, Character.Controlled, assign: false);
+        yield return GameTestWait.Until(() => !LootCoordinator.IsLooter(bot), 8f, "server sync after unassigning reconnect looter");
+        var taggedAfter = Entity.FindEntityByID(taggedId);
+        if (taggedAfter != null)
+        {
+            LootNetworking.RequestSetTag(taggedAfter, Character.Controlled, tag: false);
+            yield return GameTestWait.Until(() => !TaggedLootRegistry.IsTagged(taggedId), 8f, "server sync after untagging reconnect loot");
+        }
+    }
+
+    private static IEnumerable<GameTestWait?> ReconnectToRunningRound()
+    {
+        MultiplayerTestSupport.ConnectToLocalServer();
+        yield return GameTestWait.Until(
+            () => MultiplayerTestSupport.IsInLobby || MultiplayerTestSupport.IsRoundReady,
+            20f,
+            "reconnect lobby");
+
+        MultiplayerTestSupport.DismissBlockingDialogs();
+        if (!MultiplayerTestSupport.IsRoundReady)
+        {
+            MultiplayerTestSupport.JoinOngoingRound();
+        }
+
+        yield return GameTestWait.Until(
+            () => MultiplayerTestSupport.IsRoundReady,
+            40f,
+            "join ongoing dedicated-server round");
+    }
+
+    private static Character? FindBotByIdOrCrew(ushort botId) =>
+        Character.CharacterList.Find(c =>
+            c != null &&
+            !c.Removed &&
+            !c.IsDead &&
+            c.IsBot &&
+            c.TeamID == CharacterTeamType.Team1 &&
+            (botId == 0 || c.ID == botId))
+        ?? Character.CharacterList.Find(c => !c.Removed && !c.IsDead && c.IsBot && c.TeamID == CharacterTeamType.Team1);
 #endif
 }
 #endif

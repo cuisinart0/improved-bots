@@ -135,9 +135,10 @@ public sealed class LootCorpsesObjective : AIObjective
             _returnLastProgressPos = character.WorldPosition;
         }
         bool wasReturning = IsReturningPhase;
+        bool wasOutside = IsOutsideLootingPhase;
         LastTransitionReason = reason;
         Phase = next;
-        if (!wasReturning && IsReturningPhase)
+        if (wasReturning != IsReturningPhase || wasOutside != IsOutsideLootingPhase)
         {
             LootCorpsesCoordinator.NotifyStateChanged();
         }

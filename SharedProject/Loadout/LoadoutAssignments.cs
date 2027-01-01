@@ -393,6 +393,9 @@ public static class LoadoutAssignments
 
     private static void OnCampaignSave(CampaignMode mode, XElement save)
     {
+#if CLIENT
+        if (!GameMain.IsSingleplayer) { return; }
+#endif
         PruneDeadOrRemovedCrew();
         save.Elements(SaveElementName).Remove();
         lock (SyncRoot)

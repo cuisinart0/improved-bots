@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Multiplayer disconnect cleanup**: Leaving a server, including timeouts and kicks, now clears ImprovedBots session state and reloads local presets.
 - **Away Team settings in multiplayer**: Away Team Mod Settings rows stay hidden after hosting or joining a multiplayer session.
 - **Auto-Build grace setting**: The Best Bot Ineligibility Grace Period slider is greyed out while Auto-Build is turned off.
+- **Multiplayer outside-mission sync**: Connected clients now receive outside-phase and carried-item protection for Loot, Gather Resources, and Loot Corpses, including after joining mid-mission.
+- **Multiplayer preset sync limits**: Loadout and Auto-Build edits and join snapshots are rejected when they exceed the shared payload or registry size caps.
+- **Away Team in multiplayer**: Away Team Harmony patches stay uninstalled for the whole multiplayer session.
+- **Multiplayer campaign saves**: Connected clients no longer write Loadout, Auto-Build, or Away Team campaign save data locally.
 
 ### Added
 - **Auto-Refill Reactor**: Added an **Auto-Refill Reactor** checkbox under **Reactor** in Mod Settings (off by default). When enabled, idle bots automatically fetch a spare fuel rod, remove any spent rods, and refill powered-on reactors that are empty or critically low on fuel—even when no bot is assigned to operate the reactor.

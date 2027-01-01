@@ -8,6 +8,8 @@ using ImprovedBots.AutoBuild;
 using ImprovedBots.Common;
 using ImprovedBots.Loadout;
 using ImprovedBots.Loot;
+using Barotrauma.Items.Components;
+using Barotrauma.Networking;
 #endif
 using Barotrauma;
 #if CLIENT
@@ -135,7 +137,13 @@ internal sealed class DebugBridge : IDisposable
         {
             action();
         }
+#if CLIENT
+        Testing.MultiplayerTestSupport.DismissBlockingDialogs();
+#endif
         Testing.GameTestRunner.Update();
+#if CLIENT
+        Testing.MultiplayerTestSupport.DismissBlockingDialogs();
+#endif
     }
 
     private async Task ListenLoopAsync(CancellationToken ct)
@@ -196,6 +204,7 @@ internal sealed class DebugBridge : IDisposable
 #if CLIENT
                             "POST /quickstart",
                             "POST /connect",
+                            "POST /disconnect",
                             "GET /commandmenu",
                             "POST /commandmenu/open",
                             "POST /commandmenu/click",
@@ -206,6 +215,8 @@ internal sealed class DebugBridge : IDisposable
                             "GET /modstate",
                             "POST /spawnoutside",
                             "POST /removeentity",
+                            "POST /isolatehear",
+                            "POST /restorehear",
 #endif
                         }
                     };
@@ -267,6 +278,10 @@ internal sealed class DebugBridge : IDisposable
                     }
                     break;
 
+                case ("POST", "/disconnect"):
+                    payload = await RunOnMainThreadAsync(DisconnectLocalServer, ct).ConfigureAwait(false);
+                    break;
+
                 case ("GET", "/commandmenu"):
                     payload = await RunOnMainThreadAsync(GetCommandMenuSnapshot, ct).ConfigureAwait(false);
                     break;
@@ -325,6 +340,14 @@ internal sealed class DebugBridge : IDisposable
                         var body = await reader.ReadToEndAsync(ct).ConfigureAwait(false);
                         payload = await RunOnMainThreadAsync(() => RemoveEntityFromRequest(body), ct).ConfigureAwait(false);
                     }
+                    break;
+
+                case ("POST", "/isolatehear"):
+                    payload = await RunOnMainThreadAsync(IsolateHear, ct).ConfigureAwait(false);
+                    break;
+
+                case ("POST", "/restorehear"):
+                    payload = await RunOnMainThreadAsync(RestoreHear, ct).ConfigureAwait(false);
                     break;
 #endif
 
@@ -433,9 +456,9 @@ internal sealed class DebugBridge : IDisposable
             return new { connected = true, alreadyConnected = true };
         }
 
-        if (Screen.Selected != GameMain.MainMenuScreen)
+        if (Screen.Selected != GameMain.MainMenuScreen && Screen.Selected != GameMain.ServerListScreen)
         {
-            throw new InvalidOperationException("Must be in the main menu to connect to a local server.");
+            throw new InvalidOperationException("Must be in the main menu or server list to connect to a local server.");
         }
 
         string endpointText = "127.0.0.1:27015";
@@ -457,6 +480,18 @@ internal sealed class DebugBridge : IDisposable
         string clientName = MultiplayerPreferences.Instance.PlayerName.FallbackNullOrEmpty("ImprovedBotsClient");
         GameMain.Client = new GameClient(clientName, endpoint, "localhost", Option<int>.None());
         return new { connected = true, alreadyConnected = false, endpoint = endpoint.StringRepresentation, name = clientName };
+    }
+
+    /// <summary>Main thread only. Disconnects this client from the current multiplayer session.</summary>
+    private static object DisconnectLocalServer()
+    {
+        if (GameMain.Client == null)
+        {
+            return new { disconnected = true, alreadyDisconnected = true };
+        }
+
+        GameMain.Client.Quit();
+        return new { disconnected = true, alreadyDisconnected = false };
     }
 
     private static object GetCommandMenuSnapshot()
@@ -872,6 +907,99 @@ internal sealed class DebugBridge : IDisposable
         }
 
         return new { removed = true, id };
+    }
+
+    private static Character? _hearPlayer;
+    private static Character? _hearBot;
+    private static Vector2 _hearPlayerPosition;
+    private static readonly List<Item> HearDroppedItems = [];
+
+    /// <summary>Main thread only. Breaks radio/voice hearing between the connected player and a crew bot.</summary>
+    private static object IsolateHear()
+    {
+        if (GameMain.GameSession?.IsRunning != true)
+        {
+            throw new InvalidOperationException("No round is running.");
+        }
+
+        RestoreHear();
+
+        Character? player = GameMain.Server?.ConnectedClients
+            .Select(c => c.Character)
+            .FirstOrDefault(c => c != null && !c.Removed && !c.IsDead);
+        Character? bot = Character.CharacterList.Find(c =>
+            c != null && !c.Removed && !c.IsDead && c.IsBot && c.TeamID == CharacterTeamType.Team1);
+        if (player == null || bot == null)
+        {
+            throw new InvalidOperationException("Need a living player character and crew bot to isolate hearing.");
+        }
+
+        _hearPlayer = player;
+        _hearBot = bot;
+        _hearPlayerPosition = player.WorldPosition;
+        DropEquippedRadios(player);
+        DropEquippedRadios(bot);
+        player.TeleportTo(bot.WorldPosition + new Vector2(80_000f, 0f));
+
+        return new
+        {
+            isolated = true,
+            playerId = player.ID,
+            botId = bot.ID,
+            botCanHearPlayer = bot.CanHearCharacter(player),
+            playerCanUseRadio = ChatMessage.CanUseRadio(player),
+            botCanUseRadio = ChatMessage.CanUseRadio(bot)
+        };
+    }
+
+    /// <summary>Main thread only. Restores positions and dropped radios from <see cref="IsolateHear"/>.</summary>
+    private static object RestoreHear()
+    {
+        if (_hearPlayer != null && !_hearPlayer.Removed)
+        {
+            Vector2 restorePos = _hearBot != null && !_hearBot.Removed
+                ? _hearBot.WorldPosition
+                : _hearPlayerPosition;
+            _hearPlayer.TeleportTo(restorePos);
+        }
+
+        foreach (Item item in HearDroppedItems)
+        {
+            if (item == null || item.Removed) { continue; }
+
+            if (item.GetRootInventoryOwner() is Character) { continue; }
+
+            Character? target = _hearPlayer;
+            if (_hearBot != null && !_hearBot.Removed &&
+                (_hearPlayer == null || Vector2.DistanceSquared(item.WorldPosition, _hearBot.WorldPosition) <
+                    Vector2.DistanceSquared(item.WorldPosition, _hearPlayer.WorldPosition)))
+            {
+                target = _hearBot;
+            }
+
+            target?.Inventory?.TryPutItem(item, target, allowedSlots: null, createNetworkEvent: true);
+        }
+
+        bool restored = _hearPlayer != null || _hearBot != null || HearDroppedItems.Count > 0;
+        HearDroppedItems.Clear();
+        bool canHear = _hearBot != null && _hearPlayer != null &&
+            !_hearBot.Removed && !_hearPlayer.Removed &&
+            _hearBot.CanHearCharacter(_hearPlayer);
+        _hearPlayer = null;
+        _hearBot = null;
+        return new { restored, botCanHearPlayer = canHear };
+    }
+
+    private static void DropEquippedRadios(Character character)
+    {
+        if (character.Inventory == null) { return; }
+        foreach (Item item in character.Inventory.AllItems.ToList())
+        {
+            var wifi = item.GetComponent<WifiComponent>();
+            if (wifi == null || !wifi.LinkToChat || !character.HasEquippedItem(item)) { continue; }
+            item.Drop(character);
+            HearDroppedItems.Add(item);
+        }
     }
 #endif
 

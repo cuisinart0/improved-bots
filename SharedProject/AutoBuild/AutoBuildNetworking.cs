@@ -54,10 +54,6 @@ public sealed record AutoBuildEntryStatusSnapshot(
 /// </summary>
 public static class AutoBuildNetworking
 {
-#if SERVER
-    private const int MaxXmlPayloadLength = 128 * 1024;
-#endif
-
     private static readonly object StatusLock = new();
     private static readonly List<AutoBuildEntryStatusSnapshot> LatestStatuses = [];
     private static readonly object ClientActiveBotsLock = new();
@@ -199,17 +195,20 @@ public static class AutoBuildNetworking
         ArgumentNullException.ThrowIfNull(config);
         if (GameMain.IsSingleplayer)
         {
-            AutoBuildRegistry.SetConfig(config);
-            AuthorityConfigChanged?.Invoke();
+            if (AutoBuildRegistry.SetConfig(config, enforceLimits: true))
+            {
+                AuthorityConfigChanged?.Invoke();
+            }
             return;
         }
 
 #if CLIENT
         if (!BotPermissions.CanLocalClientManageBots()) { return; }
         string xml = AutoBuildXmlSerializer.ConfigToXml(config).ToString(SaveOptions.DisableFormatting);
+        if (SyncPayloadLimits.ExceedsXmlLimit(xml)) { return; }
         Plugin.GameNetwork.Send(PluginNetHeader.AutoBuildClientUpdateConfig, new NetAutoBuildConfig(xml));
 #elif SERVER
-        AutoBuildRegistry.SetConfig(config);
+        if (!AutoBuildRegistry.SetConfig(config, enforceLimits: true)) { return; }
         AuthorityConfigChanged?.Invoke();
         BroadcastSyncAll();
 #endif
@@ -220,16 +219,17 @@ public static class AutoBuildNetworking
         ArgumentNullException.ThrowIfNull(preset);
         if (GameMain.IsSingleplayer)
         {
-            AutoBuildRegistry.UpsertPreset(preset, save: true);
+            AutoBuildRegistry.UpsertPreset(preset, save: true, enforceLimits: true);
             return;
         }
 
 #if CLIENT
         if (!BotPermissions.CanLocalClientManageBots()) { return; }
         string xml = AutoBuildXmlSerializer.PresetToXml(preset).ToString(SaveOptions.DisableFormatting);
+        if (SyncPayloadLimits.ExceedsXmlLimit(xml)) { return; }
         Plugin.GameNetwork.Send(PluginNetHeader.AutoBuildClientUpsertPreset, new NetAutoBuildPreset(xml));
 #elif SERVER
-        AutoBuildRegistry.UpsertPreset(preset, save: true);
+        if (!AutoBuildRegistry.UpsertPreset(preset, save: true, enforceLimits: true)) { return; }
         BroadcastSyncAll();
 #endif
     }
@@ -318,7 +318,7 @@ public static class AutoBuildNetworking
 
         StatusUpdated?.Invoke();
 #if SERVER
-        if (GameMain.Server != null && statusXml != null)
+        if (GameMain.Server != null && statusXml != null && !SyncPayloadLimits.ExceedsXmlLimit(statusXml))
         {
             Plugin.GameNetwork.Broadcast(PluginNetHeader.AutoBuildSyncStatus, new NetAutoBuildSyncStatus(statusXml));
         }
@@ -359,16 +359,21 @@ public static class AutoBuildNetworking
         if (GameMain.IsSingleplayer) { return; }
         try
         {
+            if (SyncPayloadLimits.ExceedsXmlLimit(data.ConfigXml) || SyncPayloadLimits.ExceedsXmlLimit(data.PresetsXml))
+            {
+                return;
+            }
+
             if (!string.IsNullOrWhiteSpace(data.ConfigXml))
             {
                 var config = AutoBuildXmlSerializer.ConfigFromXml(XElement.Parse(data.ConfigXml));
-                AutoBuildRegistry.SetConfig(config);
+                AutoBuildRegistry.SetConfig(config, enforceLimits: true);
             }
 
             if (!string.IsNullOrWhiteSpace(data.PresetsXml))
             {
                 var presets = AutoBuildXmlSerializer.PresetsFromXml(XElement.Parse(data.PresetsXml));
-                AutoBuildRegistry.ReplaceAllPresets(presets, save: false);
+                AutoBuildRegistry.ReplaceAllPresets(presets, save: false, enforceLimits: true);
             }
         }
         catch (Exception ex)
@@ -379,7 +384,7 @@ public static class AutoBuildNetworking
 
     private static void OnClientReceiveSyncStatus(NetAutoBuildSyncStatus data)
     {
-        if (GameMain.IsSingleplayer || string.IsNullOrWhiteSpace(data.StatusXml)) { return; }
+        if (GameMain.IsSingleplayer || string.IsNullOrWhiteSpace(data.StatusXml) || SyncPayloadLimits.ExceedsXmlLimit(data.StatusXml)) { return; }
         try
         {
             var parsed = DeserializeStatusesFromXml(XElement.Parse(data.StatusXml));
@@ -405,7 +410,8 @@ public static class AutoBuildNetworking
     public static void BroadcastSyncAll()
     {
         if (GameMain.Server == null) { return; }
-        Plugin.GameNetwork.Broadcast(PluginNetHeader.AutoBuildSyncAll, BuildSyncPacket());
+        if (!TryBuildSyncPacket(out var packet)) { return; }
+        Plugin.GameNetwork.Broadcast(PluginNetHeader.AutoBuildSyncAll, packet);
     }
 
     public static void BroadcastActiveBots(IEnumerable<ushort> activeBotIds) =>
@@ -420,7 +426,11 @@ public static class AutoBuildNetworking
     private static void OnClientJoinedRound(Client client)
     {
         if (client == null || GameMain.Server == null) { return; }
-        Plugin.GameNetwork.SendToClient(client, PluginNetHeader.AutoBuildSyncAll, BuildSyncPacket());
+        if (TryBuildSyncPacket(out var packet))
+        {
+            Plugin.GameNetwork.SendToClient(client, PluginNetHeader.AutoBuildSyncAll, packet);
+        }
+
         string statusXml;
         lock (StatusLock)
         {
@@ -428,13 +438,27 @@ public static class AutoBuildNetworking
                 ? SerializeStatusesToXml([.. LatestStatuses])
                 : _lastStatusXml;
         }
-        Plugin.GameNetwork.SendToClient(client, PluginNetHeader.AutoBuildSyncStatus, new NetAutoBuildSyncStatus(statusXml));
+        if (!SyncPayloadLimits.ExceedsXmlLimit(statusXml))
+        {
+            Plugin.GameNetwork.SendToClient(client, PluginNetHeader.AutoBuildSyncStatus, new NetAutoBuildSyncStatus(statusXml));
+        }
         string activeCsv = FormatBotIdsCsv(AutoBuildCoordinator.GetActiveBotIds());
         Plugin.GameNetwork.SendToClient(client, PluginNetHeader.AutoBuildSyncActiveBots, new NetAutoBuildActiveBots(activeCsv));
     }
 
-    private static NetAutoBuildSyncAll BuildSyncPacket() =>
-        new(AutoBuildRegistry.SerializeConfigToXmlString(), AutoBuildRegistry.SerializePresetsToXmlString());
+    private static bool TryBuildSyncPacket(out NetAutoBuildSyncAll packet)
+    {
+        string configXml = AutoBuildRegistry.SerializeConfigToXmlString();
+        string presetsXml = AutoBuildRegistry.SerializePresetsToXmlString();
+        packet = new(configXml, presetsXml);
+        if (SyncPayloadLimits.ExceedsXmlLimit(configXml) || SyncPayloadLimits.ExceedsXmlLimit(presetsXml))
+        {
+            Plugin.DebugConsole.NewMessage("[ImprovedBots] Skipped oversized Auto-Build sync payload.", Color.Orange);
+            return false;
+        }
+
+        return true;
+    }
 
     private static bool CanEdit(Client client) => BotPermissions.CanManageBots(client);
 
@@ -442,12 +466,12 @@ public static class AutoBuildNetworking
     {
         if (!AutoBuildSettings.Enabled) { return; }
         if (!CanEdit(client)) { return; }
-        if (string.IsNullOrWhiteSpace(data.ConfigXml) || data.ConfigXml.Length > MaxXmlPayloadLength) { return; }
+        if (string.IsNullOrWhiteSpace(data.ConfigXml) || SyncPayloadLimits.ExceedsXmlLimit(data.ConfigXml)) { return; }
 
         try
         {
             var config = AutoBuildXmlSerializer.ConfigFromXml(XElement.Parse(data.ConfigXml));
-            AutoBuildRegistry.SetConfig(config);
+            if (!AutoBuildRegistry.SetConfig(config, enforceLimits: true)) { return; }
             AuthorityConfigChanged?.Invoke();
             BroadcastSyncAll();
         }
@@ -461,13 +485,13 @@ public static class AutoBuildNetworking
     {
         if (!AutoBuildSettings.Enabled) { return; }
         if (!CanEdit(client)) { return; }
-        if (string.IsNullOrWhiteSpace(data.PresetXml) || data.PresetXml.Length > MaxXmlPayloadLength) { return; }
+        if (string.IsNullOrWhiteSpace(data.PresetXml) || SyncPayloadLimits.ExceedsXmlLimit(data.PresetXml)) { return; }
 
         try
         {
             var preset = AutoBuildXmlSerializer.PresetFromXml(XElement.Parse(data.PresetXml));
             if (preset == null) { return; }
-            AutoBuildRegistry.UpsertPreset(preset, save: true);
+            if (!AutoBuildRegistry.UpsertPreset(preset, save: true, enforceLimits: true)) { return; }
             BroadcastSyncAll();
         }
         catch (Exception ex)

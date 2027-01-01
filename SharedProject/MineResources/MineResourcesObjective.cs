@@ -178,9 +178,10 @@ public sealed class MineResourcesObjective : AIObjective
             _returnLastProgressPos = character.WorldPosition;
         }
         bool wasReturning = IsReturningPhase;
+        bool wasOutside = IsOutsideMiningPhase;
         LastTransitionReason = reason;
         Phase = next;
-        if (!wasReturning && IsReturningPhase)
+        if (wasReturning != IsReturningPhase || wasOutside != IsOutsideMiningPhase)
         {
             MineResourcesCoordinator.NotifyStateChanged();
         }

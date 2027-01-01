@@ -100,6 +100,7 @@ public static class AwayTeamSettings
         if (header != null) { header.ShowInUI = showInUi; }
         if (_enabledSetting != null) { _enabledSetting.ShowInUI = showInUi; }
         if (_followDistanceSetting != null) { _followDistanceSetting.ShowInUI = showInUi; }
+        AwayTeamCoordinator.RefreshVanillaPatches();
     }
 
     public static void SetEnabledForTesting(bool? enabled) =>

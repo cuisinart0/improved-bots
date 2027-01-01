@@ -116,6 +116,13 @@ public static class LootCorpsesCoordinator
     {
         if (bot == null || bot.Removed) { return false; }
 
+#if CLIENT
+        if (!GameMain.IsSingleplayer)
+        {
+            return LootCorpsesNetworking.IsClientBotOutside(bot.ID);
+        }
+#endif
+
         return Missions.TryGetObjective(bot.ID, out var objective) && objective!.IsOutsideLootingPhase;
     }
 
@@ -135,22 +142,34 @@ public static class LootCorpsesCoordinator
 
     public static bool IsTrackedLootItem(ushort itemId)
     {
+#if CLIENT
+        if (!GameMain.IsSingleplayer)
+        {
+            return LootCorpsesNetworking.IsClientTrackedItem(itemId);
+        }
+#endif
         return Missions.IsTrackedItem(itemId);
     }
 
     public static void RegisterTrackedLootItem(ushort itemId)
     {
-        Missions.RegisterTrackedItem(itemId);
+        if (Missions.RegisterTrackedItem(itemId))
+        {
+            NotifyStateChanged();
+        }
     }
+
+    public static IReadOnlyCollection<ushort> GetTrackedItemIdsSnapshot() =>
+        Missions.GetTrackedItemIdsSnapshot();
 
     public static IReadOnlyCollection<ushort> GetActiveBotIdsSnapshot()
     {
         return Missions.GetActiveBotIdsSnapshot();
     }
 
-    public static IReadOnlyCollection<(ushort BotId, bool IsReturning)> GetActiveBotStatesSnapshot()
+    public static IReadOnlyCollection<(ushort BotId, bool IsReturning, bool IsOutside)> GetActiveBotStatesSnapshot()
     {
-        return Missions.GetActiveBotStatesSnapshot(static obj => obj.IsReturningPhase);
+        return Missions.GetActiveBotStatesSnapshot(static obj => obj.IsReturningPhase, static obj => obj.IsOutsideLootingPhase);
     }
 
     internal static void NotifyStateChanged() => BroadcastStateIfServer();
@@ -395,7 +414,7 @@ public static class LootCorpsesCoordinator
     private static void BroadcastStateIfServer()
     {
 #if SERVER
-        LootCorpsesNetworking.BroadcastActiveBots(GetActiveBotStatesSnapshot());
+        LootCorpsesNetworking.BroadcastActiveBots(GetActiveBotStatesSnapshot(), GetTrackedItemIdsSnapshot());
 #endif
     }
 }

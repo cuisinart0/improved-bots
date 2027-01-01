@@ -16,6 +16,8 @@ internal static class AwayTeamVanillaPatches
 
     private static Harmony? _harmony;
 
+    public static bool IsApplied => _harmony != null;
+
     public static void Apply()
     {
         if (_harmony != null) { return; }
