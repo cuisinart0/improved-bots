@@ -105,10 +105,10 @@ public static class BotLootAndReturnHelpers
         if (item.HasTag(Tags.HeavyDivingGear) ||
             item.HasTag(Tags.LightDivingGear) ||
             item.HasTag(Tags.Weapon) ||
-            item.HasTag("ammobox".ToIdentifier()) ||
-            item.HasTag("railgunammo".ToIdentifier()) ||
-            item.HasTag("depthchargeammo".ToIdentifier()) ||
-            item.HasTag("turretammo".ToIdentifier()) ||
+            item.HasTag(AmmoBox.Tag) ||
+            item.HasTag(ItemTags.RailgunAmmo) ||
+            item.HasTag(ItemTags.DepthChargeAmmo) ||
+            item.HasTag(ItemTags.TurretAmmo) ||
             item.GetComponent<Projectile>() != null ||
             item.GetComponent<RangedWeapon>() != null ||
             item.GetComponent<RepairTool>() != null ||

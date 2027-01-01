@@ -3,7 +3,6 @@ using ImprovedBots.Common;
 using ImprovedBots.Core.Common;
 using ImprovedBots.Core.LootCorpses;
 using ImprovedBots.Core.Looting;
-using ImprovedBots.Loadout;
 using ImprovedBots.Loot;
 using ImprovedBots.Scheduling;
 using Barotrauma;
@@ -18,10 +17,7 @@ public static class LootCorpsesCoordinator
 {
     public static readonly EntityReservationManager Reservations = new();
 
-    private static readonly object StateLock = new();
-    private static readonly Dictionary<ushort, LootCorpsesObjective> ActiveMissions = [];
-    private static readonly HashSet<ushort> ActiveBotIds = [];
-    private static readonly HashSet<ushort> TrackedLootItemIds = [];
+    private static readonly OutsideExcursionMissionState<LootCorpsesObjective> Missions = new();
     private static bool _initialized;
 
     public static void Init()
@@ -92,7 +88,7 @@ public static class LootCorpsesCoordinator
 
     private static void OnCharacterInfoRemovedHook(CharacterInfo characterInfo)
     {
-        OnCharacterInfoRemoved(characterInfo.GetIdentifierUsingOriginalName());
+        OnCharacterInfoRemoved(CrewHelpers.GetCharacterKey(characterInfo));
     }
 
 #if CLIENT
@@ -113,20 +109,14 @@ public static class LootCorpsesCoordinator
         }
 #endif
 
-        lock (StateLock)
-        {
-            return ActiveBotIds.Contains(bot.ID);
-        }
+        return Missions.IsBotActive(bot.ID);
     }
 
     public static bool IsBotLootingOutside(Character? bot)
     {
         if (bot == null || bot.Removed) { return false; }
 
-        lock (StateLock)
-        {
-            return ActiveMissions.TryGetValue(bot.ID, out var objective) && objective.IsOutsideLootingPhase;
-        }
+        return Missions.TryGetObjective(bot.ID, out var objective) && objective!.IsOutsideLootingPhase;
     }
 
     public static bool IsBotReturning(Character? bot)
@@ -140,53 +130,27 @@ public static class LootCorpsesCoordinator
         }
 #endif
 
-        lock (StateLock)
-        {
-            return ActiveMissions.TryGetValue(bot.ID, out var objective) && objective.IsReturningPhase;
-        }
+        return Missions.TryGetObjective(bot.ID, out var objective) && objective!.IsReturningPhase;
     }
 
     public static bool IsTrackedLootItem(ushort itemId)
     {
-        lock (StateLock)
-        {
-            return TrackedLootItemIds.Contains(itemId);
-        }
+        return Missions.IsTrackedItem(itemId);
     }
 
     public static void RegisterTrackedLootItem(ushort itemId)
     {
-        lock (StateLock)
-        {
-            TrackedLootItemIds.Add(itemId);
-        }
+        Missions.RegisterTrackedItem(itemId);
     }
 
     public static IReadOnlyCollection<ushort> GetActiveBotIdsSnapshot()
     {
-        lock (StateLock)
-        {
-            return [.. ActiveBotIds];
-        }
+        return Missions.GetActiveBotIdsSnapshot();
     }
 
     public static IReadOnlyCollection<(ushort BotId, bool IsReturning)> GetActiveBotStatesSnapshot()
     {
-        lock (StateLock)
-        {
-            if (ActiveMissions.Count == 0)
-            {
-                return [];
-            }
-
-            var result = new (ushort BotId, bool IsReturning)[ActiveMissions.Count];
-            int idx = 0;
-            foreach (var kvp in ActiveMissions)
-            {
-                result[idx++] = (kvp.Key, kvp.Value.IsReturningPhase);
-            }
-            return result;
-        }
+        return Missions.GetActiveBotStatesSnapshot(static obj => obj.IsReturningPhase);
     }
 
     internal static void NotifyStateChanged() => BroadcastStateIfServer();
@@ -195,10 +159,7 @@ public static class LootCorpsesCoordinator
     internal static LootCorpsesObjective? GetActiveObjective(Character bot)
     {
         if (bot == null) { return null; }
-        lock (StateLock)
-        {
-            return ActiveMissions.TryGetValue(bot.ID, out var obj) ? obj : null;
-        }
+        return Missions.TryGetObjective(bot.ID, out var obj) ? obj : null;
     }
 #endif
 
@@ -213,11 +174,7 @@ public static class LootCorpsesCoordinator
         if (bot == null || bot.Removed || bot.IsDead || !bot.IsBot || bot.IsPlayer) { return; }
         if (bot.AIController is not HumanAIController hai) { return; }
 
-        LootCorpsesObjective? existing;
-        lock (StateLock)
-        {
-            ActiveMissions.TryGetValue(bot.ID, out existing);
-        }
+        Missions.TryGetObjective(bot.ID, out LootCorpsesObjective? existing);
 
         if (existing != null)
         {
@@ -346,11 +303,7 @@ public static class LootCorpsesCoordinator
         }
 
         var objective = new LootCorpsesObjective(bot, issuer, homeSub, hai.ObjectiveManager);
-        lock (StateLock)
-        {
-            ActiveMissions[bot.ID] = objective;
-            ActiveBotIds.Add(bot.ID);
-        }
+        Missions.AddMission(bot.ID, objective);
 
         hai.ObjectiveManager.AddObjective(objective);
         BroadcastStateIfServer();
@@ -383,19 +336,7 @@ public static class LootCorpsesCoordinator
 
     public static void OnCharacterInfoRemoved(int charKey)
     {
-        Character? matchingBot = null;
-        lock (StateLock)
-        {
-            foreach (var obj in ActiveMissions.Values)
-            {
-                if (obj.character?.Info != null &&
-                    LoadoutAssignments.GetCharacterKey(obj.character.Info) == charKey)
-                {
-                    matchingBot = obj.character;
-                    break;
-                }
-            }
-        }
+        Character? matchingBot = Missions.FindBotByCharacterKey(charKey, static obj => obj.character);
 
         if (matchingBot != null)
         {
@@ -405,20 +346,7 @@ public static class LootCorpsesCoordinator
 
     public static void OnMissionFinished(Character bot, IReadOnlyCollection<ushort> missionItemIds)
     {
-        bool removed = false;
-        lock (StateLock)
-        {
-            if (bot != null)
-            {
-                removed = ActiveMissions.Remove(bot.ID);
-                ActiveBotIds.Remove(bot.ID);
-            }
-
-            foreach (ushort id in missionItemIds)
-            {
-                TrackedLootItemIds.Remove(id);
-            }
-        }
+        bool removed = bot != null && Missions.RemoveMission(bot.ID, missionItemIds);
 
         if (removed)
         {
@@ -428,11 +356,7 @@ public static class LootCorpsesCoordinator
 
     private static void CancelMission(Character bot)
     {
-        LootCorpsesObjective? existing;
-        lock (StateLock)
-        {
-            ActiveMissions.TryGetValue(bot.ID, out existing);
-        }
+        Missions.TryGetObjective(bot.ID, out LootCorpsesObjective? existing);
 
         if (existing != null)
         {
@@ -452,12 +376,7 @@ public static class LootCorpsesCoordinator
 
     private static void ClearAll()
     {
-        lock (StateLock)
-        {
-            ActiveMissions.Clear();
-            ActiveBotIds.Clear();
-            TrackedLootItemIds.Clear();
-        }
+        Missions.Clear();
         Reservations.Clear();
     }
 

@@ -177,7 +177,7 @@ internal static class LoadoutVanillaPatches
 
     private static void OnCharacterInfoRemoved(CharacterInfo characterInfo)
     {
-        int key = LoadoutAssignments.GetCharacterKey(characterInfo);
+        int key = CrewHelpers.GetCharacterKey(characterInfo);
         LoadoutAssignments.RemoveCharacter(key);
         LoadoutCoordinator.OnCharacterInfoRemoved(key);
 #if SERVER

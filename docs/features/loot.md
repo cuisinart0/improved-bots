@@ -46,6 +46,8 @@ To avoid duplication and drift across [Away Team](away-team.md), [Loot Corpses](
 | **`EntityReservationManager`** | Core (`SharedProject/Core/Common/EntityReservationManager.cs`) | Loot Corpses, Loot | Generic TTL-backed `ushort entityId → (ushort botId, double expiresAt)` reservation table so concurrent bots split targets cleanly. |
 | **`LootItemSelector`** | Core (`SharedProject/Core/Looting/LootItemSelector.cs`) | Loot Corpses, Loot | Pure 3-tier stacking & placement planner (`StorageContainer` → `AnyPocket` → optional `LeftHand`/`RightHand`/`BothHands`, plus per-item `AllowZeroCondition` for explicit player tags). |
 | **`BotLootAndReturnHelpers`** | Shared (`SharedProject/Common/BotLootAndReturnHelpers.cs`) | Loot Corpses, Loot | Shared Barotrauma adapters: `ResolveHomeSub`, `GetSubWorldBounds`, `IsStorageContainerItem`, `GetBotStorageContainers`, `BuildBotSlotSnapshots` (with optional hand slots), `TryExecuteTransfer` (containers, pockets, single-hand, both-hands), `GetTotalOxygenRatio`, `IsLowOxygenOrHealth`, `HasRemovableDivingSuit`, `ShouldRemoveDivingSuit`, `IsDrySafeHull`, `FindNearestDrySafeInteriorHull`, `IsSafeToStowSuitHull`, and `FindDivingSuitLocker`. |
+| **`OutsideMissionHelpers` / `OutsideReturnPhaseHelpers`** | Shared (`SharedProject/Common/`) | Loot, Loot Corpses, Mine Resources | Shared abort, tracked-item drop, leftover-suit drop, dry-hull evaluation, and diving-suit stow planning used on the return half of outside missions. |
+| **`OutsideExcursionMissionState` / `BotToggleMissionSync`** | Shared (`SharedProject/Common/`) | Loot Corpses, Mine Resources | Shared active-mission bookkeeping, returning-state snapshots, and toggle-command networking for outside excursions. |
 
 ### Verified Engine Pitfalls & Mitigations
 

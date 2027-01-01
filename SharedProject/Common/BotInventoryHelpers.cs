@@ -11,6 +11,8 @@ public static class BotInventoryHelpers
     private static readonly Dictionary<Identifier, InvSlotType> PrefabSlotCache = [];
     private static readonly InvSlotType[] BagSlotOnly = [InvSlotType.Bag];
 
+    public static readonly List<InvSlotType> HandSlots = [InvSlotType.RightHand, InvSlotType.LeftHand];
+
     public static void ClearCaches()
     {
         lock (CacheLock)

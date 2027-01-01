@@ -62,19 +62,13 @@ public static class LootCorpsesNetworking
 
     public static void RequestToggle(Character bot, Character? issuer, bool cancel)
     {
-        if (bot == null || bot.Removed || bot.IsDead) { return; }
-
-        if (GameMain.IsSingleplayer)
-        {
-            CommandRequested?.Invoke(bot, issuer, cancel);
-            return;
-        }
-
-#if CLIENT
-        Plugin.GameNetwork.Send(PluginNetHeader.LootCorpsesClientCommand, new NetLootCorpsesCommand(bot.ID, cancel));
-#elif SERVER
-        CommandRequested?.Invoke(bot, issuer, cancel);
-#endif
+        BotToggleMissionSync.RequestToggle(
+            bot,
+            issuer,
+            cancel,
+            PluginNetHeader.LootCorpsesClientCommand,
+            new NetLootCorpsesCommand(bot.ID, cancel),
+            CommandRequested);
     }
 
 #if CLIENT

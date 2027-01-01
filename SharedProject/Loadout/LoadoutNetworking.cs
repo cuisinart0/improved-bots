@@ -1,4 +1,5 @@
 using System.Xml.Linq;
+using ImprovedBots.Common;
 using ImprovedBots.Core.Common;
 using ImprovedBots.Core.Loadout;
 using Barotrauma;
@@ -218,7 +219,7 @@ public static class LoadoutNetworking
     public static void RequestSetAssignment(CharacterInfo info, string loadoutId, bool assign)
     {
         if (info == null || string.IsNullOrWhiteSpace(loadoutId)) { return; }
-        int charId = LoadoutAssignments.GetCharacterKey(info);
+        int charId = CrewHelpers.GetCharacterKey(info);
 
         if (GameMain.IsSingleplayer)
         {
@@ -380,7 +381,7 @@ public static class LoadoutNetworking
 
         var crewManager = GameMain.GameSession?.CrewManager;
         if (crewManager != null &&
-            !crewManager.GetCharacterInfos(includeReserveBench: true).Any(i => LoadoutAssignments.GetCharacterKey(i) == data.CharacterInfoId))
+            !crewManager.GetCharacterInfos(includeReserveBench: true).Any(i => CrewHelpers.GetCharacterKey(i) == data.CharacterInfoId))
         {
             return;
         }

@@ -1084,7 +1084,7 @@ internal static class AutoBuildScenarios
         cfg.Entries.Add(new AutoBuildEntry(
             "coilgunammobox",
             minCount: before + 1,
-            preferredBotCharacterId: bot!.Info!.GetIdentifierUsingOriginalName(),
+            preferredBotCharacterId: CrewHelpers.GetCharacterKey(bot!.Info!),
             recipeHash: recycle.RecipeHash,
             excludedIngredientIds: excludedPiercing));
         AutoBuildRegistry.SetConfig(cfg);
@@ -1159,7 +1159,7 @@ internal static class AutoBuildScenarios
         cfgPhaseB.Entries.Add(new AutoBuildEntry(
             "coilgunammobox",
             minCount: CountStorage("coilgunammobox".ToIdentifier()) + 1,
-            preferredBotCharacterId: bot!.Info!.GetIdentifierUsingOriginalName(),
+            preferredBotCharacterId: CrewHelpers.GetCharacterKey(bot!.Info!),
             recipeHash: recycle.RecipeHash,
             excludedIngredientIds: excludedPiercing));
         AutoBuildRegistry.SetConfig(cfgPhaseB);
@@ -1333,7 +1333,7 @@ internal static class AutoBuildScenarios
         var cfg = new AutoBuildConfig { Enabled = true };
         cfg.Entries.Add(new AutoBuildEntry("railguncanistershell", minCount: before + 1)
         {
-            PreferredBotCharacterId = bot!.Info!.GetIdentifierUsingOriginalName()
+            PreferredBotCharacterId = CrewHelpers.GetCharacterKey(bot!.Info!)
         });
         AutoBuildRegistry.SetConfig(cfg);
         ItemIndex.Rebuild();
@@ -1424,7 +1424,7 @@ internal static class AutoBuildScenarios
             var cfgB = new AutoBuildConfig { Enabled = true };
             cfgB.Entries.Add(new AutoBuildEntry("railguncanistershell", minCount: beforeB + 1)
             {
-                PreferredBotCharacterId = bot.Info!.GetIdentifierUsingOriginalName()
+                PreferredBotCharacterId = CrewHelpers.GetCharacterKey(bot.Info!)
             });
             AutoBuildRegistry.SetConfig(cfgB);
             ItemIndex.Rebuild();
@@ -1542,7 +1542,7 @@ internal static class AutoBuildScenarios
         var cfgC = new AutoBuildConfig { Enabled = true };
         cfgC.Entries.Add(new AutoBuildEntry("railguncanistershell", minCount: beforeC + 1)
         {
-            PreferredBotCharacterId = bot!.Info!.GetIdentifierUsingOriginalName()
+            PreferredBotCharacterId = CrewHelpers.GetCharacterKey(bot!.Info!)
         });
         AutoBuildRegistry.SetConfig(cfgC);
         ItemIndex.Rebuild();
@@ -1910,7 +1910,7 @@ internal static class AutoBuildScenarios
         var gun = gunner!;
         gun.Info?.SetSkillLevel("electrical".ToIdentifier(), 15f);
         ctx.Assert(gun.Info != null, "Gunner has no CharacterInfo for preferred-bot pin.");
-        int gunKey = gun.Info!.GetIdentifierUsingOriginalName();
+        int gunKey = CrewHelpers.GetCharacterKey(gun.Info!);
 
         var steelPrefab = ctx.RequireItemPrefab("steel");
         var container = FindAccessibleContainer(ctx, eng, steelPrefab, fab.Item.WorldPosition, minEmptySlots: 8);
@@ -2078,7 +2078,7 @@ internal static class AutoBuildScenarios
             "loadout target and fuelrod ingredients spawned");
 
         const string testId = "__gametest_autobuild_loadout_preempt";
-        int charId = LoadoutAssignments.GetCharacterKey(eng.Info!);
+        int charId = CrewHelpers.GetCharacterKey(eng.Info!);
         ctx.OnCleanup(() =>
         {
             LoadoutAssignments.SetAssigned(charId, testId, assign: false);
@@ -2993,7 +2993,7 @@ internal static class AutoBuildScenarios
 
         // Protect the assaultrifle (and pocket wrenches) via a temporary loadout so Auto-Build must sling rather than drop.
         const string testId = "__gametest_autobuild_bag_sling";
-        int charId = LoadoutAssignments.GetCharacterKey(bot.Info!);
+        int charId = CrewHelpers.GetCharacterKey(bot.Info!);
         ctx.OnCleanup(() =>
         {
             LoadoutAssignments.SetAssigned(charId, testId, assign: false);
@@ -3122,7 +3122,7 @@ internal static class AutoBuildScenarios
         yield return GameTestWait.Until(() => fillerHandles.TrueForAll(h => h.IsSpawned), 5f, "pocket fillers spawned");
 
         const string testId = "__gametest_autobuild_full_pockets";
-        int charId = LoadoutAssignments.GetCharacterKey(bot.Info!);
+        int charId = CrewHelpers.GetCharacterKey(bot.Info!);
         ctx.OnCleanup(() =>
         {
             LoadoutAssignments.SetAssigned(charId, testId, assign: false);
@@ -3293,7 +3293,7 @@ internal static class AutoBuildScenarios
             () => fab1.IsActive && fab1Inv.Locked,
             5f, "fab1 active and input container locked");
 
-        int charId = LoadoutAssignments.GetCharacterKey(bot!.Info!);
+        int charId = CrewHelpers.GetCharacterKey(bot!.Info!);
         int before = CountStorage(targetPrefabId.ToIdentifier());
         var cfg = new AutoBuildConfig { Enabled = true };
         cfg.Entries.Add(new AutoBuildEntry(targetPrefabId, minCount: before + 1, recipeHash: steelRecipe.RecipeHash, preferredBotCharacterId: charId));
@@ -3371,7 +3371,7 @@ internal static class AutoBuildScenarios
         var ingHandles = SpawnIngredientsForRecipe(ctx, fab, "weldingtool", container!);
         yield return GameTestWait.Until(() => ingHandles.TrueForAll(h => h.IsSpawned), 5f, "weldingtool ingredients spawned");
 
-        int bot1CharId = LoadoutAssignments.GetCharacterKey(bot1!.Info!);
+        int bot1CharId = CrewHelpers.GetCharacterKey(bot1!.Info!);
         int before = CountStorage("weldingtool".ToIdentifier());
         var cfg = new AutoBuildConfig { Enabled = true };
         cfg.Entries.Add(new AutoBuildEntry("weldingtool", minCount: before + 1, preferredBotCharacterId: bot1CharId));
@@ -3476,7 +3476,7 @@ internal static class AutoBuildScenarios
         }
         yield return GameTestWait.Until(() => ingHandles.TrueForAll(h => h.IsSpawned), 5f, "fuelrod ingredients spawned");
 
-        int charId = LoadoutAssignments.GetCharacterKey(bot!.Info!);
+        int charId = CrewHelpers.GetCharacterKey(bot!.Info!);
         int before = CountStorage("fuelrod".ToIdentifier());
         var cfg = new AutoBuildConfig { Enabled = true };
         cfg.Entries.Add(new AutoBuildEntry("fuelrod", minCount: before + 1, recipeHash: 0, preferredBotCharacterId: charId));
@@ -3547,7 +3547,7 @@ internal static class AutoBuildScenarios
         var ingHandles = SpawnIngredientsForRecipe(ctx, fab, "weldingtool", container!);
         yield return GameTestWait.Until(() => ingHandles.TrueForAll(h => h.IsSpawned), 5f, "weldingtool ingredients spawned");
 
-        int botCharId = LoadoutAssignments.GetCharacterKey(bot!.Info!);
+        int botCharId = CrewHelpers.GetCharacterKey(bot!.Info!);
         int before = CountStorage("weldingtool".ToIdentifier());
         var cfg = new AutoBuildConfig { Enabled = true };
         cfg.Entries.Add(new AutoBuildEntry("weldingtool", minCount: before + 1, preferredBotCharacterId: botCharId));
@@ -4094,7 +4094,7 @@ internal static class AutoBuildScenarios
         var cfg = new AutoBuildConfig { Enabled = true };
         cfg.Entries.Add(new AutoBuildEntry("weldingtool", minCount: existingCount + 1)
         {
-            PreferredBotCharacterId = bot.Info.GetIdentifierUsingOriginalName()
+            PreferredBotCharacterId = CrewHelpers.GetCharacterKey(bot.Info)
         });
         AutoBuildRegistry.SetConfig(cfg);
         ItemIndex.Rebuild();
@@ -4474,7 +4474,7 @@ internal static class AutoBuildScenarios
         var noFabCfg = new AutoBuildConfig { Enabled = true };
         noFabCfg.Entries.Add(new AutoBuildEntry(medPrefabId, minCount: medBefore + 1, recipeHash: medRecipe.RecipeHash)
         {
-            PreferredBotCharacterId = medBot!.Info!.GetIdentifierUsingOriginalName()
+            PreferredBotCharacterId = CrewHelpers.GetCharacterKey(medBot!.Info!)
         });
         AutoBuildRegistry.SetConfig(noFabCfg);
         ItemIndex.Rebuild();
@@ -4510,11 +4510,11 @@ internal static class AutoBuildScenarios
         var bothCfg = new AutoBuildConfig { Enabled = true };
         bothCfg.Entries.Add(new AutoBuildEntry(medPrefabId, minCount: medBefore + 1, recipeHash: medRecipe.RecipeHash)
         {
-            PreferredBotCharacterId = medBot.Info!.GetIdentifierUsingOriginalName()
+            PreferredBotCharacterId = CrewHelpers.GetCharacterKey(medBot.Info!)
         });
         bothCfg.Entries.Add(new AutoBuildEntry("wrench", minCount: wrenchBefore + 1)
         {
-            PreferredBotCharacterId = mechBot!.Info!.GetIdentifierUsingOriginalName()
+            PreferredBotCharacterId = CrewHelpers.GetCharacterKey(mechBot!.Info!)
         });
         AutoBuildRegistry.SetConfig(bothCfg);
         ItemIndex.Rebuild();
@@ -4557,7 +4557,7 @@ internal static class AutoBuildScenarios
         yield return GameTestWait.Until(() => preIngs.TrueForAll(h => h.IsSpawned), 5f, "distant ingredients spawned");
 
         int before = CountStorage("weldingtool".ToIdentifier());
-        int charId = bot!.Info!.GetIdentifierUsingOriginalName();
+        int charId = CrewHelpers.GetCharacterKey(bot!.Info!);
 
         // Phase A: Pre-fabrication suspend cancels the job and reports Suspended.
         var cfg = new AutoBuildConfig { Enabled = true };
@@ -4682,7 +4682,7 @@ internal static class AutoBuildScenarios
 
         var partialItem = condHandle!.Value!;
         int before = CountStorage(targetPrefabId.ToIdentifier());
-        int charId = bot!.Info!.GetIdentifierUsingOriginalName();
+        int charId = CrewHelpers.GetCharacterKey(bot!.Info!);
 
         var cfg = new AutoBuildConfig { Enabled = true };
         cfg.Entries.Add(new AutoBuildEntry(targetPrefabId, minCount: before + 1, recipeHash: targetRecipe.RecipeHash)
@@ -4770,7 +4770,7 @@ internal static class AutoBuildScenarios
         var cfg = new AutoBuildConfig { Enabled = true };
         cfg.Entries.Add(new AutoBuildEntry("weldingtool", minCount: before + 1)
         {
-            PreferredBotCharacterId = bot!.Info!.GetIdentifierUsingOriginalName()
+            PreferredBotCharacterId = CrewHelpers.GetCharacterKey(bot!.Info!)
         });
         AutoBuildRegistry.SetConfig(cfg);
         ItemIndex.Rebuild();

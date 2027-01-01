@@ -1590,7 +1590,7 @@ internal static class AutoBuildEditor
             var bot = chars[i];
             if (!AutoBuildHelpers.IsCrewBotCandidate(bot) || bot.Info == null) { continue; }
 
-            int key = bot.Info.GetIdentifierUsingOriginalName();
+            int key = CrewHelpers.GetCharacterKey(bot.Info);
             if (!seen.Add(key)) { continue; }
 
             string name = bot.Info.DisplayName ?? bot.Name;

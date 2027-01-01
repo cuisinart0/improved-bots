@@ -22,12 +22,7 @@ public static class MineResourcesCoordinator
 {
     public static readonly EntityReservationManager Reservations = new();
 
-    private static readonly object StateLock = new();
-    private static readonly Dictionary<ushort, MineResourcesObjective> ActiveMissions = [];
-    private static readonly HashSet<ushort> ActiveBotIds = [];
-    private static readonly HashSet<ushort> TrackedMinedItemIds = [];
-    private static volatile int _activeBotCount;
-    private static volatile int _trackedMinedItemCount;
+    private static readonly OutsideExcursionMissionState<MineResourcesObjective> Missions = new();
     private static bool _initialized;
 
     public static void Init()
@@ -98,7 +93,7 @@ public static class MineResourcesCoordinator
 
     private static void OnCharacterInfoRemovedHook(CharacterInfo characterInfo)
     {
-        OnCharacterInfoRemoved(characterInfo.GetIdentifierUsingOriginalName());
+        OnCharacterInfoRemoved(CrewHelpers.GetCharacterKey(characterInfo));
     }
 
 #if CLIENT
@@ -121,22 +116,16 @@ public static class MineResourcesCoordinator
         }
 #endif
 
-        if (_activeBotCount == 0) { return false; }
+        if (Missions.ActiveBotCount == 0) { return false; }
 
-        lock (StateLock)
-        {
-            return ActiveBotIds.Contains(bot.ID);
-        }
+        return Missions.IsBotActive(bot.ID);
     }
 
     public static bool IsBotMiningOutside(Character? bot)
     {
-        if (bot == null || bot.Removed || _activeBotCount == 0) { return false; }
+        if (bot == null || bot.Removed || Missions.ActiveBotCount == 0) { return false; }
 
-        lock (StateLock)
-        {
-            return ActiveMissions.TryGetValue(bot.ID, out var objective) && objective.IsOutsideMiningPhase;
-        }
+        return Missions.TryGetObjective(bot.ID, out var objective) && objective!.IsOutsideMiningPhase;
     }
 
     public static bool IsBotReturning(Character? bot)
@@ -150,58 +139,31 @@ public static class MineResourcesCoordinator
         }
 #endif
 
-        if (_activeBotCount == 0) { return false; }
+        if (Missions.ActiveBotCount == 0) { return false; }
 
-        lock (StateLock)
-        {
-            return ActiveMissions.TryGetValue(bot.ID, out var objective) && objective.IsReturningPhase;
-        }
+        return Missions.TryGetObjective(bot.ID, out var objective) && objective!.IsReturningPhase;
     }
 
     public static bool IsTrackedMinedItem(ushort itemId)
     {
-        if (_trackedMinedItemCount == 0) { return false; }
+        if (Missions.TrackedItemCount == 0) { return false; }
 
-        lock (StateLock)
-        {
-            return TrackedMinedItemIds.Contains(itemId);
-        }
+        return Missions.IsTrackedItem(itemId);
     }
 
     public static void RegisterTrackedMinedItem(ushort itemId)
     {
-        lock (StateLock)
-        {
-            TrackedMinedItemIds.Add(itemId);
-            _trackedMinedItemCount = TrackedMinedItemIds.Count;
-        }
+        Missions.RegisterTrackedItem(itemId);
     }
 
     public static IReadOnlyCollection<ushort> GetActiveBotIdsSnapshot()
     {
-        lock (StateLock)
-        {
-            return [.. ActiveBotIds];
-        }
+        return Missions.GetActiveBotIdsSnapshot();
     }
 
     public static IReadOnlyCollection<(ushort BotId, bool IsReturning)> GetActiveBotStatesSnapshot()
     {
-        lock (StateLock)
-        {
-            if (ActiveMissions.Count == 0)
-            {
-                return [];
-            }
-
-            var result = new (ushort BotId, bool IsReturning)[ActiveMissions.Count];
-            int idx = 0;
-            foreach (var kvp in ActiveMissions)
-            {
-                result[idx++] = (kvp.Key, kvp.Value.IsReturningPhase);
-            }
-            return result;
-        }
+        return Missions.GetActiveBotStatesSnapshot(static obj => obj.IsReturningPhase);
     }
 
     internal static void NotifyStateChanged() => BroadcastStateIfServer();
@@ -210,10 +172,7 @@ public static class MineResourcesCoordinator
     internal static MineResourcesObjective? GetActiveObjective(Character bot)
     {
         if (bot == null) { return null; }
-        lock (StateLock)
-        {
-            return ActiveMissions.TryGetValue(bot.ID, out var obj) ? obj : null;
-        }
+        return Missions.TryGetObjective(bot.ID, out var obj) ? obj : null;
     }
 #endif
 
@@ -228,11 +187,7 @@ public static class MineResourcesCoordinator
         if (bot == null || bot.Removed || bot.IsDead || !bot.IsBot || bot.IsPlayer) { return; }
         if (bot.AIController is not HumanAIController hai) { return; }
 
-        MineResourcesObjective? existing;
-        lock (StateLock)
-        {
-            ActiveMissions.TryGetValue(bot.ID, out existing);
-        }
+        Missions.TryGetObjective(bot.ID, out MineResourcesObjective? existing);
 
         if (existing != null)
         {
@@ -374,12 +329,7 @@ public static class MineResourcesCoordinator
 
         bool needsCutter = eligible.Exists(static e => e.RequiresPlasmaCutter);
         var objective = new MineResourcesObjective(bot, issuer, homeSub, hai.ObjectiveManager, needsCutter);
-        lock (StateLock)
-        {
-            ActiveMissions[bot.ID] = objective;
-            ActiveBotIds.Add(bot.ID);
-            _activeBotCount = ActiveBotIds.Count;
-        }
+        Missions.AddMission(bot.ID, objective);
 
         hai.ObjectiveManager.AddObjective(objective);
         BroadcastStateIfServer();
@@ -411,19 +361,7 @@ public static class MineResourcesCoordinator
 
     public static void OnCharacterInfoRemoved(int charKey)
     {
-        Character? matchingBot = null;
-        lock (StateLock)
-        {
-            foreach (var obj in ActiveMissions.Values)
-            {
-                if (obj.character?.Info != null &&
-                    LoadoutAssignments.GetCharacterKey(obj.character.Info) == charKey)
-                {
-                    matchingBot = obj.character;
-                    break;
-                }
-            }
-        }
+        Character? matchingBot = Missions.FindBotByCharacterKey(charKey, static obj => obj.character);
 
         if (matchingBot != null)
         {
@@ -433,22 +371,7 @@ public static class MineResourcesCoordinator
 
     public static void OnMissionFinished(Character bot, HashSet<ushort> missionItemIds)
     {
-        bool removed = false;
-        lock (StateLock)
-        {
-            if (bot != null)
-            {
-                removed = ActiveMissions.Remove(bot.ID);
-                ActiveBotIds.Remove(bot.ID);
-                _activeBotCount = ActiveBotIds.Count;
-            }
-
-            foreach (ushort id in missionItemIds)
-            {
-                TrackedMinedItemIds.Remove(id);
-            }
-            _trackedMinedItemCount = TrackedMinedItemIds.Count;
-        }
+        bool removed = bot != null && Missions.RemoveMission(bot.ID, missionItemIds);
 
         if (removed)
         {
@@ -458,11 +381,7 @@ public static class MineResourcesCoordinator
 
     private static void CancelMission(Character bot)
     {
-        MineResourcesObjective? existing;
-        lock (StateLock)
-        {
-            ActiveMissions.TryGetValue(bot.ID, out existing);
-        }
+        Missions.TryGetObjective(bot.ID, out MineResourcesObjective? existing);
 
         if (existing != null)
         {
@@ -482,14 +401,7 @@ public static class MineResourcesCoordinator
 
     private static void ClearAll()
     {
-        lock (StateLock)
-        {
-            ActiveMissions.Clear();
-            ActiveBotIds.Clear();
-            TrackedMinedItemIds.Clear();
-            _activeBotCount = 0;
-            _trackedMinedItemCount = 0;
-        }
+        Missions.Clear();
         Reservations.Clear();
     }
 

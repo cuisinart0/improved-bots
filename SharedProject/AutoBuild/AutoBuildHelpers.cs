@@ -1,5 +1,6 @@
 using System.Globalization;
 using ImprovedBots.Common;
+using ImprovedBots.Common.Items;
 using ImprovedBots.Core.AutoBuild;
 using ImprovedBots.Core.Common;
 using ImprovedBots.Loadout;
@@ -36,7 +37,7 @@ public static class AutoBuildHelpers
     private static readonly object ThreatLock = new();
     private static readonly Dictionary<ushort, bool> TurretThreatenedByItemId = [];
     private static readonly Dictionary<ushort, bool> ScratchThreatMap = [];
-    private static readonly List<(Item Item, Turret Turret)> CachedOnboardTurrets = [];
+    private static readonly List<OnboardTurretMount> CachedOnboardTurrets = [];
     private static readonly HashSet<Submarine> CachedTurretSubs = [];
     private static bool _turretCacheValid;
     private static bool _anyEnemiesAboard;
@@ -1125,7 +1126,8 @@ public static class AutoBuildHelpers
             var turrets = GetOrRefreshOnboardTurrets(allowedSubs);
             for (int i = 0; i < turrets.Count; i++)
             {
-                var (item, turret) = turrets[i];
+                Item item = turrets[i].Item;
+                Turret turret = turrets[i].Turret;
                 if (item == null || item.Removed || item.Submarine == null || !allowedSubs.Contains(item.Submarine)) { continue; }
 
                 float range = Math.Max(turret.AIRange, 2500f);
@@ -1193,7 +1195,7 @@ public static class AutoBuildHelpers
         return anyChanged;
     }
 
-    private static List<(Item Item, Turret Turret)> GetOrRefreshOnboardTurrets(HashSet<Submarine> allowedSubs)
+    private static List<OnboardTurretMount> GetOrRefreshOnboardTurrets(HashSet<Submarine> allowedSubs)
     {
         lock (ThreatLock)
         {
@@ -1238,10 +1240,9 @@ public static class AutoBuildHelpers
                 {
                     var item = turretItems[i];
                     if (item == null || item.Removed || item.Submarine == null || !allowedSubs.Contains(item.Submarine)) { continue; }
-                    var turret = item.GetComponent<Turret>();
-                    if (turret != null)
+                    if (OnboardTurretMount.TryFrom(item, out var mount))
                     {
-                        CachedOnboardTurrets.Add((item, turret));
+                        CachedOnboardTurrets.Add(mount);
                     }
                 }
 

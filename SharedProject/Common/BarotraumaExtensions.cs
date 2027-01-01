@@ -130,4 +130,12 @@ public static class BarotraumaExtensions
 
     public static bool IsWithinRadius(this Vector2 a, Vector2 b, float radius) =>
         Vector2.DistanceSquared(a, b) <= radius * radius;
+
+    public static List<Item> FindPresentItems(
+        this Inventory inventory,
+        Predicate<Item>? predicate = null,
+        bool recursive = false) =>
+        inventory.FindAllItems(
+            it => it.IsPresent() && (predicate == null || predicate(it)),
+            recursive);
 }

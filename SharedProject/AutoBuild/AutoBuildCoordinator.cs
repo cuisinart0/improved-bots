@@ -154,7 +154,7 @@ public static class AutoBuildCoordinator
 
     private static void OnCharacterInfoRemovedHook(CharacterInfo characterInfo)
     {
-        OnCharacterInfoRemoved(characterInfo.GetIdentifierUsingOriginalName());
+        OnCharacterInfoRemoved(CrewHelpers.GetCharacterKey(characterInfo));
     }
 
 #if CLIENT
@@ -566,7 +566,7 @@ public static class AutoBuildCoordinator
         for (int i = 0; i < chars.Count; i++)
         {
             var c = chars[i];
-            if (c?.Info != null && c.Info.GetIdentifierUsingOriginalName() == charInfoKey)
+            if (c?.Info != null && CrewHelpers.GetCharacterKey(c.Info) == charInfoKey)
             {
                 OnBotDiedOrRemoved(c);
             }
@@ -1571,7 +1571,7 @@ public static class AutoBuildCoordinator
                 !c.Removed &&
                 c.TeamID == CharacterTeamType.Team1 &&
                 c.Info != null &&
-                c.Info.GetIdentifierUsingOriginalName() == targetId)
+                CrewHelpers.GetCharacterKey(c.Info) == targetId)
             {
                 character = c;
                 displayName = c.Info.DisplayName ?? c.Name;
@@ -1584,7 +1584,7 @@ public static class AutoBuildCoordinator
         {
             foreach (var info in crewManager.GetCharacterInfos(includeReserveBench: true))
             {
-                if (info != null && info.GetIdentifierUsingOriginalName() == targetId)
+                if (info != null && CrewHelpers.GetCharacterKey(info) == targetId)
                 {
                     displayName = info.DisplayName ?? info.Name;
                     return true;

@@ -56,6 +56,30 @@ public sealed class BotToggleMissionSync
         }
     }
 
+    public static void RequestToggle<TCommand>(
+        Character bot,
+        Character? issuer,
+        bool cancel,
+        PluginNetHeader clientCommandHeader,
+        TCommand commandPacket,
+        Action<Character, Character?, bool>? commandRequested)
+        where TCommand : struct, INetSerializableStruct
+    {
+        if (bot == null || bot.Removed || bot.IsDead) { return; }
+
+        if (GameMain.IsSingleplayer)
+        {
+            commandRequested?.Invoke(bot, issuer, cancel);
+            return;
+        }
+
+#if CLIENT
+        Plugin.GameNetwork.Send(clientCommandHeader, commandPacket);
+#elif SERVER
+        commandRequested?.Invoke(bot, issuer, cancel);
+#endif
+    }
+
     public void ResetClientSession()
     {
         lock (_clientLock)

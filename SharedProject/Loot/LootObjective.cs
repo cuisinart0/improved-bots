@@ -1361,37 +1361,27 @@ public sealed class LootObjective : AIObjective
     private void ActStowingDivingSuit()
     {
         _homeSub = BotLootAndReturnHelpers.ResolveHomeSub(character, _allowedSubsBuffer);
-        if (!DivingSuit.BotHasRemovable(character))
+        var plan = OutsideReturnPhaseHelpers.PlanSuitStow(character, _allowedSubsBuffer, requireOnAllowedSub: false);
+        switch (plan.Decision)
         {
-            RemoveSubObjective(ref _stowSuitObjective);
-            TransitionAfterStowingSuit("no_removable_suit");
-            return;
-        }
-
-        if (!DivingSuit.TryGetEquipped(character, out var suit))
-        {
-            RemoveSubObjective(ref _stowSuitObjective);
-            TransitionAfterStowingSuit("no_suit_found");
-            return;
-        }
-        Item divingSuit = suit.Item;
-
-        if (_stowSuitObjective == null)
-        {
-            Item? locker = suit.FindLocker(character, _allowedSubsBuffer);
-            var lockerContainer = locker?.GetComponent<ItemContainer>();
-            if (lockerContainer == null)
-            {
-                if (HullSafetyHelpers.IsSafeToStowSuitHull(character.CurrentHull, character) &&
-                    suit.ShouldRemoveFor(character, character.CurrentHull))
-                {
-                    divingSuit.Drop(character);
-                    HumanAIController.ReequipUnequipped();
-                }
+            case OutsideReturnPhaseHelpers.SuitStowDecision.NoRemovableSuit:
+                RemoveSubObjective(ref _stowSuitObjective);
+                TransitionAfterStowingSuit("no_removable_suit");
+                return;
+            case OutsideReturnPhaseHelpers.SuitStowDecision.NoSuitFound:
+                RemoveSubObjective(ref _stowSuitObjective);
+                TransitionAfterStowingSuit("no_suit_found");
+                return;
+            case OutsideReturnPhaseHelpers.SuitStowDecision.DropNoLocker:
+                OutsideReturnPhaseHelpers.DropSuitIfSafe(character, plan.Suit);
                 TransitionAfterStowingSuit("suit_dropped_no_locker");
                 return;
-            }
+        }
 
+        Item divingSuit = plan.Suit.Item;
+        var lockerContainer = plan.LockerContainer;
+        if (_stowSuitObjective == null)
+        {
             TryAddSubObjective(
                 ref _stowSuitObjective,
                 () => new AIObjectiveMoveItem(character, divingSuit, objectiveManager, targetContainer: lockerContainer)
@@ -1408,14 +1398,7 @@ public sealed class LootObjective : AIObjective
                 onAbandon: () =>
                 {
                     RemoveSubObjective(ref _stowSuitObjective);
-                    if (!divingSuit.Removed &&
-                        character.HasEquippedItem(divingSuit) &&
-                        HullSafetyHelpers.IsSafeToStowSuitHull(character.CurrentHull, character) &&
-                        suit.ShouldRemoveFor(character, character.CurrentHull))
-                    {
-                        divingSuit.Drop(character);
-                    }
-                    HumanAIController.ReequipUnequipped();
+                    OutsideReturnPhaseHelpers.DropSuitIfSafe(character, plan.Suit);
                     TransitionAfterStowingSuit("suit_stow_abandoned");
                 });
         }
@@ -1449,30 +1432,16 @@ public sealed class LootObjective : AIObjective
 
     private void ActDroppingLoot()
     {
-        if (!_keepSuitForNextTrip &&
-            DivingSuit.TryGetRemovable(character, character.CurrentHull, out var leftoverSuit))
-        {
-            leftoverSuit.Item.Drop(character);
-            HumanAIController.ReequipUnequipped();
-        }
+        OutsideMissionHelpers.TryDropRemovableDivingSuit(character, _keepSuitForNextTrip);
 
         if (character.Inventory != null && _lootedItemIds.Count > 0)
         {
-            var carried = character.Inventory
-                .FindAllItems(it => it != null && !it.Removed && _lootedItemIds.Contains(it.ID), recursive: true)
-                .ToList();
-
-            for (int i = 0; i < carried.Count; i++)
-            {
-                Item item = carried[i];
-                if (item.Removed) { continue; }
-                item.Drop(character, createNetworkEvent: true, setTransform: true);
-            }
+            OutsideMissionHelpers.DropTrackedItems(character, _lootedItemIds, createNetworkEvent: true);
 
             // Verification barrier: only release tracked IDs confirmed no longer in character's inventory.
             var stillCarriedIds = new HashSet<ushort>();
-            foreach (Item remaining in character.Inventory.FindAllItems(
-                         it => it != null && !it.Removed && _lootedItemIds.Contains(it.ID),
+            foreach (Item remaining in character.Inventory.FindPresentItems(
+                         it => _lootedItemIds.Contains(it.ID),
                          recursive: true))
             {
                 stillCarriedIds.Add(remaining.ID);

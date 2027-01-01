@@ -32,7 +32,7 @@ public static class MineResourcesSettings
     private static BooleanSetting? _showPlantsOnSonarSetting;
     private static BooleanSetting? _showOreMineralsOnSonarSetting;
     private static readonly RoundLatchedFeatureToggle Toggle = new(DefaultEnabled);
-    private static float? _testOverrideMeters;
+    private static readonly FeatureRangeOverride RangeOverride = new();
     private static bool? _testOverrideUseScooter;
     private static bool? _testOverrideIncludePlants;
     private static bool? _testOverrideShowPlantsOnSonar;
@@ -49,7 +49,7 @@ public static class MineResourcesSettings
     public static bool IsMasterUiEnabled => _enabledSetting?.PendingValue ?? DefaultEnabled;
 
     public static float RangeMeters =>
-        MineResourcesConfig.ClampRangeMeters(_testOverrideMeters ?? _rangeSetting?.Value ?? MineResourcesConfig.DefaultRangeMeters);
+        RangeOverride.Resolve(_rangeSetting?.Value ?? MineResourcesConfig.DefaultRangeMeters, MineResourcesConfig.ClampRangeMeters);
 
     public static float RangeDisplayUnits =>
         MineResourcesConfig.MetersToDisplayUnits(RangeMeters);
@@ -138,7 +138,7 @@ public static class MineResourcesSettings
 
     public static void SetRangeMetersForTesting(float? meters)
     {
-        _testOverrideMeters = meters.HasValue ? MineResourcesConfig.ClampRangeMeters(meters.Value) : null;
+        RangeOverride.SetForTesting(meters, MineResourcesConfig.ClampRangeMeters);
     }
 
     public static void SetUseScooterForTesting(bool? enabled)
@@ -165,7 +165,7 @@ public static class MineResourcesSettings
     {
         Toggle.Dispose();
         _initialized = false;
-        _testOverrideMeters = null;
+        RangeOverride.Clear();
         _testOverrideUseScooter = null;
         _testOverrideIncludePlants = null;
         _testOverrideShowPlantsOnSonar = null;

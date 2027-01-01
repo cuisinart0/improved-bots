@@ -23,12 +23,12 @@ public static class LootCorpsesSettings
     private static ISettingsService? _settingsService;
     private static FloatSetting? _rangeSetting;
     private static BooleanSetting? _useScooterSetting;
-    private static float? _testOverrideMeters;
+    private static readonly FeatureRangeOverride RangeOverride = new();
     private static bool? _testOverrideUseScooter;
     private static bool _initialized;
 
     public static float RangeMeters =>
-        LootCorpsesConfig.ClampRangeMeters(_testOverrideMeters ?? _rangeSetting?.Value ?? LootCorpsesConfig.DefaultRangeMeters);
+        RangeOverride.Resolve(_rangeSetting?.Value ?? LootCorpsesConfig.DefaultRangeMeters, LootCorpsesConfig.ClampRangeMeters);
 
     public static float RangeDisplayUnits =>
         LootCorpsesConfig.MetersToDisplayUnits(RangeMeters);
@@ -72,7 +72,7 @@ public static class LootCorpsesSettings
 
     public static void SetRangeMetersForTesting(float? meters)
     {
-        _testOverrideMeters = meters.HasValue ? LootCorpsesConfig.ClampRangeMeters(meters.Value) : null;
+        RangeOverride.SetForTesting(meters, LootCorpsesConfig.ClampRangeMeters);
     }
 
     public static void SetUseScooterForTesting(bool? enabled)
@@ -83,7 +83,7 @@ public static class LootCorpsesSettings
     public static void Dispose()
     {
         _initialized = false;
-        _testOverrideMeters = null;
+        RangeOverride.Clear();
         _testOverrideUseScooter = null;
         _rangeSetting = null;
         _useScooterSetting = null;

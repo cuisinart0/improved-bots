@@ -6,7 +6,6 @@ using ImprovedBots.Client.UI;
 using ImprovedBots.Common.Items;
 using ImprovedBots.Core.LootCorpses;
 using ImprovedBots.Core.MineResources;
-using ImprovedBots.Loadout;
 using ImprovedBots.MineResources;
 using ImprovedBots.Scheduling;
 using Barotrauma;
@@ -517,70 +516,17 @@ internal static class MineResourcesScenarios
             "Bot should no longer carry the borrowed plasma cutter.");
     }
 
-    private static void DisableScooter(GameTestContext ctx)
-    {
-        MineResourcesSettings.SetUseScooterForTesting(enabled: false);
-        ctx.OnCleanup(() => MineResourcesSettings.SetUseScooterForTesting(enabled: null));
-    }
+    private static void DisableScooter(GameTestContext ctx) =>
+        ScenarioHelpers.DisableMiningScooter(ctx);
 
-    private static void DisablePlants(GameTestContext ctx)
-    {
-        MineResourcesSettings.SetIncludePlantsForTesting(enabled: false);
-        ctx.OnCleanup(() => MineResourcesSettings.SetIncludePlantsForTesting(enabled: null));
-    }
+    private static void DisablePlants(GameTestContext ctx) =>
+        ScenarioHelpers.DisableMiningPlants(ctx);
 
-    /// <summary>
-    /// Remove every eligible outside mining target except <paramref name="keep"/> so the bot
-    /// cannot finish (or stall) on a natural level mineral.
-    /// </summary>
-    private static void RemoveCompetingOutsideResources(GameTestContext ctx, Character bot, Item? keep)
-    {
-        int removed = 0;
-        foreach (Item item in Item.ItemList.ToArray())
-        {
-            if (item == null || item.Removed || ReferenceEquals(item, keep)) { continue; }
-            if (item.Submarine != null || item.CurrentHull != null) { continue; }
-            if (!MineResourcesHelpers.IsEligibleResourceItem(item, bot, includePlants: true)) { continue; }
+    private static void RemoveCompetingOutsideResources(GameTestContext ctx, Character bot, Item? keep) =>
+        ScenarioHelpers.RemoveCompetingOutsideResources(ctx, bot, keep);
 
-            Entity.Spawner?.AddEntityToRemoveQueue(item);
-            removed++;
-        }
-
-        Entity.Spawner?.Update();
-        ctx.Info(string.Create(CultureInfo.InvariantCulture, $"Removed {removed} competing outside resource(s)."));
-    }
-
-    /// <summary>
-    /// Reserves every existing plasma cutter so preflight / grab logic cannot use stock Dugong tools.
-    /// Uses a long TTL and releases on cleanup so later scenarios are unaffected.
-    /// </summary>
-    private static void ReserveExistingCutters(GameTestContext ctx, Character bot)
-    {
-        const ushort fakeOwnerId = ushort.MaxValue;
-        const double ttlSeconds = 300.0;
-        var reservedIds = new List<ushort>();
-        double now = Timing.TotalTimeUnpaused;
-
-        foreach (Item item in Item.ItemList)
-        {
-            if (!PlasmaCutter.IsMatch(item) || item.Removed) { continue; }
-            if (item.GetRootInventoryOwner() is Character owner && owner == bot) { continue; }
-
-            if (LoadoutCoordinator.Reservations.TryReserve(item.ID, fakeOwnerId, now, ttlSeconds))
-            {
-                reservedIds.Add(item.ID);
-            }
-        }
-
-        ctx.Info($"Reserved {reservedIds.Count} existing plasma cutter(s) away from the mining bot.");
-        ctx.OnCleanup(() =>
-        {
-            for (int i = 0; i < reservedIds.Count; i++)
-            {
-                LoadoutCoordinator.Reservations.Release(reservedIds[i], fakeOwnerId);
-            }
-        });
-    }
+    private static void ReserveExistingCutters(GameTestContext ctx, Character bot) =>
+        ScenarioHelpers.ReserveExistingCutters(ctx, bot);
 
     private static Item SpawnAttachedOre(GameTestContext ctx, string prefabId, Vector2 worldPos, Character bot)
     {
@@ -711,62 +657,11 @@ internal static class MineResourcesScenarios
         return spawned;
     }
 
-    private static Hull? FindDryInteriorHull(Submarine sub)
-    {
-        Hull? airlock = Hull.HullList.Find(h => h.Submarine == sub && h.IsAirlock);
-        Hull? bestWithSuitLocker = null;
-        float bestWithSuitLockerDistSq = float.MaxValue;
-        Hull? bestDry = null;
-        float bestDryDistSq = float.MaxValue;
+    private static Hull? FindDryInteriorHull(Submarine sub) =>
+        ScenarioHelpers.FindDryInteriorHull(sub);
 
-        foreach (Hull hull in Hull.HullList)
-        {
-            if (hull.Submarine != sub || hull.IsWetRoom || hull.WaterPercentage >= 5f) { continue; }
-
-            float distSq = airlock != null
-                ? Vector2.DistanceSquared(hull.WorldPosition, airlock.WorldPosition)
-                : 0f;
-
-            bool hasSuitLocker = Item.ItemList.Exists(it =>
-                it.CurrentHull == hull &&
-                it.HasTag("diving".ToIdentifier()) &&
-                it.GetComponent<ItemContainer>() != null);
-
-            if (hasSuitLocker && distSq < bestWithSuitLockerDistSq)
-            {
-                bestWithSuitLocker = hull;
-                bestWithSuitLockerDistSq = distSq;
-            }
-            if (distSq < bestDryDistSq)
-            {
-                bestDry = hull;
-                bestDryDistSq = distSq;
-            }
-        }
-
-        return bestWithSuitLocker ?? bestDry;
-    }
-
-    private static Vector2 GetOutsideAirlockPosition(Submarine sub)
-    {
-        var bounds = BotLootAndReturnHelpers.GetSubWorldBounds(sub);
-        float x = (bounds.MinX + bounds.MaxX) * 0.5f;
-        foreach (Hull hull in Hull.HullList)
-        {
-            if (hull.Submarine == sub && hull.IsAirlock)
-            {
-                x = hull.WorldPosition.X;
-                break;
-            }
-        }
-
-        var pos = new Vector2(x, bounds.MaxY + 180f);
-        for (int i = 0; i < 10 && Hull.FindHull(pos) != null; i++)
-        {
-            pos.Y += 100f;
-        }
-        return pos;
-    }
+    private static Vector2 GetOutsideAirlockPosition(Submarine sub) =>
+        ScenarioHelpers.GetOutsideAirlockPosition(sub);
 
 #if CLIENT
     private static IEnumerable<GameTestWait?> BadgeClickRecallAndReturn(GameTestContext ctx)

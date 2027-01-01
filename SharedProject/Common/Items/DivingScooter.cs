@@ -8,8 +8,6 @@ namespace ImprovedBots.Common.Items;
 /// </summary>
 public readonly struct DivingScooter
 {
-    private static readonly List<InvSlotType> HandSlots = [InvSlotType.RightHand, InvSlotType.LeftHand];
-
     public Item Item { get; }
 
     private DivingScooter(Item item)
@@ -104,7 +102,7 @@ public readonly struct DivingScooter
         // the cargo scooter's own cargo slots can safely hold the plasma cutter.
         BotInventoryHelpers.TryStowHandItems(bot, fallbackContainerItem: Item);
 
-        return bot.Inventory.TryPutItem(Item, bot, HandSlots, createNetworkEvent: true);
+        return bot.Inventory.TryPutItem(Item, bot, BotInventoryHelpers.HandSlots, createNetworkEvent: true);
     }
 
     public bool TryStowIfPocketable(Character bot)

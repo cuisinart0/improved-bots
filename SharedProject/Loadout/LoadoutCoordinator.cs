@@ -352,7 +352,7 @@ public static class LoadoutCoordinator
         for (int i = 0; i < chars.Count; i++)
         {
             var c = chars[i];
-            if (c?.Info != null && LoadoutAssignments.GetCharacterKey(c.Info) == charInfoKey)
+            if (c?.Info != null && CrewHelpers.GetCharacterKey(c.Info) == charInfoKey)
             {
                 OnBotDiedOrRemoved(c);
             }
@@ -477,10 +477,9 @@ public static class LoadoutCoordinator
         }
 
         var mask = inv.Head;
-        if (mask != null &&
-            (mask.HasTag(Tags.LightDivingGear) || mask.HasTag(Tags.DivingGear)) &&
+        if (DivingSuit.IsLightDivingHeadgear(mask) &&
             effective.Slots.TryGetValue(LoadoutSlot.Headgear, out var wantedHead) &&
-            string.Equals(mask.Prefab.Identifier.Value, wantedHead, StringComparison.OrdinalIgnoreCase))
+            string.Equals(mask!.Prefab.Identifier.Value, wantedHead, StringComparison.OrdinalIgnoreCase))
         {
             return true;
         }
@@ -556,7 +555,7 @@ public static class LoadoutCoordinator
 
         if (charInfoId.HasValue)
         {
-            var bot = Character.CharacterList.Find(c => c?.Info != null && LoadoutAssignments.GetCharacterKey(c.Info) == charInfoId.Value);
+            var bot = Character.CharacterList.Find(c => c?.Info != null && CrewHelpers.GetCharacterKey(c.Info) == charInfoId.Value);
             if (bot != null)
             {
                 Backoff.ClearBot(bot.ID);

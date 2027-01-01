@@ -22,7 +22,7 @@ public static class LootSettings
     private static BooleanSetting? _enabledSetting;
     private static FloatSetting? _rangeSetting;
     private static readonly RoundLatchedFeatureToggle Toggle = new(DefaultEnabled);
-    private static float? _testOverrideMeters;
+    private static readonly FeatureRangeOverride RangeOverride = new();
     private static bool _initialized;
 
     /// <summary>
@@ -38,7 +38,7 @@ public static class LootSettings
     public static bool IsMasterUiEnabled => _enabledSetting?.PendingValue ?? DefaultEnabled;
 
     public static float RangeMeters =>
-        LootConfig.ClampRangeMeters(_testOverrideMeters ?? _rangeSetting?.Value ?? LootConfig.DefaultRangeMeters);
+        RangeOverride.Resolve(_rangeSetting?.Value ?? LootConfig.DefaultRangeMeters, LootConfig.ClampRangeMeters);
 
     public static float RangeDisplayUnits =>
         LootConfig.MetersToDisplayUnits(RangeMeters);
@@ -83,14 +83,14 @@ public static class LootSettings
 
     public static void SetRangeMetersForTesting(float? meters)
     {
-        _testOverrideMeters = meters.HasValue ? LootConfig.ClampRangeMeters(meters.Value) : null;
+        RangeOverride.SetForTesting(meters, LootConfig.ClampRangeMeters);
     }
 
     public static void Dispose()
     {
         Toggle.Dispose();
         _initialized = false;
-        _testOverrideMeters = null;
+        RangeOverride.Clear();
         _enabledSetting = null;
         _rangeSetting = null;
         _settingsService = null;

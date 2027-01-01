@@ -13,8 +13,6 @@ public readonly struct WeldingTool
 
     private static readonly Identifier WeldingToolPrefabId = "weldingtool".ToIdentifier();
     private static readonly Identifier WeldingFuelTankPrefabId = "weldingfueltank".ToIdentifier();
-    private static readonly List<InvSlotType> HandSlots = [InvSlotType.RightHand, InvSlotType.LeftHand];
-
     public Item Item { get; }
 
     private WeldingTool(Item item)
@@ -101,6 +99,6 @@ public readonly struct WeldingTool
             return false;
         }
 
-        return bot.Inventory.TryPutItem(Item, bot, HandSlots, createNetworkEvent: true);
+        return bot.Inventory.TryPutItem(Item, bot, BotInventoryHelpers.HandSlots, createNetworkEvent: true);
     }
 }

@@ -1,5 +1,4 @@
 #if DEBUG
-using ImprovedBots.Common;
 using ImprovedBots.AwayTeam;
 using ImprovedBots.Common.Items;
 #if CLIENT
@@ -1354,12 +1353,7 @@ internal static class AwayTeamScenarios
 #endif
 
     private static Hull? FindDryInteriorHull(Submarine sub) =>
-        Hull.HullList.Find(h =>
-            h != null &&
-            !h.Removed &&
-            h.Submarine == sub &&
-            !h.IsWetRoom &&
-            h.CeilingHeight > 100f);
+        ScenarioHelpers.FindAnyDryInteriorHull(sub);
 
 #if CLIENT
     private static Hull? FindAirlockOrDryHull(Submarine sub) =>
@@ -1426,25 +1420,7 @@ internal static class AwayTeamScenarios
         return spawned;
     }
 
-    private static Vector2 GetOutsideAirlockPosition(Submarine sub)
-    {
-        var bounds = BotLootAndReturnHelpers.GetSubWorldBounds(sub);
-        float x = (bounds.MinX + bounds.MaxX) * 0.5f;
-        foreach (Hull hull in Hull.HullList)
-        {
-            if (hull.Submarine == sub && hull.IsAirlock)
-            {
-                x = hull.WorldPosition.X;
-                break;
-            }
-        }
-
-        var pos = new Vector2(x, bounds.MaxY + 180f);
-        for (int i = 0; i < 10 && Hull.FindHull(pos) != null; i++)
-        {
-            pos.Y += 100f;
-        }
-        return pos;
-    }
+    private static Vector2 GetOutsideAirlockPosition(Submarine sub) =>
+        ScenarioHelpers.GetOutsideAirlockPosition(sub);
 }
 #endif

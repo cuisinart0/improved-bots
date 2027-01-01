@@ -529,7 +529,7 @@ internal static class LoadoutScenarios
         ctx.Assert(expectedItemCount > 0,
             $"Expected bot '{bot.Name}' ({jobId}) to carry at least one non-ID-card starting item so test is non-trivial.");
 
-        int charId = LoadoutAssignments.GetCharacterKey(bot.Info!);
+        int charId = CrewHelpers.GetCharacterKey(bot.Info!);
         ctx.OnCleanup(() =>
         {
             LoadoutAssignments.SetAssigned(charId, testPresetId, assign: false);
@@ -563,7 +563,7 @@ internal static class LoadoutScenarios
         var preset = new Core.Loadout.Loadout(testId, "Test Collect Keep");
         preset.SetSlot(LoadoutSlot.Headgear, "clownmask");
 
-        int charId = LoadoutAssignments.GetCharacterKey(bot.Info);
+        int charId = CrewHelpers.GetCharacterKey(bot.Info);
         ctx.OnCleanup(() =>
         {
             LoadoutAssignments.SetAssigned(charId, testId, assign: false);
@@ -610,7 +610,7 @@ internal static class LoadoutScenarios
         b.SetSlot(LoadoutSlot.Headgear, "baseballcap");
         b.AddOrUpdateItem("revolverround", 4);
 
-        int charId = LoadoutAssignments.GetCharacterKey(tempBot!.Info!);
+        int charId = CrewHelpers.GetCharacterKey(tempBot!.Info!);
         ctx.OnCleanup(() =>
         {
             LoadoutAssignments.SetAssigned(charId, idA, assign: false);
@@ -660,7 +660,7 @@ internal static class LoadoutScenarios
         var preset = new Core.Loadout.Loadout(testId, "Partial Fill");
         preset.AddOrUpdateItem("bikehorn", 4);
 
-        int charId = LoadoutAssignments.GetCharacterKey(tempBot!.Info!);
+        int charId = CrewHelpers.GetCharacterKey(tempBot!.Info!);
         ctx.OnCleanup(() =>
         {
             LoadoutAssignments.SetAssigned(charId, testId, assign: false);
@@ -704,7 +704,7 @@ internal static class LoadoutScenarios
         var preset = new Core.Loadout.Loadout(testId, "Test Quality Pref");
         preset.AddOrUpdateItem("divingknife", 1);
 
-        int charId = LoadoutAssignments.GetCharacterKey(bot.Info);
+        int charId = CrewHelpers.GetCharacterKey(bot.Info);
         ctx.OnCleanup(() =>
         {
             LoadoutAssignments.SetAssigned(charId, testId, assign: false);
@@ -744,7 +744,7 @@ internal static class LoadoutScenarios
         var preset = new Core.Loadout.Loadout(testId, "Upgrade Swap");
         preset.AddOrUpdateItem("divingknife", 1);
 
-        int charId = LoadoutAssignments.GetCharacterKey(tempBot!.Info!);
+        int charId = CrewHelpers.GetCharacterKey(tempBot!.Info!);
         ctx.OnCleanup(() =>
         {
             LoadoutAssignments.SetAssigned(charId, testId, assign: false);
@@ -795,7 +795,7 @@ internal static class LoadoutScenarios
         var preset = new Core.Loadout.Loadout(testId, "Depleted Swap");
         preset.AddOrUpdateItem("oxygentank", 1);
 
-        int charId = LoadoutAssignments.GetCharacterKey(tempBot.Info!);
+        int charId = CrewHelpers.GetCharacterKey(tempBot.Info!);
         ctx.OnCleanup(() =>
         {
             LoadoutAssignments.SetAssigned(charId, testId, assign: false);
@@ -896,8 +896,8 @@ internal static class LoadoutScenarios
 
         ctx.OnCleanup(() =>
         {
-            LoadoutAssignments.SetAssigned(LoadoutAssignments.GetCharacterKey(botA!.Info!), testId, assign: false);
-            LoadoutAssignments.SetAssigned(LoadoutAssignments.GetCharacterKey(botB!.Info!), testId, assign: false);
+            LoadoutAssignments.SetAssigned(CrewHelpers.GetCharacterKey(botA!.Info!), testId, assign: false);
+            LoadoutAssignments.SetAssigned(CrewHelpers.GetCharacterKey(botB!.Info!), testId, assign: false);
             LoadoutRegistry.Delete(testId, save: false);
         });
 
@@ -906,8 +906,8 @@ internal static class LoadoutScenarios
         yield return GameTestWait.Until(() => mask.IsSpawned, 5f, "mask spawned");
 
         ItemIndex.Rebuild();
-        LoadoutAssignments.SetAssigned(LoadoutAssignments.GetCharacterKey(botA.Info!), testId, assign: true);
-        LoadoutAssignments.SetAssigned(LoadoutAssignments.GetCharacterKey(botB!.Info!), testId, assign: true);
+        LoadoutAssignments.SetAssigned(CrewHelpers.GetCharacterKey(botA.Info!), testId, assign: true);
+        LoadoutAssignments.SetAssigned(CrewHelpers.GetCharacterKey(botB!.Info!), testId, assign: true);
 
         LoadoutCoordinator.EvaluateBot(botA, isGearUp: false);
         LoadoutCoordinator.EvaluateBot(botB, isGearUp: false);
@@ -926,7 +926,7 @@ internal static class LoadoutScenarios
         var preset = new Core.Loadout.Loadout(testId, "Test Diving Suit");
         preset.SetSlot(LoadoutSlot.Outer, "divingsuit");
 
-        int charId = LoadoutAssignments.GetCharacterKey(bot.Info);
+        int charId = CrewHelpers.GetCharacterKey(bot.Info);
         ctx.OnCleanup(() =>
         {
             LoadoutAssignments.SetAssigned(charId, testId, assign: false);
@@ -996,7 +996,7 @@ internal static class LoadoutScenarios
         var preset = new Core.Loadout.Loadout(testId, "Full Inv");
         preset.AddOrUpdateItem("divingknife", 1);
 
-        int charId = LoadoutAssignments.GetCharacterKey(tempBot.Info!);
+        int charId = CrewHelpers.GetCharacterKey(tempBot.Info!);
         ctx.OnCleanup(() =>
         {
             LoadoutAssignments.SetAssigned(charId, testId, assign: false);
@@ -1083,7 +1083,7 @@ internal static class LoadoutScenarios
         var preset = new Core.Loadout.Loadout(testId, "Tooltip Squad");
         preset.SetSlot(LoadoutSlot.Headgear, "clownmask");
 
-        int charId = LoadoutAssignments.GetCharacterKey(tempBot!.Info!);
+        int charId = CrewHelpers.GetCharacterKey(tempBot!.Info!);
         ctx.OnCleanup(() =>
         {
             LoadoutAssignments.SetAssigned(charId, testId, assign: false);
@@ -1135,7 +1135,7 @@ internal static class LoadoutScenarios
         const string testId = "test_lifecycle";
         var preset = new Core.Loadout.Loadout(testId, "Lifecycle");
         preset.SetSlot(LoadoutSlot.Headgear, "clownmask");
-        int charKey = LoadoutAssignments.GetCharacterKey(tempBot!.Info!);
+        int charKey = CrewHelpers.GetCharacterKey(tempBot!.Info!);
 
         ctx.OnCleanup(() =>
         {
@@ -1244,7 +1244,7 @@ internal static class LoadoutScenarios
         const string testId = "test_lit_cabinet_source";
         var preset = new Core.Loadout.Loadout(testId, "Lit Cabinet Source");
         preset.AddOrUpdateItem("bikehorn", 1);
-        int charId = LoadoutAssignments.GetCharacterKey(tempBot.Info!);
+        int charId = CrewHelpers.GetCharacterKey(tempBot.Info!);
         ctx.OnCleanup(() =>
         {
             LoadoutAssignments.SetAssigned(charId, testId, assign: false);
@@ -1298,7 +1298,7 @@ internal static class LoadoutScenarios
         var preset = new Core.Loadout.Loadout(testId, "Two-Handed Rifle");
         preset.AddOrUpdateItem("assaultrifle", 1);
 
-        int charId = LoadoutAssignments.GetCharacterKey(tempBot.Info!);
+        int charId = CrewHelpers.GetCharacterKey(tempBot.Info!);
         ctx.OnCleanup(() =>
         {
             LoadoutAssignments.SetAssigned(charId, testId, assign: false);
@@ -1357,7 +1357,7 @@ internal static class LoadoutScenarios
 
         const string backpackTestId = "test_2h_backpack_conflict";
         const string multiTestId = "test_2h_multi_conflict";
-        int charId = LoadoutAssignments.GetCharacterKey(tempBot!.Info!);
+        int charId = CrewHelpers.GetCharacterKey(tempBot!.Info!);
         ctx.OnCleanup(() =>
         {
             LoadoutAssignments.SetAssigned(charId, backpackTestId, assign: false);
@@ -1484,7 +1484,7 @@ internal static class LoadoutScenarios
         var presetA = new Core.Loadout.Loadout(partAId, "Occupied Bag 2H");
         presetA.AddOrUpdateItem("assaultrifle", 1);
 
-        int bagCharId = LoadoutAssignments.GetCharacterKey(bagBot.Info!);
+        int bagCharId = CrewHelpers.GetCharacterKey(bagBot.Info!);
         ctx.OnCleanup(() =>
         {
             LoadoutAssignments.SetAssigned(bagCharId, partAId, assign: false);
@@ -1594,7 +1594,7 @@ internal static class LoadoutScenarios
         presetB.AddOrUpdateItem("wrench", actualWrenchCount);
         presetB.AddOrUpdateItem("assaultrifle", 1);
 
-        int blockedCharId = LoadoutAssignments.GetCharacterKey(blockedBot.Info!);
+        int blockedCharId = CrewHelpers.GetCharacterKey(blockedBot.Info!);
         ctx.OnCleanup(() =>
         {
             LoadoutAssignments.SetAssigned(blockedCharId, partBId, assign: false);
@@ -1643,7 +1643,7 @@ internal static class LoadoutScenarios
         var preset = new Core.Loadout.Loadout(testId, "Two-Handed Survive");
         preset.AddOrUpdateItem("assaultrifle", 1);
 
-        int charId = LoadoutAssignments.GetCharacterKey(tempBot.Info!);
+        int charId = CrewHelpers.GetCharacterKey(tempBot.Info!);
         ctx.OnCleanup(() =>
         {
             LoadoutAssignments.SetAssigned(charId, testId, assign: false);
@@ -1737,7 +1737,7 @@ internal static class LoadoutScenarios
         var preset = new Core.Loadout.Loadout(testId, "Unreachable Upgrade");
         preset.AddOrUpdateItem("assaultrifle", 1);
 
-        int charId = LoadoutAssignments.GetCharacterKey(tempBot.Info!);
+        int charId = CrewHelpers.GetCharacterKey(tempBot.Info!);
         ctx.OnCleanup(() =>
         {
             LoadoutAssignments.SetAssigned(charId, testId, assign: false);
@@ -1817,7 +1817,7 @@ internal static class LoadoutScenarios
         var preset = new Core.Loadout.Loadout(testId, "Fallback Candidate");
         preset.AddOrUpdateItem("assaultrifle", 1);
 
-        int charId = LoadoutAssignments.GetCharacterKey(tempBot.Info!);
+        int charId = CrewHelpers.GetCharacterKey(tempBot.Info!);
         ctx.OnCleanup(() =>
         {
             LoadoutAssignments.SetAssigned(charId, testId, assign: false);
@@ -1927,7 +1927,7 @@ internal static class LoadoutScenarios
         preset.AddOrUpdateItem("wrench", actualWrenches);
         preset.AddOrUpdateItem("assaultrifle", 1);
 
-        int charId = LoadoutAssignments.GetCharacterKey(tempBot.Info!);
+        int charId = CrewHelpers.GetCharacterKey(tempBot.Info!);
         ctx.OnCleanup(() =>
         {
             LoadoutAssignments.SetAssigned(charId, testId, assign: false);
@@ -2006,7 +2006,7 @@ internal static class LoadoutScenarios
             8f,
             "temp bot spawned aboard");
         ctx.Assert(tempBot != null, "Temp bot failed to spawn.");
-        int charId = LoadoutAssignments.GetCharacterKey(tempBot!.Info!);
+        int charId = CrewHelpers.GetCharacterKey(tempBot!.Info!);
 
         // Part A: immediate TriggerGearUp without manual ItemIndex.Rebuild()
         ItemIndex.Rebuild();
@@ -2094,7 +2094,7 @@ internal static class LoadoutScenarios
         var preset = new Core.Loadout.Loadout(testId, "No Oscillation");
         preset.AddOrUpdateItem("oxygentank", 1);
 
-        int charId = LoadoutAssignments.GetCharacterKey(tempBot.Info!);
+        int charId = CrewHelpers.GetCharacterKey(tempBot.Info!);
         ctx.OnCleanup(() =>
         {
             LoadoutAssignments.SetAssigned(charId, testId, assign: false);
@@ -2185,7 +2185,7 @@ internal static class LoadoutScenarios
         var presetA = new Core.Loadout.Loadout(presetAId, "Upgrade Preserve A");
         presetA.AddOrUpdateItem("assaultrifle", 1);
 
-        int charAId = LoadoutAssignments.GetCharacterKey(tempBot.Info!);
+        int charAId = CrewHelpers.GetCharacterKey(tempBot.Info!);
         ctx.OnCleanup(() =>
         {
             LoadoutAssignments.SetAssigned(charAId, presetAId, assign: false);
@@ -2239,7 +2239,7 @@ internal static class LoadoutScenarios
         presetB.Slots[LoadoutSlot.Backpack] = "backpack";
         presetB.AddOrUpdateItem("wrench", 1);
 
-        int charBId = LoadoutAssignments.GetCharacterKey(beltBot.Info!);
+        int charBId = CrewHelpers.GetCharacterKey(beltBot.Info!);
         ctx.OnCleanup(() =>
         {
             LoadoutAssignments.SetAssigned(charBId, presetBId, assign: false);
@@ -2354,8 +2354,8 @@ internal static class LoadoutScenarios
         var preset = new Core.Loadout.Loadout(presetId, "Busy Reserve");
         preset.Slots[LoadoutSlot.Headgear] = "clownmask";
 
-        int busyKey = LoadoutAssignments.GetCharacterKey(busyBot.Info!);
-        int gearUpKey = LoadoutAssignments.GetCharacterKey(gearUpBot!.Info!);
+        int busyKey = CrewHelpers.GetCharacterKey(busyBot.Info!);
+        int gearUpKey = CrewHelpers.GetCharacterKey(gearUpBot!.Info!);
         ctx.OnCleanup(() =>
         {
             LoadoutAssignments.SetAssigned(busyKey, presetId, assign: false);
@@ -2419,7 +2419,7 @@ internal static class LoadoutScenarios
         var preset = new Core.Loadout.Loadout(presetId, "Takeover GearUp");
         preset.Slots[LoadoutSlot.Headgear] = "clownmask";
 
-        int charKey = LoadoutAssignments.GetCharacterKey(tempBot!.Info!);
+        int charKey = CrewHelpers.GetCharacterKey(tempBot!.Info!);
         ctx.OnCleanup(() =>
         {
             LoadoutAssignments.SetAssigned(charKey, presetId, assign: false);
@@ -2460,7 +2460,7 @@ internal static class LoadoutScenarios
             8f,
             "ArmorMaskBot spawned");
 
-        int charKey = LoadoutAssignments.GetCharacterKey(tempBot!.Info!);
+        int charKey = CrewHelpers.GetCharacterKey(tempBot!.Info!);
 
         // Part A: non-diving Outer armor must not keep emergency divingmask on.
         var armor = ctx.SpawnItem("bodyarmor", tempBot.WorldPosition);
@@ -2595,7 +2595,7 @@ internal static class LoadoutScenarios
         var preset = new Core.Loadout.Loadout(presetId, "Test GearUp Cancel");
         preset.Slots[LoadoutSlot.Headgear] = "clownmask";
 
-        int charKey = LoadoutAssignments.GetCharacterKey(tempBot!.Info!);
+        int charKey = CrewHelpers.GetCharacterKey(tempBot!.Info!);
         ctx.OnCleanup(() =>
         {
             LoadoutAssignments.SetAssigned(charKey, presetId, assign: false);
@@ -2635,7 +2635,7 @@ internal static class LoadoutScenarios
             8f,
             "MultiOrderBot spawned");
 
-        int charKey = LoadoutAssignments.GetCharacterKey(tempBot!.Info!);
+        int charKey = CrewHelpers.GetCharacterKey(tempBot!.Info!);
 
         const string guitarPresetId = "test_guitar_backpack";
         var guitarPreset = new Core.Loadout.Loadout(guitarPresetId, "Test Guitar Backpack");
@@ -2775,7 +2775,7 @@ internal static class LoadoutScenarios
         var botGetter = QueueTempCrewBot(ctx, "NestedCacheBot", baseBot.WorldPosition);
         yield return GameTestWait.Until(() => botGetter() != null, 5f, "NestedCacheBot spawned");
         var tempBot = botGetter()!;
-        int charKey = LoadoutAssignments.GetCharacterKey(tempBot.Info!);
+        int charKey = CrewHelpers.GetCharacterKey(tempBot.Info!);
 
         ctx.OnCleanup(() =>
         {
@@ -2848,7 +2848,7 @@ internal static class LoadoutScenarios
         var botGetter = QueueTempCrewBot(ctx, "AssignFrontBot", baseBot.WorldPosition);
         yield return GameTestWait.Until(() => botGetter() != null, 5f, "AssignFrontBot spawned");
         var tempBot = botGetter()!;
-        int charKey = LoadoutAssignments.GetCharacterKey(tempBot.Info!);
+        int charKey = CrewHelpers.GetCharacterKey(tempBot.Info!);
 
         ctx.OnCleanup(() =>
         {
@@ -2912,7 +2912,7 @@ internal static class LoadoutScenarios
         var botGetter = QueueTempCrewBot(ctx, "TooltipOwnedBot", baseBot.WorldPosition);
         yield return GameTestWait.Until(() => botGetter() != null, 5f, "TooltipOwnedBot spawned");
         var tempBot = botGetter()!;
-        int charKey = LoadoutAssignments.GetCharacterKey(tempBot.Info!);
+        int charKey = CrewHelpers.GetCharacterKey(tempBot.Info!);
 
         ctx.OnCleanup(() =>
         {
@@ -2975,7 +2975,7 @@ internal static class LoadoutScenarios
         var nonEmptyPreset = new Core.Loadout.Loadout(nonEmptyId, "NonEmpty Reuse");
         nonEmptyPreset.SetSlot(LoadoutSlot.Headgear, "clownmask");
 
-        int charKey = LoadoutAssignments.GetCharacterKey(tempBot.Info!);
+        int charKey = CrewHelpers.GetCharacterKey(tempBot.Info!);
         ctx.OnCleanup(() =>
         {
             LoadoutAssignments.SetAssigned(charKey, emptyId, assign: false);
@@ -3031,7 +3031,7 @@ internal static class LoadoutScenarios
         ctx.Assert(tempBot != null, "ExosuitBot failed to spawn.");
 
         const string presetId = "test_multislot_exosuit";
-        int charKey = LoadoutAssignments.GetCharacterKey(tempBot!.Info!);
+        int charKey = CrewHelpers.GetCharacterKey(tempBot!.Info!);
         ctx.OnCleanup(() =>
         {
             LoadoutAssignments.SetAssigned(charKey, presetId, assign: false);
@@ -3149,7 +3149,7 @@ internal static class LoadoutScenarios
         ctx.Assert(mask.Value!.Container == cabinet.Item, "clownmask did not spawn inside temp steelcabinet.");
 
         const string presetId = "test_gearup_badge";
-        int charKey = LoadoutAssignments.GetCharacterKey(tempBot!.Info!);
+        int charKey = CrewHelpers.GetCharacterKey(tempBot!.Info!);
         ctx.OnCleanup(() =>
         {
             LoadoutAssignments.SetAssigned(charKey, presetId, assign: false);
@@ -3225,7 +3225,7 @@ internal static class LoadoutScenarios
         yield return GameTestWait.Frames(2);
 
         // Ensure no loadout is assigned and Bag slot is empty.
-        LoadoutAssignments.RemoveCharacter(LoadoutAssignments.GetCharacterKey(tempBot.Info!));
+        LoadoutAssignments.RemoveCharacter(CrewHelpers.GetCharacterKey(tempBot.Info!));
         if (tempBot.Inventory.GetItemInLimbSlot(InvSlotType.Bag) is { } existingBag)
         {
             existingBag.Drop(tempBot);

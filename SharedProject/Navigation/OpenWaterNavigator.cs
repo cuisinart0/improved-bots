@@ -122,7 +122,6 @@ internal sealed class OpenWaterNavigator
     private const float GoalSubIgnoreRadiusSq = 115f * 115f;
 
     private static readonly Category ObstacleCategories = Physics.CollisionLevel | Physics.CollisionWall;
-    private static readonly List<InvSlotType> HandSlots = [InvSlotType.RightHand, InvSlotType.LeftHand];
 
     private static double _budgetFrameTime = -1.0;
     private static int _replansThisFrame;
@@ -1376,7 +1375,7 @@ internal sealed class OpenWaterNavigator
 
         BotInventoryHelpers.TryStowHandItems(bot);
 
-        if (inv.TryPutItem(pocketScooter, bot, HandSlots, createNetworkEvent: true))
+        if (inv.TryPutItem(pocketScooter, bot, BotInventoryHelpers.HandSlots, createNetworkEvent: true))
         {
             return pocketScooter;
         }

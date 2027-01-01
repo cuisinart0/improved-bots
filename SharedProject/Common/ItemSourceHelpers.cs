@@ -64,10 +64,10 @@ public static class ItemSourceHelpers
     public static bool IsDisallowedContainerDevice(Item container)
     {
         if (DivingSuit.IsAnyDivingGear(container) ||
-            container.HasTag("turretammosource".ToIdentifier()) ||
-            container.HasTag("depthchargeammosource".ToIdentifier()) ||
-            container.HasTag("railgunammo".ToIdentifier()) ||
-            container.HasTag("depthchargeammo".ToIdentifier()))
+            container.HasTag(ItemTags.TurretAmmoSource) ||
+            container.HasTag(ItemTags.DepthChargeAmmoSource) ||
+            container.HasTag(ItemTags.RailgunAmmo) ||
+            container.HasTag(ItemTags.DepthChargeAmmo))
         {
             return true;
         }

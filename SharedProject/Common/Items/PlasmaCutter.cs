@@ -10,8 +10,6 @@ public readonly struct PlasmaCutter
 {
     public static readonly Identifier CuttingEquipmentTag = "cuttingequipment".ToIdentifier();
 
-    private static readonly List<InvSlotType> HandSlots = [InvSlotType.RightHand, InvSlotType.LeftHand];
-
     public Item Item { get; }
 
     private PlasmaCutter(Item item)
@@ -110,7 +108,7 @@ public readonly struct PlasmaCutter
             return false;
         }
 
-        return bot.Inventory.TryPutItem(Item, bot, HandSlots, createNetworkEvent: true);
+        return bot.Inventory.TryPutItem(Item, bot, BotInventoryHelpers.HandSlots, createNetworkEvent: true);
     }
 
     public static bool TryFindInInventory(Character? bot, bool requireFueled, out PlasmaCutter cutter)

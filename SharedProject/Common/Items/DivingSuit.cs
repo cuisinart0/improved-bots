@@ -41,6 +41,10 @@ public readonly struct DivingSuit
          item.HasTag(Tags.HeavyDivingGear) ||
          item.HasTag(Tags.LightDivingGear));
 
+    public static bool IsLightDivingHeadgear(Item? item) =>
+        item.IsPresent() &&
+        (item!.HasTag(Tags.LightDivingGear) || item.HasTag(Tags.DivingGear));
+
     public bool IsWearableIndoors => Item.HasTag(Tags.DivingGearWearableIndoors);
 
     public ItemInventory? OwnInventory => Item.OwnInventory;
@@ -92,7 +96,7 @@ public readonly struct DivingSuit
             if (!container.CanBeContained(Item) || !container.Inventory.CanBePut(Item)) { continue; }
 
             float distSq = Vector2.DistanceSquared(bot.WorldPosition, item.WorldPosition);
-            bool isDedicated = item.HasTag("diving".ToIdentifier()) ||
+            bool isDedicated = item.HasTag(ItemTags.DivingLocker) ||
                                item.Prefab.Identifier.Value.Contains("divingsuitlocker", System.StringComparison.OrdinalIgnoreCase);
 
             if (isDedicated)

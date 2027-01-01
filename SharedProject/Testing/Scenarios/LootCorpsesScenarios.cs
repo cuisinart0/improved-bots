@@ -417,62 +417,11 @@ internal static class LootCorpsesScenarios
         }, timeoutSeconds, description);
     }
 
-    private static Hull? FindDryInteriorHull(Submarine sub)
-    {
-        Hull? airlock = Hull.HullList.Find(h => h.Submarine == sub && h.IsAirlock);
-        Hull? bestWithSuitLocker = null;
-        float bestWithSuitLockerDistSq = float.MaxValue;
-        Hull? bestDry = null;
-        float bestDryDistSq = float.MaxValue;
+    private static Hull? FindDryInteriorHull(Submarine sub) =>
+        ScenarioHelpers.FindDryInteriorHull(sub);
 
-        foreach (Hull hull in Hull.HullList)
-        {
-            if (hull.Submarine != sub || hull.IsWetRoom || hull.WaterPercentage >= 5f) { continue; }
-
-            float distSq = airlock != null
-                ? Vector2.DistanceSquared(hull.WorldPosition, airlock.WorldPosition)
-                : 0f;
-
-            bool hasSuitLocker = Item.ItemList.Exists(it =>
-                it.CurrentHull == hull &&
-                it.HasTag("diving".ToIdentifier()) &&
-                it.GetComponent<ItemContainer>() != null);
-
-            if (hasSuitLocker && distSq < bestWithSuitLockerDistSq)
-            {
-                bestWithSuitLocker = hull;
-                bestWithSuitLockerDistSq = distSq;
-            }
-            if (distSq < bestDryDistSq)
-            {
-                bestDry = hull;
-                bestDryDistSq = distSq;
-            }
-        }
-
-        return bestWithSuitLocker ?? bestDry;
-    }
-
-    private static Vector2 GetOutsideAirlockPosition(Submarine sub)
-    {
-        var bounds = BotLootAndReturnHelpers.GetSubWorldBounds(sub);
-        float x = (bounds.MinX + bounds.MaxX) * 0.5f;
-        foreach (Hull hull in Hull.HullList)
-        {
-            if (hull.Submarine == sub && hull.IsAirlock)
-            {
-                x = hull.WorldPosition.X;
-                break;
-            }
-        }
-
-        var pos = new Vector2(x, bounds.MaxY + 180f);
-        for (int i = 0; i < 10 && Hull.FindHull(pos) != null; i++)
-        {
-            pos.Y += 100f;
-        }
-        return pos;
-    }
+    private static Vector2 GetOutsideAirlockPosition(Submarine sub) =>
+        ScenarioHelpers.GetOutsideAirlockPosition(sub);
 
     private static void SpawnDeadHuman(
         GameTestContext ctx,

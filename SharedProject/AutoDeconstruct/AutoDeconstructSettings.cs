@@ -76,38 +76,22 @@ public static class AutoDeconstructSettings
         return ItemExclusionList.IsDefaultExcluded(prefab?.Identifier.Value, prefab?.Name.Value);
     }
 
-    public static List<ItemPrefab> GetEligibleAmmoBoxPrefabs()
+    public static List<ItemPrefab> GetEligibleAmmoBoxPrefabs() =>
+        EnumerateDeconstructablePrefabs(static prefab => prefab.Tags.Contains(AmmoBox.Tag));
+
+    public static List<ItemPrefab> GetEligibleCratePrefabs() =>
+        EnumerateDeconstructablePrefabs(static prefab =>
+            prefab.Tags.Contains(Tags.Crate) &&
+            prefab.Tags.Contains(Tags.AllowCleanup) &&
+            !prefab.Tags.Contains(Tags.CargoMissionItem));
+
+    private static List<ItemPrefab> EnumerateDeconstructablePrefabs(Func<ItemPrefab, bool> tagPredicate)
     {
         var list = new List<ItemPrefab>();
         foreach (var prefab in ItemPrefab.Prefabs)
         {
             if (prefab == null || prefab.Identifier.IsEmpty) { continue; }
-            if (!prefab.Tags.Contains(AmmoBox.Tag)) { continue; }
-            if (!prefab.AllowDeconstruct) { continue; }
-            if (prefab.DeconstructItems.Any() &&
-                prefab.DeconstructItems.All(d => d.RequiredOtherItem.Length > 0))
-            {
-                continue;
-            }
-            list.Add(prefab);
-        }
-
-        list.Sort((a, b) => string.Compare(a.Name.Value, b.Name.Value, StringComparison.OrdinalIgnoreCase));
-        return list;
-    }
-
-    public static List<ItemPrefab> GetEligibleCratePrefabs()
-    {
-        var list = new List<ItemPrefab>();
-        foreach (var prefab in ItemPrefab.Prefabs)
-        {
-            if (prefab == null || prefab.Identifier.IsEmpty) { continue; }
-            if (!prefab.Tags.Contains(Tags.Crate) ||
-                !prefab.Tags.Contains(Tags.AllowCleanup) ||
-                prefab.Tags.Contains(Tags.CargoMissionItem))
-            {
-                continue;
-            }
+            if (!tagPredicate(prefab)) { continue; }
             if (!prefab.AllowDeconstruct) { continue; }
             if (prefab.DeconstructItems.Any() &&
                 prefab.DeconstructItems.All(d => d.RequiredOtherItem.Length > 0))
