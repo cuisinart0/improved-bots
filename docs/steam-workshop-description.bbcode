@@ -1,4 +1,4 @@
-Version 0.5.0: Added Auto-Build ingredient filtering and Auto-Deconstruct empty ammo box & delivery crate filters
+Version 0.6.0: Added Auto-Refill Reactor, ore contents on Mineral Scanner hover, and multiplayer fixes
 
 A Barotrauma C# plugin that adds extra orders, automated logistics, and safer outdoor AI for crew bots. Every major feature can be enabled/disabled and configured under [b]Settings → Mod Settings → ImprovedBots[/b].
 
@@ -15,6 +15,7 @@ Order bots with [b]Gather resources[/b] in [b]Extended Commands[/b] to swim outs
 [*]Configurable range (default [b]100 m[/b], [b]10–300 m[/b]) and plant harvesting toggle in Mod Settings.
 [*]Shows a crew-list mission badge (click or right-click to recall, even while paused; turns amber while returning).
 [*][b]Sonar Plant Scanner:[/b] Displays harvestable wild plants in green on sonar whenever the Mineral Scanner upgrade is active.
+[*][b]Ore Contents on Mineral Scanner Hover:[/b] Hovering over an ore marker on a ship or handheld sonar while the Mineral Scanner is active lists the minerals it deconstructs into (toggleable in Mod Settings; enabled by default).
 [/list]
 
 [h2]Open-Water Navigation[/h2]
@@ -69,6 +70,9 @@ Keep craftable and deconstructable stock at submarine-wide [b]Min[/b] and [b]Max
 
 [h2]Repair Safety[/h2]
 Blocks bots from attempting risky repairs when a single repair failure would incapacitate or kill them (configurable in Mod Settings).
+
+[h2]Auto-Refill Reactor[/h2]
+Enable [b]Auto-Refill Reactor[/b] under [b]Reactor[/b] in Mod Settings (off by default) to have idle bots automatically fetch a spare fuel rod, remove spent rods, and refill powered-on reactors that are empty or critically low on fuel—even when no bot is assigned to operate the reactor.
 
 [h2]Auto-Deconstruct Empty Ammo Boxes & Delivery Crates[/h2]
 [b]Auto-Deconstruct Empty Ammo Boxes[/b] and [b]Auto-Deconstruct Delivery Crates[/b] mark items for bots that already have the deconstruct/cleanup order.

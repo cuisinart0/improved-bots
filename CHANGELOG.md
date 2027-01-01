@@ -7,9 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2027-01-01
+
 ### Fixed
 - **Multiplayer HUD editor buttons**: Bot Loadouts and Auto-Build HUD icons stay next to the Crew List, Command, and Tab Menu buttons on connected clients.
-- **Multiplayer** Fixed an issue where the plugin would fail to load in multiplayer servers
+- **Multiplayer**: Fixed an issue where the plugin would fail to load in multiplayer servers.
 - **Multiplayer Loot mission badge**: Connected clients now see the glowing Loot mission badge while a crewmate is actively gathering tagged loot.
 - **Multiplayer bot orders**: Gear Up, Gather Resources, Loot Corpses, Loot assignment, Auto-Build cancel, and loot tagging now require the same hear range and friendly-crew checks the command menu already uses. Gear Up and Auto-Build cancel still work after those features are turned off for the next round.
 - **Multiplayer disconnect cleanup**: Leaving a server, including timeouts and kicks, now clears ImprovedBots session state and reloads local presets.
@@ -250,7 +252,8 @@ Thanks [lucasmitrak](https://steamcommunity.com/id/lucasmitrak) for the reports!
 - **Localization**: Localized text resource translations across all 13 official Barotrauma languages.
 - **Build & Release Tooling**: Automated task runner, automated GitHub Releases, and Steam Workshop publishing pipeline.
 
-[Unreleased]: https://github.com/cuisinart0/improved-bots/compare/0.5.0...HEAD
+[Unreleased]: https://github.com/cuisinart0/improved-bots/compare/0.6.0...HEAD
+[0.6.0]: https://github.com/cuisinart0/improved-bots/compare/0.5.0...0.6.0
 [0.5.0]: https://github.com/cuisinart0/improved-bots/compare/0.4.10...0.5.0
 [0.4.10]: https://github.com/cuisinart0/improved-bots/compare/0.4.9...0.4.10
 [0.4.9]: https://github.com/cuisinart0/improved-bots/compare/0.4.8...0.4.9
