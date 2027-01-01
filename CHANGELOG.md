@@ -8,7 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
-- Fixed an issue where the plugin would fail to load in multiplayer servers
+- **Multiplayer** Fixed an issue where the plugin would fail to load in multiplayer servers
+- **Multiplayer Loot mission badge**: Connected clients now see the glowing Loot mission badge while a crewmate is actively gathering tagged loot.
+- **Multiplayer bot orders**: Gear Up, Gather Resources, Loot Corpses, Loot assignment, Auto-Build cancel, and loot tagging now require the same hear range and friendly-crew checks the command menu already uses. Gear Up and Auto-Build cancel still work after those features are turned off for the next round.
+- **Multiplayer disconnect cleanup**: Leaving a server, including timeouts and kicks, now clears ImprovedBots session state and reloads local presets.
+- **Away Team settings in multiplayer**: Away Team Mod Settings rows stay hidden after hosting or joining a multiplayer session.
+- **Auto-Build grace setting**: The Best Bot Ineligibility Grace Period slider is greyed out while Auto-Build is turned off.
 
 ### Added
 - **Auto-Refill Reactor**: Added an **Auto-Refill Reactor** checkbox under **Reactor** in Mod Settings (off by default). When enabled, idle bots automatically fetch a spare fuel rod, remove any spent rods, and refill powered-on reactors that are empty or critically low on fuel—even when no bot is assigned to operate the reactor.

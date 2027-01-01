@@ -184,7 +184,7 @@ public static class MineResourcesCoordinator
     public static void StartOrToggle(Character bot, Character? issuer, bool forceCancel = false)
     {
         if (!UpdateScheduler.IsInRoundAuthority(allowPaused: true)) { return; }
-        if (bot == null || bot.Removed || bot.IsDead || !bot.IsBot || bot.IsPlayer) { return; }
+        if (!CrewHelpers.IsLivingFriendlyBot(bot)) { return; }
         if (bot.AIController is not HumanAIController hai) { return; }
 
         Missions.TryGetObjective(bot.ID, out MineResourcesObjective? existing);

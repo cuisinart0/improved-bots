@@ -1,5 +1,8 @@
 using System.Globalization;
 using System.Xml.Linq;
+#if SERVER
+using ImprovedBots.Common;
+#endif
 using ImprovedBots.Core.AutoBuild;
 using ImprovedBots.Core.Common;
 using Barotrauma;
@@ -421,12 +424,11 @@ public static class AutoBuildNetworking
         string statusXml;
         lock (StatusLock)
         {
-            statusXml = _lastStatusXml;
+            statusXml = string.IsNullOrWhiteSpace(_lastStatusXml)
+                ? SerializeStatusesToXml([.. LatestStatuses])
+                : _lastStatusXml;
         }
-        if (!string.IsNullOrWhiteSpace(statusXml))
-        {
-            Plugin.GameNetwork.SendToClient(client, PluginNetHeader.AutoBuildSyncStatus, new NetAutoBuildSyncStatus(statusXml));
-        }
+        Plugin.GameNetwork.SendToClient(client, PluginNetHeader.AutoBuildSyncStatus, new NetAutoBuildSyncStatus(statusXml));
         string activeCsv = FormatBotIdsCsv(AutoBuildCoordinator.GetActiveBotIds());
         Plugin.GameNetwork.SendToClient(client, PluginNetHeader.AutoBuildSyncActiveBots, new NetAutoBuildActiveBots(activeCsv));
     }
@@ -497,9 +499,8 @@ public static class AutoBuildNetworking
 
     private static void OnServerCancelBotJob(NetAutoBuildCancelBotJob data, Client client)
     {
-        if (!AutoBuildSettings.Enabled) { return; }
-        if (!BotPermissions.CanIssueBotOrder(client)) { return; }
-        if (Entity.FindEntityByID(data.CharacterEntityId) is not Character bot || bot.Removed || bot.IsDead || !bot.IsBot) { return; }
+        if (Entity.FindEntityByID(data.CharacterEntityId) is not Character bot) { return; }
+        if (!BotToggleMissionSync.ShouldAcceptServerBotOrder(client, bot, AutoBuildSettings.Enabled, isCancel: true)) { return; }
         AutoBuildCoordinator.CancelJobForBot(bot);
     }
 #endif

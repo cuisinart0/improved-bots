@@ -42,6 +42,11 @@ public static class AutoBuildSettings
 
     public static bool PendingEnabled => Toggle.Pending;
 
+    /// <summary>
+    /// Live Mod Settings checkbox state (including unapplied edits) used to grey out child controls.
+    /// </summary>
+    public static bool IsMasterUiEnabled => _enabledSetting?.PendingValue ?? DefaultEnabled;
+
     public static float BestBotIneligibilityGraceSeconds =>
         AutoBuildRuntimeDefaults.ClampGraceSeconds(
             _testOverrideGraceSeconds ??
@@ -81,7 +86,8 @@ public static class AutoBuildSettings
             AutoBuildRuntimeDefaults.MinBestBotIneligibilityGraceSeconds,
             AutoBuildRuntimeDefaults.MaxBestBotIneligibilityGraceSeconds,
             AutoBuildRuntimeDefaults.BestBotIneligibilityGraceStepSeconds,
-            static x => string.Create(CultureInfo.InvariantCulture, $"{MathF.Round(x, MidpointRounding.ToEven)} s"));
+            static x => string.Create(CultureInfo.InvariantCulture, $"{MathF.Round(x, MidpointRounding.ToEven)} s"),
+            uiEnabledGate: static () => IsMasterUiEnabled);
 
 #if CLIENT
         _menuHotkeySetting = SettingsRegistration.RegisterKeyBind(

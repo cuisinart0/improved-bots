@@ -138,8 +138,58 @@ public sealed class BotToggleMissionSync
             return false;
         }
 
+        bool senderHasCharacter = SenderHasLivingCharacter(sender);
+        bool heardByTarget = !senderHasCharacter ||
+            (sender.Character != null && candidate.CanHearCharacter(sender.Character));
+        if (!BotOrderRules.ShouldAcceptBotOrder(
+                canIssueOrder: true,
+                featureEnabled,
+                cancel,
+                CrewHelpers.IsLivingFriendlyBot(candidate),
+                senderHasCharacter,
+                heardByTarget))
+        {
+            return false;
+        }
+
         bot = candidate;
         return true;
+    }
+
+    public static bool SenderHasLivingCharacter(Client sender) =>
+        sender.Character != null && !sender.Character.Removed && !sender.Character.IsDead;
+
+    public static bool CanAnyAllyHearCharacter(Character speaker)
+    {
+        if (speaker == null || speaker.Removed) { return false; }
+
+        var chars = Character.CharacterList;
+        for (int i = 0; i < chars.Count; i++)
+        {
+            var c = chars[i];
+            if (c != null && c != speaker && !c.Removed && !c.IsDead && c.CanHearCharacter(speaker))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public static bool ShouldAcceptServerBotOrder(Client sender, Character bot, bool featureEnabled, bool isCancel)
+    {
+        if (bot == null || bot.Removed || bot.IsDead || !bot.IsBot) { return false; }
+
+        bool senderHasCharacter = SenderHasLivingCharacter(sender);
+        bool heardByTarget = !senderHasCharacter ||
+            (sender.Character != null && bot.CanHearCharacter(sender.Character));
+        return BotOrderRules.ShouldAcceptBotOrder(
+            BotPermissions.CanIssueBotOrder(sender),
+            featureEnabled,
+            isCancel,
+            CrewHelpers.IsLivingFriendlyBot(bot),
+            senderHasCharacter,
+            heardByTarget);
     }
 #endif
 }

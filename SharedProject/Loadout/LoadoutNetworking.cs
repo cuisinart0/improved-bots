@@ -380,7 +380,7 @@ public static class LoadoutNetworking
         if (LoadoutRegistry.GetById(data.LoadoutId) == null) { return; }
 
         var crewManager = GameMain.GameSession?.CrewManager;
-        if (crewManager != null &&
+        if (crewManager == null ||
             !crewManager.GetCharacterInfos(includeReserveBench: true).Any(i => CrewHelpers.GetCharacterKey(i) == data.CharacterInfoId))
         {
             return;
@@ -393,17 +393,15 @@ public static class LoadoutNetworking
 
     private static void OnServerGearUp(NetGearUp data, Client client)
     {
-        if (!LoadoutSettings.Enabled) { return; }
-        if (!BotPermissions.CanIssueBotOrder(client)) { return; }
-        if (Entity.FindEntityByID(data.CharacterEntityId) is not Character bot || bot.Removed || bot.IsDead || !bot.IsBot) { return; }
+        if (Entity.FindEntityByID(data.CharacterEntityId) is not Character bot) { return; }
+        if (!BotToggleMissionSync.ShouldAcceptServerBotOrder(client, bot, LoadoutSettings.Enabled, isCancel: false)) { return; }
         GearUpRequested?.Invoke(bot);
     }
 
     private static void OnServerCancelGearUp(NetGearUp data, Client client)
     {
-        if (!LoadoutSettings.Enabled) { return; }
-        if (!BotPermissions.CanIssueBotOrder(client)) { return; }
-        if (Entity.FindEntityByID(data.CharacterEntityId) is not Character bot || bot.Removed || bot.IsDead || !bot.IsBot) { return; }
+        if (Entity.FindEntityByID(data.CharacterEntityId) is not Character bot) { return; }
+        if (!BotToggleMissionSync.ShouldAcceptServerBotOrder(client, bot, LoadoutSettings.Enabled, isCancel: true)) { return; }
         GearUpCancelRequested?.Invoke(bot);
     }
 #endif

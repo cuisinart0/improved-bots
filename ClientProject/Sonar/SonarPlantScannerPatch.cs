@@ -237,6 +237,14 @@ internal static class SonarPlantScannerPatch
                 postfix: new HarmonyMethod(typeof(SonarPlantScannerPatch), nameof(ClientQuitPostfix)));
         }
 
+        var clientDisconnectMethod = AccessTools.Method("Barotrauma.Networking.GameClient:OnClientPeerDisconnect");
+        if (clientDisconnectMethod != null)
+        {
+            _harmony.Patch(
+                clientDisconnectMethod,
+                postfix: new HarmonyMethod(typeof(SonarPlantScannerPatch), nameof(ClientQuitPostfix)));
+        }
+
         if (!_roundEndHookRegistered)
         {
             Plugin.HookService.RegisterHook<PluginRoundEndedDelegate>(OnRoundEnded);

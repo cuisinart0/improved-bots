@@ -1,4 +1,5 @@
 using ImprovedBots.Core.AwayTeam;
+using ImprovedBots.Scheduling;
 using ImprovedBots.Settings;
 using Barotrauma;
 using Barotrauma.Plugins;
@@ -23,6 +24,7 @@ public static class AwayTeamSettings
     private static readonly RoundLatchedFeatureToggle Toggle = new(DefaultEnabled);
     private static float? _testOverrideFollowDistanceMeters;
     private static bool _initialized;
+    private static IDisposable? _uiVisibilityHandle;
 
     public static bool Enabled => Toggle.Enabled;
 
@@ -53,7 +55,7 @@ public static class AwayTeamSettings
             HeaderSettingId,
             TextManager.Get("improvedbots.settings.header.awayteam"));
 
-        // Away Team is singleplayer-only; hide controls in multiplayer sessions.
+        // Away Team is singleplayer-only; visibility is refreshed as session mode changes.
         bool showInUi = !GameMain.IsMultiplayer;
 
         _enabledSetting = SettingsRegistration.RegisterBool(
@@ -78,6 +80,26 @@ public static class AwayTeamSettings
             static x => string.Create(CultureInfo.InvariantCulture, $"{x:0.#} m"),
             showInUi: showInUi,
             uiEnabledGate: static () => IsMasterUiEnabled);
+
+        _uiVisibilityHandle = UpdateScheduler.Register(new ScheduledTask
+        {
+            Id = "awayteam.settings.uivisibility",
+            Interval = 0.5f,
+            Scope = TaskScope.Always,
+            Run = static _ => RefreshUiVisibility()
+        });
+        RefreshUiVisibility();
+    }
+
+    internal static void RefreshUiVisibility()
+    {
+        bool showInUi = !GameMain.IsMultiplayer;
+        if (_settingsService == null) { return; }
+
+        var header = _settingsService.RetrieveSetting<HeaderSetting>(HeaderSettingId);
+        if (header != null) { header.ShowInUI = showInUi; }
+        if (_enabledSetting != null) { _enabledSetting.ShowInUI = showInUi; }
+        if (_followDistanceSetting != null) { _followDistanceSetting.ShowInUI = showInUi; }
     }
 
     public static void SetEnabledForTesting(bool? enabled) =>
@@ -91,6 +113,8 @@ public static class AwayTeamSettings
     public static void Dispose()
     {
         Toggle.Dispose();
+        _uiVisibilityHandle?.Dispose();
+        _uiVisibilityHandle = null;
         _initialized = false;
         _testOverrideFollowDistanceMeters = null;
         _enabledSetting = null;

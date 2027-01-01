@@ -118,7 +118,7 @@ public static class LoadoutCoordinator
     {
         if (!FeatureGateRules.ShouldRunLoadoutBehavior(LoadoutSettings.Enabled)) { return; }
         if (!UpdateScheduler.IsScopeActive(TaskScope.InRound | TaskScope.Authority)) { return; }
-        if (bot == null || bot.Removed || bot.IsDead || !bot.IsBot) { return; }
+        if (!CrewHelpers.IsLivingFriendlyBot(bot)) { return; }
         if (!LoadoutAssignments.Has(bot)) { return; }
         if (bot.AIController is not HumanAIController hai) { return; }
 

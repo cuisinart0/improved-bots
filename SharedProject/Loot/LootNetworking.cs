@@ -1,4 +1,8 @@
 using System.Globalization;
+#if SERVER
+using ImprovedBots.Common;
+#endif
+using ImprovedBots.Core.Common;
 using Barotrauma;
 #if SERVER
 using Barotrauma.Networking;
@@ -21,6 +25,9 @@ public readonly record struct NetLootToggleLooter(ushort CharacterEntityId, bool
 [NetworkSerialize]
 public readonly record struct NetLootSyncLooters(string LooterCrewKeysCsv) : INetSerializableStruct;
 
+[NetworkSerialize]
+public readonly record struct NetLootSyncActive(string ActiveBotIdsCsv) : INetSerializableStruct;
+
 /// <summary>
 /// Server-authoritative networking for tagging/untagging loot items and assigning/unassigning looters.
 /// </summary>
@@ -28,6 +35,7 @@ public static class LootNetworking
 {
     private static readonly object ClientLock = new();
     private static readonly HashSet<string> ClientLooterCrewKeys = new(StringComparer.Ordinal);
+    private static readonly HashSet<ushort> ClientActiveLootingBots = [];
     private static bool _initialized;
 
     public static event Action<Entity, Character?, bool, bool>? TagRequested;
@@ -44,6 +52,7 @@ public static class LootNetworking
 #if CLIENT
         net.RegisterHandler<PluginNetHeader, NetLootSyncTaggedItems>(PluginNetHeader.LootSyncTaggedItems, OnClientReceiveSyncTaggedItems);
         net.RegisterHandler<PluginNetHeader, NetLootSyncLooters>(PluginNetHeader.LootSyncLooters, OnClientReceiveSyncLooters);
+        net.RegisterHandler<PluginNetHeader, NetLootSyncActive>(PluginNetHeader.LootSyncActive, OnClientReceiveSyncActive);
 #elif SERVER
         net.RegisterHandler<PluginNetHeader, NetLootTagItem>(PluginNetHeader.LootClientTagItem, OnServerTagItem);
         net.RegisterHandler<PluginNetHeader, NetLootToggleLooter>(PluginNetHeader.LootClientToggleLooter, OnServerToggleLooter);
@@ -82,6 +91,31 @@ public static class LootNetworking
         }
     }
 
+    public static bool IsClientBotActivelyLooting(ushort botId)
+    {
+        if (botId == 0) { return false; }
+        lock (ClientLock)
+        {
+            return ClientActiveLootingBots.Contains(botId);
+        }
+    }
+
+    public static void ApplyClientSyncedActiveLooting(IEnumerable<ushort>? botIds)
+    {
+        lock (ClientLock)
+        {
+            ClientActiveLootingBots.Clear();
+            if (botIds == null) { return; }
+            foreach (ushort id in botIds)
+            {
+                if (id != 0)
+                {
+                    ClientActiveLootingBots.Add(id);
+                }
+            }
+        }
+    }
+
     public static void ResetClientSession()
     {
         bool hadRoster;
@@ -89,6 +123,7 @@ public static class LootNetworking
         {
             hadRoster = ClientLooterCrewKeys.Count > 0;
             ClientLooterCrewKeys.Clear();
+            ClientActiveLootingBots.Clear();
         }
 
         if (!GameMain.IsSingleplayer)
@@ -186,6 +221,19 @@ public static class LootNetworking
             Plugin.DebugConsole.NewMessage($"[ImprovedBots] Failed to read loot-roster sync packet: {ex.Message}", Color.Red);
         }
     }
+
+    private static void OnClientReceiveSyncActive(NetLootSyncActive data)
+    {
+        if (GameMain.IsSingleplayer) { return; }
+        try
+        {
+            ApplyClientSyncedActiveLooting(BotIdCsv.ParseIds(data.ActiveBotIdsCsv));
+        }
+        catch (Exception ex)
+        {
+            Plugin.DebugConsole.NewMessage($"[ImprovedBots] Failed to read active-loot sync packet: {ex.Message}", Color.Red);
+        }
+    }
 #elif SERVER
     public static void BroadcastTaggedItems(IReadOnlyCollection<ushort> taggedIds)
     {
@@ -197,6 +245,12 @@ public static class LootNetworking
     {
         if (GameMain.Server == null) { return; }
         Plugin.GameNetwork.Broadcast(PluginNetHeader.LootSyncLooters, BuildLootersPacket(crewKeys));
+    }
+
+    public static void BroadcastActiveLooting(IEnumerable<ushort> activeBotIds)
+    {
+        if (GameMain.Server == null) { return; }
+        Plugin.GameNetwork.Broadcast(PluginNetHeader.LootSyncActive, new NetLootSyncActive(BotIdCsv.FormatIds(activeBotIds)));
     }
 
     private static void OnClientJoinedRound(Client client)
@@ -212,6 +266,11 @@ public static class LootNetworking
             client,
             PluginNetHeader.LootSyncLooters,
             BuildLootersPacket(LootCoordinator.GetLooterCrewKeysSnapshot()));
+
+        Plugin.GameNetwork.SendToClient(
+            client,
+            PluginNetHeader.LootSyncActive,
+            new NetLootSyncActive(BotIdCsv.FormatIds(LootCoordinator.GetActiveLootingBotIds())));
     }
 
     private static NetLootSyncTaggedItems BuildTaggedItemsPacket(IReadOnlyCollection<ushort> taggedIds)
@@ -232,13 +291,18 @@ public static class LootNetworking
 
     private static void OnServerTagItem(NetLootTagItem data, Client sender)
     {
-        if (!LootSettings.Enabled) { return; }
-        if (!BotPermissions.CanIssueBotOrder(sender)) { return; }
         var entity = Entity.FindEntityByID(data.ItemEntityId);
         if (entity == null || entity.Removed) { return; }
         if (entity is not Item and not Character) { return; }
 
-        if (sender.Character != null && !CanAnyBotHearCharacter(sender.Character))
+        bool senderHasCharacter = BotToggleMissionSync.SenderHasLivingCharacter(sender);
+        bool heardByAllies = !senderHasCharacter ||
+            (sender.Character != null && BotToggleMissionSync.CanAnyAllyHearCharacter(sender.Character));
+        if (!BotOrderRules.ShouldAcceptLootTag(
+                BotPermissions.CanIssueBotOrder(sender),
+                LootSettings.Enabled,
+                senderHasCharacter,
+                heardByAllies))
         {
             return;
         }
@@ -248,41 +312,15 @@ public static class LootNetworking
 
     private static void OnServerToggleLooter(NetLootToggleLooter data, Client sender)
     {
-        if (!LootSettings.Enabled) { return; }
-        if (!BotPermissions.CanIssueBotOrder(sender)) { return; }
-
-        if (Entity.FindEntityByID(data.CharacterEntityId) is not Character bot ||
-            bot.Removed ||
-            bot.IsDead ||
-            !bot.IsBot)
+        if (Entity.FindEntityByID(data.CharacterEntityId) is not Character bot) { return; }
+        if (!BotToggleMissionSync.ShouldAcceptServerBotOrder(sender, bot, LootSettings.Enabled, isCancel: !data.Assign))
         {
             return;
         }
 
-        if (data.Assign && sender.Character != null && !bot.CanHearCharacter(sender.Character))
-        {
-            return;
-        }
+        if (data.Assign && !LootCoordinator.IsEligibleLooter(bot)) { return; }
 
         LooterToggleRequested?.Invoke(bot, sender.Character, data.Assign);
-    }
-
-    private static bool CanAnyBotHearCharacter(Character speaker)
-    {
-        if (speaker == null || speaker.Removed) { return false; }
-
-        var chars = Character.CharacterList;
-        for (int i = 0; i < chars.Count; i++)
-        {
-            var c = chars[i];
-            if (c != null && !c.Removed && !c.IsDead && c.IsBot &&
-                c.TeamID == speaker.TeamID &&
-                c.CanHearCharacter(speaker))
-            {
-                return true;
-            }
-        }
-        return false;
     }
 #endif
 }

@@ -24,6 +24,9 @@ public static class LootCoordinator
 
     private static IDisposable? _tickHandle;
     private static bool _initialized;
+#if SERVER
+    private static string _lastBroadcastActiveLootingCsv = string.Empty;
+#endif
 
     public static event Action? RosterChanged;
 
@@ -143,10 +146,33 @@ public static class LootCoordinator
     public static bool IsBotActivelyLooting(Character? bot)
     {
         if (bot == null || bot.Removed) { return false; }
+#if CLIENT
+        if (!GameMain.IsSingleplayer)
+        {
+            return LootNetworking.IsClientBotActivelyLooting(bot.ID);
+        }
+#endif
         lock (StateLock)
         {
             return ObjectivesByBotId.TryGetValue(bot.ID, out var obj) && obj.IsActiveWorkPhase;
         }
+    }
+
+    public static List<ushort> GetActiveLootingBotIds()
+    {
+        var result = new List<ushort>();
+        lock (StateLock)
+        {
+            foreach (var pair in ObjectivesByBotId)
+            {
+                if (pair.Value.IsActiveWorkPhase)
+                {
+                    result.Add(pair.Key);
+                }
+            }
+        }
+
+        return result;
     }
 
     public static bool IsBotLootingOutside(Character? bot)
@@ -263,7 +289,7 @@ public static class LootCoordinator
 
     public static bool SetLooter(Character bot, Character? issuer, bool assign, bool speak = true)
     {
-        if (!LootSettings.Enabled) { return false; }
+        if (assign && !LootSettings.Enabled) { return false; }
         if (!UpdateScheduler.IsInRoundAuthority(allowPaused: true)) { return false; }
         if (bot == null || bot.Removed || bot.Info == null) { return false; }
 
@@ -315,6 +341,7 @@ public static class LootCoordinator
             }
 
             BroadcastLootersIfServer();
+            SyncActiveLootingIfChanged();
             RosterChanged?.Invoke();
             return true;
         }
@@ -347,6 +374,7 @@ public static class LootCoordinator
             }
 
             BroadcastLootersIfServer();
+            SyncActiveLootingIfChanged();
             RosterChanged?.Invoke();
             return true;
         }
@@ -379,6 +407,8 @@ public static class LootCoordinator
             BroadcastLootersIfServer();
             RosterChanged?.Invoke();
         }
+
+        SyncActiveLootingIfChanged();
     }
 
     public static void OnCharacterInfoRemoved(CharacterInfo? info)
@@ -423,6 +453,7 @@ public static class LootCoordinator
             ObjectivesByBotId.Remove(bot.ID);
         }
         Reservations.ReleaseAllForBot(bot.ID);
+        SyncActiveLootingIfChanged();
     }
 
     private static void OnTagRequested(Entity entity, Character? issuer, bool tag, bool includeStack)
@@ -433,7 +464,7 @@ public static class LootCoordinator
 
     private static void OnLooterToggleRequested(Character bot, Character? issuer, bool assign)
     {
-        if (!LootSettings.Enabled) { return; }
+        if (assign && !LootSettings.Enabled) { return; }
         SetLooter(bot, issuer, assign);
     }
 
@@ -535,6 +566,8 @@ public static class LootCoordinator
                 }
             }
         }
+
+        SyncActiveLootingIfChanged();
     }
 
     private static void OnRoundStarted(GameSession _) => ClearAll();
@@ -569,6 +602,8 @@ public static class LootCoordinator
         {
             RosterChanged?.Invoke();
         }
+
+        SyncActiveLootingIfChanged(forceEmpty: true);
     }
 
     private static void BroadcastTaggedItemsIfServer()
@@ -582,6 +617,20 @@ public static class LootCoordinator
     {
 #if SERVER
         LootNetworking.BroadcastLooters(Roster.GetSnapshot());
+#endif
+    }
+
+    private static void SyncActiveLootingIfChanged(bool forceEmpty = false)
+    {
+#if SERVER
+        if (GameMain.Server == null) { return; }
+        var activeIds = forceEmpty ? [] : GetActiveLootingBotIds();
+        string csv = BotIdCsv.FormatIds(activeIds);
+        if (!string.Equals(csv, _lastBroadcastActiveLootingCsv, StringComparison.Ordinal))
+        {
+            _lastBroadcastActiveLootingCsv = csv;
+            LootNetworking.BroadcastActiveLooting(activeIds);
+        }
 #endif
     }
 }

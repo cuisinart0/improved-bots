@@ -87,6 +87,14 @@ internal static class SonarOreMineralPatch
                 postfix: new HarmonyMethod(typeof(SonarOreMineralPatch), nameof(ClientQuitPostfix)));
         }
 
+        MethodInfo? clientDisconnectMethod = AccessTools.Method("Barotrauma.Networking.GameClient:OnClientPeerDisconnect");
+        if (clientDisconnectMethod != null)
+        {
+            _harmony.Patch(
+                clientDisconnectMethod,
+                postfix: new HarmonyMethod(typeof(SonarOreMineralPatch), nameof(ClientQuitPostfix)));
+        }
+
         if (!_roundEndHookRegistered)
         {
             Plugin.HookService.RegisterHook<PluginRoundEndedDelegate>(OnRoundEnded);

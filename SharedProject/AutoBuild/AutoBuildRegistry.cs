@@ -277,6 +277,9 @@ public static class AutoBuildRegistry
 
     private static void OnCampaignLoad(CampaignMode mode, Option<XElement> loadElement, CampaignSettings settings)
     {
+#if CLIENT
+        if (!GameMain.IsSingleplayer) { return; }
+#endif
         XElement? root = loadElement.TryUnwrap(out var el) ? el : null;
         var configEl = root?.Element(AutoBuildXmlSerializer.ConfigElementName);
         var loaded = configEl != null

@@ -85,6 +85,12 @@ public static class VanillaBotHooks
         {
             _harmony.Patch(clientQuit, postfix: new HarmonyMethod(typeof(VanillaBotHooks), nameof(ClientQuitPostfix)));
         }
+
+        var clientDisconnect = AccessTools.Method("Barotrauma.Networking.GameClient:OnClientPeerDisconnect");
+        if (clientDisconnect != null)
+        {
+            _harmony.Patch(clientDisconnect, postfix: new HarmonyMethod(typeof(VanillaBotHooks), nameof(ClientQuitPostfix)));
+        }
 #endif
 
         var isValidTarget = AccessTools.Method(

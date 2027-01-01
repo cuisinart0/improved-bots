@@ -376,6 +376,9 @@ public static class LoadoutAssignments
 
     private static void OnCampaignLoad(CampaignMode mode, Option<XElement> loadElement, CampaignSettings settings)
     {
+#if CLIENT
+        if (!GameMain.IsSingleplayer) { return; }
+#endif
         XElement? root = loadElement.TryUnwrap(out var el) ? el : null;
         var assignmentsEl = root?.Element(SaveElementName);
         if (assignmentsEl != null)

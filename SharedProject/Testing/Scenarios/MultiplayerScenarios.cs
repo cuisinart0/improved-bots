@@ -1,11 +1,13 @@
 #if DEBUG
 #if CLIENT
 using ImprovedBots.AutoBuild;
+using ImprovedBots.AwayTeam;
 using ImprovedBots.Common;
 using ImprovedBots.Loadout;
 using ImprovedBots.Loot;
 using ImprovedBots.LootCorpses;
 using ImprovedBots.MineResources;
+using ImprovedBots.Settings;
 using Barotrauma;
 using Barotrauma.Plugins;
 #endif
@@ -15,6 +17,7 @@ namespace ImprovedBots.Testing.Scenarios;
 /// <summary>
 /// Multiplayer-client scenarios that verify client/server round trips against a local dedicated server.
 /// </summary>
+[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All)]
 internal static class MultiplayerScenarios
 {
     public static void Register()
@@ -58,6 +61,15 @@ internal static class MultiplayerScenarios
 
         GameTestRegistry.Register(new GameTest
         {
+            Name = "loot.mp_active_mission_sync",
+            Description = "On a multiplayer client, assigning a looter to tagged outside loot makes the client see the bot as actively looting.",
+            TimeoutSeconds = 45f,
+            MultiplayerClientOnly = true,
+            Run = LootActiveMissionSync
+        });
+
+        GameTestRegistry.Register(new GameTest
+        {
             Name = "mineresources.mp_command_sync",
             Description = "On a multiplayer client, a Gather resources order is accepted by the dedicated server and either starts or refuses in chat.",
             TimeoutSeconds = 20f,
@@ -81,6 +93,24 @@ internal static class MultiplayerScenarios
             TimeoutSeconds = 20f,
             MultiplayerClientOnly = true,
             Run = LootRangeSettingSync
+        });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "settings.mp_awayteam_hidden",
+            Description = "On a multiplayer client, Away Team Mod Settings rows stay hidden because the feature is singleplayer-only.",
+            TimeoutSeconds = 10f,
+            MultiplayerClientOnly = true,
+            Run = AwayTeamSettingsHidden
+        });
+
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "settings.mp_autobuild_grace_gated",
+            Description = "On a multiplayer client, the Auto-Build grace slider is greyed out while the Auto-Build master toggle is off.",
+            TimeoutSeconds = 20f,
+            MultiplayerClientOnly = true,
+            Run = AutoBuildGraceGated
         });
 #endif
     }
@@ -324,6 +354,146 @@ internal static class MultiplayerScenarios
             8f,
             "server sync after untagging item");
         ctx.Assert(!TaggedLootRegistry.IsTagged(taggedId), "Untagged loot item was still tagged after server sync.");
+    }
+
+    private static IEnumerable<GameTestWait?> LootActiveMissionSync(GameTestContext ctx)
+    {
+        ctx.RequireMultiplayerClientRound();
+        Character? bot = null;
+        yield return GameTestWait.Until(
+            () => (bot = Character.CharacterList.Find(c => !c.Removed && !c.IsDead && c.IsBot && c.TeamID == CharacterTeamType.Team1)) != null,
+            10f,
+            "alive crew bot on multiplayer client");
+        bot = ctx.RequireBot();
+        ushort taggedId = 0;
+        ctx.OnCleanup(() =>
+        {
+            LootNetworking.RequestSetLooter(bot, Character.Controlled, assign: false);
+            if (taggedId != 0)
+            {
+                var tagged = Entity.FindEntityByID(taggedId);
+                if (tagged != null)
+                {
+                    LootNetworking.RequestSetTag(tagged, Character.Controlled, tag: false);
+                }
+                _ = MultiplayerTestSupport.PostServerAsync<ServerRemoveEntityResult>("/removeentity", new { id = taggedId });
+            }
+        });
+
+        const string prefabId = "weldingfueltank";
+        var previousIds = MultiplayerTestSupport.SnapshotItemIds();
+        var spawnTask = MultiplayerTestSupport.PostServerAsync<ServerSpawnOutsideResult>("/spawnoutside", new { prefab = prefabId });
+        yield return GameTestWait.Until(() => spawnTask.IsCompleted, 8f, "server spawn outside item");
+        ctx.Assert(!spawnTask.IsFaulted, spawnTask.Exception?.GetBaseException().Message ?? "Server failed to spawn an outside item.");
+        ctx.Assert(spawnTask.Result.Queued, "Server did not queue the outside item spawn.");
+
+        Item? spawned = null;
+        yield return GameTestWait.Until(
+            () => (spawned = MultiplayerTestSupport.FindNewOutsideItem(prefabId, previousIds)) != null,
+            8f,
+            "spawned outside item appears on client");
+        ctx.Assert(spawned != null, "Spawned outside item never appeared on the multiplayer client.");
+        taggedId = spawned!.ID;
+        ctx.Assert(LootHelpers.CanTagForLooting(spawned, Character.Controlled), "Spawned outside item was not eligible for loot tagging.");
+
+        LootNetworking.RequestSetTag(spawned, Character.Controlled, tag: true);
+        yield return GameTestWait.Until(
+            () => TaggedLootRegistry.IsTagged(taggedId),
+            8f,
+            "server sync after tagging item");
+        ctx.Assert(TaggedLootRegistry.IsTagged(taggedId), "Tagged loot item did not sync back from the server.");
+
+        LootNetworking.RequestSetLooter(bot, Character.Controlled, assign: true);
+        yield return GameTestWait.Until(
+            () => LootCoordinator.IsLooter(bot),
+            8f,
+            "server sync after assigning looter");
+        ctx.Assert(LootCoordinator.IsLooter(bot), "Looter assignment did not sync back from the server.");
+
+        yield return GameTestWait.Until(
+            () => LootCoordinator.IsBotActivelyLooting(bot),
+            20f,
+            "client sees active loot mission");
+        ctx.Assert(
+            LootCoordinator.IsBotActivelyLooting(bot),
+            "Multiplayer client never saw the assigned looter as actively looting.");
+
+        LootNetworking.RequestSetLooter(bot, Character.Controlled, assign: false);
+        yield return GameTestWait.Until(
+            () => !LootCoordinator.IsLooter(bot),
+            8f,
+            "server sync after unassigning active looter");
+        LootNetworking.RequestSetTag(spawned, Character.Controlled, tag: false);
+        yield return GameTestWait.Until(
+            () => !TaggedLootRegistry.IsTagged(taggedId),
+            8f,
+            "server sync after untagging active loot");
+    }
+
+    private static IEnumerable<GameTestWait?> AwayTeamSettingsHidden(GameTestContext ctx)
+    {
+        ctx.RequireMultiplayerClientRound();
+        var settings = Plugin.GetPluginService<ISettingsService>();
+        ctx.Assert(settings != null, "ISettingsService is not available.");
+
+        var header = settings!.RetrieveSetting<HeaderSetting>(AwayTeamSettings.HeaderSettingId);
+        var enabled = settings.RetrieveSetting<BooleanSetting>(AwayTeamSettings.EnabledSettingId);
+        var follow = settings.RetrieveSetting<FloatSetting>(AwayTeamSettings.FollowDistanceSettingId);
+        ctx.Assert(header != null && enabled != null && follow != null, "Away Team settings are not registered.");
+        ctx.Assert(!header!.ShowInUI, "Away Team header should be hidden in multiplayer.");
+        ctx.Assert(!enabled!.ShowInUI, "Away Team master toggle should be hidden in multiplayer.");
+        ctx.Assert(!follow!.ShowInUI, "Away Team follow distance should be hidden in multiplayer.");
+        yield break;
+    }
+
+    private static IEnumerable<GameTestWait?> AutoBuildGraceGated(GameTestContext ctx)
+    {
+        ctx.RequireMultiplayerClientRound();
+        ctx.Assert(BotPermissions.CanLocalClientManageBots(), "Multiplayer client cannot manage bots; Auto-Build settings would be ignored.");
+
+        var settings = Plugin.GetPluginService<ISettingsService>();
+        ctx.Assert(settings != null, "ISettingsService is not available.");
+        var enabled = settings!.RetrieveSetting<BooleanSetting>(AutoBuildSettings.EnabledSettingId);
+        var grace = settings.RetrieveSetting<FloatSetting>(AutoBuildSettings.BestBotGraceSettingId);
+        ctx.Assert(enabled != null && grace != null, "Auto-Build settings are not registered.");
+
+        bool original = enabled!.Value;
+        var client = GameMain.Client?.MyClient;
+        ctx.OnCleanup(() =>
+        {
+            if (enabled.Value != original)
+            {
+                enabled.Set(newValue: original);
+            }
+        });
+
+        ctx.Assert(
+            grace!.IsAllowedToSet(grace, client),
+            "Auto-Build grace should be editable while the master toggle is on.");
+
+        enabled.Set(newValue: false);
+        yield return GameTestWait.Until(
+            () => !enabled.Value,
+            8f,
+            "Auto-Build master toggle off");
+        ctx.Assert(!enabled.Value, "Auto-Build master toggle did not turn off.");
+        ctx.Assert(
+            !grace.IsAllowedToSet(grace, client),
+            "Auto-Build grace stayed editable after the master toggle was turned off.");
+
+        enabled.Set(newValue: true);
+        yield return GameTestWait.Until(
+            () => enabled.Value,
+            8f,
+            "Auto-Build master toggle restore");
+        ctx.Assert(enabled.Value, "Auto-Build master toggle did not restore.");
+        ctx.Assert(
+            grace.IsAllowedToSet(grace, client),
+            "Auto-Build grace should be editable again after restoring the master toggle.");
+        if (!original)
+        {
+            enabled.Set(newValue: false);
+        }
     }
 
     private static IEnumerable<GameTestWait?> MineResourcesCommandSync(GameTestContext ctx)
