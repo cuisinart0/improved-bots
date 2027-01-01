@@ -10,6 +10,7 @@
     <!-- Leftover in-project obj folders must stay excluded after the intermediate path move. -->
     <DefaultItemExcludes>$(DefaultItemExcludes);obj\**;obj/**;bin\**;bin/**</DefaultItemExcludes>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <WarningsAsErrors>$(WarningsAsErrors);CS0162</WarningsAsErrors>
     <AnalysisLevel>latest-recommended</AnalysisLevel>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>

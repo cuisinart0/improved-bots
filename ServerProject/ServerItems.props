@@ -48,29 +48,37 @@
       <AssemblyPath ParameterType="System.String" Required="true" />
     </ParameterGroup>
     <Task>
-      <Code Type="Fragment" Language="cs">
+      <Code Type="Class" Language="cs">
       <![CDATA[
-        var path = AssemblyPath.Replace('\\', System.IO.Path.DirectorySeparatorChar);
-        var assembly = System.Reflection.Assembly.Load(System.IO.File.ReadAllBytes(path));
-        string monoGameReference = null;
-        foreach (var reference in assembly.GetReferencedAssemblies())
+        public class AssertNoMonoGameReference : Microsoft.Build.Utilities.Task
         {
-            if (reference.Name != null && reference.Name.StartsWith("MonoGame.Framework", System.StringComparison.Ordinal))
+            public string AssemblyPath { get; set; }
+
+            public override bool Execute()
             {
-                monoGameReference = reference.Name;
+                var path = AssemblyPath.Replace('\\', System.IO.Path.DirectorySeparatorChar);
+                var assembly = System.Reflection.Assembly.Load(System.IO.File.ReadAllBytes(path));
+                string monoGameReference = null;
+                foreach (var reference in assembly.GetReferencedAssemblies())
+                {
+                    if (reference.Name != null && reference.Name.StartsWith("MonoGame.Framework", System.StringComparison.Ordinal))
+                    {
+                        monoGameReference = reference.Name;
+                    }
+                }
+
+                if (monoGameReference != null)
+                {
+                    Log.LogError(
+                        "Server plugin '{0}' references '{1}'. Dedicated servers do not load MonoGame; keep client-only types such as Keys, GUI, and PlayerInput behind #if CLIENT.",
+                        path,
+                        monoGameReference);
+                    return false;
+                }
+
+                return true;
             }
         }
-
-        if (monoGameReference != null)
-        {
-            Log.LogError(
-                "Server plugin '{0}' references '{1}'. Dedicated servers do not load MonoGame; keep client-only types such as Keys, GUI, and PlayerInput behind #if CLIENT.",
-                path,
-                monoGameReference);
-            return false;
-        }
-
-        return true;
       ]]>
     </Code>
     </Task>
