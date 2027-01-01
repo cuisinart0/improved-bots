@@ -187,7 +187,23 @@ internal static class GameTestRunner
             return;
         }
 
-        if (GameMain.GameSession?.IsRunning == true)
+        if (test.MultiplayerClientOnly)
+        {
+#if CLIENT
+            if (GameMain.Client == null || GameMain.IsSingleplayer)
+            {
+                _enumerator = Enumerable.Empty<GameTestWait?>().GetEnumerator();
+                EndTest(passed: false, "Scenario must run on a connected multiplayer client.");
+                return;
+            }
+#else
+            _enumerator = Enumerable.Empty<GameTestWait?>().GetEnumerator();
+            EndTest(passed: false, "Scenario must run on a connected multiplayer client, not the dedicated server.");
+            return;
+#endif
+        }
+
+        if (GameMain.GameSession?.IsRunning == true && !test.MultiplayerClientOnly)
         {
             Log($"  [{test.Name}] Sandbox: {SandboxStabilizer.Stabilize()}", Color.LightGray);
         }

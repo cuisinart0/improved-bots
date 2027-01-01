@@ -140,6 +140,24 @@ description = "List registered in-game scenarios (names and descriptions)"
 shell = "pwsh -NoProfile -ExecutionPolicy Bypass -Command"
 run = './Scripts/run_game_tests.ps1 -List'
 
+[tasks."game:mp:tests"]
+description = "Start a local dedicated server and client, then run multiplayer-client scenarios"
+shell = "pwsh -NoProfile -ExecutionPolicy Bypass -Command"
+usage = '''
+flag "-n --name <name>" help="Comma-separated exact scenario names" env="NAMES"
+flag "-p --prefix <prefix>" help="Comma-separated scenario name prefixes" env="PREFIX"
+flag "-b --build" help="Build and deploy before starting the session"
+flag "-k --keep-open" help="Leave DedicatedServer and Barotrauma running after the suite"
+'''
+run = '''
+$scriptArgs = @{}
+if ($env:usage_name) { $scriptArgs['Name'] = $env:usage_name }
+if ($env:usage_prefix) { $scriptArgs['Prefix'] = $env:usage_prefix }
+if ($env:usage_build -eq "true") { $scriptArgs['Build'] = $true }
+if ($env:usage_keep_open -eq "true") { $scriptArgs['KeepOpen'] = $true }
+& ./Scripts/run_mp_game_tests.ps1 @scriptArgs
+'''
+
 [tasks.clean]
 description = "Clean dotnet build outputs and bin/TempDeploy"
 shell = "pwsh -NoProfile -ExecutionPolicy Bypass -Command"

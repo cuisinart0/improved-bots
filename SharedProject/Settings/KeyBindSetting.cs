@@ -1,10 +1,9 @@
+#if CLIENT
 using System.Xml.Linq;
 using Barotrauma;
 using Barotrauma.Networking;
 using Barotrauma.Plugins;
-#if CLIENT
 using Microsoft.Xna.Framework;
-#endif
 using Microsoft.Xna.Framework.Input;
 
 namespace ImprovedBots.Settings;
@@ -35,14 +34,12 @@ public sealed class KeyBindSetting : BaseSetting<string>
         }
     }
 
-#if CLIENT
     private static KeyBindSetting? _activeListener;
 
     private GUIButton? _bindButton;
     private GUIButton? _clearButton;
     private bool _isListening;
     private bool _justStartedListening;
-#endif
 
     public KeyBindSetting(Identifier identifier, Keys defaultKey, LocalizedString label)
         : base(identifier, defaultKey.ToString())
@@ -86,25 +83,19 @@ public sealed class KeyBindSetting : BaseSetting<string>
 
     public override void ResetToDefault()
     {
-#if CLIENT
         StopListening();
-#endif
         base.ResetToDefault();
     }
 
     public override void Apply()
     {
-#if CLIENT
         StopListening();
-#endif
         base.Apply();
     }
 
     public override void Revert()
     {
-#if CLIENT
         StopListening();
-#endif
         base.Revert();
     }
 
@@ -138,7 +129,6 @@ public sealed class KeyBindSetting : BaseSetting<string>
 
     public override void ReadMessage(IReadMessage readMessage) { }
 
-#if CLIENT
     public override void CreateUI()
     {
         MainUI = new GUIFrame(new RectTransform((1.0f, 0.07f), parent: null), style: null);
@@ -298,5 +288,5 @@ public sealed class KeyBindSetting : BaseSetting<string>
             StopListening();
         }
     }
-#endif
 }
+#endif

@@ -23,6 +23,17 @@ internal static class AutoBuildScenarios
 
     public static void Register()
     {
+#if CLIENT
+        GameTestRegistry.Register(new GameTest
+        {
+            Name = "autobuild.mp_editor_client_edit_sync",
+            Description = "On a multiplayer client, Auto-Build editor pause, add-item, and save-preset edits round-trip through the dedicated server.",
+            TimeoutSeconds = 25f,
+            MultiplayerClientOnly = true,
+            Run = MpEditorClientEditSync
+        });
+#endif
+
         GameTestRegistry.Register(new GameTest
         {
             Name = "autobuild.basic_build_and_store",
@@ -4826,5 +4837,58 @@ internal static class AutoBuildScenarios
 
         yield break;
     }
+
+#if CLIENT
+    private static IEnumerable<GameTestWait?> MpEditorClientEditSync(GameTestContext ctx)
+    {
+        ctx.RequireMultiplayerClientRound();
+        ctx.Assert(BotPermissions.CanLocalClientManageBots(), "Multiplayer client cannot manage bots; the editor would ignore edits.");
+
+        var original = AutoBuildRegistry.GetConfig();
+        string presetName = "MpHarness";
+        ctx.OnCleanup(() =>
+        {
+            ImprovedBots.Client.AutoBuild.AutoBuildEditor.Close();
+            AutoBuildNetworking.RequestUpdateConfig(original);
+            foreach (var preset in AutoBuildRegistry.GetPresets())
+            {
+                if (string.Equals(preset.Name, presetName, StringComparison.OrdinalIgnoreCase))
+                {
+                    AutoBuildNetworking.RequestDeletePreset(preset.Id);
+                }
+            }
+        });
+
+        ImprovedBots.Client.AutoBuild.AutoBuildEditor.Open();
+        ctx.Assert(ImprovedBots.Client.AutoBuild.AutoBuildEditor.IsOpen, "Auto-Build editor did not open on the multiplayer client.");
+
+        bool targetEnabled = !original.Enabled;
+        ImprovedBots.Client.AutoBuild.AutoBuildEditor.ToggleEnabledForTesting();
+        yield return GameTestWait.Until(
+            () => AutoBuildRegistry.GetConfig().Enabled == targetEnabled,
+            8f,
+            "server sync after pause toggle");
+        ctx.Assert(AutoBuildRegistry.GetConfig().Enabled == targetEnabled, "Pause toggle did not sync back from the server.");
+
+        const string prefabId = "weldingtool";
+        ImprovedBots.Client.AutoBuild.AutoBuildEditor.AddEntryForTesting(prefabId);
+        yield return GameTestWait.Until(
+            () => AutoBuildRegistry.GetConfig().Entries.Exists(e => string.Equals(e.PrefabId, prefabId, StringComparison.OrdinalIgnoreCase)),
+            8f,
+            "server sync after add item");
+        ctx.Assert(
+            AutoBuildRegistry.GetConfig().Entries.Exists(e => string.Equals(e.PrefabId, prefabId, StringComparison.OrdinalIgnoreCase)),
+            "Added Auto-Build entry did not sync back from the server.");
+
+        ImprovedBots.Client.AutoBuild.AutoBuildEditor.SavePresetForTesting(presetName);
+        yield return GameTestWait.Until(
+            () => AutoBuildRegistry.GetPresets().Any(p => string.Equals(p.Name, presetName, StringComparison.OrdinalIgnoreCase)),
+            8f,
+            "server sync after save preset");
+        ctx.Assert(
+            AutoBuildRegistry.GetPresets().Any(p => string.Equals(p.Name, presetName, StringComparison.OrdinalIgnoreCase)),
+            "Saved Auto-Build preset did not sync back from the server.");
+    }
+#endif
 }
 #endif

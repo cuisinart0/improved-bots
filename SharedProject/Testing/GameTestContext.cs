@@ -42,6 +42,17 @@ internal sealed class GameTestContext(Action<string>? onInfo = null)
         Assert(Entity.Spawner != null, "Entity.Spawner is not available.");
     }
 
+    /// <summary>Fails unless this process is a connected multiplayer client in a running round.</summary>
+    public void RequireMultiplayerClientRound()
+    {
+        Assert(GameMain.GameSession?.IsRunning == true, "No multiplayer round is running. Connect to a local dedicated server and start a round first.");
+#if CLIENT
+        Assert(GameMain.Client != null && !GameMain.IsSingleplayer, "Scenario must run on a connected multiplayer client.");
+#else
+        Assert(condition: false, "Scenario must run on a connected multiplayer client, not the dedicated server.");
+#endif
+    }
+
     /// <summary>
     /// Counts empty inventory slots by walking capacity. Barotrauma's
     /// <c>Inventory.EmptySlotCount</c> is inverted and counts occupied slots.

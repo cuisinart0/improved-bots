@@ -22,6 +22,11 @@ internal sealed class GameTest
     /// Null runs on whatever sub is loaded.
     /// </summary>
     public string? RequiredSub { get; init; }
+    /// <summary>
+    /// When true, the scenario runs only on a connected multiplayer client. Singleplayer and dedicated-server
+    /// runs skip these scenarios unless they are requested by exact name.
+    /// </summary>
+    public bool MultiplayerClientOnly { get; init; }
     public required Func<GameTestContext, IEnumerable<GameTestWait?>> Run { get; init; }
 }
 

@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Fixed an issue where the plugin would fail to load in multiplayer servers
+
 ### Added
 - **Auto-Refill Reactor**: Added an **Auto-Refill Reactor** checkbox under **Reactor** in Mod Settings (off by default). When enabled, idle bots automatically fetch a spare fuel rod, remove any spent rods, and refill powered-on reactors that are empty or critically low on fuel—even when no bot is assigned to operate the reactor.
 - **Ore Contents on Mineral Scanner Hover**: Hovering over an ore marker on either a ship sonar or handheld sonar while the Mineral Scanner is active now also lists the minerals it deconstructs into (with amounts when more than one is produced). Toggleable under **Gather Resources** in Mod Settings via **Show Ore Contents on Mineral Scanner** (enabled by default).

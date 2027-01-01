@@ -16,6 +16,7 @@ Push-Location $PSScriptRoot
 try {
     if ($StopGame -and -not $NoDeploy) {
         Stop-Process -Name Barotrauma -Force -ErrorAction SilentlyContinue
+        Stop-Process -Name DedicatedServer -Force -ErrorAction SilentlyContinue
         Start-Sleep -Seconds 1
     }
 

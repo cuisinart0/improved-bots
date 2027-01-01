@@ -165,6 +165,7 @@ mise run game:tests:list
 mise run game:tests
 mise run game:tests --prefix smoke.
 mise run game:tests --name smoke.round.bot,loadout.quality.upgrade
+mise run game:mp:tests
 ```
 
 See [TESTING.md](TESTING.md) for full scenario authoring guidelines.

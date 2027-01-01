@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.Json;
 using Barotrauma;
 #if CLIENT
+using Barotrauma.Networking;
 using HarmonyLib;
 #endif
 using Microsoft.Xna.Framework;
@@ -187,11 +188,14 @@ internal sealed class DebugBridge : IDisposable
                             "POST /test",
 #if CLIENT
                             "POST /quickstart",
+                            "POST /connect",
                             "GET /commandmenu",
                             "POST /commandmenu/open",
                             "POST /commandmenu/click",
                             "POST /commandmenu/close",
-                            "GET /chat"
+                            "GET /chat",
+#else
+                            "POST /startround",
 #endif
                         }
                     };
@@ -245,6 +249,14 @@ internal sealed class DebugBridge : IDisposable
                     }
                     break;
 
+                case ("POST", "/connect"):
+                    using (var reader = new StreamReader(req.InputStream, req.ContentEncoding ?? Encoding.UTF8))
+                    {
+                        var body = await reader.ReadToEndAsync(ct).ConfigureAwait(false);
+                        payload = await RunOnMainThreadAsync(() => ConnectLocalServer(body), ct).ConfigureAwait(false);
+                    }
+                    break;
+
                 case ("GET", "/commandmenu"):
                     payload = await RunOnMainThreadAsync(GetCommandMenuSnapshot, ct).ConfigureAwait(false);
                     break;
@@ -275,6 +287,14 @@ internal sealed class DebugBridge : IDisposable
 
                 case ("GET", "/chat"):
                     payload = await RunOnMainThreadAsync(GetChatSnapshot, ct).ConfigureAwait(false);
+                    break;
+#else
+                case ("POST", "/startround"):
+                    using (var reader = new StreamReader(req.InputStream, req.ContentEncoding ?? Encoding.UTF8))
+                    {
+                        var body = await reader.ReadToEndAsync(ct).ConfigureAwait(false);
+                        payload = await RunOnMainThreadAsync(() => StartSandboxRound(body), ct, LongMainThreadTimeoutSeconds).ConfigureAwait(false);
+                    }
                     break;
 #endif
 
@@ -373,6 +393,40 @@ internal sealed class DebugBridge : IDisposable
             difficulty = diffVal;
         }
         return (fixedSeed, subName, difficulty);
+    }
+
+    /// <summary>Main thread only. Connects this client to a local dedicated server.</summary>
+    private static object ConnectLocalServer(string body)
+    {
+        if (GameMain.Client != null)
+        {
+            return new { connected = true, alreadyConnected = true };
+        }
+
+        if (Screen.Selected != GameMain.MainMenuScreen)
+        {
+            throw new InvalidOperationException("Must be in the main menu to connect to a local server.");
+        }
+
+        string endpointText = "127.0.0.1:27015";
+        var trimmed = body.Trim();
+        if (!string.IsNullOrEmpty(trimmed) && trimmed.StartsWith('{'))
+        {
+            using var doc = JsonDocument.Parse(trimmed);
+            if (doc.RootElement.TryGetProperty("endpoint", out var ep) && ep.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(ep.GetString()))
+            {
+                endpointText = ep.GetString()!;
+            }
+        }
+
+        if (!Endpoint.Parse(endpointText).TryUnwrap(out var endpoint))
+        {
+            throw new InvalidOperationException($"Could not parse server endpoint '{endpointText}'.");
+        }
+
+        string clientName = MultiplayerPreferences.Instance.PlayerName.FallbackNullOrEmpty("ImprovedBotsClient");
+        GameMain.Client = new GameClient(clientName, endpoint, "localhost", Option<int>.None());
+        return new { connected = true, alreadyConnected = false, endpoint = endpoint.StringRepresentation, name = clientName };
     }
 
     private static object GetCommandMenuSnapshot()
@@ -595,10 +649,15 @@ internal sealed class DebugBridge : IDisposable
             target = TargetName,
             loadingScreenOpen,
             isSingleplayer = GameMain.IsSingleplayer,
+            isMultiplayerClient = Testing.GameTestRegistry.IsMultiplayerClientSession,
             hasSession = session != null,
             isRunning = session?.IsRunning ?? false,
             roundDuration = session?.RoundDuration ?? 0f,
-            characterCount = Character.CharacterList.Count
+            characterCount = Character.CharacterList.Count,
+#if CLIENT
+            isConnected = GameMain.Client != null,
+            inLobby = Screen.Selected == GameMain.NetLobbyScreen,
+#endif
         };
     }
 
@@ -629,13 +688,66 @@ internal sealed class DebugBridge : IDisposable
         return new { count = list.Count, characters = list };
     }
 
+#if !CLIENT
+    /// <summary>Main thread only. Selects sandbox + sub and starts a round if one is not already running.</summary>
+    private static object StartSandboxRound(string body)
+    {
+        if (GameMain.Server == null)
+        {
+            throw new InvalidOperationException("No dedicated server is running.");
+        }
+
+        if (GameMain.GameSession?.IsRunning == true)
+        {
+            return new
+            {
+                started = false,
+                alreadyRunning = true,
+                submarine = GameMain.GameSession.SubmarineInfo?.Name
+            };
+        }
+
+        string subName = "Dugong";
+        var trimmed = body.Trim();
+        if (!string.IsNullOrEmpty(trimmed) && trimmed.StartsWith('{'))
+        {
+            using var doc = JsonDocument.Parse(trimmed);
+            if (doc.RootElement.TryGetProperty("sub", out var subProp) && subProp.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(subProp.GetString()))
+            {
+                subName = subProp.GetString()!;
+            }
+        }
+
+        if (!TryExecuteConsoleCommand("gamemode sandbox"))
+        {
+            throw new InvalidOperationException("Failed to select sandbox game mode.");
+        }
+        if (!TryExecuteConsoleCommand($"sub {subName}"))
+        {
+            throw new InvalidOperationException($"Failed to select submarine '{subName}'.");
+        }
+        if (!TryExecuteConsoleCommand("startgame"))
+        {
+            throw new InvalidOperationException("Failed to start the round.");
+        }
+
+        return new
+        {
+            started = GameMain.GameSession?.IsRunning == true,
+            alreadyRunning = false,
+            submarine = GameMain.GameSession?.SubmarineInfo?.Name ?? subName
+        };
+    }
+#endif
+
     private static object GetTestsSnapshot()
     {
         var tests = Testing.GameTestRegistry.All.Select(t => new
         {
             name = t.Name,
             description = t.Description,
-            timeoutSeconds = t.TimeoutSeconds
+            timeoutSeconds = t.TimeoutSeconds,
+            multiplayerClientOnly = t.MultiplayerClientOnly
         }).ToList();
 
         return new
@@ -706,6 +818,23 @@ internal sealed class DebugBridge : IDisposable
                 object unknown = new { error = "Unknown test name(s).", unknownNames };
                 return (status: 400, error: unknown, task: null);
             }
+
+            bool mpClient = Testing.GameTestRegistry.IsMultiplayerClientSession;
+            bool explicitSelection = names.Count > 0 || prefixes.Count > 0;
+            var mismatched = selected.Where(t => t.MultiplayerClientOnly != mpClient).ToList();
+            if (explicitSelection && mismatched.Count > 0)
+            {
+                object mismatch = new
+                {
+                    error = mpClient
+                        ? "Selected scenario(s) cannot run on a multiplayer client."
+                        : "Selected scenario(s) require a connected multiplayer client.",
+                    names = mismatched.Select(t => t.Name).ToList()
+                };
+                return (status: 400, error: mismatch, task: null);
+            }
+
+            selected = [.. selected.Where(t => t.MultiplayerClientOnly == mpClient)];
 
             if (selected.Count == 0)
             {

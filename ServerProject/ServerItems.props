@@ -16,6 +16,19 @@
     <AssemblyName>$(ModName)$(BuildTarget)</AssemblyName>
   </PropertyGroup>
 
+  <!--
+    Dedicated servers load XNATypes, not MonoGame. The Barotrauma libraries package still
+    references MonoGame for every Windows/Linux/Mac build, which previously let client-only
+    types such as Keys compile into the server plugin and fail at load time.
+  -->
+  <Target Name="RemoveMonoGameFromServerReferences" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <Reference Remove="MonoGame.Framework.Windows.NetStandard" />
+      <Reference Remove="MonoGame.Framework.Linux.NetStandard" />
+      <Reference Remove="MonoGame.Framework.MacOS.NetStandard" />
+    </ItemGroup>
+  </Target>
+
   <Target Name="CopyFiles" AfterTargets="Build">
     <ItemGroup>
       <FilesToCopy Include="$(TargetDir)$(TargetName).dll" />
@@ -25,6 +38,43 @@
 
     <Copy SourceFiles="@(FilesToCopy)" DestinationFolder="$(ModDeployDir)/$(ModName)/$(PlatformName)/$(BuildTarget)" />
   </Target>
+
+  <Target Name="EnsureServerPluginDoesNotReferenceMonoGame" AfterTargets="Build">
+    <AssertNoMonoGameReference AssemblyPath="$(TargetPath)" />
+  </Target>
+
+  <UsingTask TaskName="AssertNoMonoGameReference" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <AssemblyPath ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Code Type="Fragment" Language="cs">
+      <![CDATA[
+        var path = AssemblyPath.Replace('\\', System.IO.Path.DirectorySeparatorChar);
+        var assembly = System.Reflection.Assembly.Load(System.IO.File.ReadAllBytes(path));
+        string monoGameReference = null;
+        foreach (var reference in assembly.GetReferencedAssemblies())
+        {
+            if (reference.Name != null && reference.Name.StartsWith("MonoGame.Framework", System.StringComparison.Ordinal))
+            {
+                monoGameReference = reference.Name;
+            }
+        }
+
+        if (monoGameReference != null)
+        {
+            Log.LogError(
+                "Server plugin '{0}' references '{1}'. Dedicated servers do not load MonoGame; keep client-only types such as Keys, GUI, and PlayerInput behind #if CLIENT.",
+                path,
+                monoGameReference);
+            return false;
+        }
+
+        return true;
+      ]]>
+    </Code>
+    </Task>
+  </UsingTask>
 
   <Import Project="..\CopyOtherFiles.props" />
 </Project>

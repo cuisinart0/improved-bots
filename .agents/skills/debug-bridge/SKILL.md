@@ -22,7 +22,7 @@ Invoke-RestMethod http://127.0.0.1:17777/characters
 pwsh -NoProfile -ExecutionPolicy Bypass -File Scripts/run_game_tests.ps1 -Prefix smoke.
 ```
 
-`mise.toml` also wraps the test runner: `mise run game:tests:list`, `mise run game:tests`, `mise run game:tests --name smoke.round.bot,loadout.quality.upgrade`, `mise run game:tests --prefix smoke.,loadout.`.
+`mise.toml` also wraps the test runner: `mise run game:tests:list`, `mise run game:tests`, `mise run game:tests --name smoke.round.bot,loadout.quality.upgrade`, `mise run game:tests --prefix smoke.,loadout.`. Multiplayer-client scenarios run with `mise run game:mp:tests`.
 
 ## Parameters (`run_game_tests.ps1`)
 - `-List`: Print registered scenario names and descriptions without running.
@@ -36,10 +36,12 @@ Exit codes: `0` all passed, `1` any failed, `2` bridge error or overall timeout.
 
 ## Endpoints
 - `GET /health` — bridge status and available endpoints.
-- `GET /status` — session state (`target`, `loadingScreenOpen`, `isSingleplayer`, `hasSession`, `isRunning`, `roundDuration`, `characterCount`).
+- `GET /status` — session state (`target`, `loadingScreenOpen`, `isSingleplayer`, `isMultiplayerClient`, `hasSession`, `isRunning`, `roundDuration`, `characterCount`; client also reports `isConnected`, `inLobby`).
 - `GET /characters` — active characters (`id`, `name`, `species`, `isDead`, `isPlayer`, `isBot`, `aiType`, `currentOrder`, `currentObjective`).
 - `POST /command` — execute a Barotrauma console command on the main thread (JSON `{"command":"..."}` or plain text).
 - `POST /quickstart` *(Client only)* — start a `DevSandbox` round from the main menu (`{"sub":"Dugong","fixedSeed":true,"difficulty":50}` or empty body for random sub).
+- `POST /connect` *(Client only)* — connect to a local dedicated server from the main menu (`{"endpoint":"127.0.0.1:27015"}` or empty body for the default).
+- `POST /startround` *(Server only)* — select sandbox + sub and start a round (`{"sub":"Dugong"}` or empty body for Dugong).
 - `GET /commandmenu` *(Client only)* — inspect the open `CrewManager` radial command menu (`isOpen`, `targetCharacterId`, `targetCharacterName`, `targetIsBot`, `returnNodeHotkey`, `optionNodes`).
 - `POST /commandmenu/open` *(Client only)* — open the radial command menu (defaults to first alive bot; optional JSON `{"id": 123}`, `{"name": "..."}`, or `{"character": "bot"|"player"|"none"}`).
 - `POST /commandmenu/click` *(Client only)* — click a node in the open radial command menu (`{"hotkey": 6}`, `{"index": 0}`, or `{"return": true}`).

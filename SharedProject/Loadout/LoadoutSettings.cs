@@ -1,7 +1,9 @@
 using ImprovedBots.Settings;
 using Barotrauma;
 using Barotrauma.Plugins;
+#if CLIENT
 using Microsoft.Xna.Framework.Input;
+#endif
 
 namespace ImprovedBots.Loadout;
 
@@ -12,15 +14,21 @@ namespace ImprovedBots.Loadout;
 public static class LoadoutSettings
 {
     public const bool DefaultEnabled = true;
+#if CLIENT
     public const Keys DefaultMenuHotkey = Keys.F8;
+#endif
 
     public static readonly Identifier HeaderSettingId = "improvedbots.header.loadout".ToIdentifier();
     public static readonly Identifier EnabledSettingId = "improvedbots.loadout.enabled".ToIdentifier();
+#if CLIENT
     public static readonly Identifier MenuHotkeySettingId = "improvedbots.loadout.hotkey".ToIdentifier();
+#endif
 
     private static ISettingsService? _settingsService;
     private static BooleanSetting? _enabledSetting;
+#if CLIENT
     private static KeyBindSetting? _menuHotkeySetting;
+#endif
     private static readonly RoundLatchedFeatureToggle Toggle = new(DefaultEnabled);
     private static bool _initialized;
 
@@ -28,7 +36,9 @@ public static class LoadoutSettings
 
     public static bool PendingEnabled => Toggle.Pending;
 
+#if CLIENT
     public static Keys MenuHotkey => _menuHotkeySetting?.Key ?? DefaultMenuHotkey;
+#endif
 
     public static void Init()
     {
@@ -50,12 +60,14 @@ public static class LoadoutSettings
             "improvedbots.loadout.settings.enabled",
             "improvedbots.loadout.settings.enabled.tooltip");
 
+#if CLIENT
         _menuHotkeySetting = SettingsRegistration.RegisterKeyBind(
             _settingsService,
             MenuHotkeySettingId,
             DefaultMenuHotkey,
             "improvedbots.loadout.settings.hotkey",
             "improvedbots.loadout.settings.hotkey.tooltip");
+#endif
 
         Toggle.Attach(() => _enabledSetting?.Value ?? DefaultEnabled);
     }
@@ -71,7 +83,9 @@ public static class LoadoutSettings
 #endif
         _initialized = false;
         _enabledSetting = null;
+#if CLIENT
         _menuHotkeySetting = null;
+#endif
         _settingsService = null;
     }
 }

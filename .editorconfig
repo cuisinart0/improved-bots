@@ -90,6 +90,7 @@ dotnet_diagnostic.IDE0410.severity = warning
 dotnet_diagnostic.IDE1005.severity = warning
 dotnet_diagnostic.SYSLIB1054.severity = warning
 dotnet_diagnostic.CS0161.severity = error
+dotnet_diagnostic.CS0162.severity = error
 csharp_style_pattern_matching_over_as_with_null_check = true
 csharp_style_deconstructed_variable_declaration = true
 csharp_style_unused_value_assignment_preference = discard_variable

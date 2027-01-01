@@ -2,6 +2,13 @@
 
 Detailed guidance for writing and running in-game tests (`POST /test` via `DebugBridge`). Run them with `mise run game:tests [--name ...] [--prefix ...]` (list with `mise run game:tests:list`); the `debug-bridge` skill documents the long-poll loop and options. See also the `launch` and `screenshot` skills under `.agents/skills/`.
 
+## Multiplayer client suite
+
+- `mise run game:mp:tests` starts a local `DedicatedServer`, launches the client, connects to `127.0.0.1:27015`, starts a Dugong sandbox round, and runs `MultiplayerClientOnly` scenarios (`Scripts/run_mp_game_tests.ps1`).
+- Mark a scenario `MultiplayerClientOnly = true` when it must run on a connected client. Singleplayer and dedicated-server runs skip those scenarios unless they are requested by exact name.
+- Multiplayer-client scenarios call `ctx.RequireMultiplayerClientRound()` and must not spawn entities; the dedicated server owns the round.
+- The Auto-Build editor regression is `autobuild.mp_editor_client_edit_sync`: pause, add item, and save preset must round-trip through the server.
+
 ## Scenario setup
 
 - Set `RequiredSub = "Dugong"` (a `SubmarineInfo.Name`) on a `GameTest` when it needs a specific sub. If a different sub (or no round) is loaded, the runner restarts a DevSandbox round with it first (via the vanilla `mainmenu` teardown + `QuickStart`, fixed seed) and waits a few frames. Singleplayer client only; on the server the scenario fails if the sub doesn't match. Scenarios in one run are grouped by sub to minimize restarts; scenarios with no `RequiredSub` run first on whatever is loaded.

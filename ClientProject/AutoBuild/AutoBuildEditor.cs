@@ -2004,4 +2004,34 @@ internal static class AutoBuildEditor
                 }
             });
     }
+
+#if DEBUG
+    /// <summary>Opens the editor if needed and toggles pause through the same commit path as the status button.</summary>
+    internal static void ToggleEnabledForTesting()
+    {
+        if (_window == null) { Open(); }
+        _config.Enabled = !_config.Enabled;
+        CommitConfig();
+    }
+
+    /// <summary>Opens the editor if needed and adds an entry through the same commit path as the item picker.</summary>
+    internal static void AddEntryForTesting(string prefabId)
+    {
+        if (_window == null) { Open(); }
+        var entry = new AutoBuildEntry(prefabId, minCount: 1);
+        entry.Normalize();
+        _config.AddOrUpdateEntry(entry);
+        CommitConfig();
+    }
+
+    /// <summary>Opens the editor if needed and saves a named preset through the same path as Save As.</summary>
+    internal static void SavePresetForTesting(string name)
+    {
+        if (_window == null) { Open(); }
+        string id = AutoBuildRegistry.CreateUniquePresetId(name);
+        var preset = AutoBuildPreset.FromConfig(id, name, _config);
+        _selectedPresetId = id;
+        AutoBuildNetworking.RequestUpsertPreset(preset);
+    }
+#endif
 }

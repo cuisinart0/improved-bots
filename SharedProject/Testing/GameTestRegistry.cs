@@ -1,4 +1,8 @@
 #if DEBUG
+#if CLIENT
+using Barotrauma;
+#endif
+
 namespace ImprovedBots.Testing;
 
 /// <summary>Registry of in-game scenario tests. Features register their scenarios at plugin init.</summary>
@@ -13,6 +17,14 @@ internal static class GameTestRegistry
     public static bool TryGet(string name, out GameTest test) => Tests.TryGetValue(name, out test!);
 
     public static void Clear() => Tests.Clear();
+
+    /// <summary>True when this process is a connected multiplayer client.</summary>
+    public static bool IsMultiplayerClientSession =>
+#if CLIENT
+        GameMain.Client != null && !GameMain.IsSingleplayer;
+#else
+        false;
+#endif
 
     /// <summary>Selects tests by exact names and/or name prefixes. No filters selects everything.</summary>
     public static List<GameTest> Select(IReadOnlyCollection<string> names, IReadOnlyCollection<string> prefixes, out List<string> unknownNames)

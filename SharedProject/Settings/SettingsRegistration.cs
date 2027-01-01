@@ -1,7 +1,9 @@
 using Barotrauma;
 using Barotrauma.Plugins;
 using Microsoft.Xna.Framework;
+#if CLIENT
 using Microsoft.Xna.Framework.Input;
+#endif
 
 namespace ImprovedBots.Settings;
 
@@ -99,6 +101,7 @@ public static class SettingsRegistration
         return setting;
     }
 
+#if CLIENT
     public static KeyBindSetting RegisterKeyBind(
         ISettingsService service,
         Identifier id,
@@ -121,6 +124,7 @@ public static class SettingsRegistration
         service.RegisterSetting(setting);
         return setting;
     }
+#endif
 
     public static ExcludedItemsSetting RegisterExcludedItems(
         ISettingsService service,
